@@ -358,6 +358,18 @@ describe('lo que toca leer', () => {
     ]);
   });
 
+  it('leídas varias el mismo día, van como en el plan y no por orden alfabético', () => {
+    const leidos = [1, 2, 3, 4, 5].map((cual) => diaDePrueba(cual, '2026-12-29T12:00:00.000Z'));
+    const acabado = plan({ aviso: null }, { estado: 'completed', diaActual: 5 }, leidos);
+    expect(titulos(enUnDia({ planes: [acabado] }))).toEqual([
+      'Rut 1',
+      'Rut 2',
+      'Rut 3',
+      'Rut 4',
+      'Judas 1',
+    ]);
+  });
+
   it('en pausa no hay nada por delante; lo leído sigue en su día', () => {
     expect(loDeCadaDia([plan({}, { estado: 'paused' })])).toEqual([['2026-12-28', 'Rut 1', true]]);
   });

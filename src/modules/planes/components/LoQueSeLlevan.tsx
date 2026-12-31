@@ -12,6 +12,7 @@ import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { BotonDeIcono } from '@shared/components/BotonDeIcono';
 import { CajaPunteada } from '@shared/components/CajaPunteada';
+import { Tramo } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { HojaInferior } from '@shared/components/HojaInferior';
 import { Seccion } from '@shared/components/Seccion';
@@ -26,6 +27,8 @@ import type { AccionSobreUnPensamiento } from '../use-cases/pensamientosDelGrupo
 export interface PropsLoQueSeLlevan extends Pick<LoDeUnaLectura, 'pensamientos' | 'ilegibles'> {
   /** En una que ya terminó se lee lo que hay, y nada más. */
   readonly sePuedeEscribir: boolean;
+  /** Todavía no: el grupo tardará en llegar a esta. */
+  readonly aunNo?: boolean;
   /** Lo que se acaba de hacer con uno, ya traducido. */
   readonly hecho: string | null;
   readonly alEscribir: () => void;
@@ -36,6 +39,7 @@ export function LoQueSeLlevan({
   pensamientos,
   ilegibles,
   sePuedeEscribir,
+  aunNo = false,
   hecho,
   alEscribir,
   alAbrirOpciones,
@@ -49,50 +53,59 @@ export function LoQueSeLlevan({
     ...pensamientos.filter(({ soyYo }) => !soyYo),
   ];
   return (
-    <Seccion titulo={t('planes.grupo.llevo.titulo')}>
-      {hecho === null ? null : <Aviso clase="hecho" texto={hecho} />}
-      {todos.length === 0 ? (
-        <CajaPunteada texto={t(`planes.grupo.llevo.${sePuedeEscribir ? 'invitacion' : 'nadie'}`)} />
-      ) : null}
-      {todos.map((uno) => (
-        <Superficie key={uno.id} relleno="md" separacion="sm">
-          <PersonaDeIglesia
-            nombre={uno.nombre}
-            {...(uno.soyYo ? { titulo: t('planes.grupo.llevo.tuya') } : {})}
-            detalle={diaYMesCorto(diaDe(uno.enviadoEn), i18n.language)}
-            fin={
-              <View style={{ marginRight: -espaciado.sm }}>
-                <BotonDeIcono
-                  icono="mas"
-                  etiqueta={
-                    uno.soyYo
-                      ? t('planes.grupo.llevo.misOpciones')
-                      : t('planes.grupo.llevo.opciones', {
-                          nombre: uno.nombre ?? t('planes.grupo.sinNombre'),
-                        })
-                  }
-                  alPulsar={() => alAbrirOpciones(uno)}
-                />
-              </View>
-            }
+    <Tramo
+      // Al volver de escribirlo, lo que se ve es esto: lo escrito, y a quién le ha llegado.
+      seTrae={hecho !== null}
+    >
+      <Seccion titulo={t('planes.grupo.llevo.titulo')}>
+        {hecho === null ? null : <Aviso clase="hecho" texto={hecho} />}
+        {todos.length === 0 ? (
+          <CajaPunteada
+            texto={t(
+              `planes.grupo.llevo.${sePuedeEscribir ? 'invitacion' : aunNo ? 'aunNo' : 'nadie'}`,
+            )}
           />
-          <Texto serif>{uno.texto}</Texto>
-        </Superficie>
-      ))}
-      {ilegibles === 0 ? null : (
-        <Texto nivel="nota" tono="secundario">
-          {t('planes.grupo.llevo.ilegibles', { count: ilegibles })}
-        </Texto>
-      )}
-      {mio === undefined && sePuedeEscribir ? (
-        <Boton
-          variante="secundario"
-          icono="editar"
-          etiqueta={t('planes.grupo.llevo.escribir')}
-          onPress={alEscribir}
-        />
-      ) : null}
-    </Seccion>
+        ) : null}
+        {todos.map((uno) => (
+          <Superficie key={uno.id} relleno="md" separacion="sm">
+            <PersonaDeIglesia
+              nombre={uno.nombre}
+              {...(uno.soyYo ? { titulo: t('planes.grupo.llevo.tuya') } : {})}
+              detalle={diaYMesCorto(diaDe(uno.enviadoEn), i18n.language)}
+              fin={
+                <View style={{ marginRight: -espaciado.sm }}>
+                  <BotonDeIcono
+                    icono="mas"
+                    etiqueta={
+                      uno.soyYo
+                        ? t('planes.grupo.llevo.misOpciones')
+                        : t('planes.grupo.llevo.opciones', {
+                            nombre: uno.nombre ?? t('planes.grupo.sinNombre'),
+                          })
+                    }
+                    alPulsar={() => alAbrirOpciones(uno)}
+                  />
+                </View>
+              }
+            />
+            <Texto serif>{uno.texto}</Texto>
+          </Superficie>
+        ))}
+        {ilegibles === 0 ? null : (
+          <Texto nivel="nota" tono="secundario">
+            {t('planes.grupo.llevo.ilegibles', { count: ilegibles })}
+          </Texto>
+        )}
+        {mio === undefined && sePuedeEscribir ? (
+          <Boton
+            variante="secundario"
+            icono="editar"
+            etiqueta={t('planes.grupo.llevo.escribir')}
+            onPress={alEscribir}
+          />
+        ) : null}
+      </Seccion>
+    </Tramo>
   );
 }
 
@@ -101,7 +114,8 @@ export interface PropsOpcionesDeUnPensamiento {
   /** De cuál de las lecturas es: hace falta para retirar el propio. */
   readonly numero: number;
   readonly trabajando: boolean;
-  readonly sePuedeEscribir?: boolean;
+  /** En una que ya terminó el propio se puede quitar, pero no cambiar. */
+  readonly sePuedeEscribir: boolean;
   readonly alHacer: (accion: AccionSobreUnPensamiento) => void;
   readonly alEscribir: () => void;
   readonly alAvisar: () => void;
@@ -114,6 +128,7 @@ export function OpcionesDeUnPensamiento({
   pensamiento,
   numero,
   trabajando,
+  sePuedeEscribir,
   alHacer,
   alEscribir,
   alAvisar,
@@ -162,12 +177,14 @@ export function OpcionesDeUnPensamiento({
     >
       {soyYo ? (
         <View>
-          <Fila
-            icono="editar"
-            tinte="neutro"
-            titulo={t('planes.grupo.llevo.cambiar')}
-            alPulsar={alEscribir}
-          />
+          {sePuedeEscribir ? (
+            <Fila
+              icono="editar"
+              tinte="neutro"
+              titulo={t('planes.grupo.llevo.cambiar')}
+              alPulsar={alEscribir}
+            />
+          ) : null}
           <Fila
             icono="papelera"
             tinte="error"

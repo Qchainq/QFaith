@@ -2,7 +2,7 @@
 //
 // Al terminar, quien la propone ya la está leyendo: tiene su plan, y la ficha está en el grupo
 // para quien quiera unirse.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
@@ -18,6 +18,7 @@ import { claveDelGrupo } from '../models/clave';
 import { escribirDestino, type SitioDeLectura } from '../models/loDelGrupo';
 import type { Inscripcion } from '../models/plan';
 import { esquemaFormularioPlan, type FormularioPlan } from '../use-cases/crearPlan';
+import { idDePropuesta } from '../use-cases/lecturaEnGrupo';
 import { PantallaConQuienLeer } from './PantallaConQuienLeer';
 import { PantallaCrearPlan } from './PantallaCrearPlan';
 
@@ -44,7 +45,9 @@ export function ProponerEnGrupoContenedor({
   const [sitio, setSitio] = useState(delGrupo);
   const [comparto, setComparto] = useState(false);
   // El mismo mientras no se cierre: si la respuesta se pierde, repetirlo no propone otra.
-  const [id] = useState(generarUuid);
+  const [formulario] = useState(generarUuid);
+  /** Las que se han enviado sin saber si llegaron. */
+  const intentadas = useRef(new Set<string>());
   const proponer = useProponerLectura();
   const { avisos, trasGuardar } = useAvisosDelFormulario();
 
@@ -56,11 +59,15 @@ export function ProponerEnGrupoContenedor({
   return (
     <FormularioAbierto<FormularioPlan, Inscripcion>
       tipo="user_reading_plans"
+      // La de por donde se entró: si ya no se está en ese grupo, se sigue con otro y se quita.
       clave={claveDelGrupo(
-        escribirDestino({ que: 'proponer', grupoId: alcance === 'group' ? sitio.id : null }),
+        escribirDestino({
+          que: 'proponer',
+          grupoId: grupoId ?? (alcance === 'group' ? sitio.id : null),
+        }),
       )}
       esquema={esquemaFormularioPlan}
-      titulo={t('planes.propio.crear.que')}
+      titulo={t('planes.propio.crear.que', { context: 'grupo' })}
       forma="clara"
       alVolver={atras}
       alTocar={alTocar}
@@ -93,7 +100,16 @@ export function ProponerEnGrupoContenedor({
             ),
           }}
           alEmpezar={async (plan) => {
-            const { inscripcionId } = await proponer.mutateAsync({ id, sitio, plan, comparto });
+            const id = idDePropuesta(formulario, { sitio, plan, comparto });
+            const enVezDe = [...intentadas.current].filter((otra) => otra !== id);
+            intentadas.current.add(id);
+            const { inscripcionId } = await proponer.mutateAsync({
+              id,
+              sitio,
+              plan,
+              comparto,
+              enVezDe,
+            });
             await trasGuardar(
               plan.aviso === null
                 ? undefined

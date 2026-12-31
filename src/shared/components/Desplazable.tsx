@@ -75,13 +75,17 @@ export function Tramo({
   children,
   style,
   alColocar,
+  seTrae = false,
 }: {
   readonly children: ReactNode;
   readonly style?: StyleProp<ViewStyle>;
   readonly alColocar?: (evento: LayoutChangeEvent) => void;
+  /** Sale porque se acaba de pedir: al aparecer se trae a la vista. */
+  readonly seTrae?: boolean;
 }) {
   const traer = useContext(ContextoTraerALaVista);
   const aqui = useRef(0);
+  const porTraer = useRef(seTrae);
   const desdeAqui = useCallback(
     ({ y, height }: Marco): void => traer?.({ y: aqui.current + y, height }),
     [traer],
@@ -93,6 +97,9 @@ export function Tramo({
         onLayout={(evento) => {
           aqui.current = evento.nativeEvent.layout.y;
           alColocar?.(evento);
+          if (!porTraer.current) return;
+          porTraer.current = false;
+          traer?.(evento.nativeEvent.layout);
         }}
       >
         {children}
@@ -116,7 +123,7 @@ export interface PropsDesplazable {
 export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDesplazable) {
   const tema = useTema();
   const quieto = useMovimientoReducido();
-  const { lateral, reservado, cabecera } = useHuecos();
+  const { lateral, reservado, cabecera, tapadoArriba = 0 } = useHuecos();
   const conCabecera = cabecera !== undefined;
   const arriba = conCabecera ? 0 : tema.espaciado.ml;
   const cuerpo = useRef<ScrollView>(null);
@@ -133,10 +140,10 @@ export function Desplazable({ children, separacion = 'md', ref, sitio }: PropsDe
       // Lo de abajo lo tapa la barra de pestañas.
       const seVe = alto.current - reservado;
       // Si no cabe entero, manda el principio: es lo que dice qué se está mirando.
-      const hasta = Math.min(y + height + margen - seVe, y - margen);
+      const hasta = Math.min(y + height + margen - seVe, y - margen - tapadoArriba);
       if (hasta > bajado.current) cuerpo.current?.scrollTo({ y: hasta, animated: !quieto });
     },
-    [reservado, margen, quieto],
+    [reservado, tapadoArriba, margen, quieto],
   );
 
   const volver = useVolverAlSitio(

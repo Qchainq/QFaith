@@ -22,7 +22,7 @@ import { LibrosDelGrupo } from '../components/LibrosDelGrupo';
 import { LoDeUnaDelGrupo, type PropsLoDeUnaDelGrupo } from '../components/LoDeUnaDelGrupo';
 import { SemanaDelGrupo } from '../components/SemanaDelGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
-import type { DondeVaElGrupo } from '../models/grupo';
+import { llegaronA, type DondeVaElGrupo } from '../models/grupo';
 import type { LecturaDelGrupo } from '../models/loDelGrupo';
 
 const NINGUNA: ReadonlySet<number> = new Set();
@@ -30,9 +30,12 @@ const NINGUNA: ReadonlySet<number> = new Set();
 export interface PropsPantallaLecturaEnGrupo {
   readonly lectura: LecturaDelGrupo;
   readonly hoy: string;
+  /** El de hoy o, en una cerrada, el del día en que se cerró. */
   readonly donde: DondeVaElGrupo;
   /** `null` si no hay plan, o si aún se está leyendo. */
   readonly mio: MiSitio | null;
+  /** Ya se ha elegido ir por otra. */
+  readonly aMiRitmo: boolean;
   /** Se participa, y el plan no está en este teléfono. */
   readonly faltaElPlan: boolean;
   readonly deAntes: boolean;
@@ -51,12 +54,17 @@ export interface PropsPantallaLecturaEnGrupo {
   readonly alLeer: (numero: number) => void;
   readonly alAbrirUna: (numero: number) => void;
   readonly alIrConElGrupo: (numero: number) => void;
+  readonly alSeguirAMiRitmo: () => void;
   readonly alPonerEnMarcha: () => void;
   readonly alCompartir: (comparto: boolean) => void;
   readonly alVerQuienes: () => void;
   readonly alPrepararReunion: () => void;
   /** Solo en las de invitación. */
   readonly alInvitar: (() => void) | null;
+  /** En las demás: nadie recibe un aviso, y alguien tiene que decir que está ahí. */
+  readonly alContar: (() => void) | null;
+  /** Se acaba de proponer: es el momento de contarlo. */
+  readonly recienPropuesta: boolean;
   readonly alProponerOtra: () => void;
   readonly alVolver: () => void;
 }
@@ -66,6 +74,7 @@ export function PantallaLecturaEnGrupo({
   hoy,
   donde,
   mio,
+  aMiRitmo,
   faltaElPlan,
   deAntes,
   alReintentar,
@@ -79,11 +88,14 @@ export function PantallaLecturaEnGrupo({
   alLeer,
   alAbrirUna,
   alIrConElGrupo,
+  alSeguirAMiRitmo,
   alPonerEnMarcha,
   alCompartir,
   alVerQuienes,
   alPrepararReunion,
   alInvitar,
+  alContar,
+  recienPropuesta,
   alProponerOtra,
   alVolver,
 }: PropsPantallaLecturaEnGrupo) {
@@ -91,7 +103,12 @@ export function PantallaLecturaEnGrupo({
   const frases = useFrasesDelGrupo(hoy);
   const { lecturas, cerrada } = lectura;
   const leidas = mio?.leidas ?? NINGUNA;
+  const contarselo = t(`planes.grupo.contar.${lectura.alcance === 'church' ? 'church' : 'group'}`);
   const acabada = cerrada || donde.clase === 'terminado';
+  // De una que se cerró antes de tiempo, lo que venía después ya no se lee juntos.
+  const calendario = cerrada
+    ? { ...lectura, lecturas: lecturas.slice(0, llegaronA(donde)) }
+    : lectura;
   return (
     <PantallaBase
       titulo={lectura.titulo}
@@ -103,8 +120,21 @@ export function PantallaLecturaEnGrupo({
       sinPestanas={hoja !== undefined}
       pie={hoja}
     >
-      <Desplazable separacion="xl" sitio={sitio}>
-        {hecho === null ? null : <Aviso clase="hecho" texto={hecho} />}
+      {/* Al terminarla se empieza por arriba, que es donde está el final. */}
+      <Desplazable key={acabada ? 'final' : 'enMarcha'} separacion="xl" sitio={sitio}>
+        {hecho === null ? null : (
+          <Aviso clase="hecho" texto={hecho}>
+            {recienPropuesta && alContar !== null ? (
+              <Boton
+                compacto
+                variante="secundario"
+                icono="compartir"
+                etiqueta={contarselo}
+                onPress={alContar}
+              />
+            ) : null}
+          </Aviso>
+        )}
         {deAntes ? (
           <AvisoDeCarga
             carga={{ error: 'errores.cargar', alReintentar }}
@@ -125,9 +155,8 @@ export function PantallaLecturaEnGrupo({
         {acabada ? (
           <FinalDelGrupo
             lectura={lectura}
-            leidaEntera={donde.clase === 'terminado'}
+            donde={donde}
             actual={mio?.actual ?? null}
-            hoy={hoy}
             alSeguir={alLeer}
             alProponerOtra={alProponerOtra}
           />
@@ -145,9 +174,11 @@ export function PantallaLecturaEnGrupo({
                 lecturas={lecturas}
                 donde={donde}
                 mio={mio}
+                aMiRitmo={aMiRitmo}
                 trabajando={trabajando}
                 alIrConElGrupo={alIrConElGrupo}
-                alSeguir={alLeer}
+                alSeguirAMiRitmo={alSeguirAMiRitmo}
+                alLeer={alLeer}
               />
             )}
             <LibrosDelGrupo calendario={lectura} hoy={hoy} />
@@ -159,7 +190,9 @@ export function PantallaLecturaEnGrupo({
           <LoDeUnaDelGrupo {...deUna} hoy={hoy} trabajando={trabajando} sinHuecos={acabada} />
         )}
 
-        <SemanaDelGrupo calendario={lectura} hoy={hoy} leidas={leidas} alAbrir={alAbrirUna} />
+        {calendario.lecturas.length === 0 ? null : (
+          <SemanaDelGrupo calendario={calendario} hoy={hoy} leidas={leidas} alAbrir={alAbrirUna} />
+        )}
 
         <Seccion titulo={t('planes.grupo.grupo.titulo')}>
           <GrupoFilas>
@@ -179,13 +212,24 @@ export function PantallaLecturaEnGrupo({
                 alPulsar={alInvitar}
               />
             )}
-            <Fila
-              icono="calendario"
-              tinte="dorado"
-              titulo={t('planes.grupo.grupo.reunion')}
-              detalle={t('planes.grupo.grupo.reunionDetalle')}
-              alPulsar={alPrepararReunion}
-            />
+            {alContar === null ? null : (
+              <Fila
+                icono="compartir"
+                tinte="azul"
+                titulo={contarselo}
+                detalle={t('planes.grupo.contar.detalle')}
+                alPulsar={alContar}
+              />
+            )}
+            {cerrada ? null : (
+              <Fila
+                icono="calendario"
+                tinte="dorado"
+                titulo={t('planes.grupo.grupo.reunion')}
+                detalle={t('planes.grupo.grupo.reunionDetalle')}
+                alPulsar={alPrepararReunion}
+              />
+            )}
           </GrupoFilas>
         </Seccion>
 

@@ -7,6 +7,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { sincronizarConEstado } from '@modules/sincronizacion/use-cases/sincronizarConEstado';
 import { configuracion } from '@shared/constants/configuracion';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
+import { olvidarLoDeOtrasPersonas } from '@shared/services/contenido/loDeOtrasPersonas';
 import { limpiar } from '@shared/services/crypto/codificacion';
 import { parDeCompartir } from '@shared/services/keys/servicioClaves';
 import {
@@ -199,10 +200,20 @@ export function useSinRecibir(repositorios: Repositorios = {}) {
 
 export function useAccionSobreLoRecibido(repositorio?: RepositorioComparticion) {
   const repo = useRepositorioComparticion(repositorio);
+  const { almacen } = useSincronizacion();
   const usuarioId = useUsuarioId();
   const cliente = useQueryClient();
   return useMutation({
-    mutationFn: (accion: AccionSobreLoRecibido) => hacerConLoRecibido(repo, accion),
+    mutationFn: async (accion: AccionSobreLoRecibido) => {
+      await hacerConLoRecibido(repo, accion);
+      // De quien no se quiere recibir tampoco se guarda aquí lo que escribió leyendo en grupo.
+      if (
+        accion.hacer === 'dejarDeRecibir' ||
+        (accion.hacer === 'avisar' && accion.dejarDeRecibir)
+      ) {
+        await olvidarLoDeOtrasPersonas(almacen);
+      }
+    },
     // Todo: cambian también los acompañamientos y a quién se le puede compartir.
     onSettled: alTerminar(cliente, clavesConsulta.todo(usuarioId)),
   });

@@ -27,6 +27,7 @@ import { ComoEstaTuCorazon } from '@modules/pulso/components/ComoEstaTuCorazon';
 import type { EstadoPulso } from '@modules/pulso/models/pulso';
 import { PermitirAvisos } from '@modules/notificaciones/components/PermitirAvisos';
 import { Aviso } from '@shared/components/Aviso';
+import { AvisoPorTraer } from '@shared/components/AvisoPorTraer';
 import { AvisoPulsable } from '@shared/components/AvisoPulsable';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
@@ -226,6 +227,8 @@ export function PantallaInicio({
             alCompartir={alCompartirVersiculo}
           />
         )}
+
+        <AvisoPorTraer alAbrirPerfil={alAbrirPerfil} />
 
         {porDecidir > 0 ? (
           <AvisoPulsable

@@ -3,7 +3,8 @@ import { inicializarI18n } from '@shared/i18n';
 import { moverDia } from '@shared/i18n/calendario';
 
 import type { DiaCompletado, Inscripcion } from '../models/plan';
-import { LIBROS_DE, repartir } from '../models/reparto';
+import { ORDENES } from '../models/planPropio';
+import { LIBROS_DE, ponerEnOrden, repartir } from '../models/reparto';
 import { conLosPropios, planDesdeLecturas, type PlanConDias } from '../use-cases/planDesdeLecturas';
 import {
   alTerminar,
@@ -129,8 +130,34 @@ describe('por dónde se va', () => {
 describe('todas las lecturas', () => {
   it('por libro, en trozos seguidos', () => {
     expect(lecturasPorLibro(planPropioDePrueba())).toEqual([
-      { clave: 'RUT', numeros: [1, 2, 3, 4] },
-      { clave: 'JUD', numeros: [5] },
+      { clave: 'RUT', numeros: [1, 2, 3, 4], libros: ['RUT'] },
+      { clave: 'JUD', numeros: [5], libros: ['JUD'] },
+    ]);
+  });
+
+  it('los que se leen enteros dentro de la lectura de otro también se nombran, una vez', () => {
+    const lecturas = ['2TI 3-4', 'TIT 1-3|PHM 1|HEB 1', 'HEB 2-4'];
+    expect(lecturasPorLibro({ lecturas, orden: 'seguido' })).toEqual([
+      { clave: '2TI', numeros: [1], libros: ['2TI'] },
+      { clave: 'TIT', numeros: [2], libros: ['TIT', 'PHM'] },
+      { clave: 'HEB', numeros: [3], libros: ['HEB'] },
+    ]);
+  });
+
+  it.each(ORDENES)('en el de toda la Biblia están los sesenta y seis, una vez: %s', (orden) => {
+    const lecturas = repartir({ libros: LIBROS_DE.biblia, orden, cuantas: 365 });
+    const nombrados = lecturasPorLibro({ lecturas, orden }).flatMap(({ libros }) => libros);
+    expect(ponerEnOrden(nombrados)).toEqual(LIBROS_DE.biblia);
+    expect(nombrados).toHaveLength(66);
+  });
+
+  it('con dos caminos a la vez, la misma lectura está en los dos', () => {
+    const lecturas = ['GEN 1-2|MAT 1', 'GEN 3-4|MAT 2', 'EXO 1-2|MRK 1'];
+    expect(lecturasPorLibro({ lecturas, orden: 'antiguoYNuevo' })).toEqual([
+      { clave: 'GEN', numeros: [1, 2], libros: ['GEN'] },
+      { clave: 'EXO', numeros: [3], libros: ['EXO'] },
+      { clave: 'MAT', numeros: [1, 2], libros: ['MAT'] },
+      { clave: 'MRK', numeros: [3], libros: ['MRK'] },
     ]);
   });
 
@@ -149,9 +176,8 @@ describe('todas las lecturas', () => {
     const recorrido = recorrer({ diaActual: 40 }, [], HOY, 365);
     const todas = lecturasPorMes(recorrido).flatMap(({ numeros }) => numeros);
     expect([...todas].sort((a, b) => a - b)).toEqual(lecturas.map((_, i) => i + 1));
-    expect(
-      lecturasPorLibro({ lecturas, orden: 'antiguoYNuevo' }).flatMap(({ numeros }) => numeros),
-    ).toEqual(lecturas.map((_, i) => i + 1));
+    const porLibro = lecturasPorLibro({ lecturas, orden: 'antiguoYNuevo' });
+    expect(new Set(porLibro.flatMap(({ numeros }) => numeros)).size).toBe(365);
   });
 });
 
@@ -175,6 +201,11 @@ describe('lo que se lleva', () => {
   it('el mismo capítulo dos veces es uno', () => {
     const dias = [diaDePrueba(1, aMediodia(HOY), { hechos: ['RUT 1'] })];
     expect(loQueLlevas(RUT_Y_JUDAS, dias).capitulos).toBe(1);
+  });
+
+  it('de una que después se repartió de otra manera, lo que se leyó de verdad', () => {
+    const dias = [diaDePrueba(1, aMediodia(HOY), { hechos: ['RUT 1'] })];
+    expect(loQueLlevas(['RUT 1-4'], dias)).toEqual({ lecturas: 1, capitulos: 1, libros: [] });
   });
 
   it('la lectura que acaba un libro lo dice, y las demás no', () => {

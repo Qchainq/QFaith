@@ -8,6 +8,7 @@
 // Un día es `AAAA-MM-DD`, el del teléfono de quien mira.
 import { diasEntre } from '@modules/agenda/models/repeticion';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
+import { diaDe } from '@shared/i18n/fechas';
 
 import { tocaLeer, type LecturaConDia } from './calendarioDelPlan';
 import { capituloDeClave, capitulosDe, capitulosDelLibro } from './lectura';
@@ -152,6 +153,39 @@ export function dondeVaElGrupo(calendario: CalendarioDelGrupo, hoy: string): Don
     calendario.descansos.find(({ desde, hasta }) => desde <= hoy && hoy <= hasta) ?? null;
   return { clase: 'otroDia', pasadas, numero, dia, descanso };
 }
+
+/** Por cuántas ha llegado el grupo, contando la de hoy. */
+export const llegaronA = (donde: DondeVaElGrupo): number =>
+  donde.clase === 'hoy' ? donde.numero : donde.pasadas;
+
+/**
+ * Con cuántos días de adelanto se puede contar lo que uno se lleva de una lectura. El servidor
+ * pone el mismo tope, con un día más por los husos (migración 0044).
+ */
+export const DIAS_POR_DELANTE = 14;
+
+/** ¿Está cerca el grupo de esa lectura, o la ha pasado ya? */
+export const yaSeCuenta = (calendario: CalendarioDelGrupo, numero: number, hoy: string): boolean =>
+  numero <= llegaronA(dondeVaElGrupo(calendario, moverDia(hoy, DIAS_POR_DELANTE)));
+
+/** Leída entera; cerrada antes, por donde fueran; o cerrada sin haber llegado a empezar. */
+export type ComoAcabo = 'entera' | 'aMedias' | 'sinEmpezar';
+
+/** De una que ya ha acabado, cómo. `donde` es el del día en que se mira (`diaDeMirarla`). */
+export function comoAcabo(lecturas: readonly string[], donde: DondeVaElGrupo): ComoAcabo {
+  const leidas = llegaronA(donde);
+  if (leidas === lecturas.length) return 'entera';
+  return leidas === 0 ? 'sinEmpezar' : 'aMedias';
+}
+
+/**
+ * El día en que se mira por dónde va: hoy o, en una que se cerró, el de entonces. Después ya no
+ * se leyó junta ninguna más, aunque el calendario siga.
+ */
+export const diaDeMirarla = (
+  { cerrada, terminadaEn }: { readonly cerrada: boolean; readonly terminadaEn: string | null },
+  hoy: string,
+): string => (cerrada && terminadaEn !== null ? diaDe(terminadaEn) : hoy);
 
 /**
  * ¿Voy por la misma que el grupo? También si ya la he leído.

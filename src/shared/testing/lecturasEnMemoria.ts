@@ -1,8 +1,9 @@
 // Las lecturas en grupo del servidor, sin red. Para las pruebas.
 //
-// Hace lo justo de lo que hace la migración 0038, que tiene las suyas en SQL: quién ve qué, con
-// qué motivo se dice que no, y que repetir no cambia nada.
+// Hace lo justo de lo que hacen las migraciones 0038 y 0044, que tienen las suyas en SQL: quién
+// ve qué, con qué motivo se dice que no, y que repetir no cambia nada.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import type { CopiaSellada, Motivo } from '@shared/services/supabase/repositorioComparticion';
 import {
@@ -40,6 +41,16 @@ const dice = (codigoPostgrest: string): ErrorApp =>
     puedeReintentarse: false,
     contexto: { codigoPostgrest },
   });
+
+/** Cuántas le tocan al grupo hasta ese día, contándolo. */
+function lecturasHasta({ empieza, dias, descansos }: Fila, hasta: string): number {
+  let cuantas = 0;
+  for (let dia = empieza; dia <= hasta; dia = moverDia(dia, 1)) {
+    const descansan = descansos.some((uno) => uno.desde <= dia && dia <= uno.hasta);
+    if (dias.includes(diaDeLaSemanaDe(dia)) && !descansan) cuantas += 1;
+  }
+  return cuantas;
+}
 
 export function crearLecturasEnMemoria(memoria: Iglesia) {
   let cuenta = 0;
@@ -79,6 +90,22 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
   const quita = <T>(lista: T[], sobra: (uno: T) => boolean): T[] =>
     lista.filter((uno) => !sobra(uno));
 
+  const cerrar = (fila: Fila): void => {
+    fila.cerrada = true;
+    fila.terminadaEn = new Date().toISOString();
+  };
+
+  /** Quien ya la organiza, si puede; si no, a quien le toque. En una de la iglesia, quien lidera. */
+  const pasarLaOrganizacion = (fila: Fila): void => {
+    const quedan = datos.personas.filter((una) => una.lecturaId === fila.id);
+    const pueden = quedan.filter(
+      ({ usuarioId }) => fila.alcance !== 'church' || lidera(usuarioId, fila.iglesiaId),
+    );
+    if (pueden.some(({ usuarioId }) => usuarioId === fila.organizadorId)) return;
+    fila.organizadorId = pueden[0]?.usuarioId ?? null;
+    if (quedan.length === 0) cerrar(fila);
+  };
+
   const para = (yo: string): RepositorioLecturaEnGrupo => {
     /** Toda función empieza por aquí. */
     const pasa = (): void => {
@@ -105,8 +132,10 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
     };
     const organizo = (id: string): Fila => {
       participo(id);
-      if (esta(id).organizadorId !== yo) throw dice('42501');
-      return esta(id);
+      const fila = esta(id);
+      const puede = fila.alcance !== 'church' || lidera(yo, fila.iglesiaId);
+      if (fila.organizadorId !== yo || !puede) throw dice('42501');
+      return fila;
     };
     const puedoCompartir = (): void => {
       if (memoria.datos.suspendidas.has(yo)) throw dice('PT403');
@@ -177,6 +206,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
           dias,
           descansos: [],
           cerrada: false,
+          terminadaEn: null,
           creadaEn: new Date().toISOString(),
           codigo,
         });
@@ -201,6 +231,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
             desde: `${(cuenta += 1)}`,
           });
         } else ya.comparto = comparto;
+        if (fila.organizadorId === null) pasarLaOrganizacion(fila);
       },
       salir: async (lecturaId) => {
         pasa();
@@ -214,11 +245,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
         );
         datos.copias = quita(datos.copias, (una) => una.de === yo && una.lecturaId === lecturaId);
         const fila = datos.lecturas.find((una) => una.id === lecturaId);
-        if (fila?.organizadorId === yo) {
-          fila.organizadorId =
-            datos.personas.find((una) => una.lecturaId === lecturaId)?.usuarioId ?? null;
-          if (fila.organizadorId === null) fila.cerrada = true;
-        }
+        if (fila !== undefined) pasarLaOrganizacion(fila);
       },
       participantes: async (lecturaId) => {
         pasa();
@@ -299,7 +326,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
       },
       terminar: async (lecturaId) => {
         pasa();
-        organizo(lecturaId).cerrada = true;
+        cerrar(organizo(lecturaId));
       },
       retirar: async (lecturaId) => {
         pasa();
@@ -340,6 +367,12 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
         pasa();
         puedoCompartir();
         participo(lecturaId);
+        // Dos semanas por delante, y un día por los husos.
+        const llegaran = lecturasHasta(
+          esta(lecturaId),
+          moverDia(diaDe(new Date().toISOString()), 15),
+        );
+        if (numero > llegaran) throw dice('PT425');
         const llegan = copias.filter((una) => dentro(una.destinatarioId, lecturaId) !== undefined);
         const antes = datos.copias.filter(
           (una) => una.de === yo && una.lecturaId === lecturaId && una.numero === numero,
@@ -378,6 +411,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
       },
       avisar: async ({ lecturaId, pensamientoId, motivo, dejarDeRecibir: tambien }) => {
         pasa();
+        if (pensamientoId === null && tambien) throw dice('22023');
         const de =
           pensamientoId === null
             ? esta(lecturaId).organizadorId

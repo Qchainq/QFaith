@@ -3,7 +3,7 @@
 // Apuntar algo en uno y algo en el otro no es un desacuerdo: las marcas se reconocen por su
 // identificador y se suman. Lo que se cambia entero —el nombre, cuánto— vale si solo lo cambió
 // uno; si lo cambiaron los dos y no dicen lo mismo, decide la persona (invariante 5).
-import { juntarCampos, juntarLista, juntarValor } from '@modules/predicaciones/use-cases/juntar';
+import { juntarCampos, juntarLista, juntarValor } from '@shared/services/contenido/juntar';
 import { juntarPorDecidir } from '@shared/services/contenido/juntarPorDecidir';
 import type { DependenciasDeSesion } from '@shared/services/contenido/repositorioCifrado';
 

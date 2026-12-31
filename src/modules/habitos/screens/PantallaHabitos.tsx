@@ -120,7 +120,7 @@ export function PantallaHabitos({
           ) : null
         }
         ListEmptyComponent={
-          <EstadoVacio icono="habitos" tinte="oliva" mensaje={t('habitos.sinHabitos')}>
+          <EstadoVacio loTuyo icono="habitos" tinte="oliva" mensaje={t('habitos.sinHabitos')}>
             <Boton icono="anadir" etiqueta={t('habitos.nuevo')} onPress={() => alCrear()} />
             <IdeasDeHabito alElegir={alCrear} />
           </EstadoVacio>

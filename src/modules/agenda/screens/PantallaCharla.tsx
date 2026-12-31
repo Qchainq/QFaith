@@ -36,7 +36,7 @@ export function PantallaCharla({
   const formulario = useFormulario<FormularioCharla>({ partida, esNuevo: esNueva, aMedias });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { dia, personas, notas } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   return (
     <PantallaBase
       titulo={t(esNueva ? 'agenda.encuentro.charlaNueva' : 'agenda.encuentro.editarCharla')}

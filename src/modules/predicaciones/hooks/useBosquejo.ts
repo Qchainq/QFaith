@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
 import { useIntento } from '@shared/errores/fallos';
+import { esLoMismo } from '@shared/services/contenido/juntar';
 import type { Bloque, ClaseDeBloque } from '@shared/services/contenido/predicacion';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
@@ -34,7 +35,6 @@ import {
   type Quitado,
 } from '../use-cases/filasDelBosquejo';
 import { bloqueDeIlustracion, llenarConIlustracion } from '../use-cases/ilustraciones';
-import { esLoMismo } from '../use-cases/juntar';
 import {
   juntarPartido,
   partirBloque,

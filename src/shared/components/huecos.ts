@@ -17,6 +17,8 @@ export interface Huecos {
   readonly cabecera?: ReactNode;
   /** El del borde de arriba de esa cabecera. */
   readonly colorDeArriba?: string;
+  /** Hasta dónde tapan los botones, que no se van con ella. */
+  readonly tapadoArriba?: number;
   /** Cuánto se mete lo primero por debajo de esa cabecera. */
   readonly montado?: number;
 }

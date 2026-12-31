@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
+import { AvisoPorTraer } from '@shared/components/AvisoPorTraer';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
@@ -94,6 +95,7 @@ export function PantallaMetas({
         {ilegibles === 0 ? null : (
           <Aviso texto={t('metas.lista.ilegibles', { count: ilegibles })} />
         )}
+        {vacia ? <AvisoPorTraer /> : null}
         {enMarcha.map((contada, puesto) => (
           <TarjetaDeMeta
             key={contada.meta.id}

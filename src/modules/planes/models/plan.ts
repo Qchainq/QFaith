@@ -18,7 +18,7 @@ import { z } from 'zod';
 
 import type { Referencia } from '@shared/services/contenido/referencia';
 
-import type { AjustesDePlan, PlanPropio } from './planPropio';
+import type { AjustesDePlan, ConRecuerdo, PlanPropio } from './planPropio';
 
 /** Quién escribió el plan. */
 export const AUTORES_PLAN = ['qfaith', 'church', 'user'] as const;
@@ -110,7 +110,7 @@ export interface DiaPlan {
 }
 
 /** El recorrido de una persona por un plan. */
-export interface Inscripcion extends AjustesDePlan {
+export interface Inscripcion extends AjustesDePlan, ConRecuerdo {
   readonly id: string;
   /**
    * El del catálogo. En uno a medida, el de la propia inscripción: su plan es solo suyo, y

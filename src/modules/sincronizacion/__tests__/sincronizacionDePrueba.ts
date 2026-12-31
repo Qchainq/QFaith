@@ -9,8 +9,10 @@
 // deben tocar el disco ni la red, y lo que se comprueba de verdad sobre
 // archivos está en las pruebas del repositorio.
 import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
+import { juntadoresDePlanes } from '@modules/planes/use-cases/juntarLoApuntado';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import type { AlmacenLocal } from '@shared/database/tipos';
+import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 import {
   crearAlmacenamientoEnMemoria,
   type AlmacenamientoRemoto,
@@ -63,6 +65,11 @@ export function crearSincronizacionDePrueba(parametros: {
       dispositivoId: parametros.dispositivoId ?? 'dispositivo-1',
       alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
       alQuitar: (registro) => olvidarBytes(almacenamientoLocal, registro),
+      juntarSobre: juntadoresDePlanes({
+        usuarioId: parametros.usuarioId,
+        clave: () => claveDeDominio('planes'),
+        claveHash: () => clavesDerivadas().claveHash,
+      }),
     }),
   };
 }

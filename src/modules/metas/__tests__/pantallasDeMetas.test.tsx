@@ -2,6 +2,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import es from '@shared/i18n/locales/es.json';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
@@ -65,6 +66,19 @@ describe('tus metas', () => {
     await pulsar(/Leer la Biblia 4 días por semana/);
     await pulsar(textos.invita.otra);
     expect(alPoner.mock.calls).toEqual([['leer'], [null]]);
+  });
+
+  it('si las que tenía están por llegar, se dice antes de ofrecer otras', () => {
+    const { anotarPorTraer } = useEstadoSincronizacion.getState();
+    act(() => anotarPorTraer('llegando'));
+    const { unmount } = montar({});
+    expect(screen.getByText(es.sincronizacion.porTraer.llegando)).toBeTruthy();
+    unmount();
+
+    // Con alguna ya a la vista no hace falta: lo dice Inicio.
+    montar({ metas: mias([metaDePrueba()]) });
+    expect(screen.queryByText(es.sincronizacion.porTraer.llegando)).toBeNull();
+    act(() => anotarPorTraer(null));
   });
 
   it('cada una se lee entera, con lo que lleva, y se abre', async () => {

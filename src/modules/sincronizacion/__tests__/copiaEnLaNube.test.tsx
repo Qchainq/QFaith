@@ -6,6 +6,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { create } from 'zustand';
 
+import type { AlmacenLocal } from '@shared/database/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { renderizar } from '@shared/testing/renderizar';
@@ -28,6 +29,7 @@ const RESUMEN = { enviados: 0, recibidos: 0, conflictos: 0, rechazados: 0 };
 const sincronizar = jest.fn();
 const sincronizacion = {
   usuarioId: 'ana',
+  almacen: { seTrajoTodo: async () => true } as unknown as AlmacenLocal,
   motor: {
     sincronizar,
     conflictosPendientes: async () => ['uno'],

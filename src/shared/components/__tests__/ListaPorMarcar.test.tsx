@@ -17,7 +17,13 @@ const paso = (texto: string, hecho = false): Paso => ({ id: texto, texto, hecho 
 const alTerminar = jest.fn<void, [readonly Paso[]]>();
 let puestos: readonly Paso[] = [];
 
-function Lista({ de = [] }: { readonly de?: readonly Paso[] }) {
+function Lista({
+  de = [],
+  sinMarcar = false,
+}: {
+  readonly de?: readonly Paso[];
+  readonly sinMarcar?: boolean;
+}) {
   const [pasos, setPasos] = useState(de);
   puestos = pasos;
   return (
@@ -29,6 +35,7 @@ function Lista({ de = [] }: { readonly de?: readonly Paso[] }) {
       anadir="Añadir"
       quitar={(texto) => `Quitar «${texto}»`}
       noCabe="No ha cabido todo"
+      sinMarcar={sinMarcar}
     />
   );
 }
@@ -138,4 +145,13 @@ it('con un teclado que pone un salto en vez de avisar también se pasa a la sigu
   renderizar(<Lista de={[paso('Uno')]} />);
   fireEvent.changeText(linea(0), 'Uno\n');
   expect(textos()).toEqual(['Uno', '']);
+});
+
+it('lo que todavía no ha pasado se escribe y se quita, y no se puede marcar', () => {
+  renderizar(<Lista de={[paso('¿Qué nos llamó la atención?')]} sinMarcar />);
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  fireEvent.changeText(linea(0), '¿Qué nos gustó?');
+  expect(textos()).toEqual(['¿Qué nos gustó?']);
+  pulsar('Quitar «¿Qué nos gustó?»');
+  expect(textos()).toEqual([]);
 });

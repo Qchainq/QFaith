@@ -81,6 +81,7 @@ export function PantallaProgreso({
         <Desplazable separacion="md">
           {cuentas === undefined || dias === undefined ? null : cuentas.length === 0 ? (
             <EstadoVacio
+              loTuyo
               icono="progreso"
               tinte="oliva"
               mensaje={t(periodo === 'todo' ? 'progreso.vacio' : 'progreso.vacioEnEstosDias')}

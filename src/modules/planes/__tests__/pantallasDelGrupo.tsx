@@ -44,6 +44,7 @@ export const lecturaDePrueba = (extra: Partial<LecturaDelGrupo> = {}): LecturaDe
   dias: [1, 2, 3, 4, 5, 6, 7],
   descansos: [],
   cerrada: false,
+  terminadaEn: null,
   creadaEn: '2026-12-27T10:00:00.000Z',
   codigo: null,
   personas: 3,
@@ -53,6 +54,7 @@ export const lecturaDePrueba = (extra: Partial<LecturaDelGrupo> = {}): LecturaDe
   iglesia: 'Iglesia de prueba',
   grupo: 'Los jueves en casa',
   organiza: 'Luis',
+  seReune: null,
   ...extra,
 });
 
@@ -146,6 +148,7 @@ export function LaLectura({ lectura, ...extra }: Partial<PropsPantallaLecturaEnG
       hoy={HOY}
       donde={dondeVaElGrupo(cual, HOY)}
       mio={{ actual: 1, leidas: new Set() }}
+      aMiRitmo={false}
       faltaElPlan={false}
       deAntes={false}
       alReintentar={nada}
@@ -157,11 +160,14 @@ export function LaLectura({ lectura, ...extra }: Partial<PropsPantallaLecturaEnG
       alLeer={nada}
       alAbrirUna={nada}
       alIrConElGrupo={nada}
+      alSeguirAMiRitmo={nada}
       alPonerEnMarcha={nada}
       alCompartir={nada}
       alVerQuienes={nada}
       alPrepararReunion={nada}
       alInvitar={null}
+      alContar={null}
+      recienPropuesta={false}
       alProponerOtra={nada}
       alVolver={nada}
       {...extra}
@@ -226,6 +232,25 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
   [
     'Una lectura en grupo',
     () => <LaLectura lectura={lecturaDePrueba({ codigo: 'ABCD2345' })} alInvitar={nada} />,
+  ],
+  [
+    'Una lectura en grupo, recién propuesta',
+    () => (
+      <LaLectura
+        lectura={lecturaDePrueba({ empieza: '2027-01-04' })}
+        hecho="Lista."
+        recienPropuesta
+        alContar={nada}
+      />
+    ),
+  ],
+  [
+    'Una lectura en grupo, cerrada antes de acabar',
+    () => (
+      <LaLectura
+        lectura={lecturaDePrueba({ cerrada: true, terminadaEn: `${HOY}T10:00:00.000Z` })}
+      />
+    ),
   ],
   [
     'Una lectura en grupo, sin el plan aquí',

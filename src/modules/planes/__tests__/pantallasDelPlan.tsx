@@ -69,6 +69,7 @@ export function UnPlan({ plan, ...extra }: Partial<PropsPantallaUnPlan>) {
       ocupado={false}
       fallo={null}
       alLeer={nada}
+      alAbrir={nada}
       alMarcar={nada}
       alDeshacer={nada}
       alRetomar={nada}

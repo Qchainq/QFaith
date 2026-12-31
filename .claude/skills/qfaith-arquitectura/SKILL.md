@@ -179,7 +179,8 @@ traces, SQL, tokens ni rutas internas al usuario.
 Ninguna acción ni lectura falla callada. Todo pasa por `shared/errores/fallos.ts`:
 
 - `useIntento` en los formularios: guardar, eliminar y cambiar de estado. El
-  error se enseña junto al botón y lo escrito se queda.
+  error se enseña junto al botón y lo escrito se queda. Con `useFormulario` se le
+  pasan los `valores`: lo que faltaba deja de pedirse en cuanto se corrige.
 - `falloDeLoUltimo` en los contenedores, para lo que va por `mutate`. Se pinta con
   la prop `fallo` de `PantallaBase`, y se limpia con `reset()` al salir.
 - `cargaFallida` para lo que se lee, con `PantallaConError` o `AvisoDeCarga`. Lo

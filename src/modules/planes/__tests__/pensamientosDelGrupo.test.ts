@@ -114,6 +114,15 @@ it('sin red no se da por enviado', async () => {
   await expect(enviar(luis)).rejects.toMatchObject({ categoria: 'conectividad' });
 });
 
+it('de una a la que el grupo tardará en llegar no sale nada, y se dice por qué', async () => {
+  gente.lecturas.datos.lecturas[0]!.dias = [3];
+  // Los miércoles, desde hoy: la cuarta es dentro de tres semanas.
+  expect(await enviar(ana, FRASE, 3)).toMatchObject({ personas: 1 });
+  await expect(enviar(ana, FRASE, 4)).rejects.toMatchObject({
+    claveMensaje: 'planes.grupo.errores.aunNoLlega',
+  });
+});
+
 describe('Lo que se hace con ello', () => {
   const hacer = (quien: Telefono, accion: Parameters<typeof hacerConUnPensamiento>[2]) =>
     hacerConUnPensamiento(quien.fuentes, ID, accion);
@@ -144,8 +153,12 @@ describe('Lo que se hace con ello', () => {
   it('se avisa de un abuso, también por el nombre de la lectura', async () => {
     const [suyo] = (await ver(ana)).pensamientos;
     const aviso = { hacer: 'avisar', motivo: 'harassment', dejarDeRecibir: false } as const;
-    await hacer(ana, { ...aviso, pensamientoId: suyo!.id });
-    await hacer(ana, { ...aviso, pensamientoId: null, dejarDeRecibir: true });
+    await hacer(ana, { ...aviso, pensamientoId: null });
+    // Dejar de recibir, solo con un pensamiento: de un nombre se sabría quién lo escribió.
+    await expect(
+      hacer(ana, { ...aviso, pensamientoId: null, dejarDeRecibir: true }),
+    ).rejects.toThrow();
+    await hacer(ana, { ...aviso, pensamientoId: suyo!.id, dejarDeRecibir: true });
     expect(gente.lecturas.datos.avisos).toEqual([
       { de: 'ana', sobre: 'luis', motivo: 'harassment' },
       { de: 'ana', sobre: 'luis', motivo: 'harassment' },

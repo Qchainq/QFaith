@@ -2,7 +2,7 @@
 //
 // Dice cuándo sonará **y también cuándo no**, antes de guardar. Y explica para
 // qué es el permiso antes de que el teléfono lo pida (Documento 13).
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CampoHora } from '@shared/components/CampoHora';
@@ -77,6 +77,8 @@ export function SeccionRecordatorio({
   const tema = useTema();
   const cuandoSuena = useCuandoSuena();
   const escribirHora = useHoraLegible();
+  // Suele ser lo último del formulario: la hora saldría por debajo de lo que se ve.
+  const [recienEncendido, setRecienEncendido] = useState(false);
   const yaAvisa = paraLeer ? (avisos.habitoDeLeer ?? null) : null;
 
   const suena = situacion === null || situacion === 'porPedir';
@@ -89,11 +91,17 @@ export function SeccionRecordatorio({
           etiqueta={t('recordatorio.titulo')}
           {...(activo && suena && cuando !== null ? { detalle: cuandoSuena(cuando) } : {})}
           valor={activo}
-          alCambiar={alCambiarActivo}
+          alCambiar={(encendido) => {
+            setRecienEncendido(encendido);
+            alCambiarActivo(encendido);
+          }}
         />
 
         {activo ? (
-          <Tramo style={{ marginTop: tema.espaciado.sm, gap: tema.espaciado.md }}>
+          <Tramo
+            seTrae={recienEncendido}
+            style={{ marginTop: tema.espaciado.sm, gap: tema.espaciado.md }}
+          >
             {children}
             <CampoHora
               conAyuda

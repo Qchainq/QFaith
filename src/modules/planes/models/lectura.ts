@@ -111,11 +111,52 @@ export function redondearMinutos(minutos: number): number {
 export const minutosDe = (capitulos: readonly string[]): number =>
   redondearMinutos(enMinutos(capitulos.reduce((suma, clave) => suma + pesoDe(clave), 0)));
 
-export const minutosDeLectura = (lectura: string): number => minutosDe(capitulosDe(lectura));
+/**
+ * Lo que suman los minutos que se dicen de cada uno. Cada capítulo se redondea por su cuenta, y
+ * quien ve «3 min» y «4 min» espera siete en total, aunque sin redondear fueran seis y pico.
+ */
+export const minutosUnoAUno = (capitulos: readonly string[]): number =>
+  redondearMinutos(capitulos.reduce((suma, clave) => suma + minutosDe([clave]), 0));
+
+export const minutosDeLectura = (lectura: string): number => minutosUnoAUno(capitulosDe(lectura));
+
+/** Las horas, contadas de media en media: nadie dice «185 minutos». */
+const enMediasHoras = (minutos: number): { readonly count: number; readonly yMedia: boolean } => {
+  const medias = Math.round(minutos / 30);
+  return { count: Math.floor(medias / 2), yMedia: medias % 2 === 1 };
+};
+
+/** «8 min», «3 h», «3 h y media». Para ir dentro de otra frase. */
+export function tiempoEnCorto(t: TFunction, minutos: number): string {
+  if (minutos < 60) return t('planes.propio.lectura.minutos', { count: minutos });
+  const { count, yMedia } = enMediasHoras(minutos);
+  return t(yMedia ? 'planes.propio.lectura.horasYMedia' : 'planes.propio.lectura.horas', { count });
+}
+
+/** «Unos 8 minutos», «Unas 3 horas y media». */
+export function tiempoEnFrase(t: TFunction, minutos: number): string {
+  if (minutos < 60) return t('planes.lectura.minutos', { count: minutos });
+  const { count, yMedia } = enMediasHoras(minutos);
+  return t(yMedia ? 'planes.lectura.horasYMedia' : 'planes.lectura.horas', { count });
+}
 
 /** Lo que lleva de media cada una de estas. */
 export function minutosDeMedia(lecturas: readonly string[]): number {
   if (lecturas.length === 0) return 0;
   const todas = lecturas.flatMap(capitulosDe).reduce((suma, clave) => suma + pesoDe(clave), 0);
   return redondearMinutos(enMinutos(todas / lecturas.length));
+}
+
+// ── Por dónde se va de una ───────────────────────────────────────────────
+
+/** Se calcula en `use-cases/porDondeVa.ts`. */
+export interface PorDondeVa {
+  /** El capítulo que toca, como lo abre la Biblia. */
+  readonly pasaje: Referencia;
+  /** Ya se ha leído alguno, y queda alguno: se va por la mitad. */
+  readonly aMedias: boolean;
+  /** Están todos leídos, y aún no se ha dado por leída. */
+  readonly acabada: boolean;
+  /** Lo que se tarda en lo que queda, ya redondeado. */
+  readonly minutos: number;
 }

@@ -60,7 +60,7 @@ export function PantallaAccion({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { texto, fecha, aviso } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   // De lo que ya está hecho no se avisa.
   const conAviso = accion === undefined || accion.completadaEn === null;
 

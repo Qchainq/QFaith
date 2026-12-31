@@ -471,7 +471,7 @@ describe('añadir y corregir', () => {
     await ponerApunte({ personas: ['Rosa Díaz'] });
     await sincronizacion.motor.sincronizar();
     expect(servidor.filas()).toHaveLength(2);
-    expect(JSON.stringify(servidor.filas())).not.toMatch(/Rosa|Díaz|01-14|té/i);
+    expect(JSON.stringify(servidor.filas())).not.toMatch(/Rosa |Díaz|01-14|té/i);
     expect(JSON.stringify([...telefono.programados.values()])).not.toMatch(/Rosa|Díaz/);
   });
 

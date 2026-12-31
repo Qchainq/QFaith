@@ -40,7 +40,7 @@ export function PantallaDatos({
   const { t } = useTranslation();
   const formulario = useFormulario<FormularioDatos>({ partida, esNuevo: false, aMedias });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const [conLaDeAqui] = useState(() => zonaDeAqui !== '' && zonaDeAqui !== partida.zona);
 
   const guardar = () =>

@@ -13,22 +13,30 @@ import { Icono } from '@shared/components/Icono';
 import { Rotulo } from '@shared/components/Rotulo';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
-import { mensajeDeFallo } from '@shared/errores/fallos';
+import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
+import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { useLecturasDelGrupo, useLoDeUnaLectura } from '../hooks/useLecturaEnGrupo';
+import {
+  useAvanceAlDia,
+  useCambiarAnimo,
+  useElegirRitmo,
+  useLecturasDelGrupo,
+  useLoDeUnaLectura,
+} from '../hooks/useLecturaEnGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
-import { useSaltarALectura, type PlanPorDentro } from '../hooks/usePlanes';
-import { dondeVaElGrupo } from '../models/grupo';
+import type { PlanPorDentro } from '../hooks/usePlanes';
+import { comoAcabo, diaDeMirarla, dondeVaElGrupo } from '../models/grupo';
+import { animoConocido } from '../models/loDelGrupo';
 import type { DelGrupo } from '../models/planPropio';
 import { MiSitioEnElGrupo } from './HoyDelGrupo';
+import { ElegirAnimo } from './QuienLaHaLeido';
 
 export interface PropsHoyElGrupoLee {
   readonly plan: PlanPorDentro;
   readonly grupo: DelGrupo;
   readonly hoy: string;
-  /** Abre esa lectura del plan personal. */
-  readonly alAbrirLectura: (numero: number) => void;
   /** La pantalla de la lectura en grupo. */
   readonly alAbrirGrupo: () => void;
 }
@@ -37,9 +45,13 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
   const frases = useFrasesDelGrupo(hoy);
-  const saltar = useSaltarALectura();
+  const ritmo = useElegirRitmo();
+  const animar = useCambiarAnimo();
+  // Aquí se marca y se deja un ánimo: llega al grupo ahora, y no cuando toque la copia.
+  useAvanceAlDia();
 
   const { inscripcion, recorrido, delUsuario } = plan;
+  const { id: inscripcionId, estado } = inscripcion;
   const lecturas = inscripcion.propio?.lecturas ?? [];
   const donde = dondeVaElGrupo({ ...grupo, lecturas }, hoy);
   const grande = frases.enGrande(lecturas, donde);
@@ -51,12 +63,45 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
   const lo = useLoDeUnaLectura(deHoy ? ficha : null, deHoy ? donde.numero : 1);
   const hanLeido = (deHoy ? (lo.datos?.hanLeido ?? []) : []).filter(({ soyYo }) => !soyYo);
 
-  const titulo = grande === null || cerrada ? t('planes.grupo.final.titulo') : grande.lectura;
-  const rotulo = ficha === null ? t('planes.grupo.titulo') : frases.conQuien(ficha);
+  // Quien la marca aquí deja aquí su ánimo, sin tener que ir a buscar dónde. Sale de lo que hay en
+  // el plan: también sin conexión.
+  const laDeHoy = deHoy ? delUsuario.find(({ numero }) => numero === donde.numero) : undefined;
+  const leida = laDeHoy?.completadoEn ?? null;
+  const alElegirAnimo =
+    leida === null || !grupo.comparto || estado !== 'active'
+      ? null
+      : (animo: Animo | null): void =>
+          animar.mutate({
+            lecturaId: grupo.id,
+            inscripcionId,
+            numero: laDeHoy?.numero ?? 1,
+            leida: diaDe(leida),
+            animo,
+          });
+
+  const acabo = ficha === null ? donde : dondeVaElGrupo(ficha, diaDeMirarla(ficha, hoy));
+  const titulo =
+    grande === null || cerrada
+      ? t(`planes.grupo.final.${comoAcabo(lecturas, acabo)}.titulo`)
+      : grande.lectura;
+  const conQuien = ficha === null ? t('planes.grupo.titulo') : frases.conQuien(ficha);
+  const rotulo = grande === null || cerrada ? conQuien : grande.cuando;
+  const quienes =
+    hanLeido.length === 0
+      ? null
+      : t('planes.grupo.quienes.hoy', {
+          count: hanLeido.length,
+          nombres: frases.nombres(hanLeido),
+        });
+  const descanso = cerrada ? null : (grande?.descanso ?? null);
+  const fallo = falloDeLoUltimo([ritmo, 'errores.cambio'], [animar, 'errores.cambio']);
   return (
     <>
       <TarjetaPulsable
-        etiqueta={`${titulo}. ${t('planes.grupo.hoy.ver')}`}
+        // Quien no la ve oye lo mismo que está escrito: qué toca, y quién la ha leído ya.
+        etiqueta={[`${rotulo}: ${titulo}`, quienes, descanso, t('planes.grupo.hoy.ver')]
+          .flatMap((algo) => (algo === null ? [] : [algo.replace(/\.$/, '')]))
+          .join('. ')}
         separacion="sm"
         relleno="md"
         alPulsar={alAbrirGrupo}
@@ -64,28 +109,30 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md - 2 }}>
           <Emblema icono="iglesia" tinte="oliva" />
           <View style={{ flex: 1, gap: 1 }}>
-            <Rotulo texto={grande === null || cerrada ? rotulo : grande.cuando} />
+            <Rotulo texto={rotulo} />
             <Texto nivel="subtitulo" serif>
               {titulo}
             </Texto>
-            {hanLeido.length === 0 ? null : (
-              <Texto nivel="nota" tono="secundario">
-                {t('planes.grupo.quienes.hoy', {
-                  count: hanLeido.length,
-                  nombres: frases.nombres(hanLeido),
-                })}
-              </Texto>
-            )}
-            {grande === null || grande.descanso === null || cerrada ? null : (
-              <Texto nivel="nota" tono="secundario">
-                {grande.descanso}
-              </Texto>
+            {[quienes, descanso].map((algo) =>
+              algo === null ? null : (
+                <Texto key={algo} nivel="nota" tono="secundario">
+                  {algo}
+                </Texto>
+              ),
             )}
           </View>
           <Icono nombre="seguir" color={colores.textoTenue} tamano={20} />
         </View>
       </TarjetaPulsable>
-      {cerrada || inscripcion.estado !== 'active' ? null : (
+      {alElegirAnimo === null ? null : (
+        <ElegirAnimo
+          elegido={animoConocido(laDeHoy?.animo)}
+          trabajando={animar.isPending}
+          alElegir={alElegirAnimo}
+        />
+      )}
+      {/* Quien va a su ritmo ya lo ha dicho, y aquí está su lectura. Cómo volver, en el grupo. */}
+      {cerrada || estado !== 'active' || grupo.aMiRitmo === true ? null : (
         <MiSitioEnElGrupo
           lecturas={lecturas}
           donde={donde}
@@ -97,15 +144,16 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
               ),
             ),
           }}
-          trabajando={saltar.isPending}
-          alIrConElGrupo={(numero) => saltar.mutate({ inscripcionId: inscripcion.id, numero })}
+          trabajando={ritmo.isPending}
+          alIrConElGrupo={(conElGrupo) => ritmo.mutate({ inscripcionId, conElGrupo })}
+          alSeguirAMiRitmo={() => ritmo.mutate({ inscripcionId, conElGrupo: null })}
         />
       )}
-      {saltar.isError ? (
+      {fallo === null ? null : (
         <Texto nivel="nota" tono="error" accessibilityLiveRegion="polite">
-          {t(mensajeDeFallo(saltar.error, 'errores.cambio'))}
+          {t(fallo)}
         </Texto>
-      ) : null}
+      )}
     </>
   );
 }

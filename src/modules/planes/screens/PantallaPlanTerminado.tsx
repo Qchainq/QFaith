@@ -6,44 +6,49 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Boton } from '@shared/components/Boton';
-import { BotonConPregunta } from '@shared/components/BotonConPregunta';
-import { Desplazable } from '@shared/components/Desplazable';
+import { Desplazable, Tramo } from '@shared/components/Desplazable';
 import { ALTO_DE_SENDERO } from '@shared/components/dibujos/Sendero';
-import { Icono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
-import { Superficie } from '@shared/components/Superficie';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { BorrarElPlan } from '../components/BorrarElPlan';
 import { CaminoDelPlan } from '../components/CaminoDelPlan';
 import { LoQueSeLleva } from '../components/LoQueSeLleva';
 import type { PlanPorDentro } from '../hooks/usePlanes';
-import { nombreDeLectura } from '../models/nombreDeLectura';
+import { nombreDeLectura, tituloDePlan } from '../models/nombreDeLectura';
 import { diasLeidos } from '../models/plan';
 import { alTerminar } from '../use-cases/recorrido';
 
 /** Lo que cabe leer de lo escrito sin abrirlo. */
 const RENGLONES = 4;
 
+/** Lo que deja el sol para el título, en un teléfono de los estrechos. */
+const LIBRE = 244;
+
 export interface PropsPantallaPlanTerminado {
   readonly plan: PlanPorDentro;
   /** `false` si ya se está leyendo otra vez, o si ya no queda nada que leer. */
   readonly sePuedeRepetir: boolean;
-  /** Ya se ha guardado en el Memorial, desde aquí mismo. */
+  /** Ya se guardó en el Memorial, y sigue allí. */
   readonly guardado: boolean;
   readonly ocupado: boolean;
   readonly fallo: string | null;
   readonly sitio?: Sitio;
   readonly alAbrir: (numero: number) => void;
   readonly alVerTodas: () => void;
+  /** Lo abre para guardarlo o, si ya lo está, para verlo. */
   readonly alGuardarEnMemorial: () => void;
   readonly alRepetir: () => void;
   readonly alCrearOtro: () => void;
-  readonly alBorrar: () => void;
+  /** Con este plan se participa en una lectura en grupo. */
+  readonly delGrupo?: boolean;
+  /** Con `true`, saliendo antes de la lectura en grupo. */
+  readonly alBorrar: (saliendo: boolean) => void;
   readonly alVolver: () => void;
 }
 
@@ -59,6 +64,7 @@ export function PantallaPlanTerminado({
   alGuardarEnMemorial,
   alRepetir,
   alCrearOtro,
+  delGrupo = false,
   alBorrar,
   alVolver,
 }: PropsPantallaPlanTerminado) {
@@ -71,7 +77,8 @@ export function PantallaPlanTerminado({
 
   return (
     <PantallaBase
-      titulo={plan.plan.titulo}
+      // El nombre, debajo: puede ser largo, y aquí caería sobre el sol y el camino.
+      titulo={t('planes.posicion.completado')}
       alVolver={alVolver}
       fallo={fallo}
       dibujo={{
@@ -79,6 +86,7 @@ export function PantallaPlanTerminado({
         pintado: (
           <CaminoDelPlan plan={{ total, vaPor: total + 1, leidas: recorrido.leidas, alAbrir }} />
         ),
+        libre: LIBRE,
         tono: 'marino',
         color: escena.sendero.cielo.colores[0],
       }}
@@ -86,7 +94,7 @@ export function PantallaPlanTerminado({
       <Desplazable separacion="lg" sitio={sitio}>
         <View style={{ gap: espaciado.xs }}>
           <Texto nivel="tituloSecundario" serif accessibilityRole="header">
-            {t('planes.propio.fin.mensaje')}
+            {tituloDePlan(plan.plan.titulo)}
           </Texto>
           {desde === null || hasta === null ? null : (
             <Texto tono="secundario">
@@ -95,23 +103,28 @@ export function PantallaPlanTerminado({
                 : t('planes.propio.fin.fechas', { desde: legible(desde), hasta: legible(hasta) })}
             </Texto>
           )}
+          <Texto tono="secundario">{t('planes.propio.fin.mensaje')}</Texto>
         </View>
 
         <LoQueSeLleva lecturas={diasLeidos(delUsuario)} lleva={lleva} />
 
         {guardado ? (
-          <Superficie tinte="dorado" relleno="md">
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm }}>
-              <Icono nombre="memorial" color={colores.tintes.dorado.color} tamano={20} />
-              <Texto
-                nivel="boton"
-                accessibilityLiveRegion="polite"
-                style={{ flex: 1, color: colores.tintes.dorado.color }}
-              >
-                {t('planes.propio.fin.guardado')}
-              </Texto>
-            </View>
-          </Superficie>
+          <View style={{ gap: espaciado.sm }}>
+            <Texto
+              tono="secundario"
+              accessibilityLiveRegion="polite"
+              style={{ textAlign: 'center' }}
+            >
+              {t('planes.propio.fin.guardado')}
+            </Texto>
+            <Boton
+              variante="secundario"
+              color="dorado"
+              icono="memorial"
+              etiqueta={t('planes.propio.fin.verRecuerdo')}
+              onPress={alGuardarEnMemorial}
+            />
+          </View>
         ) : (
           <Boton
             icono="memorial"
@@ -152,7 +165,7 @@ export function PantallaPlanTerminado({
           </Seccion>
         )}
 
-        <View style={{ gap: espaciado.sm }}>
+        <Tramo style={{ gap: espaciado.sm }}>
           <Boton
             variante="secundario"
             icono="lectura"
@@ -174,14 +187,8 @@ export function PantallaPlanTerminado({
             deshabilitado={ocupado}
             onPress={alCrearOtro}
           />
-          <BotonConPregunta
-            etiqueta={t('planes.propio.ajustar.borrar')}
-            pregunta={t('planes.propio.ajustar.borrarPregunta')}
-            confirmar={t('planes.propio.ajustar.borrarConfirmar')}
-            deshabilitado={ocupado}
-            alConfirmar={alBorrar}
-          />
-        </View>
+          <BorrarElPlan delGrupo={delGrupo} deshabilitado={ocupado} alBorrar={alBorrar} />
+        </Tramo>
       </Desplazable>
     </PantallaBase>
   );

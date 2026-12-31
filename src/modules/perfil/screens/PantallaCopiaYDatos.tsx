@@ -92,8 +92,9 @@ export function PantallaCopiaYDatos({
               />
             )}
           </GrupoFilas>
-          {/* Apagada, ya lo dice el aviso de arriba. */}
-          {sincronizacion === null || !ajustes.respaldoEnNube ? null : (
+          {/* Apagada, ya lo dice el aviso de arriba; pero no que falte algo por traer. */}
+          {sincronizacion === null ||
+          (!ajustes.respaldoEnNube && sincronizacion.en !== 'porTraer') ? null : (
             <LineaDeSincronizacion situacion={sincronizacion} />
           )}
         </>

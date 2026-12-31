@@ -15,6 +15,7 @@ import {
   type Animo,
   type FichaDeLectura,
 } from '@shared/services/supabase/repositorioLecturaEnGrupo';
+import type { HorarioDeReunion } from '@shared/services/supabase/repositorioOrganizarIglesia';
 
 import type { DelGrupo } from './planPropio';
 
@@ -27,6 +28,8 @@ export interface LecturaDelGrupo extends FichaDeLectura {
   readonly grupo: string | null;
   /** Cómo se llama quien la organiza. `null` si no se sabe, o si ya no hay nadie. */
   readonly organiza: string | null;
+  /** Cuándo se reúne su grupo, si es de uno y lo ha dicho: para proponer cuándo hablar de ello. */
+  readonly seReune: HorarioDeReunion | null;
 }
 
 /** Con quién se puede leer: un grupo, toda la iglesia, o quien tenga el código. */
@@ -61,6 +64,7 @@ const esquemaLectura = z.object({
   dias: z.array(z.number()).min(1),
   descansos: z.array(esquemaDescanso),
   cerrada: z.boolean(),
+  terminadaEn: z.string().nullable().default(null),
   creadaEn: z.string(),
   codigo: z.string().nullable(),
   personas: z.number(),
@@ -70,6 +74,15 @@ const esquemaLectura = z.object({
   iglesia: z.string(),
   grupo: z.string().nullable(),
   organiza: z.string().nullable(),
+  // Lo que se guardó antes de que se supiera esto sigue valiendo.
+  seReune: z
+    .object({
+      dias: z.array(z.number()),
+      hora: z.string().nullable(),
+      lugar: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const esquemaLecturasDelGrupo: z.ZodType<LecturasDelGrupo> = z.object({
@@ -155,6 +168,7 @@ export type DestinoDelGrupo =
   /** `grupoId`: ya se sabe con quién, que se viene de ese grupo. */
   | { readonly que: 'proponer'; readonly grupoId: string | null }
   | { readonly que: 'lectura'; readonly id: string }
+  | { readonly que: 'reunion'; readonly id: string }
   | { readonly que: 'escribir'; readonly id: string; readonly numero: number };
 
 export function escribirDestino(destino: DestinoDelGrupo): string {
@@ -166,7 +180,8 @@ export function escribirDestino(destino: DestinoDelGrupo): string {
     case 'proponer':
       return destino.grupoId === null ? 'proponer' : `proponer:${destino.grupoId}`;
     case 'lectura':
-      return `lectura:${destino.id}`;
+    case 'reunion':
+      return `${destino.que}:${destino.id}`;
     case 'escribir':
       return `escribir:${destino.id}:${destino.numero}`;
   }
@@ -177,7 +192,7 @@ export function leerDestino(escrito: string): DestinoDelGrupo {
   const [que, id = '', numero = ''] = escrito.split(':');
   if (que === 'codigo') return { que };
   if (que === 'proponer') return { que, grupoId: id === '' ? null : id };
-  if (que === 'lectura' && id !== '') return { que, id };
+  if ((que === 'lectura' || que === 'reunion') && id !== '') return { que, id };
   if (que === 'escribir' && id !== '' && Number(numero) > 0) {
     return { que, id, numero: Number(numero) };
   }

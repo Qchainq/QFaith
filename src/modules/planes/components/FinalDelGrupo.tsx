@@ -12,7 +12,7 @@ import { fechaLegible } from '@shared/i18n/fechas';
 import { nombreDeLibro } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { dondeVaElGrupo, librosDelGrupo } from '../models/grupo';
+import { comoAcabo, librosDelGrupo, llegaronA, type DondeVaElGrupo } from '../models/grupo';
 import { capitulosDelLibro, textoDeLectura } from '../models/lectura';
 import type { LecturaDelGrupo } from '../models/loDelGrupo';
 
@@ -21,9 +21,8 @@ const CABEN = 12;
 
 export interface PropsFinalDelGrupo {
   readonly lectura: LecturaDelGrupo;
-  /** Llegó a la última. Si no, la cerró antes quien la organizaba. */
-  readonly leidaEntera: boolean;
-  readonly hoy: string;
+  /** Hasta dónde llegó. No siempre es el final: puede cerrarla antes quien la organiza. */
+  readonly donde: DondeVaElGrupo;
   /** La que me toca a mí, si mi plan sigue en marcha. */
   readonly actual: number | null;
   readonly alSeguir: (numero: number) => void;
@@ -32,8 +31,7 @@ export interface PropsFinalDelGrupo {
 
 export function FinalDelGrupo({
   lectura,
-  leidaEntera,
-  hoy,
+  donde,
   actual,
   alSeguir,
   alProponerOtra,
@@ -41,9 +39,9 @@ export function FinalDelGrupo({
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
   const { lecturas, empieza } = lectura;
-  const { pasadas } = dondeVaElGrupo(lectura, hoy);
+  const como = comoAcabo(lecturas, donde);
   // Solo los que se leyeron enteros.
-  const libros = librosDelGrupo(lecturas, pasadas)
+  const libros = librosDelGrupo(lecturas, llegaronA(donde))
     .filter(({ libro, pasados }) => pasados === capitulosDelLibro(libro))
     .map(({ libro }) => nombreDeLibro(t, libro));
   return (
@@ -56,20 +54,22 @@ export function FinalDelGrupo({
           accessibilityRole="header"
           style={{ textAlign: 'center' }}
         >
-          {t('planes.grupo.final.titulo')}
+          {t(`planes.grupo.final.${como}.titulo`)}
         </Texto>
         <Texto tono="secundario" style={{ textAlign: 'center' }}>
-          {leidaEntera
-            ? t('planes.grupo.final.texto', {
-                count: lecturas.length,
+          {como === 'sinEmpezar'
+            ? t('planes.grupo.final.sinEmpezar.texto')
+            : t('planes.grupo.final.texto', {
+                count: llegaronA(donde),
                 dia: fechaLegible(empieza, i18n.language),
-              })
-            : t('planes.grupo.final.cerrada')}
+              })}
         </Texto>
       </View>
       {libros.length === 0 || libros.length > CABEN ? null : (
         <View style={{ alignItems: 'center', gap: espaciado.sm }}>
-          <Texto nivel="etiqueta">{t('planes.grupo.final.libros')}</Texto>
+          <Texto nivel="etiqueta" style={{ textAlign: 'center' }}>
+            {t('planes.grupo.final.libros')}
+          </Texto>
           <Nombres nombres={libros} centrados />
         </View>
       )}

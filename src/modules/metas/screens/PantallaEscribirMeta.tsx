@@ -91,7 +91,7 @@ export function PantallaEscribirMeta({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { clase } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   // Al volver a la lista de clases no se pierde lo que ya se había puesto.
   const [cambiandoDeClase, setCambiandoDeClase] = useState(false);
   const eligiendo = clase === null || cambiandoDeClase;

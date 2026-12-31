@@ -46,8 +46,13 @@ export function useDecidir() {
     onSettled: async () => {
       await contarLoQueQueda(dependencias.motor);
       // Todas y no solo esta: lo elegido se ve en el diario, en la oración o
-      // donde viva, y sus recordatorios pueden cambiar.
-      await consultas.invalidateQueries();
+      // donde viva, y sus recordatorios pueden cambiar. Se espera a la lista, y no a las
+      // demás: alguna pregunta a la red.
+      const lista = consultas.invalidateQueries({
+        queryKey: ['porDecidir', dependencias.usuarioId],
+      });
+      void consultas.invalidateQueries();
+      await lista;
     },
     // Repetir una decisión sin que nadie lo pida no es un reintento inocuo.
     retry: false,

@@ -12,7 +12,6 @@ import { Seccion } from '@shared/components/Seccion';
 
 import { useLecturasDelGrupo } from '../hooks/useLecturaEnGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
-import { dondeVaElGrupo } from '../models/grupo';
 import type { DestinoDelGrupo } from '../models/loDelGrupo';
 
 export interface PropsLecturaDeUnGrupo {
@@ -52,12 +51,7 @@ export function LecturaDeUnGrupo({ grupoId, enSuTarjeta, alAbrir }: PropsLectura
           icono="planes"
           tinte="oliva"
           titulo={lectura.titulo}
-          detalle={
-            lectura.participo
-              ? (frases.enCorto(lectura.lecturas, dondeVaElGrupo(lectura, hoy)) ??
-                t('planes.grupo.final.titulo'))
-              : t('planes.grupo.enIglesia.ver')
-          }
+          detalle={lectura.participo ? frases.enCorto(lectura) : t('planes.grupo.enIglesia.ver')}
           alPulsar={() => alAbrir({ que: 'lectura', id: lectura.id })}
         />
       ))

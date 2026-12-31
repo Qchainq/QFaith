@@ -555,7 +555,13 @@ export function PantallaBase({
   const huecos = useMemo<Huecos>(() => ({ lateral, reservado }), [lateral, reservado]);
   // Solo la llevan las que tienen dibujo, y esas la pintan una vez: no hace falta recordarla.
   const conCabecera: Huecos = conLoDemas
-    ? { ...huecos, cabecera, colorDeArriba, montado: compacta ? 0 : montado }
+    ? {
+        ...huecos,
+        cabecera,
+        colorDeArriba,
+        tapadoArriba: bajoLosBotones,
+        montado: compacta ? 0 : montado,
+      }
     : huecos;
 
   return (

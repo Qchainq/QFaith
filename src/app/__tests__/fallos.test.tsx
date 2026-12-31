@@ -18,6 +18,7 @@ import { claveDeSugerida } from '@modules/metas/models/clave';
 import { MetasContenedor } from '@modules/metas/screens/MetasContenedor';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
+import { claveDelGrupo } from '@modules/planes/models/clave';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { claveDeIlustracion } from '@modules/predicaciones/models/clave';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
@@ -28,6 +29,8 @@ import {
   ProveedorSincronizacion,
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { moverDia } from '@shared/i18n/calendario';
+import { diaDe } from '@shared/i18n/fechas';
 import es from '@shared/i18n/locales/es.json';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import {
@@ -358,6 +361,59 @@ async function terminarPlan(): Promise<void> {
 }
 
 /**
+ * Una lectura en grupo que hoy va por Rut 3, delante. El servidor contesta como el de verdad:
+ * lo que se rompe es el teléfono.
+ */
+async function anteLaLecturaDelGrupo({ comparto = false } = {}): Promise<void> {
+  let participo = false;
+  const iglesia = { church_id: 'iglesia-1', user_id: USUARIO, role: 'member' };
+  const responde: Readonly<Record<string, () => readonly unknown[]>> = {
+    church_memberships: () => [
+      { ...iglesia, id: 'm1', membership_status: 'active', joined_at: null, display_name: 'Ana' },
+    ],
+    churches: () => [{ id: 'iglesia-1', name: 'El Olivo', slug: 'el-olivo' }],
+    group_memberships: () => [{ id: 'g1', group_id: 'jueves', user_id: USUARIO, status: 'active' }],
+    church_groups: () => [{ id: 'jueves', church_id: 'iglesia-1', name: 'Los jueves en casa' }],
+    unirse_a_lectura: () => {
+      participo = true;
+      return [];
+    },
+    lecturas_en_grupo: () => [
+      {
+        id: 'lectura-1',
+        church_id: 'iglesia-1',
+        group_id: 'jueves',
+        audience: 'group',
+        organizer_user_id: null,
+        title: 'Rut, entre amigos',
+        readings: ['RUT 1', 'RUT 2', 'RUT 3', 'RUT 4'],
+        starts_on: moverDia(diaDe(new Date().toISOString()), -2),
+        weekdays: [1, 2, 3, 4, 5, 6, 7],
+        pauses: [],
+        status: 'active',
+        created_at: new Date().toISOString(),
+        finished_at: null,
+        join_code: null,
+        people: 3,
+        participates: participo,
+        shares_progress: participo && comparto,
+        can_remove: false,
+      },
+    ],
+  };
+  mockPeticion.mockImplementation(async ({ ruta }: { ruta: string }) => ({
+    estado: 200,
+    codigo: null,
+    filas: responde[/^\/(?:rpc\/)?(\w+)/.exec(ruta)?.[1] ?? '']?.() ?? [],
+  }));
+  montar(<PlanesContenedor porSeguir={{ clave: claveDelGrupo('lectura:lectura-1') }} />);
+  await screen.findByText(planes.grupo.queVeran.titulo);
+}
+const UNIRME = planes.grupo.ficha.unirme;
+const animoElegido = (): boolean | undefined =>
+  screen.getByRole('button', { name: planes.grupo.animo.amen }).props.accessibilityState?.selected;
+
+/**
  * Cada acción: cómo se llega a ella, qué se pulsa, qué se dice si no sale, cómo
  * se sabe que no se ha perdido nada y cómo se ve cuando al fin sale.
  */
@@ -537,7 +593,8 @@ const ACCIONES: readonly {
       await pulsar(planes.verDiasLeidos);
       await pulsar(planes.propio.plan.todas);
       await pulsar(/^Título del día 1/);
-      await escribir(planes.loQueEscribiste, 'Lo entiendo mejor ahora');
+      // Se marcó sin escribir nada: se le pregunta lo mismo que al leerlo.
+      await escribir(planes.reflexion, 'Lo entiendo mejor ahora');
     },
     hacer: () => pulsar(planes.guardarReflexion),
     aviso: errores.guardar,
@@ -551,6 +608,34 @@ const ACCIONES: readonly {
     aviso: errores.cambio,
     intacto: () => expect(screen.getByText(planes.terminados)).toBeTruthy(),
     hecho: () => screen.getByText('Texto del día 1.'),
+  },
+  {
+    que: 'ir por la misma lectura que el grupo',
+    llegar: async () => {
+      await anteLaLecturaDelGrupo();
+      await pulsar(new RegExp(`^${planes.grupo.ficha.principio}`), 'radio');
+      await pulsar(UNIRME);
+      await screen.findByText(planes.grupo.ficha.hecha);
+    },
+    hacer: () => pulsar(planes.grupo.miSitio.conElGrupo),
+    aviso: errores.cambio,
+    intacto: () => expect(screen.getByText('Tú vas por Rut 1')).toBeTruthy(),
+    hecho: () => screen.getByText(planes.grupo.miSitio.yaVas),
+  },
+  {
+    que: 'dejarle un ánimo al grupo',
+    llegar: async () => {
+      await anteLaLecturaDelGrupo({ comparto: true });
+      await pulsar(UNIRME);
+      await pulsar(/^Hoy el grupo lee: Rut 3/);
+      await pulsar(planes.propio.plan.marcar);
+      await pulsar(/^Hoy el grupo lee: Rut 3/);
+      await screen.findByText(planes.grupo.animo.titulo);
+    },
+    hacer: () => pulsar(planes.grupo.animo.amen),
+    aviso: errores.cambio,
+    intacto: () => expect(animoElegido()).toBe(false),
+    hecho: () => expect(animoElegido()).toBe(true),
   },
   {
     que: 'marcar una petición como respondida',
@@ -879,6 +964,22 @@ describe('lo que se dejó atrás', () => {
     await esperarQueSeVaya(() => screen.queryByText(errores.cambio));
   });
 
+  it('una lectura en grupo a la que se entró sin sitio para su plan se pone en marcha después', async () => {
+    await anteLaLecturaDelGrupo();
+    const arreglar = sinSitio();
+    await pulsar(UNIRME);
+    // En el grupo ya se está: lo que falta es el plan, y se dice.
+    expect(await screen.findByText(errores.cambio)).toBeTruthy();
+    await pulsar(planes.grupo.sinPlan.poner);
+    expect(await screen.findByText(planes.grupo.ficha.yaEstas)).toBeTruthy();
+    expect(screen.queryByText(errores.cambio)).toBeNull();
+
+    arreglar();
+    await pulsar(planes.grupo.ficha.ponerlaEnMarcha);
+    expect(await screen.findByText(planes.grupo.ficha.hecha)).toBeTruthy();
+    expect(screen.queryByText(planes.grupo.sinPlan.texto)).toBeNull();
+  });
+
   it('un día de un plan que no se pudo marcar', async () => {
     await empezarPlan();
     await pulsar(leerElDia(1));
@@ -965,6 +1066,18 @@ describe('lo que no se puede abrir no parece vacío', () => {
 });
 
 describe('lo que falla a medias no se da por sabido', () => {
+  it('unas lecturas en grupo que no llegan no son que no haya ninguna', async () => {
+    mockPeticion.mockImplementation(async () => ({ estado: 500, codigo: null, filas: [] }));
+    montar(<PlanesContenedor porSeguir={{ clave: claveDelGrupo() }} />);
+    expect(await screen.findByText(errores.cargar)).toBeTruthy();
+    expect(screen.queryByText(planes.grupo.vacia.titulo)).toBeNull();
+    expect(screen.queryByText(planes.grupo.sinIglesia.titulo)).toBeNull();
+
+    mockPeticion.mockImplementation(async () => ({ estado: 200, codigo: null, filas: [] }));
+    await pulsar(comun.reintentar);
+    expect(await screen.findByText(planes.grupo.sinIglesia.titulo)).toBeTruthy();
+  });
+
   it('un hábito que quizá ya esté hecho no se ofrece para marcar', async () => {
     await conUnHabito();
     const leer = noSeLee('habit_logs');

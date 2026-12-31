@@ -441,7 +441,8 @@ select r.created_at, r.reason, r.content_type, i.id as iglesia, i.name, i.status
  order by r.created_at;
 
 -- Parar una iglesia entera: nadie la encuentra, deja de verse y nadie organiza nada en ella.
--- Con `active` vuelve a como estaba.
+-- Con `active` vuelve a como estaba. Quienes ya leían la Biblia juntos pueden seguir (0044): para
+-- eso no hay más que retirar la lectura, como más arriba.
 update public.churches set status = 'suspended' where id = '…';
 
 -- O solo eso.

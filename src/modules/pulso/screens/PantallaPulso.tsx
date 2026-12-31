@@ -247,7 +247,7 @@ function EditorPulso({
     alEmpezar();
     formulario.cambiar(cambio);
   };
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   // Sin campo: en blanco parecería que no se escribió nada.
   const sinCampo = pulso?.ilegible === true;
 

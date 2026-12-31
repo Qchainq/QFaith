@@ -76,6 +76,7 @@ const FICHA = {
   dias: [1, 2, 3, 4, 5],
   descansos: [{ desde: '2027-03-22', hasta: '2027-03-28' }],
   cerrada: false,
+  terminadaEn: null,
   creadaEn: '2026-12-30T10:00:00+00:00',
   codigo: 'ABCD2345',
   personas: 3,
@@ -86,9 +87,15 @@ const FICHA = {
 
 describe('encontrarla', () => {
   it('la lista trae la ficha entera de cada una', async () => {
-    const { repositorio, pedidas } = montar({ cuerpo: [FILA, { ...FILA, status: 'finished' }] });
+    const terminadaEn = '2027-02-01T19:00:00+00:00';
+    const { repositorio, pedidas } = montar({
+      cuerpo: [FILA, { ...FILA, status: 'finished', finished_at: terminadaEn }],
+    });
 
-    await expect(repositorio.lecturas()).resolves.toEqual([FICHA, { ...FICHA, cerrada: true }]);
+    await expect(repositorio.lecturas()).resolves.toEqual([
+      FICHA,
+      { ...FICHA, cerrada: true, terminadaEn },
+    ]);
     expect(pedidas).toEqual([{ metodo: 'POST', ruta: '/rpc/lecturas_en_grupo', cuerpo: {} }]);
   });
 
@@ -404,6 +411,7 @@ describe('cuando no puede ser', () => {
     [409, 'PT409', 'noCabe'],
     [410, 'PT410', 'cerrada'],
     [412, 'PT412', 'noComparto'],
+    [425, 'PT425', 'aunNoLlega'],
     [429, 'PT429', 'demasiadas'],
     [404, 'PGRST202', 'noDisponible'],
     [404, 'PGRST205', 'noDisponible'],

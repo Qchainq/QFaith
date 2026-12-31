@@ -69,6 +69,7 @@ export function PantallaIlustraciones({
         ListEmptyComponent={
           vacia ? (
             <EstadoVacio
+              loTuyo
               icono="foto"
               tinte="arcilla"
               titulo={t('predicaciones.ilustraciones.vacio.titulo')}

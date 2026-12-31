@@ -18,8 +18,13 @@ import { create } from 'zustand';
 import { escrituraDelCalendario, inicioDeLaSemana } from '@shared/i18n/calendario';
 import { registrarActividad, ultimaActividadMs } from '@shared/services/seguridad/actividad';
 import { ProveedorVolver } from '@shared/navigation/volver';
-import { demasiadoPequenos, interactivosDe, sinNombre } from '@shared/testing/accesibilidad';
-import { loQueSeDesplaza } from '@shared/testing/desplazamiento';
+import {
+  demasiadoPequenos,
+  estiloPlano,
+  interactivosDe,
+  sinNombre,
+} from '@shared/testing/accesibilidad';
+import { colocar, loQueSeDesplaza } from '@shared/testing/desplazamiento';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { Aviso } from '../Aviso';
@@ -27,7 +32,7 @@ import { Boton } from '../Boton';
 import { BotonConPregunta } from '../BotonConPregunta';
 import { CampoTexto } from '../CampoTexto';
 import { Casilla } from '../Casilla';
-import { Desplazable } from '../Desplazable';
+import { Desplazable, Tramo } from '../Desplazable';
 import { DiasDeLaSemana } from '../DiasDeLaSemana';
 import { Icono } from '../Icono';
 import { Lista, type PropsLista } from '../Lista';
@@ -37,6 +42,7 @@ import { Opciones } from '../Opciones';
 import { PantallaBase } from '../PantallaBase';
 import { Superficie } from '../Superficie';
 import { Texto } from '../Texto';
+import { Tramos } from '../Tramos';
 
 describe('Boton', () => {
   it('llama a su acción al pulsarlo', () => {
@@ -880,6 +886,51 @@ describe('BotonConPregunta', () => {
     expect(screen.queryByText('Dejarán de verte.')).toBeNull();
   });
 
+  it('con dos maneras de hacerlo, cada una hace solo la suya y se cierra la pregunta', () => {
+    const alConfirmar = jest.fn();
+    const alPulsar = jest.fn();
+    renderizar(
+      <BotonConPregunta
+        etiqueta="Borrar el plan"
+        pregunta="También lees con el grupo."
+        confirmar="Salir y borrar"
+        alConfirmar={alConfirmar}
+        oTambien={{ etiqueta: 'Solo borrar el plan', alPulsar }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Solo borrar el plan' })).toBeNull();
+
+    pulsar('Borrar el plan');
+    pulsar('Solo borrar el plan');
+
+    expect(alPulsar).toHaveBeenCalledTimes(1);
+    expect(alConfirmar).not.toHaveBeenCalled();
+    expect(screen.queryByText('También lees con el grupo.')).toBeNull();
+  });
+
+  it('la pregunta se trae a la vista: suele salir donde se acababa la pantalla', () => {
+    renderizar(
+      <Desplazable>
+        <Tramo>
+          <Texto>Lo del final</Texto>
+          <BotonConPregunta
+            etiqueta="Salir"
+            pregunta="Dejarán de verte."
+            confirmar="Sí, salir"
+            alConfirmar={() => undefined}
+          />
+        </Tramo>
+      </Desplazable>,
+    );
+    const { mide, bajadas } = loQueSeDesplaza();
+    mide();
+    colocar('Lo del final', 800);
+    pulsar('Salir');
+    // Sale a 900 del principio, y la pantalla mide 600.
+    colocar('Dejarán de verte.', 100);
+    expect(bajadas.at(-1)).toBeGreaterThan(0);
+  });
+
   it('cancelar deja todo como estaba', () => {
     const alConfirmar = montar();
     pulsar('Salir');
@@ -892,5 +943,36 @@ describe('BotonConPregunta', () => {
     montar(true);
     pulsar('Salir');
     expect(screen.queryByText('Dejarán de verte.')).toBeNull();
+  });
+});
+
+describe('Tramos', () => {
+  const colores = () =>
+    screen
+      .getByRole('progressbar')
+      .children.map((raya) =>
+        typeof raya === 'string' ? null : estiloPlano(raya.props.style).backgroundColor,
+      );
+
+  it('de lo que no se hace por orden, están llenos los que se han hecho', () => {
+    renderizar(<Tramos etiqueta="Lectura 4 de 5" total={5} hechos={new Set([2])} actual={4} />);
+    const [una, dos, tres, cuatro, cinco] = colores();
+    expect(una).toBe(tres);
+    expect(una).toBe(cinco);
+    expect(dos).not.toBe(una);
+    expect(cuatro).not.toBe(una);
+    expect(cuatro).not.toBe(dos);
+  });
+
+  it('por orden, los de antes', () => {
+    renderizar(<Tramos etiqueta="Paso 3 de 3" total={3} hechos={2} actual={3} />);
+    const [una, dos, tres] = colores();
+    expect(una).toBe(dos);
+    expect(tres).not.toBe(una);
+  });
+
+  it('con muchos no pinta una barra que diría que lo de antes está hecho', () => {
+    renderizar(<Tramos etiqueta="Lectura 50 de 90" total={90} hechos={new Set()} actual={50} />);
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 });

@@ -4,8 +4,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Aviso } from '@shared/components/Aviso';
-import { Boton } from '@shared/components/Boton';
 import { CampoFecha } from '@shared/components/CampoFecha';
 import { Contador } from '@shared/components/Contador';
 import { Tramo } from '@shared/components/Desplazable';
@@ -18,13 +16,8 @@ import type { Plazo } from '../models/calendarioDelPlan';
 import type { Eleccion, Orden } from '../models/planPropio';
 import { contarCapitulos } from '../models/reparto';
 import { LO_MAS_LARGO, type PlanEnProyecto } from '../use-cases/crearPlan';
-import {
-  nombreDeLoElegido,
-  plazoDeEntrada,
-  plazosPara,
-  proponer,
-  type Propuesta,
-} from '../use-cases/proponerPlan';
+import { nombreDeLoElegido, plazoDeEntrada, plazosPara, proponer } from '../use-cases/proponerPlan';
+import { AvisosDelPlazo, hayAvisoDelPlazo } from './AvisosDelPlazo';
 
 const OTRO = 'otro';
 /** Más capítulos al día que estos no los lee nadie, y el formulario no los admite. */
@@ -52,6 +45,8 @@ export interface PropsTiempoDelPlan {
   readonly hoy: string;
   /** El que saldría ahora mismo. `null` si no sale ninguno. */
   readonly proyecto: PlanEnProyecto | null;
+  /** Lo que se propone a un grupo lo terminan todos. */
+  readonly enGrupo?: boolean;
   readonly alElegir: (plazo: Plazo) => void;
   readonly alElegirDias: (dias: number[]) => void;
 }
@@ -64,6 +59,7 @@ export function TiempoDelPlan({
   empieza,
   hoy,
   proyecto,
+  enGrupo = false,
   alElegir,
   alElegirDias,
 }: PropsTiempoDelPlan) {
@@ -82,6 +78,8 @@ export function TiempoDelPlan({
   const enFicha = puesto === null ? -1 : fichas.findIndex((una) => igual(una.plazo, puesto));
   // Se queda abierto aunque el número coincida con el de una ficha: se está escribiendo.
   const [conOtro, setConOtro] = useState(enFicha < 0);
+  /** Solo lo que sale por haber tocado algo aquí se trae a la vista: al volver, no. */
+  const [tocado, setTocado] = useState(false);
   const manera = puesto === null ? 'dias' : maneraDe(puesto);
 
   /** De una manera de decirlo a otra se conserva el tiempo: solo cambia cómo se cuenta. */
@@ -96,7 +94,6 @@ export function TiempoDelPlan({
     }
   };
 
-  const conMenosDias = proyecto === null ? null : proyecto.propuesta;
   return (
     <>
       <Elecciones
@@ -107,18 +104,23 @@ export function TiempoDelPlan({
             titulo: frases.plazo(una.plazo),
             detalle: una.propuesta === null ? undefined : frases.cuanto(una.propuesta, dias),
           })),
-          { valor: OTRO, titulo: t('planes.propio.crear.otro') },
+          {
+            valor: OTRO,
+            titulo: t('planes.propio.crear.otro'),
+            detalle: t('planes.propio.crear.otroDetalle'),
+          },
         ]}
         valor={conOtro ? OTRO : String(enFicha)}
         alElegir={(cual) => {
           setConOtro(cual === OTRO);
+          setTocado(true);
           const ficha = fichas[Number(cual)];
           if (cual === OTRO) decirlo('dias');
           else if (ficha !== undefined) alElegir(ficha.plazo);
         }}
       />
       {conOtro && puesto !== null ? (
-        <Tramo style={{ gap: espaciado.ml }}>
+        <Tramo seTrae={tocado} style={{ gap: espaciado.ml }}>
           <Segmentos
             nombre={t('planes.propio.crear.comoDecirlo')}
             opciones={MANERAS.map((valor) => ({
@@ -130,7 +132,7 @@ export function TiempoDelPlan({
           />
           {puesto.clase === 'hasta' ? (
             <CampoFecha
-              etiqueta={t('planes.propio.crear.hastaCuando')}
+              etiqueta={t('planes.propio.crear.hastaCuando', { context: enGrupo ? 'grupo' : '' })}
               valor={puesto.dia}
               alCambiar={(dia) => alElegir({ clase: 'hasta', dia })}
               cuando="porVenir"
@@ -160,44 +162,21 @@ export function TiempoDelPlan({
           )}
         </Tramo>
       ) : null}
-      {conMenosDias === null ? null : (
-        <SobraTiempo propuesta={conMenosDias} hoy={hoy} alElegirDias={alElegirDias} />
+      {proyecto === null || !hayAvisoDelPlazo(proyecto.propuesta) ? null : (
+        // Mientras se escribe un número no se mueve nada: sale y se va con cada cifra.
+        <Tramo seTrae={tocado && !conOtro}>
+          <AvisosDelPlazo
+            propuesta={proyecto.propuesta}
+            conCalma={proyecto.conCalma}
+            hoy={hoy}
+            alElegirDias={alElegirDias}
+            alElegirPlazo={(otro) => {
+              setConOtro(false);
+              alElegir(otro);
+            }}
+          />
+        </Tramo>
       )}
     </>
-  );
-}
-
-/** Se ha pedido más tiempo del que da de sí. Se dice, y se ofrece cómo llenarlo. */
-export function SobraTiempo({
-  propuesta: { sobraTiempo, conEstosDias },
-  hoy,
-  alElegirDias,
-}: {
-  readonly propuesta: Propuesta;
-  readonly hoy: string;
-  readonly alElegirDias: (dias: number[]) => void;
-}) {
-  const { t } = useTranslation();
-  const frases = useFrasesDelPlan(hoy);
-  if (!sobraTiempo) return null;
-  const dias = conEstosDias === null ? null : frases.queDias(conEstosDias);
-  return (
-    <Aviso
-      tinte="oliva"
-      icono="calendario"
-      texto={[
-        t('planes.propio.vista.sobraTiempo'),
-        ...(dias === null ? [] : [t('planes.propio.vista.conEstosDias', { dias })]),
-      ].join(' ')}
-    >
-      {conEstosDias === null || dias === null ? null : (
-        <Boton
-          variante="secundario"
-          compacto
-          etiqueta={t('planes.propio.vista.leerEsosDias', { dias })}
-          onPress={() => alElegirDias([...conEstosDias])}
-        />
-      )}
-    </Aviso>
   );
 }

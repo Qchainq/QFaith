@@ -5,6 +5,7 @@ import {
   diaDeLaSemanaEnFrase,
   diaDeLaSemanaLegible,
   diaDesdeHoy,
+  diaEnFrase,
   diaYMesCorto,
   fechaBreve,
   fechaLegible,
@@ -77,5 +78,21 @@ describe('donde cabe poco', () => {
     ['2026-12-20', { cual: 'otro', escrito: '20 de diciembre' }],
   ])('%s, visto desde hoy', (dia, visto) => {
     expect(diaDesdeHoy(dia, 'es', HOY)).toEqual(visto);
+  });
+});
+
+describe('diaEnFrase', () => {
+  const HOY = '2026-12-29';
+
+  it.each([
+    ['2026-12-29', { cual: 'hoy' }],
+    ['2026-12-30', { cual: 'manana' }],
+    // Aunque ya sea de otro año: a una semana vista no hay duda de cuál es.
+    ['2027-01-05', { cual: 'otro', escrito: '5 de enero' }],
+    ['2026-12-20', { cual: 'otro', escrito: '20 de diciembre' }],
+    // Tan lejos, sin el año podría ser el de este.
+    ['2027-12-20', { cual: 'otro', escrito: '20 de diciembre de 2027' }],
+  ])('%s se lee de seguido', (dia, visto) => {
+    expect(diaEnFrase(dia, 'es', HOY)).toEqual(visto);
   });
 });

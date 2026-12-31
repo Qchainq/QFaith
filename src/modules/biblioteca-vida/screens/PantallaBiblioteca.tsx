@@ -106,6 +106,7 @@ export function PantallaBiblioteca({
         {ilegibles > 0 ? <Aviso texto={t('biblioteca.ilegibles', { count: ilegibles })} /> : null}
         {vacia ? (
           <EstadoVacio
+            loTuyo
             icono="biblioteca"
             tinte="dorado"
             titulo={t('biblioteca.vaciaTitulo')}

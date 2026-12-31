@@ -15,6 +15,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import { configuracion } from '@shared/constants/configuracion';
 import { mensajeDeFallo, type CargaFallida } from '@shared/errores/fallos';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
+import { olvidarLoDeOtrasPersonas } from '@shared/services/contenido/loDeOtrasPersonas';
 import {
   claveDeDominio,
   clavesDerivadas,
@@ -36,11 +37,13 @@ import {
 import {
   buscarPorCodigo,
   cambiarAnimo,
+  elegirRitmo,
   hacerEnLaLectura,
   ponerAlDiaLosPlanes,
   ponerAlDiaMiAvance,
   proponerLectura,
   quienesLeen,
+  salirYBorrarElPlan,
   unirseALectura,
   verLecturas,
   type AccionSobreUnaLectura,
@@ -48,6 +51,7 @@ import {
   type EncontradaPorCodigo,
   type FuentesDelGrupo,
   type Propuesta,
+  type RitmoPorElegir,
   type Union,
 } from '../use-cases/lecturaEnGrupo';
 import {
@@ -70,12 +74,15 @@ export const clavesDelGrupo = {
   /** Lo de una de las lecturas de un plan. Sin número, lo de todas las suyas. */
   una: (usuarioId: string, lecturaId: string, ...numero: readonly number[]) =>
     ['planes', 'grupo', usuarioId, 'una', lecturaId, ...numero] as const,
+  /** Lo de todas. */
+  unas: (usuarioId: string) => ['planes', 'grupo', usuarioId, 'una'] as const,
   quienes: (usuarioId: string, lecturaId: string) =>
     ['planes', 'grupo', usuarioId, 'quienes', lecturaId] as const,
   // Lo que se guardó en el teléfono va aparte: cambiar algo no lo deja viejo.
   listaVista: (usuarioId: string) => ['planes', 'grupo-visto', usuarioId, 'lista'] as const,
   unaVista: (usuarioId: string, lecturaId: string, numero: number) =>
-    ['planes', 'grupo-visto', usuarioId, lecturaId, numero] as const,
+    ['planes', 'grupo-visto', usuarioId, 'una', lecturaId, numero] as const,
+  vistas: (usuarioId: string) => ['planes', 'grupo-visto', usuarioId, 'una'] as const,
   avance: (usuarioId: string) => ['planes', 'grupo-avance', usuarioId] as const,
 };
 
@@ -147,11 +154,21 @@ function useLoDelServidor<T>(parametros: {
   readonly activo?: boolean;
 }): LoDelServidor<T> {
   const { activo = true } = parametros;
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
   const ahora = useQuery({
     queryKey: parametros.clave,
     queryFn: async (): Promise<{ readonly hay: T | null }> => {
       try {
-        return { hay: await parametros.traer() };
+        const hay = await parametros.traer();
+        // Si contesta es que ha vuelto la red: lo leído que no pudo subir se intenta ahora, y no
+        // dentro de un rato. Quien pulsa «Reintentar» cuenta con que el grupo ya lo vea.
+        void cliente.refetchQueries({
+          queryKey: clavesDelGrupo.avance(usuarioId),
+          type: 'active',
+          predicate: ({ state }) => state.status === 'error',
+        });
+        return { hay };
       } catch (causa) {
         // No es un fallo de ahora, que insistiendo pueda pasarse: el servidor no sabe de esto.
         if (falloDeLectura(causa) === 'noDisponible') return { hay: null };
@@ -333,6 +350,12 @@ export function useHacerEnLaLectura(lecturaId: string) {
   );
 }
 
+/** Borra el plan y, con él, sale de la lectura. Hace falta red para lo segundo. */
+export const useSalirYBorrarElPlan = () =>
+  useAccion((fuentes, plan: { readonly inscripcionId: string; readonly lecturaId: string }) =>
+    salirYBorrarElPlan(fuentes, plan),
+  );
+
 export function useEnviarPensamiento(lecturaId: string, numero: number) {
   const { usuarioId } = useSincronizacion();
   return useAccion((fuentes, texto: string) =>
@@ -340,10 +363,32 @@ export function useEnviarPensamiento(lecturaId: string, numero: number) {
   );
 }
 
-export const useHacerConUnPensamiento = (lecturaId: string) =>
-  useAccion((fuentes, accion: AccionSobreUnPensamiento) =>
-    hacerConUnPensamiento(fuentes, lecturaId, accion),
-  );
+export function useHacerConUnPensamiento(lecturaId: string) {
+  const { almacen, usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  return useAccion(async (fuentes, accion: AccionSobreUnPensamiento) => {
+    await hacerConUnPensamiento(fuentes, lecturaId, accion);
+    const yaNoSeRecibe =
+      accion.hacer === 'dejarDeRecibir' || (accion.hacer === 'avisar' && accion.dejarDeRecibir);
+    if (!yaNoSeRecibe) return;
+    // También en las demás lecturas, que sin red se seguirían viendo como estaban.
+    await olvidarLoDeOtrasPersonas(almacen);
+    cliente.removeQueries({ queryKey: clavesDelGrupo.vistas(usuarioId), type: 'inactive' });
+    cliente.removeQueries({ queryKey: clavesDelGrupo.unas(usuarioId), type: 'inactive' });
+  });
+}
+
+/** Ir con el grupo, o seguir a otro ritmo. Se queda en el plan: también sin conexión. */
+export function useElegirRitmo() {
+  const { usuarioId } = useSincronizacion();
+  const seguimiento = useRepositorioSeguimiento();
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (ritmo: RitmoPorElegir) => elegirRitmo(seguimiento, ritmo),
+    onSettled: () =>
+      cliente.invalidateQueries({ queryKey: clavesDePlanes.inscripciones(usuarioId) }),
+  });
+}
 
 /** El ánimo se guarda con lo leído, y de ahí sube cuando se pueda. */
 export function useCambiarAnimo() {

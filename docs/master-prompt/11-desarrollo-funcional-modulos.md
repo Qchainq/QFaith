@@ -290,29 +290,37 @@ desde ahí, cada día se abre lo que toca.
 **Crear mi plan** cuesta cuatro toques: qué leer (toda, un Testamento, los Evangelios, Salmos y
 Proverbios o los libros que se elijan), en cuánto tiempo, y así queda. Se reparte por lo largo que es
 cada capítulo y no por cuántos son, sin partir ninguno, y antes de empezar se ve cuánto es cada día y
-hacia cuándo se termina. Cuándo se empieza, qué días se lee, el orden, el recordatorio y el nombre ya
+hacia cuándo se termina. Si sobra tiempo o las lecturas salen de horas, se dice y se arregla de un
+toque; nunca se impide. Cuándo se empieza, qué días se lee, el orden, el recordatorio y el nombre ya
 van puestos, por si no se quieren pensar.
 
 **El plan avanza cuando se lee, nunca por calendario.** Si pasan días sin leer, espera por la misma
 lectura y la fecha se mueve sola. Se puede adelantar, volver a una de antes, seguir desde otra, cambiar
 de ritmo, acabar para una fecha, pausarlo, dejarlo y borrarlo.
 
-**En la Biblia,** al final de cada capítulo que toca está el paso al siguiente, y en el último,
-terminar la lectura. Lo que se da por leído ahí lo está también en la Biblia, una sola vez.
+**En la Biblia,** «Leer» abre el capítulo por el que se va. Al final de cada uno que toca está el paso
+al siguiente, y en el último, terminar la lectura. Lo que se da por leído ahí lo está también en la
+Biblia, una sola vez. Si se deja a medias, el plan, la lista e Inicio dicen por dónde se iba y cuánto
+es lo que queda de ella, y se sigue desde ahí. Lo que uno quiere recordar se escribe antes o después.
 
 **En lo demás.** Lo de hoy sale en Inicio en una línea, y un toque lo abre por donde se iba. En la
 Agenda es un renglón más de los días que toca, con la hora del recordatorio si la tiene, y se marca
 ahí mismo. De los días que ya pasaron solo se ve lo leído. Cuenta para Tu progreso y para las metas,
 y se encuentra al buscar.
 
-**Al terminarlo** se ve lo que se leyó y lo que se escribió, y se puede guardar en el Memorial, volver
-a leerlo o crear otro.
+**Al terminarlo** se ve lo que se leyó y lo que se escribió, y se puede guardar en el Memorial, una
+sola vez y con su recuerdo siempre a un toque, volver a leerlo o crear otro.
 
 **Leer en grupo.** Un grupo, la iglesia entera o quien tenga el código leen lo mismo y empiezan el
 mismo día, y cada quien lo lleva en su teléfono. Antes de unirse se dice qué verán las demás personas:
 el nombre. Lo que se ha leído, solo si se enciende. Quien va por otra lectura elige ir con el grupo o
 seguir a su ritmo. A quien lee acompañado se le puede dejar un ánimo de una lista, y una frase corta
-de lo que uno se lleva, que se cifra para cada persona.
+de lo que uno se lleva, que se cifra para cada persona. Quien quiera prepara la reunión: una cita en su
+Agenda con lo que se ha leído esos días y tres preguntas para conversar, que se quitan o se cambian. Al
+terminar un libro se dice, y al terminar la lectura hay un cierre para todas las personas. Proponer una,
+escribir lo que uno se lleva y preparar la reunión se pueden dejar a medias y seguir después. A nadie
+le llega un aviso de que hay una lectura: se le cuenta al grupo con un mensaje, por donde suelen
+hablar. Al borrar el plan de una se pregunta si además se sale, que es lo que quita lo compartido.
 
 **Lo que no hace.** No dice «vas atrasado», no cuenta lo que falta ni quién falta, tampoco a quien
 organiza ni a quien lidera. No hay rachas, porcentajes ni clasificaciones, y lo del grupo no es un

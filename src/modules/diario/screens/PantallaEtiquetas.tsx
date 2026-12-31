@@ -53,7 +53,12 @@ export function PantallaEtiquetas({ alElegir, alBuscar, alVolver }: PropsPantall
       <Desplazable>
         {ilegibles === 0 ? null : <Aviso texto={t('diario.ilegibles', { count: ilegibles })} />}
         {etiquetas.length === 0 ? (
-          <EstadoVacio icono="etiqueta" tinte="azul" mensaje={t('diario.etiquetas.ninguna')} />
+          <EstadoVacio
+            loTuyo
+            icono="etiqueta"
+            tinte="azul"
+            mensaje={t('diario.etiquetas.ninguna')}
+          />
         ) : (
           <GrupoFilas>
             {etiquetas.map((etiqueta, i) => (

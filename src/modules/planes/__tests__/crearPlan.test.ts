@@ -8,6 +8,7 @@ import { esquemaPlanPropio, LARGO_DEL_NOMBRE, TODOS_LOS_DIAS } from '../models/p
 import { LIBROS_DE, LIBROS_EN_ORDEN, repartir } from '../models/reparto';
 import {
   comienzosDesde,
+  elLunesQueViene,
   esquemaFormularioPlan,
   formularioPlanEnBlanco,
   planConEstasLecturas,
@@ -15,7 +16,9 @@ import {
   type FormularioPlan,
 } from '../use-cases/crearPlan';
 import {
+  esNombrePuesto,
   nombreParaElPlan,
+  plazoConCalma,
   plazoDeEntrada,
   plazosPara,
   proponer,
@@ -88,6 +91,57 @@ describe('lo que se propone', () => {
     // El Nuevo son 260 capítulos: uno cada día laborable llena el año.
     expect(propuesta).toMatchObject({ sobraTiempo: true, conEstosDias: [1, 2, 3, 4, 5] });
     expect(propuesta?.lecturas).toHaveLength(260);
+  });
+
+  it('por un día de menos no se dice que sobre tiempo', () => {
+    // Los cuatro Evangelios son 89 capítulos.
+    const propuesta = proponer({
+      libros: LIBROS_DE.evangelios,
+      orden: 'seguido',
+      plazo: { clase: 'dias', cuantos: 90 },
+      dias: TODOS_LOS_DIAS,
+      empieza: HOY,
+    });
+    expect(propuesta?.lecturas).toHaveLength(89);
+    expect(propuesta?.sobraTiempo).toBe(false);
+  });
+
+  it('si unos días toca uno y otros dos, no dice «un capítulo»', () => {
+    const conUn = (plazo: Plazo) =>
+      proponer({
+        libros: LIBROS_DE.nuevo,
+        orden: 'seguido',
+        plazo,
+        dias: TODOS_LOS_DIAS,
+        empieza: HOY,
+      });
+    expect(conUn({ clase: 'meses', cuantos: 6 })).toMatchObject({
+      capitulosAlDia: 1,
+      unoODos: true,
+    });
+    expect(conUn({ clase: 'alDia', capitulos: 1 })).toMatchObject({
+      capitulosAlDia: 1,
+      unoODos: false,
+    });
+    expect(conUn({ clase: 'dias', cuantos: 90 })).toMatchObject({
+      capitulosAlDia: 3,
+      unoODos: false,
+    });
+  });
+
+  it('cuando pide más de una hora se dice, y en cuánto se leería con calma', () => {
+    const biblia = { tipo: 'biblia', libros: LIBROS_DE.biblia } as const;
+    const comun = { orden: 'seguido', dias: TODOS_LOS_DIAS, empieza: HOY } as const;
+    const enUnMes = proyecto({ tipo: 'biblia', plazo: { clase: 'dias', cuantos: 30 } });
+    expect(enUnMes?.propuesta.esMucho).toBe(true);
+    expect(enUnMes?.conCalma).toEqual(UN_ANO);
+    expect(plazoConCalma(biblia, comun)).toEqual(UN_ANO);
+    // Leyendo un día a la semana ni en un año: se ofrece el siguiente que sí.
+    expect(plazoConCalma(biblia, { ...comun, dias: [7] })).toEqual({ clase: 'anos', cuantos: 2 });
+    expect(proyecto({ tipo: 'biblia' })).toMatchObject({
+      propuesta: { esMucho: false },
+      conCalma: null,
+    });
   });
 
   it('cuando ningún día de la semana lo arregla, no se inventa', () => {
@@ -197,6 +251,28 @@ describe('el nombre que se pone solo', () => {
     expect(nombreParaElPlan(t, 'es', { tipo, libros: LIBROS_DE[tipo] }, plazo)).toBe(nombre);
   });
 
+  it('si se va a acabar antes, no promete el tiempo que se pidió', () => {
+    expect(proyecto({ tipo: 'nuevo', plazo: UN_ANO })?.plan.nombre).toBe('Nuevo Testamento');
+    // Leyendo de lunes a viernes sí dura el año.
+    expect(proyecto({ tipo: 'nuevo', plazo: UN_ANO, dias: [1, 2, 3, 4, 5] })?.plan.nombre).toBe(
+      'Nuevo Testamento en 1 año',
+    );
+  });
+
+  it('se reconoce entre los demás, también con un número en lo que se lee', () => {
+    const nuevo = { tipo: 'nuevo', libros: LIBROS_DE.nuevo } as const;
+    const deJuan = { tipo: 'libros', libros: ['1JN'] } as const;
+    const es = (eleccion: typeof nuevo | typeof deJuan, nombre: string) =>
+      esNombrePuesto(t, 'es', eleccion, nombre);
+    expect(es(nuevo, 'Nuevo Testamento')).toBe(true);
+    expect(es(nuevo, 'Nuevo Testamento en 90 días')).toBe(true);
+    expect(es(nuevo, 'Nuevo Testamento en familia')).toBe(false);
+    expect(es(nuevo, 'Con mi madre, 90 días')).toBe(false);
+    expect(es(deJuan, '1 Juan')).toBe(true);
+    expect(es(deJuan, '1 Juan en 2 semanas')).toBe(true);
+    expect(es(deJuan, '1 Juan, despacio')).toBe(false);
+  });
+
   it('con pocos libros los nombra, y con muchos los cuenta', () => {
     const nombre = (libros: readonly string[]) =>
       nombreParaElPlan(t, 'es', { tipo: 'libros', libros }, { clase: 'semanas', cuantos: 4 });
@@ -272,6 +348,9 @@ describe('cuándo se empieza', () => {
   it('si dos son el mismo día, uno solo', () => {
     // Un domingo, mañana es lunes. El 31, mañana es día 1.
     expect(comienzosDesde('2026-12-20').map(({ cual }) => cual)).toEqual(['hoy', 'manana', 'dia1']);
+    // Con más gente se da tiempo a que se unan, también si hoy ya es lunes.
+    expect(elLunesQueViene('2026-12-20')).toBe('2026-12-21');
+    expect(elLunesQueViene('2026-12-21')).toBe('2026-12-28');
     expect(comienzosDesde('2026-12-31').map(({ cual }) => cual)).toEqual([
       'hoy',
       'manana',

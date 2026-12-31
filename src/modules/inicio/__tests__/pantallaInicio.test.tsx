@@ -1,5 +1,5 @@
 // Lo que se ve en Inicio según lo que haya, y a dónde lleva cada cosa.
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 import type { ReactElement } from 'react';
 
@@ -7,6 +7,7 @@ import type { Renglon } from '@modules/agenda/models/renglon';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { configuracion } from '@shared/constants/configuracion';
 import es from '@shared/i18n/locales/es.json';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import {
   demasiadoPequenos,
   interactivosDe,
@@ -235,6 +236,27 @@ describe('los accesos', () => {
       expect(screen.getByRole('button', { name: nombre })).toBeTruthy();
     }
   });
+});
+
+it('en un teléfono nuevo dice dónde está lo suyo, y lleva a donde se arregla', () => {
+  const { porTraer } = es.sincronizacion;
+  const alAbrirPerfil = jest.fn();
+  const { anotarPorTraer } = useEstadoSincronizacion.getState();
+  renderizar(pantalla({ alAbrirPerfil }));
+  expect(screen.queryByText(porTraer.titulo)).toBeNull();
+
+  act(() => anotarPorTraer('apagada'));
+  expect(screen.getByText(porTraer.apagada)).toBeTruthy();
+  pulsar(porTraer.irAlPerfil);
+  expect(alAbrirPerfil).toHaveBeenCalledTimes(1);
+
+  // Si solo se cortó, no hay nada que tocar: se vuelve a intentar solo.
+  act(() => anotarPorTraer('fallo'));
+  expect(screen.getByText(porTraer.fallo)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: porTraer.irAlPerfil })).toBeNull();
+
+  act(() => anotarPorTraer(null));
+  expect(screen.queryByText(porTraer.titulo)).toBeNull();
 });
 
 it('lo que se dejó a medias y lo que está por decidir se dice, y lleva a ello', () => {

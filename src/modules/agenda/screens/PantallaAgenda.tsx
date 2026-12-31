@@ -175,6 +175,7 @@ function SinNada({
   const { t } = useTranslation();
   return (
     <EstadoVacio
+      loTuyo
       icono={icono}
       titulo={t(`agenda.vacio.${cual}.titulo`)}
       mensaje={t(`agenda.vacio.${cual}.texto`)}

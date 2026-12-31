@@ -1,5 +1,5 @@
 // Cambiar el nombre de una lectura en grupo. Pantalla pura.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { CampoTexto } from '@shared/components/CampoTexto';
@@ -11,30 +11,35 @@ import { LARGO_DEL_TITULO } from '@shared/services/supabase/repositorioLecturaEn
 export interface PropsPantallaNombreDelGrupo {
   readonly titulo: string;
   readonly alGuardar: (titulo: string) => Promise<void>;
+  /** Cada vez que cambia si hay algo sin guardar. */
+  readonly alTocar?: (sinGuardar: boolean) => void;
   readonly alVolver: () => void;
 }
 
 export function PantallaNombreDelGrupo({
   titulo,
   alGuardar,
+  alTocar,
   alVolver,
 }: PropsPantallaNombreDelGrupo) {
   const { t } = useTranslation();
   const [escrito, setEscrito] = useState(titulo);
   const { error, enMarcha, intentar } = useIntento();
   const limpio = escrito.trim();
+  const sinGuardar = limpio !== titulo;
+  useEffect(() => alTocar?.(sinGuardar), [alTocar, sinGuardar]);
   return (
     <PantallaBase
       forma="formulario"
       titulo={t('planes.grupo.renombrar.titulo')}
       alVolver={alVolver}
       volverInactivo={enMarcha}
-      sinGuardar={limpio !== titulo}
+      sinGuardar={sinGuardar}
       fallo={error}
       guardar={{
         etiqueta: t('comun.guardar'),
         cargando: enMarcha,
-        deshabilitado: limpio === '' || limpio === titulo,
+        deshabilitado: limpio === '' || !sinGuardar,
         alPulsar: () => void intentar(() => alGuardar(limpio), 'errores.guardar'),
       }}
     >

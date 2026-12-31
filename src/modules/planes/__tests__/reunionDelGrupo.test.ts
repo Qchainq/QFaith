@@ -12,7 +12,12 @@ import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidor
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
 import type { CalendarioDelGrupo } from '../models/grupo';
-import { apuntarReunion, loDeLaSemana, puntosDeLaReunion } from '../use-cases/reunionDelGrupo';
+import {
+  apuntarReunion,
+  loDeLaSemana,
+  proximaReunion,
+  puntosDeLaReunion,
+} from '../use-cases/reunionDelGrupo';
 
 const t = inicializarI18n().getFixedT('es');
 
@@ -37,6 +42,32 @@ describe('Lo de la semana', () => {
   it('en una semana sin lecturas no hay nada que decir', () => {
     expect(loDeLaSemana(calendario(), '2026-12-20')).toBeNull();
     expect(puntosDeLaReunion(t, calendario(), '2026-12-20')).toHaveLength(3);
+  });
+});
+
+describe('Cuándo es', () => {
+  // Miércoles por la mañana. Se reúnen los jueves.
+  const ahora = { dia: '2026-12-30', hora: '08:41' };
+  const jueves = { dias: [4], hora: '20:00', lugar: 'Salón 2' };
+
+  it('la próxima vez que se reúne el grupo, con su hora', () => {
+    expect(proximaReunion(jueves, ahora)).toEqual({ dia: '2026-12-31', hora: '20:00' });
+  });
+
+  it('si es hoy, hoy; y si ya ha empezado, la siguiente', () => {
+    const unJueves = '2026-12-31';
+    expect(proximaReunion(jueves, { dia: unJueves, hora: '19:59' })?.dia).toBe(unJueves);
+    expect(proximaReunion(jueves, { dia: unJueves, hora: '20:00' })?.dia).toBe('2027-01-07');
+  });
+
+  it('con varios días, el que llega antes; y sin hora, sin inventarla', () => {
+    const suya = proximaReunion({ dias: [2, 7], hora: null, lugar: null }, ahora);
+    expect(suya).toEqual({ dia: '2027-01-03', hora: '' });
+  });
+
+  it('si no han dicho cuándo se reúnen, no se sabe', () => {
+    expect(proximaReunion(null, ahora)).toBeNull();
+    expect(proximaReunion({ dias: [], hora: '20:00', lugar: null }, ahora)).toBeNull();
   });
 });
 

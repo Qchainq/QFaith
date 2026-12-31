@@ -109,7 +109,7 @@ export function PantallaEntradaDiario({
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, cuerpo, tipo, fecha, enArca, sermon } = valores;
   const etiquetas = separarEtiquetas(valores.etiquetas);
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
 
   const hoja = useRef<ScrollView>(null);

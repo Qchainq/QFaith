@@ -70,14 +70,57 @@ describe('un plan por dentro', () => {
   });
 
   it('en la semana está lo leído el día que se leyó, y cada una se abre', async () => {
-    const alLeer = jest.fn();
-    renderizar(<UnPlan alLeer={alLeer} />);
+    const alAbrir = jest.fn();
+    renderizar(<UnPlan alAbrir={alAbrir} />);
 
     // El domingo es de la semana anterior: aquí se ve de lunes a domingo.
     await tocar(/^Rut 4, leída/);
-    expect(alLeer).toHaveBeenLastCalledWith(4);
+    expect(alAbrir).toHaveBeenLastCalledWith(4);
     await tocar(/^Judas 1/);
-    expect(alLeer).toHaveBeenLastCalledWith(5);
+    expect(alAbrir).toHaveBeenLastCalledWith(5);
+  });
+
+  it('a medio leer dice por dónde se va y cuánto queda, y se sigue desde ahí', async () => {
+    const propioDeDos = planPropioDePrueba({ lecturas: ['RUT 1-2', 'RUT 3-4', 'JUD 1'] });
+    const alLeer = jest.fn();
+    const { rerender } = renderizar(
+      <UnPlan
+        alLeer={alLeer}
+        plan={planPorDentroDePrueba({ propio: propioDeDos }, [
+          diaDePrueba(1, null, { hechos: ['RUT 1'] }),
+        ])}
+      />,
+    );
+    expect(screen.getByText('Vas por Rut 2 · Unos 3 minutos')).toBeTruthy();
+    await tocar(propio.plan.seguirLeyendo);
+    expect(alLeer).toHaveBeenLastCalledWith(1);
+    sinReproches();
+
+    // Con los dos marcados no queda nada que abrir: solo darla por leída.
+    rerender(
+      <UnPlan
+        plan={planPorDentroDePrueba({ propio: propioDeDos }, [
+          diaDePrueba(1, null, { hechos: ['RUT 1', 'RUT 2'] }),
+        ])}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: propio.plan.seguirLeyendo })).toBeNull();
+    expect(screen.getByRole('button', { name: propio.plan.marcar })).toBeTruthy();
+  });
+
+  it('leída, se puede apuntar lo que se quiera recordar, o ver lo que se escribió', async () => {
+    const alAbrir = jest.fn();
+    const { rerender } = renderizar(<UnPlan alAbrir={alAbrir} />);
+    await tocar(propio.plan.recordar);
+    expect(alAbrir).toHaveBeenLastCalledWith(4);
+
+    const conAlgo = planPorDentroDePrueba({ diaActual: 2 }, [
+      diaDePrueba(1, ESTA_MANANA, { reflexion: 'Quedarse también es amar.' }),
+    ]);
+    rerender(<UnPlan plan={conAlgo} alAbrir={alAbrir} />);
+    expect(screen.queryByText(propio.plan.recordar)).toBeNull();
+    await tocar(es.planes.loQueEscribiste);
+    expect(alAbrir).toHaveBeenLastCalledWith(1);
   });
 
   it('en pausa espera, sin decir desde cuándo ni hacia cuándo', async () => {
@@ -95,7 +138,7 @@ describe('un plan por dentro', () => {
   });
 
   it('dos semanas sin abrirlo: sigue donde estaba, y la fecha se ha movido sola', () => {
-    // Empezó el 1 de agosto y no se ha leído ninguna.
+    // Empezó el 20 de julio y no se ha leído ninguna.
     const plan = planPorDentroDePrueba({
       propio: planPropioDePrueba({ empieza: '2026-07-20' }),
       empezadoEn: '2026-07-20',
@@ -203,7 +246,8 @@ describe('ajustar', () => {
     montar({
       plan: planPorDentroDePrueba({ propio: planPropioDePrueba({ dias: [3] }), dias: [3] }),
     });
-    await tocar(`${propio.crear.queDias}: Miércoles`);
+    // El nombre dice también de qué es: sin ver la pantalla, «miércoles» solo no dice nada.
+    await tocar(/: miércoles$/i);
     expect(screen.getByText(propio.crear.sinDias)).toBeTruthy();
     expect(screen.getByRole('button', { name: es.comun.guardar })).toBeDisabled();
   });
@@ -253,6 +297,9 @@ describe('un plan terminado', () => {
   it('dice de cuándo a cuándo, lo que se lleva y lo que se escribió', async () => {
     const alAbrir = jest.fn();
     montar({ alAbrir });
+    for (const name of [es.planes.posicion.completado, 'Rut y Judas, sin prisa']) {
+      expect(screen.getByRole('header', { name })).toBeTruthy();
+    }
     expect(screen.getByText('Del 3 de agosto de 2026 al 10 de agosto de 2026')).toBeTruthy();
     expect(screen.getByText('5 lecturas · 5 capítulos')).toBeTruthy();
     expect(screen.getByText('2 libros enteros: Rut y Judas')).toBeTruthy();
@@ -272,10 +319,13 @@ describe('un plan terminado', () => {
     expect(screen.queryByText(es.planes.loQueEscribiste)).toBeNull();
   });
 
-  it('ya guardado en el Memorial no se ofrece otra vez', () => {
-    montar({ guardado: true });
+  it('ya guardado en el Memorial no se ofrece otra vez: se va a verlo', async () => {
+    const alGuardarEnMemorial = jest.fn();
+    montar({ guardado: true, alGuardarEnMemorial });
     expect(screen.getByText(propio.fin.guardado)).toBeTruthy();
     expect(screen.queryByText(propio.fin.memorial)).toBeNull();
+    await tocar(propio.fin.verRecuerdo);
+    expect(alGuardarEnMemorial).toHaveBeenCalled();
   });
 
   it('si ya se está leyendo otra vez, no se ofrece repetirlo', () => {

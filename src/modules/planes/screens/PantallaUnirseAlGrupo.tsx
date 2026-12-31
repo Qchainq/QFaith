@@ -22,11 +22,11 @@ import { QueVeranDeMi } from '../components/QueVeranDeMi';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import { cuandoTerminaElGrupo, dondeVaElGrupo } from '../models/grupo';
-import { capitulosDe, minutosDeMedia, textoDeLectura } from '../models/lectura';
+import { textoDeLectura, tiempoEnCorto } from '../models/lectura';
 import type { LecturaDelGrupo } from '../models/loDelGrupo';
 import { eleccionDeLecturas } from '../models/reparto';
 import type { DesdeDonde } from '../use-cases/lecturaEnGrupo';
-import { nombreDeLoElegido, ritmoDe } from '../use-cases/proponerPlan';
+import { cuantoPide, nombreDeLoElegido } from '../use-cases/proponerPlan';
 
 export interface PropsPantallaUnirseAlGrupo {
   readonly lectura: LecturaDelGrupo;
@@ -97,6 +97,7 @@ export function PantallaUnirseAlGrupo({
   const aMitad = donde.clase !== 'terminado' && donde.numero > 1 ? donde.numero : null;
   const escrita = (numero: number): string => textoDeLectura(t, lecturas[numero - 1] ?? '');
   const muchas = lecturas.length > 1;
+  const { capitulosAlDia, unoODos, minutosAlDia } = cuantoPide(lecturas);
 
   return (
     <PantallaBase
@@ -136,9 +137,9 @@ export function PantallaUnirseAlGrupo({
             {nombreDeLoElegido(t, i18n.language, eleccionDeLecturas(lecturas))}
           </Dato>
           <Dato icono="duracion" que={t('planes.grupo.ficha.cuanto')}>
-            {t('planes.grupo.ficha.cuantoDetalle', {
-              count: muchas ? ritmoDe(lecturas) : capitulosDe(lecturas[0] ?? '').length,
-              minutos: minutosDeMedia(lecturas),
+            {t(`planes.grupo.ficha.${unoODos ? 'cuantoUnoODos' : 'cuantoDetalle'}`, {
+              count: capitulosAlDia,
+              tiempo: tiempoEnCorto(t, minutosAlDia),
               dias: delPlan.queDias(dias),
             })}
           </Dato>

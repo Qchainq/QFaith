@@ -124,6 +124,7 @@ export function PantallaListaPredicaciones({
         )}
         {vacia ? (
           <EstadoVacio
+            loTuyo
             icono="predicacion"
             tinte="azul"
             titulo={t('predicaciones.vacio.titulo')}

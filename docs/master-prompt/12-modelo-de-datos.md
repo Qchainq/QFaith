@@ -403,7 +403,8 @@ directamente, y siempre a partir de una copia recibida.
 - Las cuatro valen también para la lectura en grupo (migración 0038). `content_type` es
   `prayer`, `reading_thought` o `group_reading`, y `prayer_id`, el identificador de lo que
   sea. Dejar de recibir de alguien es de la persona: calla sus oraciones y sus lecturas, se
-  haga desde donde se haga.
+  haga desde donde se haga. Al avisar de un título no se puede pedir: apuntaría aquí quién lo
+  escribió, que no se le dice a nadie (0044).
 - Desde la 0039, también `church`, `church_group`, `church_event` y `sermon`. Entonces
   `shared_via_id` es la iglesia y `reported_user_id` va vacío, y solo entonces: de lo que publica
   una iglesia responde ella, y no una persona.
@@ -667,9 +668,10 @@ updated_at         TIMESTAMPTZ NOT NULL
 **Contenido cifrado:**
 
 - **A medida:** nombre, qué se eligió leer, las lecturas ya repartidas (`GEN 1-3|MAT 1`), el
-  orden, los días de la semana, desde cuándo, la hora del aviso, el grupo con el que se lee y
-  de qué plan es otra vuelta.
-- **Del catálogo:** solo los días de la semana y la hora del aviso. Sin ellos no hay sobre.
+  orden, los días de la semana, desde cuándo, la hora del aviso, el grupo con el que se lee,
+  de qué plan es otra vuelta y en qué recuerdo del Memorial se guardó al terminarlo.
+- **Del catálogo:** solo los días de la semana, la hora del aviso y ese recuerdo. Sin nada de
+  eso no hay sobre.
 
 **Restricciones:** una sola inscripción viva a un mismo plan del catálogo; a medida se pueden
 llevar varios. Sin `plan_id` tiene que haber sobre, y un sobre lleva su clave y su nonce.
@@ -702,7 +704,9 @@ que se dijo al grupo al marcarlo (`animo`).
 **Restricciones:** `UNIQUE(user_plan_id, day_number)`
 
 **Reglas:** un día sin `completed_at` está a medias, no leído. Empezado en dos teléfonos sin
-conexión, vale lo hecho en el que se acabó.
+conexión, los capítulos marcados en cada uno se suman, y basta con que se acabe en uno. En uno
+leído, `hechos` dice qué se leyó de verdad: si en otro teléfono se repartió el plan de otra
+manera mientras tanto, el reparto se acomoda a ello y lo que falta va detrás.
 
 ## 26. `sermons`
 
@@ -1264,7 +1268,9 @@ created_at, updated_at, finished_at, deleted_at
 ofrece, y quien lidera la iglesia, que puede retirarla. `join_code` y `title_author_user_id` no
 se leen en la tabla: el código se lo da a quien participa la función `lecturas_en_grupo`, y
 quién escribió el título solo sirve para saber de quién es un aviso. Las lecturas no cambian
-después de creada. Diez en marcha por persona, y quinientas personas en cada una.
+después de creada. Diez en marcha por persona, y quinientas personas en cada una. En una de toda
+la iglesia, `organizer_user_id` es siempre alguien que la lidera: si dentro no hay nadie, va vacío
+y la lectura sigue en marcha (0044).
 
 ## 52. `group_reading_members`
 
@@ -1302,7 +1308,8 @@ UNIQUE(reading_id, reading_number, author_user_id, recipient_user_id)
 **Reglas:** cada cual lee solo su copia, y solo mientras las dos personas participan, quien la
 escribió puede compartir y no se ha dejado de recibir de ella. Al retirarla se borra lo que
 lleva dentro, y la fila a los treinta días. El sobre va atado a la lectura, al número y a quien
-lo escribió: movido de sitio, no abre.
+lo escribió: movido de sitio, no abre. Se escribe hasta dos semanas más allá de donde va el grupo,
+y un día por los husos: de una más lejana el servidor contesta `PT425`.
 
 ## 55. `hidden_reading_thoughts`
 
@@ -1311,14 +1318,19 @@ lo escribió: movido de sitio, no abre.
 
 ## 56. `reading_code_attempts`
 
-Cuántos códigos de invitación que no existen ha probado hoy cada persona, para que no se puedan
-buscar a ciegas: veinte al día, en UTC. Una fila por persona: `user_id`, `attempt_date` y
-`failed_count`. Nunca qué códigos. No la lee nadie.
+Los dos topes diarios de la lectura en grupo, en UTC. Una fila por persona: `user_id`,
+`attempt_date`, `failed_count` y `sent_count`. No la lee nadie, y se borra al día siguiente.
+
+- `failed_count`: cuántos códigos de invitación que no existen ha probado hoy, para que no se
+  puedan buscar a ciegas. Veinte. Nunca qué códigos.
+- `sent_count` (0044): cuántas veces ha enviado lo que se lleva, contando las correcciones, para que
+  una sola cuenta no llene la tabla de copias. Sesenta. Nunca de qué lectura.
 
 **Al irse.** Salir de la lectura, del grupo o de la iglesia, y pedir la eliminación de la
 cuenta, borran las marcas de esa persona, retiran sus pensamientos y los que había recibido, y
-pasan la organización a quien más tiempo lleva. En una de toda la iglesia, antes a quien la
-lidere. Si no queda nadie, se cierra. Se escribe siempre con funciones del servidor.
+pasan la organización a quien más tiempo lleva. En una de toda la iglesia, solo a quien la lidere,
+y también al dejar ese encargo (`church_memberships_lecturas`). Si no queda nadie, se cierra. Se
+escribe siempre con funciones del servidor.
 
 ## 57. `goals`
 

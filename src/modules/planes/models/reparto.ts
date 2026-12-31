@@ -190,6 +190,86 @@ export const repartirDeNuevo = (parametros: {
     parametros.cuantas,
   );
 
+// ── Lo que se leyó con otro reparto ──────────────────────────────────────
+
+/** Un día leído entero, y los capítulos que se leyeron de verdad. */
+export interface LoLeidoEnUnDia {
+  readonly numero: number;
+  readonly capitulos: readonly string[];
+}
+
+/**
+ * Las lecturas, con las que ya se leyeron tal como se leyeron.
+ *
+ * En un teléfono se vuelve a repartir y en otro, sin red, se sigue leyendo con el reparto de
+ * antes. Al juntarse, la lectura 1 está leída, pero ahora es Génesis 1–3 y allí solo era
+ * Génesis 1. Darla por leída sería saltarse dos capítulos sin decírselo a nadie. Lo leído se
+ * queda en su día con lo que se leyó, y los capítulos que faltan van detrás, cortados como
+ * dice el reparto nuevo.
+ *
+ * `null` si no hay nada que acomodar. Los dos teléfonos llegan a lo mismo.
+ */
+export function acomodarLoLeido(parametros: {
+  readonly lecturas: readonly string[];
+  readonly orden: Orden;
+  readonly leido: readonly LoLeidoEnUnDia[];
+}): readonly string[] | null {
+  const { lecturas, orden } = parametros;
+  const porLectura = lecturas.map(capitulosDe);
+  const sitio = new Map(porLectura.flat().map((clave, i) => [clave, i]));
+  /** En el orden en que los da el reparto: cada camino por el suyo. */
+  const enSitio = (capitulos: readonly string[]): readonly string[] =>
+    enCaminos(
+      [...new Set(capitulos)]
+        .filter((clave) => sitio.has(clave))
+        .sort((a, b) => (sitio.get(a) ?? 0) - (sitio.get(b) ?? 0)),
+      orden,
+    ).flat();
+
+  const fijas = new Map<number, string>();
+  for (const { numero, capitulos } of parametros.leido) {
+    const suyos = enSitio(capitulos);
+    if (suyos.length > 0) fijas.set(numero, escribirLectura(suyos));
+  }
+  if ([...fijas].every(([numero, lectura]) => lecturas[numero - 1] === lectura)) return null;
+
+  const leidos = new Set([...fijas.values()].flatMap(capitulosDe));
+  // Lo que se dejó atrás a propósito sigue atrás: va en los días sin leer de antes del último.
+  const atras = new Set(
+    enCaminos(porLectura.flat(), orden).flatMap((camino) =>
+      camino.slice(
+        0,
+        camino.reduce((ultimo, clave, i) => (leidos.has(clave) ? i : ultimo), 0),
+      ),
+    ),
+  );
+  const sinLeer = (estaAtras: boolean): readonly string[] =>
+    porLectura
+      .map((capitulos) =>
+        capitulos.filter((clave) => !leidos.has(clave) && atras.has(clave) === estaAtras),
+      )
+      .filter((capitulos) => capitulos.length > 0)
+      .map(escribirLectura);
+
+  const ultimo = Math.max(...fijas.keys());
+  const huecos = ultimo - fijas.size;
+  const deAtras = sinLeer(true);
+  const enLosHuecos =
+    huecos === 0 || huecos === deAtras.length
+      ? deAtras
+      : repartirDeNuevo({ lecturas: deAtras, orden, cuantas: huecos });
+  const delante = sinLeer(false);
+  // Sin bastante para llenarlos se quedaría un día sin nada, y no puede haberlo.
+  if (enLosHuecos.length < huecos) return null;
+
+  const porPoner = [...enLosHuecos];
+  const hastaElUltimo = Array.from(
+    { length: ultimo },
+    (_, i) => fijas.get(i + 1) ?? porPoner.shift() ?? '',
+  );
+  return [...hastaElUltimo, ...porPoner, ...delante];
+}
+
 // ── De unas lecturas ya escritas ─────────────────────────────────────────
 
 /** Qué se lee en unas lecturas. Las de un grupo llegan sin decir de qué tarjeta salieron. */
@@ -201,24 +281,30 @@ export function eleccionDeLecturas(lecturas: readonly string[]): Eleccion {
   return capitulos < contarCapitulos(eleccion.libros) ? { ...eleccion, tipo: 'libros' } : eleccion;
 }
 
+/** Lo que una lectura lleva de un camino. */
+export interface LibrosDeUnaLectura {
+  readonly numero: number;
+  /** En el orden en que se leen: la que acaba un libro y empieza otro es primero del que acaba. */
+  readonly libros: readonly string[];
+}
+
 /**
- * De qué libro es cada lectura, para agruparlas.
- *
- * Si se lleva más de un camino, el del más largo: es el único que está en todas. Una que
- * acaba un libro y empieza otro es del que acaba.
+ * De qué libros es cada lectura, para agruparlas. Cada camino por su lado: con un poco de cada
+ * Testamento, la de hoy es de Génesis y también de Mateo, y se la busca por cualquiera.
  */
-export function libroDeCadaLectura(lecturas: readonly string[], orden: Orden): readonly string[] {
-  const caminoDe = CAMINO_DE[orden];
-  const cuantos = new Map<number, number>();
-  for (const { libro, desde, hasta } of lecturas.flatMap(trozosDe)) {
-    cuantos.set(caminoDe(libro), (cuantos.get(caminoDe(libro)) ?? 0) + hasta - desde + 1);
-  }
-  const [masLargo] = [...cuantos].sort(([, a], [, b]) => b - a)[0] ?? [];
-  return lecturas.map((lectura) => {
-    const trozos = trozosDe(lectura);
-    const suyo = trozos.find(({ libro }) => caminoDe(libro) === masLargo) ?? trozos[0];
-    return suyo?.libro ?? '';
+export function librosDeCadaCamino(
+  lecturas: readonly string[],
+  orden: Orden,
+): readonly (readonly LibrosDeUnaLectura[])[] {
+  const caminos: [LibrosDeUnaLectura[], LibrosDeUnaLectura[], LibrosDeUnaLectura[]] = [[], [], []];
+  lecturas.forEach((lectura, i) => {
+    const libros = trozosDe(lectura).map(({ libro }) => libro);
+    caminos.forEach((camino, cual) => {
+      const suyos = libros.filter((libro) => CAMINO_DE[orden](libro) === cual);
+      if (suyos.length > 0) camino.push({ numero: i + 1, libros: suyos });
+    });
   });
+  return caminos.filter((camino) => camino.length > 0);
 }
 
 /** En qué orden están: el primero en el que cada camino va hacia delante. */

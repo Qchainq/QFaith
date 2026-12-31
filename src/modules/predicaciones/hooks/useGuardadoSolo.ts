@@ -11,9 +11,9 @@ import { AppState } from 'react-native';
 import type { LecturaBorrador } from '@modules/borradores/models/borrador';
 import { configuracion } from '@shared/constants/configuracion';
 import { mensajeDeFallo } from '@shared/errores/fallos';
+import { esLoMismo } from '@shared/services/contenido/juntar';
 
 import type { Taller } from '../models/predicacion';
-import { esLoMismo } from '../use-cases/juntar';
 import { juntarPartes, sinLoVacio } from '../use-cases/taller';
 
 /** Quien escribe sin parar también guarda, cada tanto. */

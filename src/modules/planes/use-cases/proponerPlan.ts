@@ -31,7 +31,11 @@ export interface Propuesta {
   readonly lecturas: readonly string[];
   /** De media, redondeados. Al menos uno. */
   readonly capitulosAlDia: number;
+  /** De media sale uno, pero unos días tocan dos: «un capítulo» no sería verdad. */
+  readonly unoODos: boolean;
   readonly minutosAlDia: number;
+  /** Una hora o más cada vez. Se dice, por si se quiere más tiempo. */
+  readonly esMucho: boolean;
   /** Hacia cuándo se termina. */
   readonly termina: string;
   /** Se ha pedido más tiempo del que da de sí: acaba antes, con un capítulo cada día. */
@@ -48,8 +52,27 @@ const deMedia = (lecturas: readonly string[]): number => {
   return Math.max(1, Math.round(capitulos / Math.max(1, lecturas.length)));
 };
 
+const DEMASIADO_MIN = 60;
+
+/** Cuánto pide cada vez, dicho como se va a decir. */
+export function cuantoPide(
+  lecturas: readonly string[],
+): Pick<Propuesta, 'capitulosAlDia' | 'unoODos' | 'minutosAlDia' | 'esMucho'> {
+  const capitulosAlDia = deMedia(lecturas);
+  const minutosAlDia = minutosDeMedia(lecturas);
+  return {
+    capitulosAlDia,
+    unoODos: capitulosAlDia === 1 && lecturas.some((una) => capitulosDe(una).length > 1),
+    minutosAlDia,
+    esMucho: minutosAlDia >= DEMASIADO_MIN,
+  };
+}
+
 /** Lo que se perdona al llenar un plazo: por un día de menos no se cambia de idea. */
 const HOLGURA = 0.03;
+
+/** Los cuatro Evangelios son 89 capítulos: en 90 días, a nadie le sobra tiempo. */
+const sobranDias = (pedidas: number, tope: number): boolean => pedidas > tope * (1 + HOLGURA);
 
 /** De lunes en adelante, los más que dejen que lo elegido dure todo el plazo. */
 function diasQueLoLlenan(
@@ -126,7 +149,7 @@ function contada(parametros: {
   readonly dias: readonly number[];
 }): Propuesta {
   const { lecturas, pedidas, tope, desde, hasta, dias } = parametros;
-  const sobraTiempo = pedidas > tope;
+  const sobraTiempo = sobranDias(pedidas, tope);
   const calendario = calendarioDelPlan({
     pendientes: lecturas.map((_, i) => i + 1),
     hoy: desde,
@@ -135,8 +158,7 @@ function contada(parametros: {
   });
   return {
     lecturas,
-    capitulosAlDia: deMedia(lecturas),
-    minutosAlDia: minutosDeMedia(lecturas),
+    ...cuantoPide(lecturas),
     termina: cuandoTermina(calendario) ?? desde,
     sobraTiempo,
     conEstosDias:
@@ -203,6 +225,18 @@ export function plazoDeEntrada(eleccion: Eleccion): Plazo | null {
   return (eleccion.tipo === 'biblia' ? plazos[0] : plazos[Math.floor(plazos.length / 2)]) ?? null;
 }
 
+/**
+ * El menor de esos tiempos en el que se lee con calma, para quien ha pedido demasiado en poco.
+ * `null` si no lo hay.
+ */
+export const plazoConCalma = (
+  eleccion: Eleccion,
+  pedido: Pick<Parameters<typeof proponer>[0], 'orden' | 'dias' | 'empieza'>,
+): Plazo | null =>
+  plazosPara(eleccion).find(
+    (plazo) => proponer({ ...pedido, libros: eleccion.libros, plazo })?.esMucho === false,
+  ) ?? null;
+
 // ── Cambiar de ritmo ─────────────────────────────────────────────────────
 
 /** Cómo está un plan en el momento de cambiarlo. */
@@ -250,11 +284,10 @@ export function reajustar(plan: ParaReajustar, plazo: Plazo): Propuesta | null {
     ...plan,
     pendientes: [...antes, ...nuevas.map((_, i) => fijas + i + 1)],
   });
-  const sobraTiempo = pedidas > tope;
+  const sobraTiempo = sobranDias(pedidas, tope);
   return {
     lecturas: [...lecturas.slice(0, fijas), ...nuevas],
-    capitulosAlDia: deMedia(nuevas),
-    minutosAlDia: minutosDeMedia(nuevas),
+    ...cuantoPide(nuevas),
     termina: cuandoTermina(calendario) ?? desde,
     sobraTiempo,
     conEstosDias:
@@ -290,17 +323,39 @@ export function nombreDeLoElegido(
       );
 }
 
-/** El nombre que se pone solo: «Nuevo Testamento en 6 meses». Se puede cambiar por otro. */
+/**
+ * El nombre que se pone solo: «Nuevo Testamento en 6 meses». Se puede cambiar por otro.
+ *
+ * Con `null` se dice solo qué se lee: el tiempo que se pidió no es el que va a durar.
+ */
 export function nombreParaElPlan(
   t: TFunction,
   idioma: string,
   eleccion: Eleccion,
-  plazo: Plazo,
+  plazo: Plazo | null,
 ): string {
   const que = nombreDeLoElegido(t, idioma, eleccion);
   const nombre =
-    plazo.clase === 'hasta' || plazo.clase === 'alDia'
+    plazo === null || plazo.clase === 'hasta' || plazo.clase === 'alDia'
       ? que
       : t(`planes.nombrePuesto.${plazo.clase}`, { que, count: plazo.cuantos });
   return nombreQueCabe(nombre);
+}
+
+const CON_NUMERO = ['dias', 'semanas', 'meses', 'anos'] as const;
+
+/** Si es uno de los que se ponen solos. Del que escribe la persona no se toca nada. */
+export function esNombrePuesto(
+  t: TFunction,
+  idioma: string,
+  eleccion: Eleccion,
+  nombre: string,
+): boolean {
+  if (nombre === nombreParaElPlan(t, idioma, eleccion, null)) return true;
+  // El número del tiempo va detrás de lo que se lee, que también puede llevar uno: «1 Juan».
+  const cuantos = Number(/(\d+)\D*$/.exec(nombre)?.[1] ?? 0);
+  return (
+    cuantos > 0 &&
+    CON_NUMERO.some((clase) => nombre === nombreParaElPlan(t, idioma, eleccion, { clase, cuantos }))
+  );
 }

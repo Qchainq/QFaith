@@ -124,11 +124,16 @@ export function PantallaDiario({
         alAbrir={alAbrir}
         vacia={
           filtro === null ? (
-            <EstadoVacio icono="diario" tinte="azul" mensaje={t('diario.sinEntradas')}>
+            <EstadoVacio loTuyo icono="diario" tinte="azul" mensaje={t('diario.sinEntradas')}>
               <Boton icono="anadir" etiqueta={t('diario.escribir')} onPress={alCrear} />
             </EstadoVacio>
           ) : (
-            <EstadoVacio icono="etiqueta" tinte="azul" mensaje={t('diario.etiquetas.sinNada')} />
+            <EstadoVacio
+              loTuyo
+              icono="etiqueta"
+              tinte="azul"
+              mensaje={t('diario.etiquetas.sinNada')}
+            />
           )
         }
       />

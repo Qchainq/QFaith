@@ -6,6 +6,8 @@ import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Pareja } from '@shared/components/Pareja';
 import { Superficie } from '@shared/components/Superficie';
 import { TarjetaConPaisaje } from '@shared/components/TarjetaConPaisaje';
@@ -57,20 +59,30 @@ export interface PropsMiSitioEnElGrupo {
   readonly lecturas: readonly string[];
   readonly donde: DondeVaElGrupo;
   readonly mio: MiSitio;
+  /** Ya se ha dicho que se sigue a otro ritmo: no se pregunta otra vez. */
+  readonly aMiRitmo?: boolean;
   readonly trabajando: boolean;
   readonly alIrConElGrupo: (numero: number) => void;
-  /** Sigue por la suya. Sin decirlo no se ofrece: ya se está en ella. */
-  readonly alSeguir?: ((numero: number) => void) | undefined;
+  readonly alSeguirAMiRitmo: () => void;
+  /** La que le toca a quien mira. Sin ella no se ofrece: ya se está en ella. */
+  readonly alLeer?: ((numero: number) => void) | undefined;
 }
 
-/** Solo si se va por otra: por cuál, y elegir. */
+/**
+ * Solo si se va por otra: por cuál, y elegir.
+ *
+ * Se pregunta una vez. A quien sigue a su ritmo le queda su lectura a mano y cómo volver con el
+ * grupo; el mismo recuadro cada día sería recordarle que va por otro sitio.
+ */
 export function MiSitioEnElGrupo({
   lecturas,
   donde,
   mio,
+  aMiRitmo = false,
   trabajando,
   alIrConElGrupo,
-  alSeguir,
+  alSeguirAMiRitmo,
+  alLeer,
 }: PropsMiSitioEnElGrupo) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
@@ -78,41 +90,54 @@ export function MiSitioEnElGrupo({
   // Antes de empezar no hay dónde ir, y quien ya ha acabado no va por ninguna.
   if (donde.clase === 'terminado' || donde.clase === 'porEmpezar' || actual === null) return null;
   if (voyConElGrupo(donde, mio)) return null;
-  const ir = (
-    <Boton
-      compacto={alSeguir !== undefined}
-      variante={alSeguir === undefined ? 'secundario' : 'primario'}
-      etiqueta={t('planes.grupo.miSitio.conElGrupo')}
-      cargando={trabajando}
-      onPress={() => alIrConElGrupo(donde.numero)}
-    />
-  );
+  const vas = t('planes.grupo.miSitio.vas', {
+    lectura: textoDeLectura(t, lecturas[actual - 1] ?? ''),
+  });
+  if (aMiRitmo) {
+    return (
+      <View style={{ gap: espaciado.xs }}>
+        <GrupoFilas>
+          <Fila
+            icono="lectura"
+            tinte="oliva"
+            titulo={vas}
+            detalle={t('planes.grupo.miSitio.aTuRitmo')}
+            {...(alLeer === undefined ? {} : { alPulsar: () => alLeer(actual) })}
+          />
+        </GrupoFilas>
+        <Boton
+          variante="texto"
+          compacto
+          etiqueta={t('planes.grupo.miSitio.conElGrupo')}
+          deshabilitado={trabajando}
+          onPress={() => alIrConElGrupo(donde.numero)}
+        />
+      </View>
+    );
+  }
   return (
     <Superficie separacion="md">
       <View style={{ gap: espaciado.xs }}>
-        <Texto nivel="boton">
-          {t('planes.grupo.miSitio.vas', {
-            lectura: textoDeLectura(t, lecturas[actual - 1] ?? ''),
-          })}
-        </Texto>
+        <Texto nivel="boton">{vas}</Texto>
         <Texto nivel="nota" tono="secundario">
           {t('planes.grupo.miSitio.nota')}
         </Texto>
       </View>
-      {alSeguir === undefined ? (
-        ir
-      ) : (
-        <Pareja>
-          {ir}
-          <Boton
-            compacto
-            variante="secundario"
-            etiqueta={t('planes.grupo.miSitio.aMiRitmo')}
-            deshabilitado={trabajando}
-            onPress={() => alSeguir(actual)}
-          />
-        </Pareja>
-      )}
+      <Pareja>
+        <Boton
+          compacto
+          etiqueta={t('planes.grupo.miSitio.conElGrupo')}
+          cargando={trabajando}
+          onPress={() => alIrConElGrupo(donde.numero)}
+        />
+        <Boton
+          compacto
+          variante="secundario"
+          etiqueta={t('planes.grupo.miSitio.aMiRitmo')}
+          deshabilitado={trabajando}
+          onPress={alSeguirAMiRitmo}
+        />
+      </Pareja>
     </Superficie>
   );
 }

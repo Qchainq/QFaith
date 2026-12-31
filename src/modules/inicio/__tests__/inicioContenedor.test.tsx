@@ -283,6 +283,18 @@ describe('la lectura de hoy', () => {
     expect(alLeerDelPlan).not.toHaveBeenCalled();
   });
 
+  it('leídas dos seguidas del mismo plan, sigue siendo una línea: la última', async () => {
+    const { id } = await seguir();
+    await planes().completarDia({ inscripcionId: id, numero: 1, totalDias: 3 });
+    await planes().completarDia({ inscripcionId: id, numero: 2, totalDias: 3 });
+    const { alAbrirPlan } = await abrir();
+    expect(await screen.findByRole('button', { name: 'Rut 4' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Rut 1–3' })).toBeNull();
+    // Es de un solo plan: el enlace lleva a él, y no a la lista.
+    fireEvent.press(screen.getByRole('button', { name: lecturaDeHoy.verPlan }));
+    expect(alAbrirPlan).toHaveBeenCalledWith(id);
+  });
+
   it('con dos planes salen los dos, y con más, los demás están en Planes', async () => {
     await seguir({ nombre: 'Uno' });
     await seguir({ nombre: 'Dos', lecturas: ['JUD 1'] });

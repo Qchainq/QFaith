@@ -84,7 +84,7 @@ export function PantallaEditarMemorial({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, relato, personas, ocurrioEl, peticionId } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   useAnotarQueHayAdjuntos(esNuevo, adjuntos, cambiar);
   const [eligiendoPeticion, setEligiendoPeticion] = useState(false);
 

@@ -83,7 +83,7 @@ export function PantallaEditarNota({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, texto, destacados, pasajes, pasaje } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const [conPasaje, setConPasaje] = useState(false);
 
   // Siempre hay sitio para una.

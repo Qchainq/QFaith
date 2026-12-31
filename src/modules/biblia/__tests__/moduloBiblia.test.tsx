@@ -415,7 +415,7 @@ describe('la segunda vez no se espera a la red', () => {
   it('se apunta cifrado, y sin ello se espera como la primera vez', async () => {
     await yaVista();
     const apuntado = await cuenta.sincronizacion.almacen.listarDescargas('bible_catalog');
-    expect(JSON.stringify(apuntado)).not.toMatch(/Rut|Traducción t1/);
+    expect(JSON.stringify(apuntado)).not.toMatch(/testamento|Traducción t1/);
     await cuenta.sincronizacion.almacen.quitarDescargas([{ tipo: 'bible_catalog' }]);
     fuera.antes = nuncaLlega;
     montar();

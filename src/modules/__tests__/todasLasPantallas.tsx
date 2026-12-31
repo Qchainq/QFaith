@@ -47,6 +47,7 @@ import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { charla, cita, persona, peticion } from '@modules/personas/__tests__/deEjemplo';
 import { PantallaFicha } from '@modules/personas/screens/PantallaFicha';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
+import { PANTALLAS_DEL_GRUPO } from '@modules/planes/__tests__/pantallasDelGrupo';
 import { PANTALLAS_DE_UN_PLAN } from '@modules/planes/__tests__/pantallasDelPlan';
 import { AlAcabarElCapitulo } from '@modules/planes/components/AlAcabarElCapitulo';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
@@ -417,6 +418,7 @@ export const PANTALLAS = [
   ['Planes', PlanesContenedor],
   ['Crear mi plan', () => <PlanesContenedor porSeguir={{ clave: CLAVE_NUEVO }} />],
   ...PANTALLAS_DE_UN_PLAN,
+  ...PANTALLAS_DEL_GRUPO,
   ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
   [
     'Cambiar la contraseña',

@@ -63,7 +63,7 @@ export function PantallaIlustracion({
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   const guardar = () =>
     intentar(async () => {

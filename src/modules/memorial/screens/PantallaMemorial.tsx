@@ -93,6 +93,7 @@ export function PantallaMemorial({
           ListEmptyComponent={
             soloFavoritos ? (
               <EstadoVacio
+                loTuyo
                 icono="favorito"
                 tinte="dorado"
                 titulo={t('memorial.sinFavoritosTitulo')}
@@ -106,6 +107,7 @@ export function PantallaMemorial({
               </EstadoVacio>
             ) : (
               <EstadoVacio
+                loTuyo
                 icono="memorial"
                 tinte="dorado"
                 titulo={t('memorial.sinMemorialesTitulo')}

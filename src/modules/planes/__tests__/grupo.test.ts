@@ -9,14 +9,19 @@ import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 
 import { contarDiasDeLectura, tocaLeer } from '../models/calendarioDelPlan';
 import {
+  comoAcabo,
   conDescanso,
   cuandoTerminaElGrupo,
   diaDeLaLectura,
+  diaDeMirarla,
   dondeVaElGrupo,
+  DIAS_POR_DELANTE,
   lecturasDelGrupoEntre,
   librosDelGrupo,
   librosQueTerminaElGrupo,
+  llegaronA,
   voyConElGrupo,
+  yaSeCuenta,
   type CalendarioDelGrupo,
 } from '../models/grupo';
 import {
@@ -44,6 +49,67 @@ const conDescansos = (...descansos: readonly Descanso[]): CalendarioDelGrupo => 
 });
 /** El miércoles y el jueves. */
 const DOS_DIAS: Descanso = { desde: '2027-01-06', hasta: '2027-01-07' };
+
+describe('desde cuándo se cuenta lo que uno se lleva', () => {
+  // Una a la semana, los lunes desde el 4 de enero.
+  const semanal: CalendarioDelGrupo = { ...CALENDARIO, dias: [1] };
+
+  it('de la de hoy, de las que ya pasaron y de las que vienen pronto', () => {
+    const hasta = (dia: string) =>
+      [1, 2, 3, 4, 5].filter((numero) => yaSeCuenta(semanal, numero, dia));
+    expect(hasta('2027-01-04')).toEqual([1, 2, 3]);
+    expect(hasta('2027-01-10')).toEqual([1, 2, 3]);
+    expect(hasta('2027-06-01')).toEqual([1, 2, 3, 4, 5]);
+    // Si falta un mes para empezar, todavía ninguna.
+    expect(hasta('2026-12-04')).toEqual([]);
+  });
+
+  // Los mismos casos que `supabase/tests/44_lectura_en_grupo_a_prueba.sql`: la aplicación no
+  // puede ofrecer algo que el servidor vaya a rechazar.
+  it.each([
+    ['2027-01-03', 0],
+    ['2027-01-04', 1],
+    ['2027-01-05', 1],
+    ['2027-01-06', 1],
+    ['2027-01-08', 2],
+    ['2027-01-10', 2],
+    ['2027-01-11', 3],
+  ])('el %s el servidor cuenta %i, y aquí también', (dia, cuantas) => {
+    const calendario = { ...conDescansos(DOS_DIAS), dias: [1, 3, 5] };
+    expect(llegaronA(dondeVaElGrupo(calendario, dia))).toBe(cuantas);
+  });
+
+  it('el servidor deja un día más que la aplicación, por los husos', () => {
+    const sql = readFileSync('supabase/migrations/0044_lectura_en_grupo_a_prueba.sql', 'utf8');
+    const [, dias] = /c_dias_por_delante constant integer := (\d+)/.exec(sql) ?? [];
+    expect(Number(dias)).toBe(DIAS_POR_DELANTE + 1);
+  });
+});
+
+describe('cómo acabó', () => {
+  // Un miércoles por la tarde: iban por la tercera de las cinco.
+  const CERRADA = { cerrada: true, terminadaEn: '2027-01-06T17:00:00.000Z' };
+  const MESES_DESPUES = '2027-04-10';
+  const acabo = (dia: string) => {
+    const donde = dondeVaElGrupo(CALENDARIO, dia);
+    return [comoAcabo(CALENDARIO.lecturas, donde), llegaronA(donde)];
+  };
+
+  it('la que se cerró se queda en el día en que se cerró, aunque se mire meses después', () => {
+    expect(diaDeMirarla(CERRADA, MESES_DESPUES)).toBe('2027-01-06');
+    expect(acabo(diaDeMirarla(CERRADA, MESES_DESPUES))).toEqual(['aMedias', 3]);
+  });
+
+  it('la que sigue su calendario se mira hoy', () => {
+    expect(diaDeMirarla({ cerrada: false, terminadaEn: null }, MESES_DESPUES)).toBe(MESES_DESPUES);
+    expect(acabo(MESES_DESPUES)).toEqual(['entera', 5]);
+  });
+
+  it('cerrada el día de la última la leyeron entera, y antes de la primera, ninguna', () => {
+    expect(acabo('2027-01-08')).toEqual(['entera', 5]);
+    expect(acabo('2027-01-02')).toEqual(['sinEmpezar', 0]);
+  });
+});
 
 describe('cuál lee hoy', () => {
   it('antes de empezar dice cuál es la primera y qué día', () => {

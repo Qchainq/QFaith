@@ -31,6 +31,7 @@ import {
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import es from '@shared/i18n/locales/es.json';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
+import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { renderizar } from '@shared/testing/renderizar';
 import { bajarHasta, seAbrePor } from '@shared/testing/desplazamiento';
@@ -183,6 +184,17 @@ describe('al cerrar un día', () => {
 });
 
 describe('descubrir y empezar', () => {
+  it('en un teléfono nuevo dice que los suyos están por llegar, y no solo ofrece empezar', async () => {
+    montar();
+    await screen.findByText(PLAN.title);
+    expect(screen.queryByText(es.sincronizacion.porTraer.titulo)).toBeNull();
+
+    const { anotarPorTraer } = useEstadoSincronizacion.getState();
+    act(() => anotarPorTraer('fallo'));
+    expect(screen.getByText(es.sincronizacion.porTraer.fallo)).toBeTruthy();
+    act(() => anotarPorTraer(null));
+  });
+
   it('el catálogo se enseña con su duración', async () => {
     montar();
 
@@ -252,7 +264,7 @@ describe('leer un día', () => {
     fireEvent.changeText(await screen.findByLabelText(CAMPO), 'A medias');
     await pulsar('Mateo 6:25-34');
 
-    // Con cuál lectura es, para acabarla desde la Biblia.
+    // Con de qué lectura es, para que al final del capítulo se pueda acabar.
     expect(alLeer).toHaveBeenLastCalledWith(
       { libro: 'MAT', capitulo: 6, versiculoInicio: 25, versiculoFin: 34 },
       expect.stringMatching(/:1$/),
@@ -1232,13 +1244,22 @@ describe('sin conexión', () => {
       planPropioDePrueba({ nombre: 'Rut con mi madre', lecturas: ['RUT 1-2', 'RUT 3-4'] }),
     );
     montar();
+    const abrir = async (cual: RegExp) =>
+      act(async () => void fireEvent.press(await screen.findByRole('button', { name: cual })));
 
     // El suyo está entero aunque el catálogo no haya llegado.
     expect(await screen.findByText('Rut con mi madre')).toBeTruthy();
     expect(screen.getByText('Rut 1–2')).toBeTruthy();
     expect(screen.getByText(/^Hoy · Unos \d+ minutos$/)).toBeTruthy();
 
+    // «Leer» abre la Biblia por donde se va; la lectura, por dentro, está en el plan.
     await pulsar(planes.propio.tarjeta.leer);
+    expect(alLeer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ libro: 'RUT', capitulo: 1 }),
+      expect.stringMatching(/:1$/),
+    );
+    await pulsar(planes.propio.tarjeta.verPlan);
+    await abrir(/^Rut 1–2/);
     await pulsar('Rut 2');
     expect(alLeer).toHaveBeenLastCalledWith(
       expect.objectContaining({ libro: 'RUT', capitulo: 2 }),
@@ -1246,7 +1267,7 @@ describe('sin conexión', () => {
     );
     fireEvent.changeText(screen.getByLabelText(planes.preguntasDeSiempre.recordar), REFLEXION);
     await pulsar(MARCAR);
-    await pulsar(planes.propio.plan.seguirLeyendo);
+    await abrir(/^Rut 3–4/);
     await pulsar(MARCAR);
 
     // Al terminarlo, lo escrito está a la vista.

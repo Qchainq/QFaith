@@ -45,7 +45,7 @@ export function PantallaCrearIglesia({
     loQueCuenta: ({ codigo: _, ...escrito }) => escrito,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   const crear = () =>
     intentar(async () => {

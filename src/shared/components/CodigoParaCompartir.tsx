@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Boton } from '@shared/components/Boton';
-import { Rotulo } from '@shared/components/Rotulo';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
@@ -41,7 +40,9 @@ export function CodigoParaCompartir({
   return (
     <Superficie separacion="md">
       <View style={{ alignItems: 'center', gap: espaciado.xs }}>
-        <Rotulo texto={rotulo} />
+        <Texto nivel="etiqueta" style={{ textAlign: 'center' }}>
+          {rotulo}
+        </Texto>
         <Texto
           nivel="tituloSecundario"
           serif

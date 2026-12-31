@@ -20,13 +20,15 @@ import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Opciones } from '@shared/components/Opciones';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { diaDesdeHoy } from '@shared/i18n/fechas';
+import { diaEnFrase } from '@shared/i18n/fechas';
 import { leerHora } from '@shared/services/notificaciones/programacion';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import { calendarioDelPlan } from '../models/calendarioDelPlan';
 import { textoDeLectura } from '../models/lectura';
+import { tituloDePlan } from '../models/nombreDeLectura';
 import { LARGO_DEL_NOMBRE } from '../models/planPropio';
 import { ordenesPara } from '../models/reparto';
 import {
@@ -35,6 +37,7 @@ import {
   type FormularioPlan,
   type PlanEnProyecto,
 } from '../use-cases/crearPlan';
+import { AvisosDelPlazo } from './AvisosDelPlazo';
 
 const LECTURAS_A_LA_VISTA = 3;
 
@@ -47,12 +50,23 @@ export interface PropsResumenDelPlan {
   readonly proyecto: PlanEnProyecto | null;
   readonly hoy: string;
   readonly avisos: AvisosDelFormulario;
+  /** Es de todo un grupo, y de todos se habla. El recordatorio sigue siendo de cada cual. */
+  readonly enGrupo?: boolean;
 }
 
-export function ResumenDelPlan({ valores, cambiar, proyecto, hoy, avisos }: PropsResumenDelPlan) {
+export function ResumenDelPlan({
+  valores,
+  cambiar,
+  proyecto,
+  hoy,
+  avisos,
+  enGrupo = false,
+}: PropsResumenDelPlan) {
   const { t, i18n } = useTranslation();
   const { colores, espaciado } = useTema();
-  const frases = useFrasesDelPlan(hoy);
+  const frases = useFrasesDelPlan(hoy, enGrupo);
+  const delGrupo = useFrasesDelGrupo(hoy);
+  const context = enGrupo ? 'grupo' : '';
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const alternar = (cual: Abierta) => () => setAbierta(abierta === cual ? null : cual);
 
@@ -60,7 +74,7 @@ export function ResumenDelPlan({ valores, cambiar, proyecto, hoy, avisos }: Prop
   const comienzos = comienzosDesde(hoy);
   const aLaMano = comienzos.some(({ dia }) => dia === empieza);
   const [otroDia, setOtroDia] = useState(!aLaMano);
-  const visto = diaDesdeHoy(empieza, i18n.language, hoy);
+  const visto = diaEnFrase(empieza, i18n.language, hoy);
 
   const eleccion = eleccionDe(valores);
   const ordenes = eleccion === null ? [] : ordenesPara(eleccion.libros);
@@ -95,7 +109,7 @@ export function ResumenDelPlan({ valores, cambiar, proyecto, hoy, avisos }: Prop
         <Superficie separacion="md">
           <View style={{ gap: espaciado.xs }}>
             <Texto nivel="tituloSecundario" serif accessibilityRole="header">
-              {proyecto.plan.nombre}
+              {tituloDePlan(proyecto.plan.nombre)}
             </Texto>
             <Texto nivel="nota" tono="secundario">
               {frases.cuanto(proyecto.propuesta, valores.dias)}
@@ -106,7 +120,7 @@ export function ResumenDelPlan({ valores, cambiar, proyecto, hoy, avisos }: Prop
           </View>
           <View style={{ gap: espaciado.sm }}>
             <Texto nivel="etiqueta" style={{ color: colores.tintes.oliva.color }}>
-              {t('planes.propio.crear.primeras')}
+              {t('planes.propio.crear.primeras', { context })}
             </Texto>
             {primeras.map(({ numero, dia }) => (
               <View key={numero} accessible style={{ gap: 1 }}>
@@ -114,7 +128,7 @@ export function ResumenDelPlan({ valores, cambiar, proyecto, hoy, avisos }: Prop
                   {textoDeLectura(t, proyecto.plan.lecturas[numero - 1] ?? '')}
                 </Texto>
                 <Texto nivel="nota" tono="secundario">
-                  {frases.cuando(dia)}
+                  {frases.enLista(dia)}
                 </Texto>
               </View>
             ))}
@@ -122,112 +136,129 @@ export function ResumenDelPlan({ valores, cambiar, proyecto, hoy, avisos }: Prop
         </Superficie>
       )}
 
+      {/* También aquí: quizá sobra por el orden o los días, que se cambian aquí mismo. */}
+      {proyecto === null ? null : (
+        <AvisosDelPlazo
+          propuesta={proyecto.propuesta}
+          conCalma={proyecto.conCalma}
+          hoy={hoy}
+          alElegirDias={(dias) => cambiar({ dias })}
+          alElegirPlazo={(plazo) => cambiar({ plazo })}
+        />
+      )}
+
       <Texto nivel="subtitulo" accessibilityRole="header">
         {t('planes.propio.crear.siQuieres')}
       </Texto>
-      <GrupoFilas>
-        <FilaDesplegable
-          icono="amanecer"
-          nombre={t('planes.propio.crear.cuandoEmpiezas')}
-          valor={
-            visto.cual === 'hoy' || visto.cual === 'manana'
-              ? t(`planes.propio.crear.empiezas.${visto.cual}`)
-              : t('planes.propio.crear.empiezas.otro', {
-                  dia: visto.cual === 'otro' ? visto.escrito : empieza,
-                })
-          }
-          abierta={abierta === 'empieza'}
-          alAlternar={alternar('empieza')}
-        >
-          <Tramo style={{ gap: espaciado.md }}>
-            <Fichas>
-              {comienzos.map(({ cual, dia }) => (
-                <Ficha
-                  key={cual}
-                  etiqueta={
-                    cual === 'hoy' || cual === 'manana'
-                      ? t(`calendario.desdeHoy.${cual}`)
-                      : t(`planes.propio.crear.comienzo.${cual}`)
-                  }
-                  elegida={!otroDia && dia === empieza}
-                  alPulsar={() => {
-                    setOtroDia(false);
-                    cambiar({ empieza: dia });
-                  }}
-                />
-              ))}
-              <Ficha
-                etiqueta={t('planes.propio.crear.comienzo.otroDia')}
-                elegida={otroDia}
-                alPulsar={() => setOtroDia(true)}
-              />
-            </Fichas>
-            {otroDia ? (
-              <CampoFecha
-                etiqueta={t('planes.propio.crear.queDiaEmpiezas')}
-                valor={empieza}
-                alCambiar={(dia) => cambiar({ empieza: dia })}
-                cuando="porVenir"
-                obligatoria
-              />
-            ) : null}
-          </Tramo>
-        </FilaDesplegable>
-
-        <FilaDesplegable
-          icono="calendario"
-          nombre={t('planes.propio.crear.queDias')}
-          valor={
-            valores.dias.length === 0
-              ? t('planes.propio.crear.sinDias')
-              : t('planes.propio.crear.lees', { dias: frases.queDias(valores.dias) })
-          }
-          abierta={abierta === 'dias'}
-          alAlternar={alternar('dias')}
-        >
-          <DiasDeLaSemana
-            titulo={t('planes.propio.crear.queDias')}
-            elegidos={valores.dias}
-            alElegir={(dias) => cambiar({ dias })}
-          />
-        </FilaDesplegable>
-
-        {/* Un solo testamento no se puede leer por los dos sitios a la vez. */}
-        {ordenes.length < 2 ? null : (
+      <Tramo>
+        <GrupoFilas>
           <FilaDesplegable
-            icono="ordenar"
-            nombre={t('planes.propio.crear.orden')}
-            valor={t(`planes.orden.${orden}`)}
-            abierta={abierta === 'orden'}
-            alAlternar={alternar('orden')}
+            icono="amanecer"
+            nombre={t('planes.propio.crear.cuandoEmpiezas', { context })}
+            valor={
+              enGrupo
+                ? delGrupo.cuandoEmpieza(empieza)
+                : visto.cual === 'hoy' || visto.cual === 'manana'
+                  ? t(`planes.propio.crear.empiezas.${visto.cual}`)
+                  : t('planes.propio.crear.empiezas.otro', {
+                      dia: visto.cual === 'otro' ? visto.escrito : empieza,
+                    })
+            }
+            abierta={abierta === 'empieza'}
+            alAlternar={alternar('empieza')}
           >
-            <Opciones
-              titulo={t('planes.propio.crear.orden')}
-              opciones={ordenes.map((valor) => ({ valor, etiqueta: t(`planes.orden.${valor}`) }))}
-              valor={orden}
-              alElegir={(cual) => cambiar({ orden: cual })}
+            <Tramo style={{ gap: espaciado.md }}>
+              <Fichas>
+                {comienzos.map(({ cual, dia }) => (
+                  <Ficha
+                    key={cual}
+                    etiqueta={
+                      cual === 'hoy' || cual === 'manana'
+                        ? t(`calendario.desdeHoy.${cual}`)
+                        : t(`planes.propio.crear.comienzo.${cual}`)
+                    }
+                    elegida={!otroDia && dia === empieza}
+                    alPulsar={() => {
+                      setOtroDia(false);
+                      cambiar({ empieza: dia });
+                    }}
+                  />
+                ))}
+                <Ficha
+                  etiqueta={t('planes.propio.crear.comienzo.otroDia')}
+                  elegida={otroDia}
+                  alPulsar={() => setOtroDia(true)}
+                />
+              </Fichas>
+              {otroDia ? (
+                <Tramo seTrae>
+                  <CampoFecha
+                    etiqueta={t('planes.propio.crear.queDiaEmpiezas', { context })}
+                    valor={empieza}
+                    alCambiar={(dia) => cambiar({ empieza: dia })}
+                    cuando="porVenir"
+                    obligatoria
+                  />
+                </Tramo>
+              ) : null}
+            </Tramo>
+          </FilaDesplegable>
+
+          <FilaDesplegable
+            icono="calendario"
+            nombre={t('planes.propio.crear.queDias', { context })}
+            valor={
+              valores.dias.length === 0
+                ? t('planes.propio.crear.sinDias')
+                : t('planes.propio.crear.lees', { dias: frases.queDias(valores.dias), context })
+            }
+            abierta={abierta === 'dias'}
+            alAlternar={alternar('dias')}
+          >
+            <DiasDeLaSemana
+              titulo={t('planes.propio.crear.queDias', { context })}
+              elegidos={valores.dias}
+              alElegir={(dias) => cambiar({ dias })}
             />
           </FilaDesplegable>
-        )}
 
-        <FilaDesplegable
-          icono="editar"
-          nombre={t('planes.propio.crear.nombre')}
-          valor={proyecto?.plan.nombre ?? valores.nombre}
-          abierta={abierta === 'nombre'}
-          alAlternar={alternar('nombre')}
-        >
-          <CampoTexto
-            etiqueta={t('planes.propio.crear.nombre')}
-            value={valores.nombre}
-            // Vacío se queda el que se pone solo, que cambia con lo elegido.
-            placeholder={proyecto?.nombrePropuesto ?? ''}
-            onChangeText={(nombre) => cambiar({ nombre })}
-            maxLength={LARGO_DEL_NOMBRE}
-            autoCapitalize="sentences"
-          />
-        </FilaDesplegable>
-      </GrupoFilas>
+          {/* Un solo testamento no se puede leer por los dos sitios a la vez. */}
+          {ordenes.length < 2 ? null : (
+            <FilaDesplegable
+              icono="indice"
+              nombre={t('planes.propio.crear.orden')}
+              valor={t(`planes.orden.${orden}`)}
+              abierta={abierta === 'orden'}
+              alAlternar={alternar('orden')}
+            >
+              <Opciones
+                titulo={t('planes.propio.crear.orden')}
+                opciones={ordenes.map((valor) => ({ valor, etiqueta: t(`planes.orden.${valor}`) }))}
+                valor={orden}
+                alElegir={(cual) => cambiar({ orden: cual })}
+              />
+            </FilaDesplegable>
+          )}
+
+          <FilaDesplegable
+            icono="editar"
+            nombre={t('planes.propio.crear.nombre', { context })}
+            valor={proyecto?.plan.nombre ?? valores.nombre}
+            abierta={abierta === 'nombre'}
+            alAlternar={alternar('nombre')}
+          >
+            <CampoTexto
+              etiqueta={t('planes.propio.crear.nombre', { context })}
+              value={valores.nombre}
+              // Vacío se queda el que se pone solo, que cambia con lo elegido.
+              placeholder={proyecto?.nombrePropuesto ?? ''}
+              onChangeText={(nombre) => cambiar({ nombre })}
+              maxLength={LARGO_DEL_NOMBRE}
+              autoCapitalize="sentences"
+            />
+          </FilaDesplegable>
+        </GrupoFilas>
+      </Tramo>
 
       <SeccionRecordatorio
         paraLeer

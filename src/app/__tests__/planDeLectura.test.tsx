@@ -193,14 +193,49 @@ describe('de principio a fin', () => {
     expect(await screen.findByText(inicio.lecturaDeHoy.leida)).toBeTruthy();
   });
 
-  it('desde la propia lectura también se acaba en el plan, que dice lo que viene', async () => {
+  it('desde el plan, «Leer» abre la Biblia de un toque, y al dejarla dice por dónde se va', async () => {
     await crearUnPlan();
     await pulsar(propio.tarjeta.leer);
+    await vaPor(1);
+    await seguirCon('Mateo 2');
+    await vaPor(2);
+    await pulsar(comun.volver);
+    await enElPlan();
+    expect(await screen.findByText(/^Vas por Mateo 2 · Unos \d+ minutos$/)).toBeTruthy();
+    await atras.pulsar();
+    await atras.pulsar();
+    await enInicio();
+    expect(await screen.findByText(/^Vas por Mateo 2 · Unos \d+ minutos$/)).toBeTruthy();
+  });
+
+  it('desde la propia lectura también se acaba en el plan, que dice lo que viene', async () => {
+    await crearUnPlan();
+    await pulsar(LECTURA);
     await enLaLectura();
     await pulsar('Mateo 1');
     await leerDeUnTiron();
     await enElPlan();
     expect(await screen.findByText(/^La siguiente es Mateo 6–8, mañana/)).toBeTruthy();
+  });
+
+  it('lo que se estaba escribiendo sigue ahí al volver de leer, y se puede guardar', async () => {
+    const NOTA = 'Buscar primero, y lo demás después.';
+    await crearUnPlan();
+    await pulsar(LECTURA);
+    await enLaLectura();
+    await escribir(planes.preguntasDeSiempre.recordar, NOTA);
+    await pulsar('Mateo 1');
+    await leerDeUnTiron();
+
+    // Leerla hizo avanzar el plan, pero lo escrito es de esta: no se pasa a la de mañana.
+    await enLaLectura();
+    expect(await screen.findByDisplayValue(NOTA)).toBeTruthy();
+    await pulsar(planes.guardarReflexion);
+    await atras.pulsar();
+    await enElPlan();
+    expect(await screen.findByText(/^La siguiente es Mateo 6–8, mañana/)).toBeTruthy();
+    await pulsar(/^Mateo 1–5, leída/);
+    expect(await screen.findByDisplayValue(NOTA)).toBeTruthy();
   });
 
   it('a medias, se sigue por donde se iba', async () => {

@@ -102,3 +102,20 @@ export function diaDesdeHoy(dia: string, idioma: string, hoy: string): DiaDesdeH
         : fechaBreve(dia, idioma, hoy),
   };
 }
+
+/** Más allá, sin el año podría ser el mismo día de otro. */
+const CASI_UN_ANO = 330;
+
+/**
+ * Lo mismo para leerlo de seguido, donde «el 5 ene 2027» tropieza: «5 de enero», aunque ya sea
+ * de otro año. El año, solo si está lejos.
+ */
+export function diaEnFrase(dia: string, idioma: string, hoy: string): DiaDesdeHoy {
+  const visto = diaDesdeHoy(dia, idioma, hoy);
+  const lejos = Math.abs(Date.parse(dia) - Date.parse(hoy)) / 86_400_000;
+  if (visto.cual !== 'otro' || lejos < 7) return visto;
+  return {
+    cual: 'otro',
+    escrito: lejos < CASI_UN_ANO ? fechaBreve(dia, idioma, dia) : fechaLegible(dia, idioma),
+  };
+}

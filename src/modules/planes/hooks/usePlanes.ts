@@ -50,6 +50,8 @@ export const clavesConsulta = {
   inscripciones: (usuarioId: string) => ['planes', 'mios', usuarioId] as const,
   leidos: (usuarioId: string) => ['planes', 'mios', usuarioId, 'leidos'] as const,
   fechas: (usuarioId: string) => ['planes', 'mios', usuarioId, 'fechas'] as const,
+  deAhora: (usuarioId: string, claves: readonly string[]) =>
+    ['planes', 'mios', usuarioId, 'deAhora', claves] as const,
   dias: (usuarioId: string, inscripcionId: string) =>
     ['planes', 'mios', usuarioId, 'dias', inscripcionId] as const,
   guardados: (usuarioId: string) => ['planes', 'guardados', usuarioId] as const,
@@ -454,6 +456,15 @@ export const useCambiarGrupoDelPlan = () =>
     ) => repositorio.cambiarGrupo(inscripcionId, grupo),
   );
 
+/** En qué recuerdo del Memorial se ha guardado haberlo terminado. */
+export const useAnotarRecuerdoDelPlan = () =>
+  useAccion(
+    (
+      repositorio,
+      { inscripcionId, recuerdo }: { readonly inscripcionId: string; readonly recuerdo: string },
+    ) => repositorio.anotarRecuerdo(inscripcionId, recuerdo),
+  );
+
 /** A la papelera, con lo que se escribió en él. */
 export const useBorrarPlan = () =>
   useAccion((repositorio, inscripcionId: string) => repositorio.retirar(inscripcionId));
@@ -503,14 +514,10 @@ export function useDejarAtras() {
 }
 
 /** Corrige lo escrito en un día ya leído. No mueve el plan ni cambia la fecha. */
-export function useReescribirReflexion() {
-  const repositorio = useRepositorioSeguimiento();
-
-  return useMutation({
-    mutationFn: (parametros: DesdeFormulario<ReflexionReescrita>) =>
-      repositorio.reescribirReflexion(parametros),
-  });
-}
+export const useReescribirReflexion = () =>
+  useAccion((repositorio, parametros: DesdeFormulario<ReflexionReescrita>) =>
+    repositorio.reescribirReflexion(parametros),
+  );
 
 export function useCambiarEstadoPlan() {
   const repositorio = useRepositorioSeguimiento();

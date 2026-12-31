@@ -3,6 +3,7 @@
 // Encontrarla no une a nadie: se abre su ficha, y ahí se decide.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -10,6 +11,7 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { LARGO_DEL_CODIGO } from '@shared/services/supabase/repositorioLecturaEnGrupo';
+import { useTema } from '@shared/theme/ProveedorTema';
 
 /** Se puede dictar con espacios o guiones: «ABCD-EF23». */
 const HUECOS = 4;
@@ -47,6 +49,7 @@ export function PantallaCodigoDelGrupo({
   alVolver,
 }: PropsPantallaCodigoDelGrupo) {
   const { t } = useTranslation();
+  const { espaciado } = useTema();
   const [codigo, setCodigo] = useState(escrito);
   const letras = codigo.replace(/[^A-Za-z0-9]/g, '');
   const completo = letras.length === LARGO_DEL_CODIGO;
@@ -72,6 +75,28 @@ export function PantallaCodigoDelGrupo({
       }
     >
       <Desplazable separacion="lg">
+        {/* Encima, como lo que falla: debajo del campo, con la letra grande, no se vería. */}
+        {resultado?.clase === 'otraIglesia' ? (
+          <Aviso
+            tinte="arcilla"
+            icono="iglesia"
+            titulo={t('planes.grupo.codigo.otraIglesia', { iglesia: resultado.iglesia })}
+            texto={t('planes.grupo.codigo.otraIglesiaTexto', {
+              codigo: resultado.codigoDeIglesia,
+            })}
+          >
+            {alIrALaIglesia === undefined ? null : (
+              <View style={{ marginTop: espaciado.sm }}>
+                <Boton
+                  variante="secundario"
+                  compacto
+                  etiqueta={t('planes.grupo.sinIglesia.ir')}
+                  onPress={alIrALaIglesia}
+                />
+              </View>
+            )}
+          </Aviso>
+        ) : null}
         <CampoTexto
           etiqueta={t('planes.grupo.codigo.campo')}
           ayuda={t('planes.grupo.codigo.ayuda')}
@@ -89,25 +114,6 @@ export function PantallaCodigoDelGrupo({
           onSubmitEditing={buscar}
           {...(resultado?.clase === 'noExiste' ? { error: t('planes.grupo.codigo.noExiste') } : {})}
         />
-        {resultado?.clase === 'otraIglesia' ? (
-          <Aviso
-            tinte="arcilla"
-            icono="iglesia"
-            titulo={t('planes.grupo.codigo.otraIglesia', { iglesia: resultado.iglesia })}
-            texto={t('planes.grupo.codigo.otraIglesiaTexto', {
-              codigo: resultado.codigoDeIglesia,
-            })}
-          >
-            {alIrALaIglesia === undefined ? null : (
-              <Boton
-                variante="secundario"
-                compacto
-                etiqueta={t('planes.grupo.sinIglesia.ir')}
-                onPress={alIrALaIglesia}
-              />
-            )}
-          </Aviso>
-        ) : null}
       </Desplazable>
     </PantallaBase>
   );

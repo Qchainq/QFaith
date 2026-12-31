@@ -30,7 +30,7 @@ export function PantallaAvance({ titulo, aMedias, alGuardar, alCancelar }: Props
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   if (titulo === null) {
     // Guardado quedaría donde nadie lo iba a ver. Lo escrito se enseña, y decide su dueño.

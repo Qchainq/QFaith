@@ -103,8 +103,9 @@ automáticamente al recuperar red.
 
 ### Cuándo se sincroniza
 
-Al abrir la app · al recuperar Internet · periódicamente · antes de cerrar
-sesión · después de restaurar un respaldo.
+Al abrir la app · al volver a ella · al recuperar Internet · periódicamente ·
+antes de cerrar sesión · después de restaurar un respaldo. Si falla o queda algo por
+subir, se reintenta a los 15 s y doblando (`ritmoDeRondas`).
 
 Siempre en segundo plano, automática, silenciosa e incremental.
 
@@ -164,6 +165,12 @@ Si dos dispositivos modifican el mismo elemento:
 > **Nunca sobrescribir información silenciosamente.** No hay "last write wins"
 > en este producto.
 
+**Lo que no se escribe no se pregunta.** Qué capítulos van marcados o si ya está en el
+Memorial queda fuera de la huella (`loQueNadieEscribe`), y quien conoce el contenido le
+dice al motor cómo juntar las dos versiones: `juntarSobre`, con un juntador por tipo
+(`planes/use-cases/juntarLoApuntado.ts`). Quien monte un motor en una prueba con planes
+se los tiene que dar, como `sincronizacionDePrueba.ts`.
+
 Los conflictos se registran en `sync_conflicts` con
 `encrypted_local_snapshot` y `encrypted_remote_snapshot` — **cifrados**.
 
@@ -212,6 +219,12 @@ Un dispositivo revocado no puede sincronizar. Cada dispositivo nuevo recibe
 solo las claves autorizadas (ver `qfaith-seguridad`).
 
 **La restauración no sobrescribe datos recientes sin confirmación.**
+
+**Un teléfono nuevo no dice «no tienes nada» mientras falte por traer.** El almacén
+recuerda si ya se trajo todo una vez (`seTrajoTodo`), y `estadoSincronizacion.porTraer`
+dice por qué falta: `llegando`, `fallo`, `apagada` o `esperaWifi`. Una pantalla vacía de lo
+que escribe la persona lleva `<EstadoVacio loTuyo …>`; si en vez de un hueco ofrece empezar
+algo, `<AvisoPorTraer />` encima.
 
 ## Optimización
 

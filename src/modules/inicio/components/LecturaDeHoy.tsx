@@ -1,8 +1,11 @@
-// Lo que toca leer hoy de los planes, en una línea. Un toque y se está leyendo.
+// Lo que toca leer hoy de los planes, una línea por plan. Un toque y se está leyendo.
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Renglon } from '@modules/agenda/models/renglon';
+import type { PorDondeVa } from '@modules/planes/models/lectura';
+import { dichoPorDondeVa } from '@modules/planes/models/nombreDeLectura';
+import { diaDeClave } from '@modules/planes/models/plan';
 import { CALLADO } from '@shared/components/dibujos/adornos';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
@@ -14,6 +17,8 @@ const EN_INICIO = 2;
 export interface PropsLecturaDeHoy {
   /** De la agenda de hoy, las de origen `lectura`. Al menos una. */
   readonly lecturas: readonly Renglon[];
+  /** Por qué capítulo se va de cada una (`Renglon.id`). */
+  readonly porDondeVan?: ReadonlyMap<string, PorDondeVa>;
   /** La abre en la Biblia, por donde se iba. */
   readonly alLeer: (lectura: Renglon) => void;
   /** Abre su plan. */
@@ -21,17 +26,49 @@ export interface PropsLecturaDeHoy {
   readonly alVerPlanes: () => void;
 }
 
-export function LecturaDeHoy({ lecturas, alLeer, alVer, alVerPlanes }: PropsLecturaDeHoy) {
+/**
+ * Una por plan: la que queda por leer o, si hoy se han leído varias seguidas, la última. Las
+ * demás están en la agenda y en el plan.
+ */
+function unaDeCadaPlan(lecturas: readonly Renglon[]): readonly Renglon[] {
+  const porPlan = new Map<string, Renglon>();
+  for (const lectura of lecturas) {
+    const { inscripcionId, numero } = diaDeClave(lectura.id);
+    const puesta = porPlan.get(inscripcionId);
+    const mejor =
+      puesta === undefined ||
+      (puesta.hecho === lectura.hecho
+        ? numero > diaDeClave(puesta.id).numero
+        : lectura.hecho !== true);
+    if (mejor) porPlan.set(inscripcionId, lectura);
+  }
+  return [...porPlan.values()];
+}
+
+export function LecturaDeHoy({
+  lecturas,
+  porDondeVan,
+  alLeer,
+  alVer,
+  alVerPlanes,
+}: PropsLecturaDeHoy) {
   const { t } = useTranslation();
-  const [primera] = lecturas;
+  /** A medio leer, por dónde se va. Si no, de qué plan es. */
+  const debajoDe = ({ id, hecho, deQue }: Renglon): { readonly detalle?: string } => {
+    const va = hecho === true ? undefined : porDondeVan?.get(id);
+    if (va?.aMedias === true) return { detalle: dichoPorDondeVa(t, va) };
+    return deQue === undefined ? {} : { detalle: deQue };
+  };
+  const suyas = unaDeCadaPlan(lecturas);
+  const [primera] = suyas;
   if (primera === undefined) return null;
   // Lo que queda por leer, antes: si alguna no cabe, que sea de las que ya están.
-  const enOrden = [...lecturas].sort((a, b) => Number(a.hecho) - Number(b.hecho));
+  const enOrden = [...suyas].sort((a, b) => Number(a.hecho) - Number(b.hecho));
   return (
     <Seccion
       titulo={t('inicio.lecturaDeHoy.titulo')}
       accion={
-        lecturas.length === 1
+        suyas.length === 1
           ? { etiqueta: t('inicio.lecturaDeHoy.verPlan'), alPulsar: () => alVer(primera) }
           : { etiqueta: t('inicio.lecturaDeHoy.verPlanes'), alPulsar: alVerPlanes }
       }
@@ -43,7 +80,7 @@ export function LecturaDeHoy({ lecturas, alLeer, alVer, alVerPlanes }: PropsLect
             icono={lectura.hecho === true ? 'hecho' : 'biblia'}
             tinte="oliva"
             titulo={lectura.titulo}
-            {...(lectura.deQue === undefined ? {} : { detalle: lectura.deQue })}
+            {...debajoDe(lectura)}
             {...(lectura.hecho === true ? { valor: t('inicio.lecturaDeHoy.leida') } : {})}
             alPulsar={() => (lectura.hecho === true ? alVer(lectura) : alLeer(lectura))}
           />

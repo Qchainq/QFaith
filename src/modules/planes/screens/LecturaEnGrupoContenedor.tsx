@@ -3,7 +3,7 @@
 // Lo abre y lo cierra `PlanesContenedor`, en su vista `grupo`. Aquí se llega a cada lectura: en
 // las que se está, a las que se puede unir, la de un código y la que se propone. Lo de una por
 // dentro lo lleva `UnaLecturaEnGrupoContenedor`.
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { elDiaDe, useAhora } from '@modules/agenda/hooks/useAhora';
@@ -11,6 +11,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
 
+import { DejadoAMedias } from '../components/DejadoAMedias';
 import {
   useAvanceAlDia,
   useBuscarPorCodigo,
@@ -37,7 +38,11 @@ type Vista =
       readonly hecho?: string;
       /** Se abre escribiendo lo que uno se lleva de esta. */
       readonly escribir?: number;
+      /** Se abre preparando la reunión. */
+      readonly reunion?: boolean;
       readonly invitando?: boolean;
+      /** Se acaba de proponer. */
+      readonly propuesta?: boolean;
     };
 
 const PUERTA: Vista = { en: 'puerta' };
@@ -53,6 +58,8 @@ function alLlegar(destino: string): Vista {
       return { en: 'proponer', grupoId: pedido.grupoId };
     case 'lectura':
       return { en: 'lectura', id: pedido.id };
+    case 'reunion':
+      return { en: 'lectura', id: pedido.id, reunion: true };
     case 'escribir':
       return { en: 'lectura', id: pedido.id, escribir: pedido.numero };
   }
@@ -97,6 +104,7 @@ export function LecturaEnGrupoContenedor({
     setVista(a);
   };
   const atras = (): void => (porLaPuerta ? ir(PUERTA) : alVolver());
+  const aLaPuertaSinMas = useCallback((): void => setVista(PUERTA), []);
   /** Ya no hay a dónde volver: lo que se abrió se ha quitado, y se dice en la lista. */
   const aLaPuerta = (hecho: string): void => {
     setPorLaPuerta(true);
@@ -198,9 +206,20 @@ export function LecturaEnGrupoContenedor({
             id,
             ...(alcance === 'invited'
               ? { hecho: t('planes.grupo.proponer.hechaConCodigo'), invitando: true }
-              : { hecho: t('planes.grupo.proponer.hecha', { nombre }) }),
+              : { hecho: t('planes.grupo.proponer.hecha', { nombre }), propuesta: true }),
           });
         }}
+        alVolver={atras}
+      />
+    );
+  }
+
+  // Se venía a terminar una propuesta, y ya no se está en ninguna iglesia.
+  if (vista.en === 'proponer' && lista.alDia) {
+    return (
+      <DejadoAMedias
+        destino={{ que: 'proponer', grupoId: vista.grupoId }}
+        alAcabar={aLaPuertaSinMas}
         alVolver={atras}
       />
     );

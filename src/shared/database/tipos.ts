@@ -193,6 +193,12 @@ export interface AlmacenLocal {
   leerCursorSincronizacion(): Promise<number>;
   escribirCursorSincronizacion(revision: number): Promise<void>;
   /**
+   * Si alguna vez se ha llegado hasta el final de lo que hay en la nube. El cursor no lo
+   * dice: avanza con cada lote, y la primera descarga se puede cortar entre dos.
+   */
+  seTrajoTodo(): Promise<boolean>;
+  anotarQueSeTrajoTodo(): Promise<void>;
+  /**
    * Una descarga nueva sustituye a la que hubiera de lo mismo. Las que van juntas
    * entran juntas: o todas, o ninguna.
    */

@@ -4,10 +4,10 @@
 // un paso que se marca desde la agenda. Cada uno espera su turno, lee lo que hay, pone
 // encima solo lo suyo y lo guarda.
 import { ErrorApp } from '@shared/errores/erroresApp';
+import { esLoMismo } from '@shared/services/contenido/juntar';
 
 import type { Predicacion, Taller } from '../models/predicacion';
 import type { RepositorioPredicaciones } from '../repositories/repositorioPredicaciones';
-import { esLoMismo } from './juntar';
 import {
   comprobarTaller,
   contenidoDe,

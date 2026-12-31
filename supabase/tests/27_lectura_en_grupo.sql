@@ -619,11 +619,14 @@ select pg_temp.debe('al volver no organiza, no comparte y no recupera lo que se 
 
 -- Avisar del título apunta a quien lo escribió, no a quien ha heredado la lectura.
 select pg_temp.soy(3);
-select public.avisar_de_lectura(pg_temp.lectura(1), 'fraud', true);
+-- Y de un título no se puede dejar de recibir: apuntaría en su propia lista quién lo escribió.
+select pg_temp.da('22023', 'con un aviso se supo quién escribió el título',
+  $$select public.avisar_de_lectura(pg_temp.lectura(1), 'fraud', true)$$);
+select public.avisar_de_lectura(pg_temp.lectura(1), 'fraud');
 reset role;
 select pg_temp.debe('del título responde quien lo escribió',
   (select reported_user_id = pg_temp.persona(2) from public.abuse_reports where content_type = 'group_reading')
-  and exists (select 1 from public.user_blocks where user_id = pg_temp.persona(3) and blocked_user_id = pg_temp.persona(2)));
+  and not exists (select 1 from public.user_blocks where user_id = pg_temp.persona(3)));
 update public.abuse_reports set reviewed_at = now() where content_type = 'group_reading';
 set role authenticated;
 select pg_temp.soy(7);
@@ -743,8 +746,10 @@ insert into public.account_deletion_requests (user_id) values (auth.uid());
 select pg_temp.debe('pedir la eliminación saca de todas', pg_temp.participan(7) = '{}' and pg_temp.participan(1) = '{}');
 select pg_temp.soy(4);
 select pg_temp.debe('y quienes quedan dejan de verla',
-  pg_temp.participan(7) = array['4'] and pg_temp.han_leido(7) = '{}'
-  and (select organizer_user_id = auth.uid() from public.group_readings where id = pg_temp.lectura(7)));
+  pg_temp.participan(7) = array['4'] and pg_temp.han_leido(7) = '{}');
+select pg_temp.debe('y si no queda nadie que lidere, sigue sin que la organice nadie',
+  (select organizer_user_id is null and status = 'active' and not can_remove
+     from public.lecturas_en_grupo() where id = pg_temp.lectura(7)));
 
 -- ── Retirarla ────────────────────────────────────────────────────────────
 

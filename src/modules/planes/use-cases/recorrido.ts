@@ -22,7 +22,7 @@ import {
   type Plan,
 } from '../models/plan';
 import type { Descanso } from '../models/planPropio';
-import { libroDeCadaLectura } from '../models/reparto';
+import { librosDeCadaCamino, type LibrosDeUnaLectura } from '../models/reparto';
 import type { PlanConDias } from './planDesdeLecturas';
 
 /** Una lectura en su día: la que se leyó, o la que tocaría. */
@@ -142,18 +142,37 @@ function enGrupos<C>(entradas: readonly (readonly [clave: C, numero: number])[])
   return grupos;
 }
 
+export interface LecturasDeUnLibro extends GrupoDeLecturas<string> {
+  /** El suyo, y los tan cortos que se leen enteros dentro de sus lecturas. */
+  readonly libros: readonly string[];
+}
+
 /**
- * Por libro: la clave es su código. Si se leen dos testamentos a la vez, por el del más
- * largo, que es el que está en todas las lecturas.
+ * Por libro: la clave es su código.
+ *
+ * Si se leen dos testamentos a la vez, primero los del uno y después los del otro, y cada
+ * lectura sale en los dos: quien busque Mateo ha de encontrarlo, aunque ese día se empiece
+ * por Génesis.
  */
 export const lecturasPorLibro = ({
   lecturas,
   orden,
-}: Pick<
-  NonNullable<Inscripcion['propio']>,
-  'lecturas' | 'orden'
->): readonly GrupoDeLecturas<string>[] =>
-  enGrupos(libroDeCadaLectura(lecturas, orden).map((libro, i) => [libro, i + 1] as const));
+}: Pick<NonNullable<Inscripcion['propio']>, 'lecturas' | 'orden'>): readonly LecturasDeUnLibro[] =>
+  librosDeCadaCamino(lecturas, orden).flatMap(porLibroEnUnCamino);
+
+function porLibroEnUnCamino(camino: readonly LibrosDeUnaLectura[]): readonly LecturasDeUnLibro[] {
+  const deCada = new Map(camino.map(({ numero, libros }) => [numero, libros]));
+  const grupos = enGrupos(camino.map(({ numero, libros: [libro = ''] }) => [libro, numero]));
+  // Quien busque Filemón ha de encontrarlo, aunque ninguna lectura empiece por él.
+  const nombrados = new Set(grupos.map(({ clave }) => clave));
+  return grupos.map(({ clave, numeros }) => {
+    const deDentro = numeros
+      .flatMap((numero) => deCada.get(numero) ?? [])
+      .filter((libro) => !nombrados.has(libro));
+    for (const libro of deDentro) nombrados.add(libro);
+    return { clave, numeros, libros: [clave, ...new Set(deDentro)] };
+  });
+}
 
 /**
  * Por mes: la clave es `AAAA-MM`, el de cuando se leyó o el de cuando tocaría.
@@ -182,13 +201,16 @@ export interface LoQueLlevas {
   readonly libros: readonly string[];
 }
 
-/** Los capítulos que se han leído en un día. */
+/**
+ * Los capítulos que se han leído en un día: los que se apuntaron. La lectura pudo ser otra, de
+ * antes de volver a repartir en otro teléfono, y no se cuenta lo que no se ha leído.
+ */
 function capitulosLeidos(lecturas: readonly string[], dia: Leido): readonly string[] {
   const { numero, completadoEn, hechos = [] } = dia;
   const lectura = lecturas[numero - 1];
-  if (completadoEn === null || lectura === undefined) return hechos;
-  // Los marcados también: pudieron ser de antes de volver a repartirlo.
-  return [...capitulosDe(lectura), ...hechos];
+  if (completadoEn === null || lectura === undefined || hechos.length > 0) return hechos;
+  // Lo que se apuntó no se puede abrir: haberla leído sigue siendo cierto.
+  return capitulosDe(lectura);
 }
 
 export function loQueLlevas(lecturas: readonly string[], dias: readonly Leido[]): LoQueLlevas {

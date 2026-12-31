@@ -52,7 +52,7 @@ export function PantallaEscribirGrupo({
     loQueCuenta: ({ id: _, ...escrito }) => escrito,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const [eligiendo, setEligiendo] = useState(false);
   const quien = deLaIglesia.personas?.find(({ usuarioId }) => usuarioId === valores.quienLoLleva);
 

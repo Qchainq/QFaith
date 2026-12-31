@@ -14,6 +14,7 @@ export const planPropioDePrueba = (extra: Partial<PlanPropio> = {}): PlanPropio 
   empieza: '2026-08-01',
   aviso: null,
   grupo: null,
+  dejeDe: null,
   vueltaDe: null,
   ...extra,
 });

@@ -34,7 +34,14 @@ import type {
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
-import { estaBorrada, faltaElSobre, fusionar, mismaVersion, sobreConContenido } from './fusion';
+import {
+  estaBorrada,
+  faltaElSobre,
+  fusionar,
+  mismaVersion,
+  sobreConContenido,
+  type JuntadorDeSobre,
+} from './fusion';
 import {
   FALTA_LO_QUE_NOMBRA,
   type CambioEntrante,
@@ -62,6 +69,8 @@ export interface OpcionesMotor {
   readonly alQuedarPorSubir?: () => void;
   /** Se va de este teléfono para siempre. Lo que cuelgue de él tiene que irse también. */
   readonly alQuitar?: (registro: RegistroLocal) => Promise<void>;
+  /** De los tipos que apuntan algo dentro que no cuenta al comparar, cómo se junta. */
+  readonly juntarSobre?: Readonly<Record<string, JuntadorDeSobre>>;
   /** Inyectable para que las pruebas no dependan del reloj real. */
   readonly ahora?: () => string;
 }
@@ -406,15 +415,44 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
   }
 
   /**
+   * `fusionar`, y con ello lo que cada una lleve apuntado dentro.
+   *
+   * `seJunta` si el sobre que queda no es ninguno de los dos: entonces nadie más lo tiene. De
+   * lo borrado no se junta nada: ya no se lee.
+   */
+  function combinar(
+    { tipoEntidad, id, ...local }: RegistroLocal,
+    base: VersionRegistro | undefined,
+    remota: VersionRegistro,
+  ): { readonly version: VersionRegistro; readonly seJunta: boolean } | null {
+    const version = fusionar(base, local, remota);
+    const juntar = opciones.juntarSobre?.[tipoEntidad];
+    if (version === null) return null;
+    if (juntar === undefined || estaBorrada(version)) return { version, seJunta: false };
+    const sobre = juntar({ id, base, local, remota, combinada: version });
+    return { version: { ...version, sobre }, seJunta: sobre !== version.sobre };
+  }
+
+  /**
    * Dos versiones del mismo registro: se combinan si se puede y, si no, se
    * guardan las dos hasta que la persona decida.
+   *
+   * `luego` si ahora no se puede juntar lo de dentro, porque la aplicación está bloqueada y no
+   * hay con qué abrirlo. No se toca nada: lo de aquí está sin subir, y al subirlo volverá a
+   * chocar.
    */
   async function resolverChoque(
     local: RegistroLocal,
     recibida: VersionRemota,
-  ): Promise<'combinado' | 'conflicto'> {
+  ): Promise<'combinado' | 'conflicto' | 'luego'> {
     const remoto = await conSusVinculos(recibida, local);
-    let combinada = fusionar(local.base, local, remoto);
+    let combinacion: ReturnType<typeof combinar>;
+    try {
+      combinacion = combinar(local, local.base, remoto);
+    } catch {
+      return 'luego';
+    }
+    let combinada = combinacion?.version ?? null;
     // Se borró en los dos sitios: no hay nada que elegir. Pero antes se ha mirado si solo uno
     // había escrito: en la papelera se queda lo último, por si se arrepiente.
     if (combinada === null && estaBorrada(local) && estaBorrada(remoto)) {
@@ -439,6 +477,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
 
     const yaEstaArriba =
       !siguePorDecidir &&
+      combinacion?.seJunta !== true &&
       mismaVersion(combinada, remoto) &&
       // Los datos coinciden, pero lo escrito aún no ha llegado.
       (sinSobre.has(local.tipoEntidad) || !faltaElSobre(combinada, remoto));
@@ -538,13 +577,16 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
 
     // Lo que hay es lo del servidor: es un choque con él, y se sigue desde su versión.
     if (existente.estado === 'sincronizado' && existente.revisionRemota > 0) {
-      await resolverChoque({ ...escrito, base: leida }, guardada);
+      if ((await resolverChoque({ ...escrito, base: leida }, guardada)) === 'luego') {
+        // Aquí no hay un después: se dice, y lo escrito se queda en pantalla.
+        throw new Error('Ahora no se puede abrir lo que había para juntarlo');
+      }
       return (await almacen.obtener(escrito.tipoEntidad, escrito.id)) ?? escrito;
     }
 
     // Lo que hay también está sin subir. Para el servidor nada cambia: se sigue desde la
     // versión que él confirmó.
-    const combinada = fusionar(leida, escrito, guardada);
+    const combinada = combinar(escrito, leida, guardada)?.version ?? null;
     if (combinada === null) await anotarConflicto(escrito, guardada, true);
     const registro: RegistroLocal =
       combinada === null
@@ -672,7 +714,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     }
 
     if (resultado.estado === 'conflicto') {
-      return resolverChoque(registro, {
+      const desenlace = await resolverChoque(registro, {
         version: resultado.versionRemota,
         revision: resultado.revisionRemota,
         sobre: resultado.sobreRemoto,
@@ -680,6 +722,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
         eliminadoEn: resultado.eliminadoRemotoEn,
         actualizadoEn: resultado.actualizadoRemotoEn,
       });
+      return desenlace === 'luego' ? 'sinRespuesta' : desenlace;
     }
 
     if (resultado.estado === 'ausente') {
@@ -777,6 +820,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       });
       // Si ya se estaba decidiendo también cuenta: la otra versión es otra, y quien la tenga
       // delante tiene que verla. La que ya se conocía se ha ignorado arriba.
+      if (desenlace === 'luego') return 'ignorado';
       return desenlace === 'combinado' ? 'aplicado' : 'conflicto';
     }
 
@@ -1003,6 +1047,7 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
       // aunque venga lleno: pedir lo mismo otra vez no acabaría nunca.
       quedanCambios = descarga.cambios.length >= tamanoLote && descarga.revisionFinal > cursor;
     }
+    await almacen.anotarQueSeTrajoTodo();
 
     if (quedaPorSubir) {
       quedaPorSubir = false;

@@ -18,12 +18,14 @@ import {
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
 import { capitulosDe } from '../models/lectura';
-import { esquemaPlanPropio, type DelGrupo } from '../models/planPropio';
+import { esquemaPlanPropio, type DelGrupo, type PlanPropio } from '../models/planPropio';
 import {
   crearRepositorioSeguimiento,
   TIPO_INSCRIPCION,
   TIPO_PROGRESO,
 } from '../repositories/repositorioSeguimiento';
+import { acomodarPlanes } from '../use-cases/acomodarPlanes';
+import { juntadoresDePlanes } from '../use-cases/juntarLoApuntado';
 import { planPropioDePrueba } from './planesDePrueba';
 
 const USUARIO = 'usuario-1';
@@ -39,17 +41,29 @@ const GRUPO: DelGrupo = {
 
 function montar({ servidor = crearServidorEnMemoria(), dispositivo = 'uno' } = {}) {
   const almacen = crearAlmacenEnMemoria();
+  let bloqueada = false;
   const motor = crearMotorSincronizacion({
     almacen,
     remoto: servidor,
     usuarioId: USUARIO,
     dispositivoId: dispositivo,
+    juntarSobre: juntadoresDePlanes({
+      usuarioId: USUARIO,
+      clave: () => {
+        if (bloqueada) throw new Error('Con la aplicación bloqueada no hay claves');
+        return clave;
+      },
+      claveHash: () => derivadas.claveHash,
+    }),
   });
   let instante = new Date('2026-08-01T14:00:00.000Z');
   return {
     almacen,
     motor,
     servidor,
+    bloquear: (loEsta: boolean) => {
+      bloqueada = loEsta;
+    },
     avanzar: (dias: number) => {
       instante = new Date(instante.getTime() + dias * 86_400_000);
     },
@@ -104,7 +118,7 @@ describe('crear uno', () => {
       started_at: '2026-08-01',
       completed_at: null,
     });
-    expect(JSON.stringify(registro)).not.toMatch(/Rut|RUT|07:30/);
+    expect(JSON.stringify(registro)).not.toMatch(/Rut y |RUT \d|07:30/);
   });
 
   it('se pueden llevar varios a la vez, también iguales', async () => {
@@ -365,6 +379,27 @@ describe('cambiarlo', () => {
     });
   });
 
+  it('en qué recuerdo se guardó se anota en los dos, y lo que se cambie después no lo pierde', async () => {
+    const { repositorio } = montar();
+    const aMedida = await repositorio.crearPropio(planPropioDePrueba({ lecturas: ['JUD 1'] }));
+    const publicado = await repositorio.empezar('plan-1');
+    for (const { id, aviso } of [aMedida, publicado]) {
+      expect(aviso).toBeNull();
+      await repositorio.completarDia({ inscripcionId: id, numero: 1, totalDias: 1 });
+      expect(await repositorio.anotarRecuerdo(id, 'recuerdo-1')).toMatchObject({
+        estado: 'completed',
+        recuerdo: 'recuerdo-1',
+      });
+      expect(await repositorio.ajustar({ inscripcionId: id, aviso: '07:00' })).toMatchObject({
+        aviso: '07:00',
+        recuerdo: 'recuerdo-1',
+      });
+      // El recuerdo es de esta vuelta: la siguiente tendrá el suyo.
+      expect((await repositorio.repetir(id)).recuerdo ?? null).toBeNull();
+      expect((await repositorio.obtener(id))?.recuerdo).toBe('recuerdo-1');
+    }
+  });
+
   it('otro reparto, sin tocar lo que ya quedó atrás', async () => {
     const { repositorio } = montar();
     const { id } = await repositorio.crearPropio(planPropioDePrueba());
@@ -521,15 +556,14 @@ const juntar = async (uno: MotorSincronizacion, otro: MotorSincronizacion): Prom
 };
 
 describe('en dos teléfonos', () => {
-  async function dosTelefonos() {
+  async function dosTelefonos(cambios: Partial<PlanPropio> = { grupo: GRUPO }) {
     const servidor = crearServidorEnMemoria();
     const movil = montar({ servidor });
     const tableta = montar({ servidor, dispositivo: 'dos' });
-    const { id } = await movil.repositorio.crearPropio(planPropioDePrueba({ grupo: GRUPO }));
+    const propio = planPropioDePrueba(cambios);
+    const { id } = await movil.repositorio.crearPropio(propio);
     await juntar(movil.motor, tableta.motor);
-    expect(await tableta.repositorio.obtener(id)).toMatchObject({
-      propio: planPropioDePrueba({ grupo: GRUPO }),
-    });
+    expect(await tableta.repositorio.obtener(id)).toMatchObject({ propio });
     const sinPreguntar = async () => {
       await juntar(movil.motor, tableta.motor);
       expect(await movil.motor.conflictosPendientes()).toEqual([]);
@@ -552,6 +586,33 @@ describe('en dos teléfonos', () => {
     expect(await sinPreguntar()).toMatchObject({ aviso: '07:15', diaActual: 2 });
   });
 
+  it('guardarlo en el Memorial en uno y cambiarle el nombre en el otro, tampoco', async () => {
+    const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
+    await movil.repositorio.anotarRecuerdo(id, 'recuerdo-1');
+    await tableta.repositorio.ajustar({ inscripcionId: id, nombre: 'Con mi madre' });
+    expect(await sinPreguntar()).toMatchObject({
+      recuerdo: 'recuerdo-1',
+      propio: { nombre: 'Con mi madre' },
+    });
+  });
+
+  it('decir de seguir a mi ritmo en uno y cambiar el aviso en el otro: quedan las dos cosas', async () => {
+    const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
+    await tableta.repositorio.ajustar({ inscripcionId: id, aviso: '07:15' });
+    await movil.repositorio.cambiarGrupo(id, { ...GRUPO, aMiRitmo: true });
+    expect(await sinPreguntar()).toMatchObject({
+      aviso: '07:15',
+      propio: { grupo: { ...GRUPO, aMiRitmo: true } },
+    });
+  });
+
+  it('salir del grupo en uno no lo deshace lo que se dijera del ritmo en el otro', async () => {
+    const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
+    await movil.repositorio.cambiarGrupo(id, { ...GRUPO, aMiRitmo: true });
+    await tableta.repositorio.cambiarGrupo(id, null);
+    expect(await sinPreguntar()).toMatchObject({ propio: { grupo: null, dejeDe: GRUPO.id } });
+  });
+
   it('volver a repartir en uno y leer en el otro, tampoco', async () => {
     const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
     await movil.repositorio.cambiarGrupo(id, null);
@@ -561,6 +622,153 @@ describe('en dos teléfonos', () => {
     }
     // Se iba por la cuarta y ahora hay dos: se queda en la última, y no en una que no existe.
     expect(await sinPreguntar()).toMatchObject({ diaActual: 2, estado: 'active' });
+
+    // Y con lo leído en su sitio, sigue por donde iba: por lo que no se ha leído.
+    for (const { repositorio } of [movil, tableta]) await acomodarPlanes(repositorio);
+    expect(await sinPreguntar()).toMatchObject({
+      diaActual: 4,
+      estado: 'active',
+      propio: { lecturas: ['RUT 1', 'RUT 2', 'RUT 3', 'RUT 4|JUD 1'] },
+    });
+    for (const { repositorio } of [movil, tableta]) {
+      expect(await acomodarPlanes(repositorio)).toBe(false);
+    }
+  });
+
+  it('si entre los dos ya se ha leído todo, el plan se acaba', async () => {
+    const { movil, tableta, id, sinPreguntar } = await dosTelefonos({
+      lecturas: ['RUT 1', 'RUT 2', 'RUT 3'],
+    });
+    await movil.repositorio.cambiarLecturas(id, ['RUT 1-2', 'RUT 3']);
+    // Se adelanta: el plan sigue por la primera.
+    await movil.repositorio.completarDia({ inscripcionId: id, numero: 2, totalDias: 2 });
+    for (const numero of [1, 2]) {
+      await tableta.repositorio.completarDia({ inscripcionId: id, numero, totalDias: 3 });
+    }
+    await sinPreguntar();
+    for (const { repositorio } of [movil, tableta]) await acomodarPlanes(repositorio);
+    expect(await sinPreguntar()).toMatchObject({
+      estado: 'completed',
+      completadoEn: '2026-08-01',
+      propio: { lecturas: ['RUT 1', 'RUT 2-3'] },
+    });
+  });
+
+  it('lo de un grupo no se acomoda: su reparto es el de todos', async () => {
+    const { movil, id } = await dosTelefonos();
+    await movil.repositorio.completarDia({ inscripcionId: id, numero: 1, totalDias: 5 });
+    expect(await movil.repositorio.acomodar(id)).toBe(false);
+    expect(await acomodarPlanes(movil.repositorio)).toBe(false);
+  });
+
+  describe('lo que se apunta en cada uno se suma', () => {
+    const GENESIS = { grupo: null, lecturas: ['GEN 1-4', 'GEN 5'] };
+    const hechosEnLosDos = async (
+      { movil, tableta, id }: Awaited<ReturnType<typeof dosTelefonos>>,
+      numero = 1,
+    ) =>
+      Promise.all(
+        [movil, tableta].map(async ({ repositorio }) => {
+          const dia = await repositorio.elDia(id, numero);
+          return [dia?.hechos, dia?.animo, dia?.reflexion];
+        }),
+      );
+
+    it('un capítulo distinto en cada teléfono: están los dos', async () => {
+      const los = await dosTelefonos(GENESIS);
+      const { movil, tableta, id, sinPreguntar } = los;
+      const dia = { inscripcionId: id, numero: 1, leido: true };
+      await movil.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 1' });
+      await tableta.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 2' });
+      await sinPreguntar();
+      const losDos = [['GEN 1', 'GEN 2'], null, ''];
+      expect(await hechosEnLosDos(los)).toEqual([losDos, losDos]);
+
+      // Con algo en común, el que se desmarca en uno no lo devuelve el otro.
+      await movil.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 1', leido: false });
+      await tableta.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 4' });
+      await sinPreguntar();
+      const sinElUno = [['GEN 2', 'GEN 4'], null, ''];
+      expect(await hechosEnLosDos(los)).toEqual([sinElUno, sinElUno]);
+    });
+
+    it('acabarla en uno mientras se marcaba en el otro: está leída entera', async () => {
+      const los = await dosTelefonos(GENESIS);
+      const { movil, tableta, id, sinPreguntar } = los;
+      const dia = { inscripcionId: id, numero: 1 };
+      await movil.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 1', leido: true });
+      await sinPreguntar();
+      await tableta.repositorio.completarDia({ ...dia, totalDias: 2 });
+      await movil.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 1', leido: false });
+      expect(await sinPreguntar()).toMatchObject({ diaActual: 2 });
+      const entera = [['GEN 1', 'GEN 2', 'GEN 3', 'GEN 4'], null, ''];
+      expect(await hechosEnLosDos(los)).toEqual([entera, entera]);
+    });
+
+    it('el ánimo en uno y lo escrito en el otro: las dos cosas', async () => {
+      const los = await dosTelefonos();
+      const { movil, tableta, id, sinPreguntar } = los;
+      const dia = { inscripcionId: id, numero: 1 };
+      await movil.repositorio.completarDia({ ...dia, totalDias: 5 });
+      await sinPreguntar();
+      await movil.repositorio.ponerAnimo({ ...dia, animo: 'amen' });
+      await tableta.repositorio.reescribirReflexion({ ...dia, reflexion: 'Inventada' });
+      await tableta.motor.sincronizar();
+      await sinPreguntar();
+      const lasDos = [['RUT 1'], 'amen', 'Inventada'];
+      expect(await hechosEnLosDos(los)).toEqual([lasDos, lasDos]);
+    });
+
+    it('también con lo que se guarda desde un formulario abierto antes', async () => {
+      const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
+      const dia = { inscripcionId: id, numero: 1 };
+      await movil.repositorio.reescribirReflexion({ ...dia, reflexion: 'Empecé' });
+      await sinPreguntar();
+      const abierto = await movil.almacen.obtener(TIPO_PROGRESO, movil.repositorio.idDelDia(id, 1));
+      await tableta.repositorio.reescribirReflexion({ ...dia, reflexion: 'Seguí en la otra' });
+      await sinPreguntar();
+
+      const leerla = () =>
+        movil.repositorio.completarDia({
+          ...dia,
+          totalDias: 5,
+          reflexion: 'Empecé',
+          marca: abierto,
+        });
+      // Si justo entonces no hay con qué abrirlo, se dice: lo escrito sigue en pantalla.
+      movil.bloquear(true);
+      await expect(leerla()).rejects.toThrow();
+      expect(await movil.repositorio.elDia(id, 1)).toMatchObject({ completadoEn: null });
+
+      movil.bloquear(false);
+      await leerla();
+      await sinPreguntar();
+      for (const { repositorio } of [movil, tableta]) {
+        expect(await repositorio.elDia(id, 1)).toMatchObject({
+          reflexion: 'Seguí en la otra',
+          hechos: ['RUT 1'],
+        });
+      }
+    });
+
+    it('con la aplicación bloqueada no se pierde nada: se junta al abrirla', async () => {
+      const los = await dosTelefonos(GENESIS);
+      const { movil, tableta, id, sinPreguntar } = los;
+      const dia = { inscripcionId: id, numero: 1, leido: true };
+      await movil.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 1' });
+      await tableta.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 2' });
+      await movil.motor.sincronizar();
+      tableta.bloquear(true);
+      await tableta.motor.sincronizar();
+      expect(await tableta.motor.quedaPorSubir()).toBe(true);
+      expect((await tableta.repositorio.elDia(id, 1))?.hechos).toEqual(['GEN 2']);
+
+      tableta.bloquear(false);
+      await sinPreguntar();
+      const losDos = [['GEN 1', 'GEN 2'], null, ''];
+      expect(await hechosEnLosDos(los)).toEqual([losDos, losDos]);
+      expect(await tableta.motor.quedaPorSubir()).toBe(false);
+    });
   });
 
   it('un capítulo marcado en cada uno, o la lectura entera en los dos, tampoco', async () => {
@@ -584,6 +792,32 @@ describe('en dos teléfonos', () => {
     await movil.repositorio.cambiarGrupo(id, { ...GRUPO, descansos });
     await tableta.repositorio.ajustar({ inscripcionId: id, aviso: '20:00' });
     expect(await sinPreguntar()).toMatchObject({ aviso: '20:00' });
+  });
+
+  it('salirse del grupo en uno no lo deshace el otro, que todavía no lo sabía', async () => {
+    const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
+    // En la tableta se lee, y se copia un descanso: nada de eso es querer volver al grupo.
+    await tableta.repositorio.completarDia({ inscripcionId: id, numero: 1, totalDias: 5 });
+    await tableta.repositorio.cambiarGrupo(id, {
+      ...GRUPO,
+      descansos: [{ desde: '2026-08-10', hasta: '2026-08-16' }],
+    });
+    await tableta.motor.sincronizar();
+    await movil.repositorio.cambiarGrupo(id, null);
+    expect(await sinPreguntar()).toMatchObject({
+      diaActual: 2,
+      propio: { grupo: null, dejeDe: GRUPO.id },
+    });
+  });
+
+  it('y volver a él, tampoco', async () => {
+    const { movil, tableta, id, sinPreguntar } = await dosTelefonos();
+    await movil.repositorio.cambiarGrupo(id, null);
+    await sinPreguntar();
+    await tableta.repositorio.completarDia({ inscripcionId: id, numero: 1, totalDias: 5 });
+    await tableta.motor.sincronizar();
+    await movil.repositorio.cambiarGrupo(id, GRUPO);
+    expect(await sinPreguntar()).toMatchObject({ propio: { grupo: GRUPO, dejeDe: null } });
   });
 
   it('dos nombres distintos sí los decide la persona, y no se pierde ninguno', async () => {

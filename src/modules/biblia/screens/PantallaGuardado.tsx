@@ -125,7 +125,7 @@ export function PantallaGuardado({
         onEndReached={alLlegarAlFinal}
         alPrincipio={sinTexto === null ? null : <AvisoDeCarga carga={sinTexto} />}
         ListEmptyComponent={
-          <EstadoVacio icono="guardado" mensaje={t(`biblia.guardado.vacio.${filtro}`)} />
+          <EstadoVacio loTuyo icono="guardado" mensaje={t(`biblia.guardado.vacio.${filtro}`)} />
         }
         renderItem={({ item }) => <Tarjeta pasaje={item} />}
       />

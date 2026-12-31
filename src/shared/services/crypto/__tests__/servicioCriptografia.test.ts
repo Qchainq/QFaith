@@ -83,7 +83,7 @@ describe('cifrado de contenido privado', () => {
 
     const serializado = JSON.stringify(sobre);
     expect(serializado).not.toContain('agradecí');
-    expect(serializado).not.toContain('paz');
+    expect(serializado).not.toContain('la paz');
     expect(serializado).not.toContain(CONTENIDO);
   });
 

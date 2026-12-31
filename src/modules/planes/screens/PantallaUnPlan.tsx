@@ -22,7 +22,9 @@ import { LoQueSeLleva } from '../components/LoQueSeLleva';
 import { SemanaDelPlan } from '../components/SemanaDelPlan';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import type { PlanPorDentro } from '../hooks/usePlanes';
+import { tituloDePlan } from '../models/nombreDeLectura';
 import { diasLeidos, posicionEnPlan } from '../models/plan';
+import { porDondeVa } from '../use-cases/porDondeVa';
 import { librosQueTermina } from '../use-cases/recorrido';
 
 export interface PropsPantallaUnPlan {
@@ -37,7 +39,10 @@ export interface PropsPantallaUnPlan {
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo: string | null;
   readonly sitio?: Sitio;
+  /** Lee la que toca, por donde se vaya. */
   readonly alLeer: (numero: number) => void;
+  /** Una lectura por dentro. */
+  readonly alAbrir: (numero: number) => void;
   readonly alMarcar: (numero: number) => void;
   readonly alDeshacer: (numero: number) => void;
   readonly alRetomar: () => void;
@@ -63,6 +68,10 @@ function leidaHoyDe({ dias, delUsuario, inscripcion }: PlanPorDentro, hoy: strin
       inscripcion.propio === null
         ? []
         : librosQueTermina(inscripcion.propio.lecturas, delUsuario, dia.numero),
+    escrito: delUsuario.some(
+      ({ numero, reflexion, ilegible }) =>
+        numero === dia.numero && (ilegible || reflexion.trim() !== ''),
+    ),
   } satisfies LeidaHoy;
 }
 
@@ -75,6 +84,7 @@ export function PantallaUnPlan({
   fallo,
   sitio,
   alLeer,
+  alAbrir,
   alMarcar,
   alDeshacer,
   alRetomar,
@@ -95,7 +105,7 @@ export function PantallaUnPlan({
 
   return (
     <PantallaBase
-      titulo={plan.plan.titulo}
+      titulo={tituloDePlan(plan.plan.titulo)}
       descripcion={
         // En uno a medida cuentan las lecturas, y lo que se quiere saber es hacia cuándo.
         propio === null
@@ -119,7 +129,7 @@ export function PantallaUnPlan({
             <Texto tono="secundario">{t('planes.sinDia')}</Texto>
             <Boton
               etiqueta={t('planes.propio.plan.seguirLeyendo')}
-              onPress={() => alLeer(actual)}
+              onPress={() => alAbrir(actual)}
             />
           </Superficie>
         ) : (
@@ -127,7 +137,14 @@ export function PantallaUnPlan({
             toca={
               diaDeAhora === undefined
                 ? null
-                : { dia: diaDeAhora, cuando: calendario[0]?.dia ?? hoy }
+                : {
+                    dia: diaDeAhora,
+                    cuando: calendario[0]?.dia ?? hoy,
+                    va: porDondeVa(
+                      diaDeAhora,
+                      delUsuario.find(({ numero }) => numero === actual)?.hechos ?? [],
+                    ),
+                  }
             }
             leidaHoy={leidaHoyDe(plan, hoy)}
             parado={parado}
@@ -135,13 +152,14 @@ export function PantallaUnPlan({
             hoy={hoy}
             ocupado={ocupado}
             alLeer={alLeer}
+            alAbrir={alAbrir}
             alMarcar={alMarcar}
             alDeshacer={alDeshacer}
             alRetomar={alRetomar}
           />
         )}
 
-        <SemanaDelPlan plan={plan} hoy={hoy} alAbrir={alLeer} />
+        <SemanaDelPlan plan={plan} hoy={hoy} alAbrir={alAbrir} />
 
         {leidos === 0 && (lleva === null || lleva.capitulos === 0) ? null : (
           <Seccion titulo={t('planes.propio.plan.llevas')}>

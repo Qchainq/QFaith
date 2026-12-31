@@ -18,6 +18,7 @@ const ICONOS: Record<SituacionDeSincronizacion['en'], NombreIcono> = {
   sinConexion: 'sinConexion',
   error: 'sinConexion',
   alDia: 'hecho',
+  porTraer: 'nube',
 };
 
 export interface PropsLineaDeSincronizacion {
@@ -38,6 +39,9 @@ export function LineaDeSincronizacion({
   const { momento } = useMomentoLegible(ahora);
 
   const texto = (): string => {
+    if (situacion.en === 'porTraer') {
+      return t(`sincronizacion.porTraer.${corta ? 'corta' : situacion.por}`);
+    }
     if (situacion.en !== 'alDia') {
       return corta
         ? t(`sincronizacion.corta.${situacion.en}`)

@@ -6,6 +6,7 @@
 // los dos tocaron lo mismo se deja la pregunta (Documento 7: primero, combinar).
 import type { AlmacenLocal, ConflictoLocal } from '@shared/database/tipos';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
+import { esLoMismo, juntarCampos, juntarLista } from '@shared/services/contenido/juntar';
 import { claveDeReferencia } from '@shared/services/contenido/referencia';
 import type { DependenciasDeSesion } from '@shared/services/contenido/repositorioCifrado';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
@@ -21,7 +22,6 @@ import {
   TIPO_PREDICACION,
   type RepositorioPredicaciones,
 } from '../repositories/repositorioPredicaciones';
-import { esLoMismo, juntarCampos, juntarLista } from './juntar';
 import { contenidoDe, juntarTaller, tallerDe } from './taller';
 
 type Crudo = Readonly<Record<string, unknown>>;

@@ -15,7 +15,6 @@ import {
 } from '@modules/notificaciones/components/SeccionRecordatorio';
 import { HORA_PROPUESTA } from '@modules/notificaciones/models/aviso';
 import { recordatorioDeLectura } from '@modules/notificaciones/use-cases/recordatoriosDeLectura';
-import { BotonConPregunta } from '@shared/components/BotonConPregunta';
 import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { CampoFecha } from '@shared/components/CampoFecha';
 import { CampoTexto } from '@shared/components/CampoTexto';
@@ -30,14 +29,16 @@ import { leerHora } from '@shared/services/notificaciones/programacion';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { AvisosDelPlazo } from '../components/AvisosDelPlazo';
+import { BorrarElPlan } from '../components/BorrarElPlan';
 import type { AccionDePlan } from '../components/TarjetaDePlan';
-import { SobraTiempo } from '../components/TiempoDelPlan';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import type { PlanPorDentro } from '../hooks/usePlanes';
 import { LARGO_DEL_NOMBRE } from '../models/planPropio';
 import {
   ajustesDe,
   comoQueda,
+  nombreTrasElCambio,
   RITMOS,
   seCambiaElRitmo,
   type FormularioAjustes,
@@ -65,7 +66,10 @@ export interface PropsPantallaAjustarPlan {
   readonly avisos: AvisosDelFormulario;
   readonly alGuardar: (ajustes: AjustesPorGuardar) => Promise<void>;
   readonly alCambiarEstado: (accion: AccionDePlan) => Promise<void>;
-  readonly alBorrar: () => Promise<void>;
+  /** Con este plan se participa en una lectura en grupo. */
+  readonly delGrupo?: boolean;
+  /** Con `true`, saliendo antes de la lectura en grupo. */
+  readonly alBorrar: (saliendo: boolean) => Promise<void>;
   readonly alVolver: () => void;
 }
 
@@ -76,10 +80,11 @@ export function PantallaAjustarPlan({
   avisos,
   alGuardar,
   alCambiarEstado,
+  delGrupo = false,
   alBorrar,
   alVolver,
 }: PropsPantallaAjustarPlan) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
   const frases = useFrasesDelPlan(hoy);
   const { inscripcion } = plan;
@@ -91,9 +96,14 @@ export function PantallaAjustarPlan({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { nombre, dias, aviso, ritmo, hasta, capitulos } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const hora = aviso === null ? null : leerHora(aviso);
   const queda = useMemo(() => comoQueda(plan, valores, hoy), [plan, valores, hoy]);
+  const cambiarElRitmo = (cambio: Partial<FormularioAjustes>): void =>
+    cambiar({
+      ...cambio,
+      nombre: nombreTrasElCambio(t, i18n.language, inscripcion, { ...valores, ...cambio }),
+    });
 
   const pedido =
     hora === null
@@ -151,10 +161,10 @@ export function PantallaAjustarPlan({
                 detalle: t(`planes.propio.ajustar.${DETALLE[valor]}`),
               }))}
               valor={ritmo}
-              alElegir={(cual) => cambiar({ ritmo: cual })}
+              alElegir={(cual) => cambiarElRitmo({ ritmo: cual })}
             />
             {ritmo === 'igual' ? null : (
-              <Tramo style={{ gap: espaciado.md }}>
+              <Tramo key={ritmo} seTrae style={{ gap: espaciado.md }}>
                 {ritmo === 'fecha' ? (
                   <CampoFecha
                     etiqueta={t('planes.propio.crear.hastaCuando')}
@@ -175,10 +185,10 @@ export function PantallaAjustarPlan({
               </Tramo>
             )}
             {queda.propuesta === null ? null : (
-              <SobraTiempo
+              <AvisosDelPlazo
                 propuesta={queda.propuesta}
                 hoy={hoy}
-                alElegirDias={(cuales) => cambiar({ dias: cuales })}
+                alElegirDias={(cuales) => cambiarElRitmo({ dias: cuales })}
               />
             )}
           </>
@@ -192,7 +202,7 @@ export function PantallaAjustarPlan({
           titulo={t('planes.propio.crear.queDias')}
           nota={dias.length === 0 ? t('planes.propio.crear.sinDias') : undefined}
           elegidos={dias}
-          alElegir={(cuales) => cambiar({ dias: cuales })}
+          alElegir={(cuales) => cambiarElRitmo({ dias: cuales })}
         />
 
         {queda.termina === null ? null : (
@@ -236,7 +246,7 @@ export function PantallaAjustarPlan({
           />
         )}
 
-        <View style={{ gap: espaciado.xs }}>
+        <Tramo style={{ gap: espaciado.xs }}>
           <BotonDeSalida
             variante="secundario"
             icono={estado === 'active' ? 'pausar' : 'reproducir'}
@@ -256,14 +266,12 @@ export function PantallaAjustarPlan({
               onPress={hacer(() => alCambiarEstado('abandonar'))}
             />
           )}
-          <BotonConPregunta
-            etiqueta={t('planes.propio.ajustar.borrar')}
-            pregunta={t('planes.propio.ajustar.borrarPregunta')}
-            confirmar={t('planes.propio.ajustar.borrarConfirmar')}
+          <BorrarElPlan
+            delGrupo={delGrupo}
             deshabilitado={enMarcha}
-            alConfirmar={hacer(alBorrar)}
+            alBorrar={(saliendo) => hacer(() => alBorrar(saliendo))()}
           />
-        </View>
+        </Tramo>
       </Desplazable>
     </PantallaBase>
   );

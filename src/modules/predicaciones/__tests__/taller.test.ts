@@ -1,5 +1,6 @@
 // Lo que se ve en el taller, lo que se guarda, y cómo se junta con lo que haya.
 import { esErrorApp } from '@shared/errores/erroresApp';
+import { esLoMismo, juntarLista } from '@shared/services/contenido/juntar';
 import {
   LARGO_DEL_BOSQUEJO,
   MAXIMO_DE_BLOQUES,
@@ -14,7 +15,6 @@ import {
   tallerVacio,
   type Taller,
 } from '../models/predicacion';
-import { esLoMismo, juntarLista } from '../use-cases/juntar';
 import {
   BLOQUE_DE_ANTES,
   bloquesDe,

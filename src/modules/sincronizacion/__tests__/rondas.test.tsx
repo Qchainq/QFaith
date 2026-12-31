@@ -1,9 +1,11 @@
 // Lo que pasa alrededor de cada ronda: qué se ve de lo que llega, y qué si algo no va.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useQuery } from '@tanstack/react-query';
+import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from 'expo-network';
 import { createRef } from 'react';
 import { Text } from 'react-native';
 
+import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { configuracion } from '@shared/constants/configuracion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { crearAlmacenSqlite } from '@shared/database/almacenSqlite';
@@ -292,5 +294,97 @@ describe('lo que se acaba de escribir', () => {
     unmount();
     await ultima;
     expect(sincronizar).not.toHaveBeenCalled();
+  });
+});
+
+describe('un teléfono nuevo', () => {
+  const { reintentoMs } = configuracion.sincronizacion;
+  const { porTraer } = es.sincronizacion;
+  const pasan = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+  const abrir = async (remoto: PuertoRemoto = servidor) => {
+    const deAqui = crearSincronizacionDePrueba({ usuarioId: 'ana', remoto });
+    const construir = async () => deAqui;
+    renderizar(
+      <ProveedorSincronizacion usuarioId="ana" dispositivoId="movil" construir={construir}>
+        <CuantasSeVen />
+        <EstadoVacio loTuyo icono="oracion" mensaje="Aún no has escrito nada" />
+        <EstadoVacio icono="buscar" mensaje="No hay resultados" />
+      </ProveedorSincronizacion>,
+    );
+    await pasan(0);
+    return deAqui;
+  };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    mockCopia.encendida = true;
+    mockCopia.soloConWifi = false;
+    jest.useRealTimers();
+  });
+
+  it('si se corta la primera descarga no dice que no hay nada, y vuelve a probar enseguida', async () => {
+    await desdeOtro(1);
+    servidor.desconectar();
+    const { almacen } = await abrir();
+    expect(screen.getByText(porTraer.titulo)).toBeTruthy();
+    expect(screen.getByText(porTraer.fallo)).toBeTruthy();
+    expect(screen.queryByText('Aún no has escrito nada')).toBeNull();
+    // Lo que no es suyo se queda como estaba.
+    expect(screen.getByText('No hay resultados')).toBeTruthy();
+
+    servidor.conectar();
+    await pasan(reintentoMs);
+    expect(await screen.findByText('se ven 1')).toBeTruthy();
+    expect(screen.queryByText(porTraer.titulo)).toBeNull();
+    expect(await almacen.seTrajoTodo()).toBe(true);
+  });
+
+  it('cuando tarda, dice que está llegando; cuando no, no dice nada', async () => {
+    let contestar: () => void = () => undefined;
+    const cuandoConteste = new Promise<void>((resolver) => (contestar = resolver));
+    await abrir({
+      ...servidor,
+      descargar: async (pedido) => {
+        await cuandoConteste;
+        return servidor.descargar(pedido);
+      },
+    });
+    expect(screen.queryByText(porTraer.titulo)).toBeNull();
+    await pasan(1500);
+    expect(screen.getByText(porTraer.llegando)).toBeTruthy();
+    await act(async () => contestar());
+    await pasan(0);
+    expect(screen.getByText('Aún no has escrito nada')).toBeTruthy();
+  });
+
+  it('con la copia apagada, o esperando a una wifi, dice dónde está lo suyo', async () => {
+    mockCopia.encendida = false;
+    await abrir();
+    expect(screen.getByText(porTraer.apagada)).toBeTruthy();
+    screen.unmount();
+
+    Object.assign(mockCopia, { encendida: true, soloConWifi: true });
+    const conDatos = { type: 'CELLULAR' } as NetworkState;
+    // Lo preguntan dos: quien sincroniza y quien lo cuenta.
+    jest.mocked(getNetworkStateAsync).mockResolvedValueOnce(conDatos);
+    jest.mocked(getNetworkStateAsync).mockResolvedValueOnce(conDatos);
+    await abrir();
+    expect(screen.getByText(porTraer.esperaWifi)).toBeTruthy();
+  });
+
+  it('al volver la red se entera de lo del otro, sin esperar a la ronda siguiente', async () => {
+    let red: (estado: NetworkState) => void = () => undefined;
+    jest.mocked(addNetworkStateListener).mockImplementation((avisar) => {
+      red = avisar;
+      return { remove: () => undefined } as ReturnType<typeof addNetworkStateListener>;
+    });
+    await abrir();
+    await desdeOtro(2);
+    await act(async () => red({ isConnected: false }));
+    await pasan(reintentoMs);
+    expect(screen.getByText('se ven 0')).toBeTruthy();
+    await act(async () => red({ isConnected: true }));
+    await pasan(0);
+    expect(screen.getByText('se ven 2')).toBeTruthy();
   });
 });

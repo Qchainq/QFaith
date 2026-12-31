@@ -3,13 +3,20 @@
 // Dejarlo como está siempre es lo primero: si se paran unos días la fecha se mueve sola, y no
 // hay nada que arreglar. Repartir de nuevo es para quien quiere llegar a una fecha, o ir a otro
 // paso.
+import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
 import { esDia, moverDia } from '@shared/i18n/calendario';
 
 import { calendarioDelPlan, cuandoTermina } from '../models/calendarioDelPlan';
 import { porLeer, type DiaCompletado, type Inscripcion } from '../models/plan';
-import { reajustar, ritmoDe, type Propuesta } from './proponerPlan';
+import {
+  esNombrePuesto,
+  nombreParaElPlan,
+  reajustar,
+  ritmoDe,
+  type Propuesta,
+} from './proponerPlan';
 import { diasDeLecturaDe, type PlanConRecorrido } from './recorrido';
 
 export const RITMOS = ['igual', 'fecha', 'alDia'] as const;
@@ -56,6 +63,26 @@ export const seCambiaElRitmo = ({
   estado,
 }: Pick<Inscripcion, 'propio' | 'estado'>): boolean =>
   propio !== null && propio.grupo === null && estado !== 'completed';
+
+/**
+ * Cómo se llama después de tocar el ritmo o los días.
+ *
+ * «Nuevo Testamento en 90 días» deja de ser verdad al ir más despacio: si el nombre es el que se
+ * puso solo, se queda en lo que se lee. El que escribió la persona no se toca. Y si se arrepiente
+ * y lo deja todo como estaba, vuelve el de antes.
+ */
+export function nombreTrasElCambio(
+  t: TFunction,
+  idioma: string,
+  { propio, dias }: Pick<Inscripcion, 'propio' | 'dias'>,
+  valores: FormularioAjustes,
+): string {
+  const { nombre } = valores;
+  if (propio === null || !esNombrePuesto(t, idioma, propio.que, nombre)) return nombre;
+  const comoEstaba = valores.ritmo === 'igual' && [...valores.dias].sort().join() === dias.join();
+  if (!comoEstaba) return nombreParaElPlan(t, idioma, propio.que, null);
+  return esNombrePuesto(t, idioma, propio.que, propio.nombre) ? propio.nombre : nombre;
+}
 
 const conAlgoApuntado = (dias: readonly DiaCompletado[]): readonly number[] =>
   dias

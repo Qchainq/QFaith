@@ -22,19 +22,20 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { PunteoDorado } from '@shared/components/PunteoDorado';
 import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
-import { Tramos } from '@shared/components/Tramos';
+import { cabenTramos, Tramos } from '@shared/components/Tramos';
 import { useIntento } from '@shared/errores/fallos';
-import type { Referencia } from '@shared/services/contenido/referencia';
+import { tituloDeCapitulo, type Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { PasajesDelDia } from '../components/PasajesDelDia';
-import { minutosDeLectura } from '../models/lectura';
+import { minutosDeLectura, tiempoEnFrase } from '../models/lectura';
 import {
   posicionDelDia,
   type DiaCompletado,
   type DiaPlan,
   type FormularioDia,
 } from '../models/plan';
+import { porDondeVa } from '../use-cases/porDondeVa';
 
 export interface PropsPantallaDiaPlan {
   readonly numero: number;
@@ -43,8 +44,8 @@ export interface PropsPantallaDiaPlan {
   /** `null` si ese día ya no está en el plan. */
   readonly dia: DiaPlan | null;
   readonly leido: DiaCompletado | null;
-  /** Cuántos días del plan quedan ya atrás. */
-  readonly leidos: number;
+  /** Las que ya se han leído, por su número. */
+  readonly leidas: ReadonlySet<number>;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioDia>;
   readonly alMarcarLeido: (reflexion: string) => Promise<void>;
@@ -79,7 +80,7 @@ export function PantallaDiaPlan({
   totalDias,
   dia,
   leido,
-  leidos,
+  leidas,
   aMedias,
   alMarcarLeido,
   alMarcarPasaje,
@@ -104,7 +105,7 @@ export function PantallaDiaPlan({
   });
   const { valores, cambiar, sinGuardar, descartar, asentar } = formulario;
   const { reflexion } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   const yaLeido = leido !== null && leido.completadoEn !== null;
   // El plan cambió y ese día ya no está, o lo que hay escrito no se abre.
@@ -118,7 +119,10 @@ export function PantallaDiaPlan({
       : t(posicion.clave, posicion.valores);
   // Las de siempre acaban en «¿Qué quieres recordar?», que es lo que se escribe debajo.
   const todas = dia?.preguntas ?? [];
-  const paraContestar = lectura === undefined || yaLeido ? undefined : todas.at(-1);
+  const paraContestar = lectura === undefined ? undefined : todas.at(-1);
+  // Leída desde la Biblia no se ha escrito nada: se sigue preguntando, y no se dice «lo que
+  // escribiste». Sin nada por guardar, lo que hay en el campo es lo guardado.
+  const conAlgoEscrito = yaLeido && (sinGuardar ? guardada : reflexion) !== '';
   const preguntas = lectura === undefined ? todas : todas.slice(0, -1);
   const cambiando = (accion: () => Promise<void>) => (): void =>
     void intentar(accion, 'errores.cambio');
@@ -129,6 +133,12 @@ export function PantallaDiaPlan({
       // Releyendo no se sale del día: lo que se acaba de guardar pasa a ser lo que hay.
       if (!sinCampo) await asentar({ reflexion });
     }, 'errores.guardar');
+
+  /** El capítulo que toca, si queda alguno. En los de un plan publicado se lee aquí mismo. */
+  const va =
+    dia === null || yaLeido || alLeer === undefined ? null : porDondeVa(dia, leido?.hechos ?? []);
+  /** Con algo escrito, lo que toca es guardarlo: la Biblia se abre desde arriba. */
+  const porLeer = va === null || va.acabada || sinGuardar ? null : va;
 
   const seguir = () =>
     intentar(async () => {
@@ -153,11 +163,11 @@ export function PantallaDiaPlan({
           ? [t(lectura === undefined ? 'planes.leido' : 'planes.propio.plan.leida')]
           : lectura === undefined
             ? []
-            : [t('planes.lectura.minutos', { count: minutosDeLectura(lectura) })]),
+            : [tiempoEnFrase(t, minutosDeLectura(lectura))]),
       ].join(' · ')}
       bajoElTitulo={
-        totalDias === null ? undefined : (
-          <Tramos etiqueta={donde} total={totalDias} hechos={leidos} actual={numero} />
+        totalDias === null || !cabenTramos(totalDias) ? undefined : (
+          <Tramos etiqueta={donde} total={totalDias} hechos={leidas} actual={numero} />
         )
       }
       alVolver={alVolver}
@@ -178,7 +188,27 @@ export function PantallaDiaPlan({
             onPress={() => void seguir()}
             cargando={enMarcha}
           />
-        ) : boton === null ? undefined : (
+        ) : boton === null ? undefined : porLeer !== null && alLeer !== undefined ? (
+          <View style={{ gap: tema.espaciado.xs }}>
+            <Boton
+              icono="lectura"
+              etiqueta={t(
+                porLeer.aMedias ? 'planes.enLaBiblia.seguir' : 'planes.propio.lectura.leer',
+                {
+                  capitulo: tituloDeCapitulo(t, porLeer.pasaje),
+                },
+              )}
+              onPress={() => alLeer(porLeer.pasaje)}
+            />
+            <Boton
+              variante="texto"
+              compacto
+              etiqueta={t(boton)}
+              onPress={() => void guardar()}
+              cargando={enMarcha}
+            />
+          </View>
+        ) : (
           <Boton etiqueta={t(boton)} onPress={() => void guardar()} cargando={enMarcha} />
         )
       }
@@ -206,7 +236,7 @@ export function PantallaDiaPlan({
           <>
             <PasajesDelDia
               dia={dia}
-              detalle={t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}
+              detalle={t('planes.abrirEnLaBiblia')}
               hechos={new Set(leido?.hechos)}
               // Lo que hay apuntado y no se abre no se puede cambiar sin perderlo.
               alMarcar={
@@ -240,13 +270,11 @@ export function PantallaDiaPlan({
               <View style={{ gap: tema.espaciado.md }}>
                 <CampoTexto
                   etiqueta={
-                    yaLeido
+                    conAlgoEscrito
                       ? t('planes.loQueEscribiste')
-                      : paraContestar === undefined
-                        ? t('planes.reflexion')
-                        : paraContestar
+                      : (paraContestar ?? t('planes.reflexion'))
                   }
-                  opcional={!yaLeido}
+                  opcional={!conAlgoEscrito}
                   value={reflexion}
                   onChangeText={(escrito) => cambiar({ reflexion: escrito })}
                   multiline

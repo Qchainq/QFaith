@@ -86,7 +86,7 @@ export function PantallaPeticion({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, detalle, personas, categoria, aviso } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   useAnotarQueHayAdjuntos(esNueva, adjuntos, cambiar);
   // Una vez, al abrir: si después se la quita, quitada queda.
   const [conElla] = useState(() => personasCon(aMedias?.contenido?.valores.personas, con));

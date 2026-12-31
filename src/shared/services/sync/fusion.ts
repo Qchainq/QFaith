@@ -11,6 +11,24 @@
 import type { Metadatos, ValorMetadato, VersionRegistro } from '@shared/database/tipos';
 import type { SobreCifrado } from '@shared/services/crypto/tipos';
 
+/**
+ * Junta lo que la aplicación apunta dentro de lo cifrado y el resumen no cuenta: qué capítulos
+ * van marcados en cada teléfono.
+ *
+ * Al combinar se queda el sobre de una de las dos, y lo que solo estaba apuntado en la otra se
+ * iría sin que nadie lo supiera. Lo hace el módulo, que es quien sabe abrirlo, y ya está
+ * decidido qué se escribió: `combinada` es cómo quedan. Devuelve el mismo sobre si no falta
+ * nada, y lanza si ahora no se puede abrir.
+ */
+export type JuntadorDeSobre = (versiones: {
+  readonly id: string;
+  /** La última que tuvieron en común, si la hubo. */
+  readonly base: VersionRegistro | undefined;
+  readonly local: VersionRegistro;
+  readonly remota: VersionRegistro;
+  readonly combinada: VersionRegistro;
+}) => SobreCifrado;
+
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
 const HORA_CON_SEGUNDOS = /^(\d{2}:\d{2}):\d{2}$/;
 

@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { Desplazable } from '@shared/components/Desplazable';
+import { Desplazable, Tramo } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
@@ -72,17 +72,14 @@ export function PantallaExportar({
     <PantallaBase titulo={t('exportacion.titulo')} alVolver={alVolver}>
       <Desplazable separacion="md">
         {sinNada ? (
-          <EstadoVacio icono="exportar" tinte="oliva" mensaje={t('exportacion.vacia')} />
+          <EstadoVacio loTuyo icono="exportar" tinte="oliva" mensaje={t('exportacion.vacia')} />
         ) : (
           <>
             {/* En el mismo sitio, para que lo que viene debajo no se mueva al terminar. */}
             {exportacion === null ? (
               <Texto>{t('exportacion.explicacion')}</Texto>
             ) : (
-              <Aviso
-                clase="hecho"
-                texto={t(guardada ? 'exportacion.guardada' : 'exportacion.listo')}
-              />
+              <Aviso clase="hecho" texto={t('exportacion.listo')} />
             )}
 
             {lista === undefined || lista.length === 0 ? null : <LoQueTeLlevas lista={lista} />}
@@ -121,6 +118,13 @@ export function PantallaExportar({
                   onPress={alGuardar}
                   deshabilitado={guardando}
                 />
+                {/* Junto al botón y no arriba, que ya no se ve: quien acaba de pulsar no sabría
+                    si ha servido de algo. */}
+                {guardada && (
+                  <Tramo seTrae>
+                    <Aviso clase="hecho" texto={t('exportacion.guardada')} />
+                  </Tramo>
+                )}
                 {sinDescargas && !guardada && (
                   <Texto nivel="pie" tono="secundario">
                     {t('exportacion.sinDescargas')}
@@ -132,7 +136,11 @@ export function PantallaExportar({
                     texto={t('exportacion.sinIncluir', { count: archivosSinIncluir })}
                   />
                 )}
-                {falloAlGuardar && <Aviso clase="error" texto={t('exportacion.errorGuardar')} />}
+                {falloAlGuardar && (
+                  <Tramo seTrae>
+                    <Aviso clase="error" texto={t('exportacion.errorGuardar')} />
+                  </Tramo>
+                )}
                 <Boton
                   variante="texto"
                   etiqueta={t('exportacion.generarDeNuevo')}

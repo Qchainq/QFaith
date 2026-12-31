@@ -79,6 +79,24 @@ export function useBuscarMemorial(): (id: string) => Promise<Memorial | null> {
   return useRepositorioMemorial().obtener;
 }
 
+/**
+ * El recuerdo que se guardó desde otro sitio —una meta cumplida, un plan terminado—, si sigue
+ * ahí. `null` si no hay ninguno, o se eliminó: entonces se puede guardar otro.
+ */
+export function useRecuerdo(id: string | null): Memorial | null {
+  const { usuarioId } = useSincronizacion();
+  const buscar = useBuscarMemorial();
+  const { data } = useQuery({
+    queryKey: ['memorial', usuarioId, 'recuerdo', id],
+    queryFn: () => (id === null ? null : buscar(id)),
+    enabled: id !== null,
+    // Al volver del Memorial puede haber cambiado, y al cerrar no queda abierto.
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return data ?? null;
+}
+
 function useRefrescoDeMemorial() {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();

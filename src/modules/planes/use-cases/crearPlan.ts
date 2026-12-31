@@ -32,7 +32,13 @@ import {
   ordenesPara,
   ponerEnOrden,
 } from '../models/reparto';
-import { nombreParaElPlan, plazoDeEntrada, proponer, type Propuesta } from './proponerPlan';
+import {
+  nombreParaElPlan,
+  plazoConCalma,
+  plazoDeEntrada,
+  proponer,
+  type Propuesta,
+} from './proponerPlan';
 
 const entero = (hasta: number) => z.number().int().min(1).max(hasta);
 
@@ -68,11 +74,15 @@ export const esquemaFormularioPlan = z.object({
 
 export type FormularioPlan = z.infer<typeof esquemaFormularioPlan>;
 
-export const formularioPlanEnBlanco = (hoy: string): FormularioPlan => ({
+export const formularioPlanEnBlanco = (
+  hoy: string,
+  /** Con más gente, el lunes que viene: empezando hoy, quien se une mañana entra por la segunda. */
+  empieza = hoy,
+): FormularioPlan => ({
   tipo: null,
   libros: [],
   plazo: null,
-  empieza: hoy,
+  empieza,
   dias: [...TODOS_LOS_DIAS],
   orden: 'seguido',
   aviso: null,
@@ -97,6 +107,8 @@ export interface PlanEnProyecto {
   /** El que se pone solo. Es lo que se ve en gris en el campo. */
   readonly nombrePropuesto: string;
   readonly propuesta: Propuesta;
+  /** Si pide demasiado cada día, en cuánto se leería con calma. `null` si no hace falta. */
+  readonly conCalma: Plazo | null;
   /** Lo que se guarda al pulsar «Empezar». */
   readonly plan: PlanPropio;
 }
@@ -126,12 +138,19 @@ export function planEnProyecto(
   const propuesta = proponer({ libros: eleccion.libros, orden, plazo, dias, empieza });
   if (propuesta === null) return null;
 
-  const nombrePropuesto = nombreParaElPlan(t, idioma, eleccion, plazo);
+  // «En 1 año», de algo que se acaba en nueve meses, no sería verdad ni el primer día.
+  const nombrePropuesto = nombreParaElPlan(
+    t,
+    idioma,
+    eleccion,
+    propuesta.sobraTiempo ? null : plazo,
+  );
   return {
     eleccion,
     plazo,
     nombrePropuesto,
     propuesta,
+    conCalma: propuesta.esMucho ? plazoConCalma(eleccion, { orden, dias, empieza }) : null,
     plan: {
       nombre: nombreQueCabe(formulario.nombre) || nombrePropuesto,
       que: eleccion,
@@ -141,6 +160,7 @@ export function planEnProyecto(
       empieza,
       aviso: formulario.aviso,
       grupo: null,
+      dejeDe: null,
       vueltaDe: null,
     },
   };
@@ -150,11 +170,14 @@ export function planEnProyecto(
 
 export type Comienzo = 'hoy' | 'manana' | 'lunes' | 'dia1';
 
+/** Nunca hoy, ni siquiera un lunes: es para lo que necesita unos días. */
+export const elLunesQueViene = (hoy: string): string => moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
+
 /** «Hoy», «mañana», «el lunes», «el día 1», cada uno con su fecha y sin repetir ninguna. */
 export function comienzosDesde(
   hoy: string,
 ): readonly { readonly cual: Comienzo; readonly dia: string }[] {
-  const lunes = moverDia(hoy, 8 - diaDeLaSemanaDe(hoy));
+  const lunes = elLunesQueViene(hoy);
   const todos = [
     { cual: 'hoy', dia: hoy },
     { cual: 'manana', dia: moverDia(hoy, 1) },
@@ -189,6 +212,7 @@ export function planConEstasLecturas(parametros: {
     empieza,
     aviso: ajustes?.aviso ?? null,
     grupo,
+    dejeDe: null,
     vueltaDe: null,
   };
 }

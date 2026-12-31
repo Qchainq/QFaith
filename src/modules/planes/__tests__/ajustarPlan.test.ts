@@ -1,8 +1,11 @@
 // Cambiar un plan que ya se está leyendo: lo que saldría, antes de guardar nada.
+import { inicializarI18n } from '@shared/i18n';
+
 import { recorridoDe } from '../use-cases/recorrido';
 import {
   ajustesDe,
   comoQueda,
+  nombreTrasElCambio,
   seCambiaElRitmo,
   type PlanPorAjustar,
 } from '../use-cases/ajustarPlan';
@@ -133,5 +136,31 @@ describe('los días', () => {
       propuesta: null,
       termina: null,
     });
+  });
+});
+
+describe('el nombre, al cambiar de ritmo', () => {
+  const i18n = inicializarI18n();
+  const nombre = (deAntes: string, valores: Partial<ReturnType<typeof formulario>>) => {
+    const plan = porAjustar({
+      propio: planPropioDePrueba({ nombre: deAntes, que: { tipo: 'libros', libros: ['RUT'] } }),
+    });
+    return nombreTrasElCambio(i18n.t, 'es', plan.inscripcion, { ...formulario(plan), ...valores });
+  };
+
+  it('el que se puso solo deja de prometer un tiempo que ya no es', () => {
+    expect(nombre('Rut en 4 días', { ritmo: 'alDia' })).toBe('Rut');
+    expect(nombre('Rut en 4 días', { dias: [1, 3] })).toBe('Rut');
+  });
+
+  it('si al final se deja todo como estaba, vuelve el de antes', () => {
+    expect(nombre('Rut en 4 días', { nombre: 'Rut' })).toBe('Rut en 4 días');
+  });
+
+  it('el que escribió la persona no se toca', () => {
+    expect(nombre('Con mi madre', { ritmo: 'alDia' })).toBe('Con mi madre');
+    expect(nombre('Rut en 4 días', { ritmo: 'alDia', nombre: 'Con mi madre' })).toBe(
+      'Con mi madre',
+    );
   });
 });

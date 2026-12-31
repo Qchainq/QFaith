@@ -68,6 +68,8 @@ export interface FichaDeLectura {
   readonly descansos: readonly DescansoDeLectura[];
   /** La cerró quien la organizaba, o se quedó sin nadie. No es que haya pasado el último día. */
   readonly cerrada: boolean;
+  /** Cuándo se cerró. `null` si sigue en marcha. */
+  readonly terminadaEn: string | null;
   readonly creadaEn: string;
   /** El de invitación. Solo lo sabe quien participa. */
   readonly codigo: string | null;
@@ -146,6 +148,7 @@ const POR_CODIGO = {
   PT409: 'noCabe',
   PT410: 'cerrada',
   PT412: 'noComparto',
+  PT425: 'aunNoLlega',
   PT429: 'demasiadas',
   // La función, o la tabla: el servidor todavía no tiene la migración 0038.
   PGRST202: 'noDisponible',
@@ -159,7 +162,8 @@ const POR_CODIGO = {
  *   · `noCabe`: ya hay 500 personas al unirse, o doce descansos al poner uno.
  *   · `cerrada`: terminó, y ya no se une nadie ni se mueve el calendario.
  *   · `noComparto`: se quiere apuntar lo leído sin compartir el avance.
- *   · `demasiadas`: ya se organizan diez, o se han probado demasiados códigos hoy.
+ *   · `aunNoLlega`: se escribe sobre una a la que el grupo tardará en llegar (0044).
+ *   · `demasiadas`: ya se organizan diez, o hoy se han probado muchos códigos o enviado mucho.
  *   · `noDisponible`: el servidor aún no sabe de lecturas en grupo.
  */
 export type FalloDeLectura = (typeof POR_CODIGO)[keyof typeof POR_CODIGO];
@@ -190,6 +194,7 @@ const columnasDeFicha = {
   pauses: z.array(z.object({ desde: esquemaDia, hasta: esquemaDia })),
   status: z.enum(['active', 'finished']),
   created_at: z.string(),
+  finished_at: z.string().nullable(),
   join_code: z.string().nullable(),
   people: z.number(),
   participates: z.boolean(),
@@ -209,6 +214,7 @@ const comoFicha = (fila: z.infer<z.ZodObject<typeof columnasDeFicha>>): FichaDeL
   dias: fila.weekdays,
   descansos: fila.pauses,
   cerrada: fila.status === 'finished',
+  terminadaEn: fila.finished_at,
   creadaEn: fila.created_at,
   codigo: fila.join_code,
   personas: fila.people,

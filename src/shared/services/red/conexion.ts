@@ -40,6 +40,19 @@ export function useSegunLaRed(cumple: (estado: NetworkState) => boolean, mirar =
 
 const constaQueNoHay = ({ isConnected }: NetworkState): boolean => isConnected === false;
 
+/** Avisa cuando vuelve la red después de haberse ido. Devuelve cómo dejar de hacerlo. */
+export function alVolverLaRed(avisar: () => void): () => void {
+  let seFue = false;
+  const escucha = addNetworkStateListener((estado) => {
+    if (constaQueNoHay(estado)) seFue = true;
+    else if (seFue && estado.isConnected === true) {
+      seFue = false;
+      avisar();
+    }
+  });
+  return () => escucha.remove();
+}
+
 /**
  * El teléfono sabe que no hay conexión: no merece la pena pedir nada fuera. Que diga que la
  * hay no asegura que se llegue a ninguna parte.

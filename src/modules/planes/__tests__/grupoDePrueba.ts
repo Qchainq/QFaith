@@ -1,4 +1,5 @@
 // Varias personas de una iglesia, cada una con su teléfono, leyendo juntas. No es una suite.
+import { restaurar } from '@modules/papelera/use-cases/papelera';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
 import { derivarParDeCompartir } from '@shared/services/crypto/comparticion';
 import {
@@ -45,24 +46,28 @@ export function crearGente() {
       clavePlanes: () => clave,
       claveHash: () => derivadas.claveHash,
     };
+    const motor = crearMotorSincronizacion({
+      almacen,
+      remoto: crearServidorEnMemoria(),
+      usuarioId: yo,
+      dispositivoId: `telefono-de-${yo}`,
+    });
     const fuentes = {
       grupo: lecturas.para(yo),
       iglesia: iglesia.para(yo).iglesia,
-      seguimiento: crearRepositorioSeguimiento({
-        ...comun,
-        motor: crearMotorSincronizacion({
-          almacen,
-          remoto: crearServidorEnMemoria(),
-          usuarioId: yo,
-          dispositivoId: `telefono-de-${yo}`,
-        }),
-      }),
+      seguimiento: crearRepositorioSeguimiento({ ...comun, motor }),
     } satisfies FuentesDelGrupo;
     return {
       yo,
       almacen,
       fuentes,
       guardado: crearRepositorioGrupoGuardado(comun),
+      /** Saca un plan de la papelera, con sus días. */
+      restaurar: (id: string) =>
+        restaurar(
+          { motor, almacen, usuarioId: yo, claveDeDominio: () => clave },
+          { tipo: 'user_reading_plans', id },
+        ),
       miPar: () => derivarParDeCompartir(deQuien(yo)),
     };
   };

@@ -2,9 +2,10 @@
 //
 // Lo del grupo está en el servidor y lo de quien mira, en su plan de este teléfono. Se juntan
 // aquí: por dónde va el grupo sale de la fecha, y por dónde va uno, de lo que ha leído.
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { HojaConPregunta } from '@modules/iglesia/components/HojaConPregunta';
 import { PantallaAvisarDeAbuso } from '@modules/iglesia/screens/PantallaAvisarDeAbuso';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -17,16 +18,20 @@ import type { NombreIcono } from '@shared/components/Icono';
 import type { AccionDeMenu } from '@shared/components/MenuDeCabecera';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
-import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { cargaFallida, falloDeLoUltimo, useIntento } from '@shared/errores/fallos';
 import { diaDe } from '@shared/i18n/fechas';
+import { horaDe } from '@shared/i18n/horas';
+import { compartirTexto } from '@shared/services/compartir/texto';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
+import { DejadoAMedias } from '../components/DejadoAMedias';
 import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
 import { QuienesLeen } from '../components/QuienesLeen';
 import {
   useApuntarReunion,
   useCambiarAnimo,
+  useElegirRitmo,
   useHacerConUnPensamiento,
   useHacerEnLaLectura,
   useLecturasDelGrupo,
@@ -35,13 +40,16 @@ import {
   useUnirseALectura,
 } from '../hooks/useLecturaEnGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
+import { useMisPlanes, usePlanPorDentro, type PlanPorDentro } from '../hooks/usePlanes';
+import { claveDelGrupo } from '../models/clave';
+import { esquemaFormularioReunion, type FormularioReunion } from '../models/formulariosDelGrupo';
 import {
-  useMisPlanes,
-  usePlanPorDentro,
-  useSaltarALectura,
-  type PlanPorDentro,
-} from '../hooks/usePlanes';
-import { diaDeLaLectura, dondeVaElGrupo } from '../models/grupo';
+  diaDeLaLectura,
+  diaDeMirarla,
+  dondeVaElGrupo,
+  llegaronA,
+  yaSeCuenta,
+} from '../models/grupo';
 import { textoDeLectura } from '../models/lectura';
 import {
   animoConocido,
@@ -51,6 +59,7 @@ import {
 } from '../models/loDelGrupo';
 import { miPlanDe, type AccionSobreUnaLectura } from '../use-cases/lecturaEnGrupo';
 import type { AccionSobreUnPensamiento } from '../use-cases/pensamientosDelGrupo';
+import { proximaReunion } from '../use-cases/reunionDelGrupo';
 import { EscribirAlGrupoContenedor } from './EscribirAlGrupoContenedor';
 import { PantallaDescansosDelGrupo } from './PantallaDescansosDelGrupo';
 import { PantallaLecturaEnGrupo } from './PantallaLecturaEnGrupo';
@@ -76,7 +85,9 @@ export interface PropsUnaLecturaEnGrupoContenedor {
   readonly recienLlegado: {
     readonly hecho?: string;
     readonly escribir?: number;
+    readonly reunion?: boolean;
     readonly invitando?: boolean;
+    readonly propuesta?: boolean;
   };
   readonly alTocar: (sinGuardar: boolean) => void;
   readonly alAbrirPlan: AbrirMiPlan;
@@ -95,6 +106,8 @@ export function UnaLecturaEnGrupoContenedor(props: PropsUnaLecturaEnGrupoContene
   const mio = miPlanDe(mios.data ?? [], id);
   const dentro = usePlanPorDentro(mio?.id ?? '', hoy);
   const hacer = useHacerEnLaLectura(id);
+  const [recienLlegado, setRecienLlegado] = useState(props.recienLlegado);
+  const sinNadaAMedias = useCallback((): void => setRecienLlegado({}), []);
   /** Ya se ha enseñado. Al unirse hay que leer el plan nuevo, y no puede cerrarse mientras. */
   const [abierta, setAbierta] = useState(false);
 
@@ -120,6 +133,22 @@ export function UnaLecturaEnGrupoContenedor(props: PropsUnaLecturaEnGrupoContene
   if (falta && (!abierta || lectura === null)) {
     return (
       <PantallaBase titulo={titulo} mensajeCargando={t('comun.cargando')} alVolver={alVolver} />
+    );
+  }
+
+  // Se venía a terminar algo de una lectura en la que ya no se está.
+  const { escribir, reunion } = recienLlegado;
+  if ((escribir !== undefined || reunion === true) && lectura?.participo !== true) {
+    return (
+      <DejadoAMedias
+        destino={
+          escribir === undefined
+            ? { que: 'reunion', id }
+            : { que: 'escribir', id, numero: escribir }
+        }
+        alAcabar={sinNadaAMedias}
+        alVolver={alVolver}
+      />
     );
   }
 
@@ -161,6 +190,7 @@ export function UnaLecturaEnGrupoContenedor(props: PropsUnaLecturaEnGrupoContene
   return (
     <PorDentro
       {...props}
+      recienLlegado={recienLlegado}
       lectura={lectura}
       plan={dentro.datos ?? null}
       faltaElPlan={dentro.datos === null}
@@ -219,28 +249,48 @@ function PorDentro({
 }: PropsPorDentro) {
   const { t } = useTranslation();
   const frases = useFrasesDelGrupo(hoy);
-  const [vista, setVista] = useState<Vista>(
-    recienLlegado.escribir === undefined
-      ? EL_GRUPO
-      : { en: 'escribir', numero: recienLlegado.escribir, desde: 'grupo' },
+  const [vista, setVista] = useState<Vista>(() =>
+    recienLlegado.escribir !== undefined
+      ? { en: 'escribir', numero: recienLlegado.escribir, desde: 'grupo' }
+      : recienLlegado.reunion === true
+        ? { en: 'reunion', id: generarUuid() }
+        : EL_GRUPO,
   );
   const [hoja, setHoja] = useState<Hoja | null>(
     recienLlegado.invitando === true ? { de: 'invitar' } : null,
   );
   const [hecho, setHecho] = useState<string | null>(recienLlegado.hecho ?? null);
+  const [recienPropuesta, setRecienPropuesta] = useState(recienLlegado.propuesta === true);
   /** Lo de un pensamiento se dice junto a ellos, que es donde se está mirando. */
   const [hechoConUno, setHechoConUno] = useState<string | null>(null);
-  /** Cómo era al pulsar «Unirme»: hasta que acabe se sigue viendo la misma ficha. */
+  /**
+   * Cómo era al pulsar «Unirme». Se sigue viendo la misma ficha hasta que se haya leído el plan
+   * nuevo: sin él, tocar la lectura de hoy volvería a preguntar por dónde se empieza.
+   */
   const [uniendose, setUniendose] = useState<LecturaDelGrupo | null>(null);
   const sitio = useRef(0);
+  /** Se dice arriba del todo: si se había bajado, hay que volver a subir para que se lea. */
+  const decirArriba = (dicho: string): void => {
+    sitio.current = 0;
+    setHecho(dicho);
+  };
+  /**
+   * Al volver de escribir una frase, o de avisar de una. Se olvida por dónde se iba: es esa parte
+   * la que se trae a la vista (`LoQueSeLlevan`), que con lo recién escrito ha cambiado de sitio.
+   */
+  const decirJuntoALasFrases = (dicho: string): void => {
+    sitio.current = 0;
+    setHechoConUno(dicho);
+  };
 
   const { usuarioId } = useSincronizacion();
   const { lecturas, participo, cerrada, personas } = lectura;
   const organizo = lectura.organizadorId === usuarioId;
-  const donde = dondeVaElGrupo(lectura, hoy);
+  const donde = dondeVaElGrupo(lectura, diaDeMirarla(lectura, hoy));
   /** La de hoy, o la última que ha leído el grupo. */
-  const reciente = Math.max(1, donde.clase === 'hoy' ? donde.numero : donde.pasadas);
+  const reciente = Math.max(1, llegaronA(donde));
   const numero = 'numero' in vista ? vista.numero : reciente;
+  const sePuedeEscribir = !cerrada && yaSeCuenta(lectura, numero, hoy);
   const escrita = (cual: number): string => textoDeLectura(t, lecturas[cual - 1] ?? '');
 
   const lo = useLoDeUnaLectura(participo ? lectura : null, numero);
@@ -249,16 +299,20 @@ function PorDentro({
   const hacer = useHacerEnLaLectura(id);
   const conUno = useHacerConUnPensamiento(id);
   const animar = useCambiarAnimo();
-  const saltar = useSaltarALectura();
+  const ritmo = useElegirRitmo();
   const apuntar = useApuntarReunion();
+  const compartir = useIntento();
 
-  const acciones = [unirse, hacer, conUno, animar, saltar];
+  if (uniendose !== null && unirse.isSuccess && plan !== null) setUniendose(null);
+
+  const acciones = [unirse, hacer, conUno, animar, ritmo];
   const trabajando = acciones.some(({ isPending }) => isPending);
   const fallo = falloDeLoUltimo(...acciones.map((accion) => [accion, 'errores.cambio'] as const));
   /** Lo que se dijo de lo anterior ya no viene a cuento. */
   const empezarDeNuevo = (): void => {
     for (const accion of acciones) accion.reset();
     setHecho(null);
+    setRecienPropuesta(false);
     setHechoConUno(null);
     setHoja(null);
   };
@@ -313,9 +367,10 @@ function PorDentro({
     conUno.mutate(accion, {
       onSuccess: () => {
         if (accion.hacer === 'avisar') setVista(vista.en === 'avisar' ? vista.antes : EL_GRUPO);
-        if (accion.hacer === 'avisar' && accion.pensamientoId === null) {
-          setHecho(t('planes.grupo.avisar.hecho'));
-        } else setHechoConUno(t(`planes.grupo.llevo.hecho.${accion.hacer}`));
+        if (accion.hacer !== 'avisar') {
+          setHechoConUno(t(`planes.grupo.llevo.hecho.${accion.hacer}`));
+        } else if (accion.pensamientoId === null) decirArriba(t('planes.grupo.avisar.hecho'));
+        else decirJuntoALasFrases(t('planes.grupo.llevo.hecho.avisar'));
       },
     });
   };
@@ -329,7 +384,11 @@ function PorDentro({
           : personas <= 1
             ? t('planes.grupo.salir.quePasaSiEstasSolo')
             : organizo
-              ? t('planes.grupo.salir.quePasaSiOrganizas')
+              ? t(
+                  lectura.alcance === 'church'
+                    ? 'planes.grupo.salir.quePasaSiOrganizasIglesia'
+                    : 'planes.grupo.salir.quePasaSiOrganizas',
+                )
               : t('planes.grupo.salir.quePasa')
       }
       confirmar={t(`planes.grupo.${cual}.si`)}
@@ -337,7 +396,7 @@ function PorDentro({
       alConfirmar={() =>
         hacerEsto({ hacer: cual }, () => {
           const dicho = t(`planes.grupo.${cual}.hecho`);
-          if (cual === 'terminar') setHecho(dicho);
+          if (cual === 'terminar') decirArriba(dicho);
           else alSalir(dicho);
         })
       }
@@ -379,6 +438,7 @@ function PorDentro({
             pensamiento={hoja.cual}
             numero={numero}
             trabajando={trabajando}
+            sePuedeEscribir={sePuedeEscribir}
             alHacer={conElPensamiento}
             alEscribir={escribir}
             alAvisar={alAvisar(hoja.cual)}
@@ -418,9 +478,9 @@ function PorDentro({
       <PantallaUnirseAlGrupo
         lectura={uniendose ?? lectura}
         hoy={hoy}
-        trabajando={unirse.isPending}
+        trabajando={uniendose !== null}
         fallo={fallo}
-        hecho={hecho}
+        hecho={uniendose === null ? hecho : null}
         menu={participo ? [] : [...paraRetirar, ...paraAvisar]}
         alUnirse={(como) => {
           empezarDeNuevo();
@@ -432,7 +492,7 @@ function PorDentro({
                 setVista(EL_GRUPO);
                 setHecho(t('planes.grupo.ficha.hecha'));
               },
-              onSettled: () => setUniendose(null),
+              onError: () => setUniendose(null),
             },
           );
         }}
@@ -454,7 +514,7 @@ function PorDentro({
         alTocar={alTocar}
         alEnviado={(dicho) => {
           ir(vista.desde === 'una' ? { en: 'una', numero: vista.numero } : EL_GRUPO);
-          setHechoConUno(dicho);
+          decirJuntoALasFrases(dicho);
         }}
         alVolver={() => ir(vista.desde === 'una' ? { en: 'una', numero: vista.numero } : EL_GRUPO)}
       />
@@ -481,6 +541,7 @@ function PorDentro({
     return (
       <PantallaNombreDelGrupo
         titulo={lectura.titulo}
+        alTocar={alTocar}
         alGuardar={async (titulo) => {
           await hacer.mutateAsync({ hacer: 'renombrar', titulo });
           alGrupo();
@@ -492,15 +553,32 @@ function PorDentro({
 
   if (vista.en === 'reunion') {
     return (
-      <PantallaReunionDelGrupo
-        calendario={lectura}
-        nombre={lectura.alcance === 'group' ? frases.conQuien(lectura) : lectura.titulo}
-        hoy={hoy}
-        id={vista.id}
-        alApuntar={async (reunion) => void (await apuntar.mutateAsync(reunion))}
-        alAbrirEnLaAgenda={alAbrirEnLaAgenda}
+      <FormularioAbierto<FormularioReunion, never>
+        tipo="user_reading_plans"
+        clave={claveDelGrupo(escribirDestino({ que: 'reunion', id }))}
+        esquema={esquemaFormularioReunion}
+        titulo={t('planes.grupo.reunion.titulo')}
+        forma="clara"
         alVolver={alGrupo}
-      />
+        alTocar={alTocar}
+      >
+        {({ aMedias }) => (
+          <PantallaReunionDelGrupo
+            calendario={lectura}
+            nombre={lectura.alcance === 'group' ? frases.conQuien(lectura) : lectura.titulo}
+            hoy={hoy}
+            proxima={proximaReunion(lectura.seReune, {
+              dia: hoy,
+              hora: horaDe(new Date().toISOString()),
+            })}
+            id={vista.id}
+            aMedias={aMedias}
+            alApuntar={async (reunion) => void (await apuntar.mutateAsync(reunion))}
+            alAbrirEnLaAgenda={alAbrirEnLaAgenda}
+            alVolver={alGrupo}
+          />
+        )}
+      </FormularioAbierto>
     );
   }
 
@@ -521,7 +599,7 @@ function PorDentro({
   };
   const deUna = {
     lo,
-    esLaDeHoy: donde.clase === 'hoy' && numero === donde.numero,
+    esLaDeHoy: !cerrada && donde.clase === 'hoy' && numero === donde.numero,
     // Hoy no toca ninguna, y arriba se ve la siguiente: hay que decir de cuál se habla.
     cual: vista.en === 'grupo' && (cerrada || donde.clase !== 'hoy') ? escrita(numero) : undefined,
     // Se ve lo que el grupo ve de uno: sin compartirlo, no hay a quién dejarle un ánimo.
@@ -529,7 +607,8 @@ function PorDentro({
       leida === null || !lectura.comparto || cerrada
         ? null
         : { elegido: animoConocido(suya?.animo), alElegir: alElegirAnimo },
-    sePuedeEscribir: !cerrada,
+    sePuedeEscribir,
+    aunNo: !cerrada && !sePuedeEscribir,
     hecho: hechoConUno,
     alEscribir: escribir,
     alAbrirOpciones: (cual: Pensamiento) => {
@@ -564,11 +643,12 @@ function PorDentro({
       hoy={hoy}
       donde={donde}
       mio={mio}
+      aMiRitmo={plan?.inscripcion.propio?.grupo?.aMiRitmo ?? false}
       faltaElPlan={faltaElPlan}
       deAntes={deAntes}
       alReintentar={alReintentar}
       hecho={hecho}
-      fallo={fallo}
+      fallo={fallo ?? compartir.error}
       trabajando={trabajando}
       hoja={deLaHoja()}
       sitio={sitio}
@@ -593,10 +673,15 @@ function PorDentro({
       alIrConElGrupo={(cual) => {
         if (plan === null) return;
         empezarDeNuevo();
-        saltar.mutate(
-          { inscripcionId: plan.inscripcion.id, numero: cual },
+        ritmo.mutate(
+          { inscripcionId: plan.inscripcion.id, conElGrupo: cual },
           { onSuccess: () => setHecho(t('planes.grupo.miSitio.yaVas')) },
         );
+      }}
+      alSeguirAMiRitmo={() => {
+        if (plan === null) return;
+        empezarDeNuevo();
+        ritmo.mutate({ inscripcionId: plan.inscripcion.id, conElGrupo: null });
       }}
       alPonerEnMarcha={() => ir({ en: 'unirse' })}
       alCompartir={(comparto) => hacerEsto({ hacer: 'compartir', comparto })}
@@ -607,6 +692,22 @@ function PorDentro({
           ? () => setHoja({ de: 'invitar' })
           : null
       }
+      alContar={
+        lectura.alcance === 'invited' || cerrada
+          ? null
+          : () =>
+              void compartir.intentar(
+                () =>
+                  compartirTexto(
+                    t('planes.grupo.contar.mensaje', {
+                      titulo: lectura.titulo,
+                      nombre: lectura.grupo ?? lectura.iglesia,
+                    }),
+                  ),
+                'errores.generico',
+              )
+      }
+      recienPropuesta={recienPropuesta}
       alProponerOtra={() => alProponerOtra(lectura.grupoId)}
       alVolver={alVolver}
     />

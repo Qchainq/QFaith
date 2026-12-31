@@ -100,6 +100,11 @@ export interface DelGrupo {
   readonly descansos: readonly Descanso[];
   /** Si las demás personas ven lo que se va leyendo. */
   readonly comparto: boolean;
+  /**
+   * Se ha elegido leer a otro ritmo que el grupo: no se vuelve a preguntar. Solo es de quien
+   * lleva el plan, y el servidor no lo sabe.
+   */
+  readonly aMiRitmo?: boolean | undefined;
 }
 
 export const esquemaDelGrupo = z.object({
@@ -108,6 +113,7 @@ export const esquemaDelGrupo = z.object({
   dias: esquemaDias,
   descansos: z.array(z.object({ desde: esquemaDia, hasta: esquemaDia })).default([]),
   comparto: z.boolean().default(false),
+  aMiRitmo: z.boolean().optional(),
 });
 
 // ── El plan ──────────────────────────────────────────────────────────────
@@ -134,8 +140,22 @@ export interface PlanPropio {
    * falta se toma por algo que esta versión no conoce, y vuelve (`conservar.ts`).
    */
   readonly grupo: DelGrupo | null;
+  /**
+   * La lectura en grupo de la que se salió con este plan, o `null`. Quien vuelve a ella sigue con
+   * el mismo; y como haberse salido es de la persona, y no una copia de lo que dice el servidor,
+   * otro teléfono que aún no lo sepa no lo deshace.
+   */
+  readonly dejeDe: string | null;
   /** La primera vez que se leyó este plan, si esta es otra vuelta. */
   readonly vueltaDe: string | null;
+  /** Ver `ConRecuerdo`. */
+  readonly recuerdo?: string | null | undefined;
+}
+
+/** De un plan terminado, a medida o del catálogo. */
+export interface ConRecuerdo {
+  /** El del Memorial en que se guardó haberlo terminado, para no guardarlo dos veces. */
+  readonly recuerdo?: string | null | undefined;
 }
 
 const esquemaEleccion = z.object({
@@ -169,7 +189,9 @@ export const esquemaPlanPropio = z.object({
   empieza: esquemaDia,
   aviso: esquemaHora.nullable().default(null),
   grupo: esquemaDelGrupo.nullable().default(null),
+  dejeDe: z.string().nullable().default(null),
   vueltaDe: z.string().nullable().default(null),
+  recuerdo: z.string().nullable().optional(),
 });
 
 /**
@@ -187,4 +209,5 @@ export const SIN_AJUSTES: AjustesDePlan = { aviso: null, dias: TODOS_LOS_DIAS };
 export const esquemaAjustesDePlan = z.object({
   aviso: esquemaHora.nullable().default(null),
   dias: esquemaDias.default([...TODOS_LOS_DIAS]),
+  recuerdo: z.string().nullable().optional(),
 });

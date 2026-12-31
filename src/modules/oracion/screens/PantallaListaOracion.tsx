@@ -121,6 +121,7 @@ export function PantallaListaOracion({
         }
         ListEmptyComponent={
           <EstadoVacio
+            loTuyo
             icono={vacia === 'answered' ? 'memorial' : 'oracion'}
             tinte={vacia === 'answered' ? 'dorado' : 'arcilla'}
             mensaje={t(todas.length === 0 ? 'oracion.sinPeticiones' : `oracion.vacias.${estado}`)}

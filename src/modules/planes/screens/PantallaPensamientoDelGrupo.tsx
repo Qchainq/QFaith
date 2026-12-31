@@ -3,7 +3,6 @@
 // Se envía o no se envía: si no sale, lo escrito se queda aquí y se dice. Por eso lleva
 // borrador, como todo lo que se escribe.
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
@@ -16,8 +15,7 @@ import { Texto } from '@shared/components/Texto';
 import { useIntento } from '@shared/errores/fallos';
 import { LARGO_DEL_PENSAMIENTO } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
-export const esquemaFormularioPensamiento = z.object({ texto: z.string() });
-export type FormularioPensamiento = z.infer<typeof esquemaFormularioPensamiento>;
+import type { FormularioPensamiento } from '../models/formulariosDelGrupo';
 
 /** Cuando quedan pocas, se dice cuántas. Antes, contar letras distrae. */
 const QUEDAN_POCAS = 40;
@@ -46,7 +44,7 @@ export function PantallaPensamientoDelGrupo({
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const texto = valores.texto.trim();
   const quedan = LARGO_DEL_PENSAMIENTO - valores.texto.length;
 

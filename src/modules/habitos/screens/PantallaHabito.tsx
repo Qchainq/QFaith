@@ -81,7 +81,7 @@ export function PantallaHabito({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, descripcion, categoria, frecuencia, dias, hasta, recordar, hora } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   // Lo mismo que se guardará, para decir antes de guardar cuándo va a sonar.
   const programado = {

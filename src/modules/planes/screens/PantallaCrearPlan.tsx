@@ -31,6 +31,7 @@ import { QUE_LEER, type PlanPropio, type QueLeer } from '../models/planPropio';
 import { contarCapitulos } from '../models/reparto';
 import {
   eleccionDe,
+  elLunesQueViene,
   formularioPlanEnBlanco,
   planEnProyecto,
   type FormularioPlan,
@@ -81,8 +82,10 @@ export function PantallaCrearPlan({
 }: PropsPantallaCrearPlan) {
   const { t, i18n } = useTranslation();
   const grande = esLetraGrande(useWindowDimensions().fontScale);
+  const enGrupo = paraElGrupo !== undefined;
+  const context = enGrupo ? 'grupo' : '';
   const formulario = useFormulario<FormularioPlan>({
-    partida: formularioPlanEnBlanco(hoy),
+    partida: formularioPlanEnBlanco(hoy, enGrupo ? elLunesQueViene(hoy) : hoy),
     esNuevo: true,
     // Una tarjeta tocada para mirar no es algo a medias: no merece ni pregunta ni copia.
     loQueCuenta: ({ tipo: _tipo, ...loDemas }) => loDemas,
@@ -90,7 +93,7 @@ export function PantallaCrearPlan({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const [paso, setPaso] = useState<Paso>(() => pasoDe(valores));
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   const eleccion = useMemo(
     () => eleccionDe({ tipo: valores.tipo, libros: valores.libros }),
@@ -124,7 +127,7 @@ export function PantallaCrearPlan({
     }, 'errores.guardar');
 
   const titulo = {
-    que: t('planes.propio.crear.que'),
+    que: t('planes.propio.crear.que', { context }),
     libros: t('planes.propio.crear.queLibros'),
     tiempo: t('planes.propio.crear.tiempo'),
     resumen: paraElGrupo?.titulo ?? t('planes.propio.crear.asiQueda'),
@@ -133,7 +136,7 @@ export function PantallaCrearPlan({
   const loQueFalta =
     paso === 'libros'
       ? eleccion === null
-        ? t('planes.propio.crear.ningunLibro')
+        ? t('planes.propio.crear.ningunLibro', { context })
         : null
       : proyecto === null
         ? t(
@@ -147,7 +150,12 @@ export function PantallaCrearPlan({
 
   const vista =
     paso === 'tiempo' && proyecto !== null ? (
-      <VistaDelPlan propuesta={proyecto.propuesta} dias={valores.dias} hoy={hoy} />
+      <VistaDelPlan
+        propuesta={proyecto.propuesta}
+        dias={valores.dias}
+        hoy={hoy}
+        enGrupo={enGrupo}
+      />
     ) : null;
 
   return (
@@ -210,7 +218,8 @@ export function PantallaCrearPlan({
     >
       {/* Con la clave: cada paso empieza por arriba. */}
       <Desplazable key={paso} separacion="lg">
-        <AvisoDeBorrador formulario={formulario} />
+        {/* Aquí casi todo se elige: «lo que estabas escribiendo» no sería verdad. */}
+        <AvisoDeBorrador formulario={formulario} recuperado={t('planes.propio.crear.seguimos')} />
         {paso === 'que' ? (
           <GrupoFilas>
             {QUE_LEER.map((tipo) => (
@@ -243,6 +252,7 @@ export function PantallaCrearPlan({
               empieza={empieza}
               hoy={hoy}
               proyecto={proyecto}
+              enGrupo={enGrupo}
               alElegir={(plazo) => cambiar({ plazo })}
               alElegirDias={(dias) => cambiar({ dias })}
             />
@@ -257,6 +267,7 @@ export function PantallaCrearPlan({
               proyecto={proyecto}
               hoy={hoy}
               avisos={avisos}
+              enGrupo={enGrupo}
             />
           </>
         )}

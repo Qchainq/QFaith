@@ -1,6 +1,8 @@
 // Una lista de líneas que se escriben y se marcan: los puntos de una reunión, o los pasos de
 // una predicación.
 //
+// O que solo se escriben, mientras se preparan (`sinMarcar`).
+//
 // Se escribe en la propia línea, como en un papel: tocarla basta para corregirla, y dejarla
 // vacía la quita. Al terminar una se pasa a la siguiente, para apuntar varias seguidas.
 import { Fragment, useState, type ReactNode } from 'react';
@@ -29,6 +31,11 @@ export interface PropsListaPorMarcar {
   readonly quitar: (texto: string) => string;
   /** Lo que se dice si no ha cabido todo lo que se ha pegado, y dónde ponerlo. */
   readonly noCabe: string;
+  /**
+   * Se prepara y todavía no hay nada que marcar: un punto en vez del círculo, que parecería
+   * «elige cuáles», y cómo quitar cada una siempre a la vista.
+   */
+  readonly sinMarcar?: boolean;
   /** Lo que lleva cada línea debajo, a la altura de lo escrito: para cuándo es. */
   readonly bajoCada?: (paso: Paso) => ReactNode;
 }
@@ -60,6 +67,7 @@ export function ListaPorMarcar({
   anadir,
   quitar,
   noCabe,
+  sinMarcar = false,
   bajoCada,
 }: PropsListaPorMarcar) {
   const { espaciado } = useTema();
@@ -104,6 +112,7 @@ export function ListaPorMarcar({
             campo={campo}
             quitar={quitar(paso.texto)}
             recienPuesta={paso.id === nueva}
+            sinMarcar={sinMarcar}
             alEscribir={(escrito) => escribir(paso.id, escrito)}
             alMarcar={() =>
               dejar(
@@ -162,6 +171,7 @@ function Linea({
   campo,
   quitar,
   recienPuesta,
+  sinMarcar,
   alEscribir,
   alMarcar,
   alQuitar,
@@ -172,6 +182,7 @@ function Linea({
   readonly campo: string;
   readonly quitar: string;
   readonly recienPuesta: boolean;
+  readonly sinMarcar: boolean;
   readonly alEscribir: (escrito: string) => void;
   readonly alMarcar: () => void;
   readonly alQuitar: () => void;
@@ -182,17 +193,23 @@ function Linea({
   const [escribiendo, setEscribiendo] = useState(false);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md }}>
-      <Pulsable
-        onPress={alMarcar}
-        // Una línea sin nada no se puede haber hecho.
-        disabled={texto.trim() === ''}
-        accessibilityRole="checkbox"
-        accessibilityLabel={texto === '' ? campo : texto}
-        accessibilityState={{ checked: hecho }}
-        estiloInterior={{ minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' }}
-      >
-        <CirculoDeCasilla marcado={hecho} />
-      </Pulsable>
+      {sinMarcar ? (
+        <View style={styles.vineta}>
+          <View style={[styles.punto, { backgroundColor: colores.acento }]} />
+        </View>
+      ) : (
+        <Pulsable
+          onPress={alMarcar}
+          // Una línea sin nada no se puede haber hecho.
+          disabled={texto.trim() === ''}
+          accessibilityRole="checkbox"
+          accessibilityLabel={texto === '' ? campo : texto}
+          accessibilityState={{ checked: hecho }}
+          estiloInterior={{ minHeight: AREA_TACTIL_MINIMA, justifyContent: 'center' }}
+        >
+          <CirculoDeCasilla marcado={hecho} />
+        </Pulsable>
+      )}
       <TextInput
         accessibilityLabel={campo}
         value={texto}
@@ -233,7 +250,7 @@ function Linea({
           },
         ]}
       />
-      {escribiendo && texto !== '' ? (
+      {(escribiendo || sinMarcar) && texto !== '' ? (
         <Pulsable
           onPress={alQuitar}
           accessibilityRole="button"
@@ -254,4 +271,6 @@ function Linea({
 
 const styles = StyleSheet.create({
   linea: { flex: 1, minHeight: AREA_TACTIL_MINIMA, textAlignVertical: 'center' },
+  vineta: { width: CIRCULO, alignItems: 'center' },
+  punto: { width: 6, height: 6, borderRadius: 3 },
 });

@@ -3,12 +3,12 @@
 // Quien pega diez páginas o viene de un bosquejo de una pieza no tiene que cortar y pegar
 // cada parte. No se pierde ni una palabra: ni al partir, ni al deshacerlo después de haber
 // seguido escribiendo.
+import { esLoMismo } from '@shared/services/contenido/juntar';
 import { MAXIMO_DE_BLOQUES, type Bloque } from '@shared/services/contenido/predicacion';
 import { claveDeReferencia } from '@shared/services/contenido/referencia';
 
 import { bloqueNuevo, type Bloques } from './bloques';
 import { contarPalabras, repartirMinutos } from './duracion';
-import { esLoMismo } from './juntar';
 
 /** Un renglón corto al principio de una parte es su título: «II. Conoce a cada una». */
 const TITULO_COMO_MUCHO = 80;

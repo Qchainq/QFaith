@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { elDiaDe, useAhora } from '@modules/agenda/hooks/useAhora';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import { useRecuerdo } from '@modules/memorial/hooks/useMemorial';
 import { MemorialContenedor } from '@modules/memorial/screens/MemorialContenedor';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
@@ -19,8 +20,10 @@ import { ProveedorTono } from '@shared/theme/ProveedorTema';
 
 import { HoyElGrupoLee } from '../components/HoyElGrupoLee';
 import { useAlternarLectura } from '../hooks/useAlternarLectura';
+import { useSalirYBorrarElPlan } from '../hooks/useLecturaEnGrupo';
 import {
   useAjustarPlan,
+  useAnotarRecuerdoDelPlan,
   useBorrarPlan,
   useBuscarDia,
   useBuscarPlan,
@@ -42,7 +45,6 @@ import {
 import { claveDeAjustes, inscripcionDeAjustes } from '../models/clave';
 import {
   claveDeDia,
-  diasAtras,
   diasLeidos,
   esquemaFormularioDia,
   trasPararla,
@@ -51,6 +53,8 @@ import {
   type Inscripcion,
 } from '../models/plan';
 import { esquemaFormularioAjustes, type FormularioAjustes } from '../use-cases/ajustarPlan';
+import { miPlanDe } from '../use-cases/lecturaEnGrupo';
+import { porDondeVa } from '../use-cases/porDondeVa';
 import { alTerminar } from '../use-cases/recorrido';
 import { PantallaAjustarPlan } from './PantallaAjustarPlan';
 import { PantallaDiaPlan } from './PantallaDiaPlan';
@@ -63,8 +67,8 @@ export type DentroDelPlan =
   | { readonly que: 'plan' }
   | {
       readonly que: 'dia';
-      /** `null` es el día por el que va. */
-      readonly numero: number | null;
+      /** Fijo desde que se abre: leerlo hace avanzar el plan, y lo escrito sigue siendo de este. */
+      readonly numero: number;
       /** Desde dónde se abrió, que es a donde se vuelve. */
       readonly desde: 'lista' | 'plan' | 'todas';
     }
@@ -93,9 +97,8 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
   const { id, dentro, alIr, alVolver, alTocar, alLeer } = props;
   const { t } = useTranslation();
   const hoy = elDiaDe(useAhora());
-  const [recordado, setRecordado] = useState(false);
   const [como, setComo] = useState<ComoSeMiraban>({ manera: 'porLibro' });
-  const sitios = { plan: useRef(0), todas: useRef(0) };
+  const sitios = { plan: useRef(0), fin: useRef(0), todas: useRef(0) };
 
   const mios = useMisPlanes();
   const guardados = usePlanesGuardados();
@@ -106,19 +109,25 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
   const cambiarEstado = useCambiarEstadoPlan();
   const repetir = useRepetirPlan();
   const borrar = useBorrarPlan();
+  const salirYBorrar = useSalirYBorrarElPlan();
+  const anotarRecuerdo = useAnotarRecuerdoDelPlan();
 
   const inscripcion = (mios.data ?? []).find((una) => una.id === id) ?? null;
+  const recuerdo = useRecuerdo(inscripcion?.recuerdo ?? null);
+  const grupo = inscripcion?.propio?.grupo ?? null;
+  // De una vuelta anterior no: borrarla no quita nada del grupo, que se lee con la de ahora.
+  const delGrupo = grupo !== null && miPlanDe(mios.data ?? [], grupo.id)?.id === id;
   const alPlan = (): void => alIr({ que: 'plan' });
   /** Leída: se enseña desde arriba, que es donde dice cuál es la siguiente. */
   const alAcabar = (): void => {
     sitios.plan.current = 0;
+    sitios.fin.current = 0;
     alPlan();
   };
   const titulo = plan?.plan.titulo ?? t('planes.titulo');
 
   // El plan ha podido irse mientras se escribía sobre él, desde otro teléfono. Se
   // abre igual: hay que poder ver lo escrito.
-  const numero = dentro.que === 'dia' ? (dentro.numero ?? inscripcion?.diaActual ?? null) : null;
   // Se lee siempre lo que hay en el teléfono. La red solo cuenta si falta.
   const faltaElPlan =
     inscripcion !== null &&
@@ -138,7 +147,8 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
 
   // De uno que no se abre no se sabe qué día es: se dice eso, y no que el día no está.
   const seAbre = plan !== null || inscripcion?.ilegible !== true;
-  if (dentro.que === 'dia' && numero !== null && seAbre) {
+  if (dentro.que === 'dia' && seAbre) {
+    const { numero } = dentro;
     return (
       <UnDia
         id={id}
@@ -150,7 +160,7 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
           alLeer === undefined ? undefined : (pasaje) => alLeer(pasaje, claveDeDia(id, numero))
         }
         alVolver={() => (dentro.desde === 'lista' ? alVolver() : alIr({ que: dentro.desde }))}
-        alIrA={(otro) => alIr({ ...dentro, numero: otro === inscripcion?.diaActual ? null : otro })}
+        alIrA={(otro) => alIr({ ...dentro, numero: otro })}
         // De uno retirado del que no hay copia no queda nada que enseñar por dentro.
         alAcabar={plan === null || plan === undefined ? alVolver : alAcabar}
       />
@@ -177,15 +187,31 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
 
   if (dentro.que === 'ajustar') {
     return (
-      <Ajustar plan={plan} hoy={hoy} alTocar={alTocar} alVolver={alPlan} alBorrado={alVolver} />
+      <Ajustar
+        plan={plan}
+        hoy={hoy}
+        grupoId={delGrupo ? grupo.id : null}
+        alTocar={alTocar}
+        alVolver={alPlan}
+        alBorrado={alVolver}
+      />
     );
   }
 
   const abrir = (desde: 'plan' | 'todas') => (cual: number) => {
     alternar.reset();
-    alIr({ que: 'dia', numero: cual === inscripcion.diaActual ? null : cual, desde });
+    alIr({ que: 'dia', numero: cual, desde });
   };
   const verTodas = (): void => alIr({ que: 'todas' });
+  /** En la Biblia, por donde se vaya. La que lleva más que leer se abre aquí. */
+  const leer = (cual: number): void => {
+    const dia = plan.dias.find((uno) => uno.numero === cual);
+    const { hechos = [] } = plan.delUsuario.find((uno) => uno.numero === cual) ?? {};
+    const va = dia === undefined ? null : porDondeVa(dia, hechos);
+    alternar.reset();
+    if (va === null || alLeer === undefined) abrir('plan')(cual);
+    else alLeer(va.pasaje, claveDeDia(id, cual));
+  };
 
   if (dentro.que === 'todas') {
     return (
@@ -205,15 +231,21 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
     diasLeidos: diasLeidos(plan.delUsuario),
     quedanDias: plan.dias.length > 0,
   });
-  const ocupado =
-    alternar.isPending || cambiarEstado.isPending || repetir.isPending || borrar.isPending;
+  const ocupado = [alternar, cambiarEstado, repetir, borrar, salirYBorrar].some(
+    ({ isPending }) => isPending,
+  );
   const fallo = falloDeLoUltimo(
     [alternar, 'errores.cambio'],
     [cambiarEstado, 'errores.cambio'],
     [repetir, 'errores.cambio'],
     [borrar, 'errores.eliminar'],
+    [salirYBorrar, 'errores.eliminar'],
   );
-  const alBorrar = (): void => borrar.mutate(id, { onSuccess: alVolver });
+  const alBorrar = (saliendo: boolean): void => {
+    if (saliendo && grupo !== null) {
+      salirYBorrar.mutate({ inscripcionId: id, lecturaId: grupo.id }, { onSuccess: alVolver });
+    } else borrar.mutate(id, { onSuccess: alVolver });
+  };
 
   if (inscripcion.estado === 'completed') {
     const { hasta } = alTerminar(plan.delUsuario);
@@ -221,16 +253,24 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
       return (
         <ProveedorTono tono="dorado">
           <MemorialContenedor
-            borradorInicial={{
-              planId: id,
-              titulo: t('planes.propio.fin.recuerdo', { plan: plan.plan.titulo }),
-              relato: '',
-              personas: [],
-              ocurrioEl: hasta,
-            }}
+            borradorInicial={
+              recuerdo ?? {
+                planId: id,
+                titulo: t('planes.propio.fin.recuerdo', { plan: plan.plan.titulo }),
+                relato: '',
+                personas: [],
+                ocurrioEl: hasta,
+              }
+            }
             alTocar={alTocar}
             alRegresar={alPlan}
-            alGuardado={async () => setRecordado(true)}
+            alGuardado={async (guardado) => {
+              // Ya está a salvo. Si esto no se anota, lo peor es que se vuelva a ofrecer
+              // guardarlo; decir que ha fallado haría guardarlo dos veces.
+              await anotarRecuerdo
+                .mutateAsync({ inscripcionId: id, recuerdo: guardado })
+                .catch(() => undefined);
+            }}
           />
         </ProveedorTono>
       );
@@ -239,22 +279,23 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
       <PantallaPlanTerminado
         plan={plan}
         sePuedeRepetir={sePuedeRepetir}
-        guardado={recordado}
+        guardado={recuerdo !== null}
         ocupado={ocupado}
         fallo={fallo}
-        sitio={sitios.plan}
+        // El suyo: al marcar la última con el plan bajado, esto se abre por arriba.
+        sitio={sitios.fin}
         alAbrir={abrir('plan')}
         alVerTodas={verTodas}
         alGuardarEnMemorial={() => alIr({ que: 'recordar' })}
         alRepetir={() => repetir.mutate(id, { onSuccess: (nueva) => props.alAbrirPlan(nueva.id) })}
         alCrearOtro={props.alCrearOtro}
+        delGrupo={delGrupo}
         alBorrar={alBorrar}
         alVolver={alVolver}
       />
     );
   }
 
-  const { grupo = null } = inscripcion.propio ?? {};
   return (
     <PantallaUnPlan
       plan={plan}
@@ -266,7 +307,6 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
             plan={plan}
             grupo={grupo}
             hoy={hoy}
-            alAbrirLectura={abrir('plan')}
             alAbrirGrupo={() => props.alAbrirGrupo(grupo.id)}
           />
         )
@@ -274,17 +314,20 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
       ocupado={ocupado}
       fallo={fallo}
       sitio={sitios.plan}
-      alLeer={abrir('plan')}
+      alLeer={leer}
+      alAbrir={abrir('plan')}
       alMarcar={(cual) => alternar.mutate({ clave: claveDeDia(id, cual), leida: false })}
       alDeshacer={(cual) => alternar.mutate({ clave: claveDeDia(id, cual), leida: true })}
       alRetomar={() => cambiarEstado.mutate({ inscripcionId: id, accion: 'retomar' })}
       alVerTodas={verTodas}
       alAjustar={() => alIr({ que: 'ajustar' })}
-      alBorrar={alBorrar}
+      alBorrar={() => alBorrar(false)}
       alVolver={alVolver}
     />
   );
 }
+
+const NINGUNA: ReadonlySet<number> = new Set();
 
 /** Una lectura, con lo que se escribe en ella. */
 function UnDia({
@@ -365,7 +408,7 @@ function UnDia({
             totalDias={total}
             dia={dia}
             leido={leido}
-            leidos={inscripcion === null ? 0 : diasAtras(inscripcion, total ?? 0)}
+            leidas={plan?.recorrido.leidas ?? NINGUNA}
             aMedias={aMedias}
             alVolver={alVolver}
             alLeer={alLeer}
@@ -411,6 +454,7 @@ function UnDia({
                     alSeguir: async () => {
                       await dejarAtras.mutateAsync({ inscripcionId: id, siguiente });
                       if (siguiente === null) alAcabar();
+                      else alIrA(siguiente);
                     },
                   }
                 : null
@@ -429,12 +473,15 @@ function UnDia({
 function Ajustar({
   plan,
   hoy,
+  grupoId,
   alTocar,
   alVolver,
   alBorrado,
 }: {
   readonly plan: PlanPorDentro;
   readonly hoy: string;
+  /** La lectura en grupo en la que se participa con él. */
+  readonly grupoId: string | null;
   readonly alTocar: (sinGuardar: boolean) => void;
   readonly alVolver: () => void;
   readonly alBorrado: () => void;
@@ -447,6 +494,7 @@ function Ajustar({
   const ritmo = useCambiarRitmo();
   const cambiarEstado = useCambiarEstadoPlan();
   const borrar = useBorrarPlan();
+  const salirYBorrar = useSalirYBorrarElPlan();
 
   return (
     <FormularioAbierto<FormularioAjustes, Inscripcion>
@@ -481,8 +529,11 @@ function Ajustar({
             await cambiarEstado.mutateAsync({ inscripcionId: id, accion });
             alVolver();
           }}
-          alBorrar={async () => {
-            await borrar.mutateAsync(id);
+          delGrupo={grupoId !== null}
+          alBorrar={async (saliendo) => {
+            if (saliendo && grupoId !== null) {
+              await salirYBorrar.mutateAsync({ inscripcionId: id, lecturaId: grupoId });
+            } else await borrar.mutateAsync(id);
             alBorrado();
           }}
           alVolver={alVolver}

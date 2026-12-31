@@ -3,6 +3,14 @@
 // Cada parada del taller cambia lo suyo y se guarda sola, sobre lo que haya guardado en ese
 // momento. Mientras se escribe la idea ha podido llegar de otro teléfono un bosquejo nuevo,
 // y guardar la predicación entera lo borraría (invariante 5).
+import {
+  esLoMismo,
+  juntarCampos,
+  juntarLista,
+  juntarValor,
+  type Juntador,
+  type Junto,
+} from '@shared/services/contenido/juntar';
 import { MAXIMO_DE_PASOS } from '@shared/services/contenido/lider';
 import {
   LARGO_DE_COMO_FUE,
@@ -31,14 +39,6 @@ import {
   type PasoConDia,
   type Taller,
 } from '../models/predicacion';
-import {
-  esLoMismo,
-  juntarCampos,
-  juntarLista,
-  juntarValor,
-  type Juntador,
-  type Junto,
-} from './juntar';
 import { noVale } from './noVale';
 
 /** El identificador del bloque en que se ve un bosquejo escrito de una pieza. */

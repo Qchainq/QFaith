@@ -56,7 +56,7 @@ export function PantallaAcuerdo({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { que, quien, paraCuando } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const [pedidaOtra, setPedidaOtra] = useState(false);
   const deLaCita = [...new Set(partida.deLaCita)];
   // Con quién era ha podido cambiar desde que se dejó a medias. Quien ya estaba elegido sigue.

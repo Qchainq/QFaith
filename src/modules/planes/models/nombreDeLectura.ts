@@ -2,9 +2,9 @@
 import type { TFunction } from 'i18next';
 
 import { enumerar } from '@shared/i18n/enumerar';
-import { referenciaLegible } from '@shared/services/contenido/referencia';
+import { referenciaLegible, tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
-import { minutosDeLectura } from './lectura';
+import { minutosDeLectura, tiempoEnFrase, type PorDondeVa } from './lectura';
 import { comoReferencia, type DiaPlan } from './plan';
 
 const pasajesDe = (t: TFunction, idioma: string, { referencias }: DiaPlan): string =>
@@ -17,13 +17,32 @@ const pasajesDe = (t: TFunction, idioma: string, { referencias }: DiaPlan): stri
 export const nombreDeLectura = (t: TFunction, idioma: string, dia: DiaPlan): string =>
   dia.titulo === '' ? pasajesDe(t, idioma, dia) : dia.titulo;
 
+/** «Vas por Mateo 2 · Unos 7 minutos». */
+export const dichoPorDondeVa = (t: TFunction, { pasaje, minutos }: PorDondeVa): string =>
+  [
+    t('planes.propio.plan.vasPor', { capitulo: tituloDeCapitulo(t, pasaje) }),
+    tiempoEnFrase(t, minutos),
+  ].join(' · ');
+
+/** El nombre de un plan, en grande: al partirse, el «1» de «1 año» no se queda solo arriba. */
+export const tituloDePlan = (titulo: string): string =>
+  titulo.replace(/ (\d+) (\S+)$/, ' $1\u00a0$2');
+
 /**
  * Lo que se dice debajo. En uno a medida el nombre ya dice qué capítulos son: queda lo que se
  * tarda. En uno del catálogo, qué se lee. Vacío si no hay más que decir.
+ *
+ * A medio leer, por dónde se va y lo que se tarda en lo que queda.
  */
-export function detalleDeLectura(t: TFunction, idioma: string, dia: DiaPlan): string {
+export function detalleDeLectura(
+  t: TFunction,
+  idioma: string,
+  dia: DiaPlan,
+  va: PorDondeVa | null = null,
+): string {
+  if (va?.aMedias === true) return dichoPorDondeVa(t, va);
   if (dia.lectura !== undefined) {
-    return t('planes.lectura.minutos', { count: minutosDeLectura(dia.lectura) });
+    return tiempoEnFrase(t, minutosDeLectura(dia.lectura));
   }
   return dia.titulo === '' ? '' : pasajesDe(t, idioma, dia);
 }

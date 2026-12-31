@@ -134,6 +134,46 @@ describe('intentar algo', () => {
     await act(async () => terminar());
   });
 
+  describe('en un formulario', () => {
+    const conValores = () =>
+      renderHook(({ valores }: { valores: object }) => useIntento(valores), {
+        initialProps: { valores: { titulo: '' } },
+      });
+
+    it('lo que faltaba se deja de pedir al escribirlo, y si sigue faltando vuelve a salir', async () => {
+      const { result, rerender } = conValores();
+      const guardar = async (): Promise<never> => Promise.reject(errorApp('validacion', 'x.falta'));
+      await act(async () => void result.current.intentar(guardar, 'errores.guardar'));
+      expect(result.current.error).toBe('x.falta');
+
+      rerender({ valores: { titulo: ' ' } });
+      expect(result.current.error).toBeNull();
+
+      await act(async () => void result.current.intentar(guardar, 'errores.guardar'));
+      expect(result.current.error).toBe('x.falta');
+    });
+
+    it('lo que no se arregla escribiendo se queda hasta volver a intentarlo', async () => {
+      const { result, rerender } = conValores();
+      const guardar = async (): Promise<never> =>
+        Promise.reject(errorApp('servidor', 'x.servidor'));
+      await act(async () => void result.current.intentar(guardar, 'errores.guardar'));
+      rerender({ valores: { titulo: 'Retiro' } });
+      expect(result.current.error).toBe('x.servidor');
+    });
+
+    it('se llega a ver aunque guardar haya cambiado lo escrito', async () => {
+      const { result, rerender } = conValores();
+      await act(async () => {
+        void result.current.intentar(async () => {
+          rerender({ valores: { titulo: 'Lo del otro teléfono' } });
+          throw errorApp('validacion', 'x.falta');
+        }, 'errores.guardar');
+      });
+      expect(result.current.error).toBe('x.falta');
+    });
+  });
+
   it('si falla se puede volver a intentar', async () => {
     const { result } = renderHook(() => useIntento());
     await act(async () => {

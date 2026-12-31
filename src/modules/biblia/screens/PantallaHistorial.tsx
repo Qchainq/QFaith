@@ -79,7 +79,9 @@ export function PantallaHistorial({
         data={dias}
         sitio={sitio}
         keyExtractor={({ dia }) => dia}
-        ListEmptyComponent={<EstadoVacio icono="biblia" mensaje={t('biblia.historial.ninguna')} />}
+        ListEmptyComponent={
+          <EstadoVacio loTuyo icono="biblia" mensaje={t('biblia.historial.ninguna')} />
+        }
         ListFooterComponent={
           dias.length === 0 ? null : (
             <View style={{ marginTop: tema.espaciado.lg, gap: tema.espaciado.md }}>

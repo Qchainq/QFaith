@@ -7,6 +7,7 @@
 import type { z } from 'zod';
 
 import type { AlmacenLocal } from '@shared/database/tipos';
+import { TIPO_LECTURA_VISTA } from '@shared/services/contenido/loDeOtrasPersonas';
 import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia';
 import type { ClaveContenido } from '@shared/services/crypto/tipos';
 
@@ -18,8 +19,6 @@ import {
 } from '../models/loDelGrupo';
 
 export const TIPO_LECTURAS_VISTAS = 'group_readings_seen';
-/** Lo de una de las lecturas de un plan: quién la ha leído y qué se lleva. */
-export const TIPO_LECTURA_VISTA = 'group_reading_seen';
 const LISTA = 'lista';
 
 export interface DependenciasGrupoGuardado {

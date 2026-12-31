@@ -1,7 +1,12 @@
 // Lo último que se vio del grupo: cifrado, en este teléfono, y sin guardar más de lo que hace
 // falta de otras personas.
+import {
+  olvidarLoDeOtrasPersonas,
+  TIPO_LECTURA_VISTA,
+} from '@shared/services/contenido/loDeOtrasPersonas';
+
 import type { LecturaDelGrupo, LecturasDelGrupo, LoDeUnaLectura } from '../models/loDelGrupo';
-import { TIPO_LECTURA_VISTA, TIPO_LECTURAS_VISTAS } from '../repositories/repositorioGrupoGuardado';
+import { TIPO_LECTURAS_VISTAS } from '../repositories/repositorioGrupoGuardado';
 import { crearGente } from './grupoDePrueba';
 
 const lecturaDePrueba = (id: string, extra: Partial<LecturaDelGrupo> = {}): LecturaDelGrupo => ({
@@ -16,6 +21,7 @@ const lecturaDePrueba = (id: string, extra: Partial<LecturaDelGrupo> = {}): Lect
   dias: [1, 2, 3, 4, 5, 6, 7],
   descansos: [],
   cerrada: false,
+  terminadaEn: null,
   creadaEn: '2026-12-27T10:00:00.000Z',
   codigo: null,
   personas: 3,
@@ -25,6 +31,7 @@ const lecturaDePrueba = (id: string, extra: Partial<LecturaDelGrupo> = {}): Lect
   iglesia: 'El Olivo',
   grupo: 'Los jueves en casa',
   organiza: 'Luis',
+  seReune: null,
   ...extra,
 });
 const lista = (...lecturas: readonly LecturaDelGrupo[]): LecturasDelGrupo => ({
@@ -87,6 +94,18 @@ it('al dejar una lectura se olvida lo que otras personas escribieron en ella', a
     lista(lecturaDePrueba('a', { participo: false }), lecturaDePrueba('b')),
   );
   expect((await almacen.listarDescargas(TIPO_LECTURA_VISTA)).map(({ id }) => id)).toEqual(['b:1']);
+});
+
+it('al dejar de recibir de alguien no queda nada suyo, tampoco de otras lecturas', async () => {
+  const { guardado, almacen } = telefono();
+  await guardado.guardarLista(lista(lecturaDePrueba('a'), lecturaDePrueba('b')));
+  await guardado.guardarUna({ lecturaId: 'a', numero: 1 }, LO);
+  await guardado.guardarUna({ lecturaId: 'b', numero: 2 }, LO);
+  await olvidarLoDeOtrasPersonas(almacen);
+  expect(await guardado.leerUna({ lecturaId: 'a', numero: 1 })).toBeNull();
+  expect(await guardado.leerUna({ lecturaId: 'b', numero: 2 })).toBeNull();
+  // Las lecturas en las que se está siguen viéndose sin red.
+  expect((await guardado.leerLista())?.lecturas).toHaveLength(2);
 });
 
 it('lo que no se entiende es como no tenerlo: con red se vuelve a traer', async () => {

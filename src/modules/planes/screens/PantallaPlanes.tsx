@@ -8,6 +8,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
+import { AvisoPorTraer } from '@shared/components/AvisoPorTraer';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ALTO_DE_SENDERO } from '@shared/components/dibujos/Sendero';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -44,17 +45,22 @@ export interface PropsPantallaPlanes {
   /** Por dónde se iba en la lista. */
   readonly sitio?: Sitio;
   readonly hoy: string;
+  /** Con qué grupo se lee cada lectura en grupo, por la suya. Sin red, los de la última vez. */
+  readonly grupos?: ReadonlyMap<string, string>;
   readonly alCrear: () => void;
   readonly alLeerEnGrupo: () => void;
   readonly alEmpezar: (planId: string) => void;
   readonly alRepetir: (inscripcionId: string) => void;
-  /** Sin día, el que toca. */
-  readonly alAbrir: (inscripcionId: string, dia?: number) => void;
+  /** Lee la que toca de un plan, por donde se vaya. */
+  readonly alLeer: (inscripcionId: string, dia: number) => void;
+  /** Una lectura de un plan, con lo que se escribió en ella. */
+  readonly alAbrir: (inscripcionId: string, dia: number) => void;
   readonly alVerPlan: (inscripcionId: string) => void;
   readonly alCambiarEstado: (inscripcionId: string, accion: AccionDePlan) => void;
 }
 
 const NINGUNO: ReadonlyMap<string, readonly DiaPlan[]> = new Map();
+const SIN_GRUPOS: ReadonlyMap<string, string> = new Map();
 
 export function PantallaPlanes({
   mios,
@@ -67,10 +73,12 @@ export function PantallaPlanes({
   empezando = false,
   sitio,
   hoy,
+  grupos = SIN_GRUPOS,
   alCrear,
   alLeerEnGrupo,
   alEmpezar,
   alRepetir,
+  alLeer,
   alAbrir,
   alVerPlan,
   alCambiarEstado,
@@ -134,15 +142,16 @@ export function PantallaPlanes({
   }
 
   const tarjeta = (entrada: InscripcionConPlan) => {
-    const { id } = entrada.inscripcion;
+    const { id, diaActual } = entrada.inscripcion;
     return (
       <TarjetaDePlan
         key={id}
         {...entrada}
         hoy={hoy}
+        nombreDelGrupo={grupos.get(entrada.inscripcion.propio?.grupo?.id ?? '') ?? null}
         bajando={bajando}
         empezando={empezando}
-        alAbrir={() => alAbrir(id)}
+        alLeer={() => alLeer(id, diaActual)}
         alVerPlan={() => alVerPlan(id)}
         alRepetir={() => alRepetir(id)}
         alCambiarEstado={(accion) => alCambiarEstado(id, accion)}
@@ -175,6 +184,7 @@ export function PantallaPlanes({
   return (
     <PantallaBase titulo={t('planes.titulo')} fallo={fallo} dibujo={dibujo}>
       <Desplazable separacion="lg" sitio={sitio}>
+        {mios.length === 0 ? <AvisoPorTraer /> : null}
         <PuertasDePlanes alCrear={alCrear} alLeerEnGrupo={alLeerEnGrupo} />
         {sinTerminar.map(tarjeta)}
         {/* Los ya escritos, que no se confundan con los que uno sigue o se hace. */}

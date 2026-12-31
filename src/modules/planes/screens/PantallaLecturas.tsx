@@ -13,6 +13,7 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Segmentos } from '@shared/components/Segmentos';
 import type { Sitio } from '@shared/components/sitio';
 import { escrituraDelCalendario, mesDe } from '@shared/i18n/calendario';
+import { enumerar } from '@shared/i18n/enumerar';
 import { nombreDeLibro } from '@shared/services/contenido/referencia';
 
 import { FilaDeLectura } from '../components/FilaDeLectura';
@@ -85,10 +86,13 @@ export function PantallaLecturas({
     propio === null
       ? []
       : porLibro
-        ? lecturasPorLibro(propio).map(({ clave, numeros }, i) => ({
+        ? lecturasPorLibro(propio).map(({ clave, numeros, libros }, i) => ({
             // Un libro puede salir dos veces, si en medio se lee otro.
             clave: `${clave}/${i}`,
-            nombre: nombreDeLibro(t, clave),
+            nombre: enumerar(
+              libros.map((libro) => nombreDeLibro(t, libro)),
+              idioma,
+            ),
             numeros,
           }))
         : lecturasPorMes(recorrido).map(({ clave, numeros }) => ({

@@ -98,6 +98,9 @@ Qué lee el grupo es vida de la iglesia y va en claro; lo de cada persona, no.
   lectura, sin respuestas: no es un chat.
 - Salir, por donde sea, acaba en un solo disparador (`fn_al_dejar_una_lectura`), que borra,
   retira y pasa la organización. Lo que se añada al irse va ahí.
+- **La de toda la iglesia la organiza solo quien lidera** (0044), y puede quedarse sin nadie:
+  `organizer_user_id` vacío y en marcha. Con la iglesia suspendida no entra gente nueva ni cambia un
+  título; quien ya leía sigue, y quien lidera retira.
 
 ## Mentores
 

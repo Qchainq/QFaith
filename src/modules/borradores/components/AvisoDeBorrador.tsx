@@ -20,9 +20,11 @@ export interface PropsAvisoDeBorrador {
    * se abre, o lo que se leía ya no está. Se enseña para no perderlo de vista.
    */
   readonly sinCampo?: string | undefined;
+  /** Cómo decir que se ha recuperado, ya traducido, si lo de siempre no le va: donde se elige. */
+  readonly recuperado?: string;
 }
 
-export function AvisoDeBorrador({ formulario, sinCampo }: PropsAvisoDeBorrador) {
+export function AvisoDeBorrador({ formulario, sinCampo, recuperado }: PropsAvisoDeBorrador) {
   const { t } = useTranslation();
   const { aviso, sinGuardar, descartar, dejarComoEstaba } = formulario;
   if (aviso === null) return null;
@@ -43,5 +45,12 @@ export function AvisoDeBorrador({ formulario, sinCampo }: PropsAvisoDeBorrador) 
   }
 
   // Se ha dejado como estaba: ya no hay nada recuperado que explicar.
-  return sinGuardar ? <Aviso texto={t(`borradores.${aviso}`)} /> : null;
+  if (!sinGuardar) return null;
+  return (
+    <Aviso
+      texto={
+        aviso === 'recuperado' && recuperado !== undefined ? recuperado : t(`borradores.${aviso}`)
+      }
+    />
+  );
 }

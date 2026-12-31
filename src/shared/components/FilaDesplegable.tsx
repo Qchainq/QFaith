@@ -5,7 +5,7 @@
 import { useContext, useRef, type ReactNode } from 'react';
 import { Keyboard, View } from 'react-native';
 
-import { ContextoTraerALaVista } from '@shared/components/Desplazable';
+import { ContextoTraerALaVista, Tramo } from '@shared/components/Desplazable';
 import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Texto } from '@shared/components/Texto';
@@ -43,8 +43,9 @@ export function FilaDesplegable({
   const recienAbierta = useRef(false);
 
   return (
-    <View
-      onLayout={({ nativeEvent: { layout } }) => {
+    // Lo de dentro puede abrir algo más, y para traerlo hay que saber a qué altura está.
+    <Tramo
+      alColocar={({ nativeEvent: { layout } }) => {
         // Solo al abrirla: después se está eligiendo, y no se mueve bajo el dedo.
         if (!recienAbierta.current) return;
         recienAbierta.current = false;
@@ -89,8 +90,10 @@ export function FilaDesplegable({
         />
       </Pulsable>
       {abierta ? (
-        <View style={{ gap: tema.espaciado.md, paddingBottom: tema.espaciado.md }}>{children}</View>
+        <Tramo style={{ gap: tema.espaciado.md, paddingBottom: tema.espaciado.md }}>
+          {children}
+        </Tramo>
       ) : null}
-    </View>
+    </Tramo>
   );
 }

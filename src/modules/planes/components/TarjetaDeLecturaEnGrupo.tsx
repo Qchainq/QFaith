@@ -10,7 +10,6 @@ import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
-import { dondeVaElGrupo } from '../models/grupo';
 import type { LecturaDelGrupo } from '../models/loDelGrupo';
 
 export interface PropsTarjetaDeLecturaEnGrupo {
@@ -30,8 +29,7 @@ export function TarjetaDeLecturaEnGrupo({
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
   const frases = useFrasesDelGrupo(hoy);
-  const { titulo, lecturas, participo, personas, cerrada, empieza } = lectura;
-  const queLee = cerrada ? null : frases.enCorto(lecturas, dondeVaElGrupo(lectura, hoy));
+  const { titulo, participo, personas, empieza } = lectura;
   return (
     <TarjetaPulsable etiqueta={titulo} separacion="sm" relleno="md" alPulsar={alAbrir}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md - 2 }}>
@@ -50,7 +48,7 @@ export function TarjetaDeLecturaEnGrupo({
         <Icono nombre="seguir" color={colores.textoTenue} tamano={20} />
       </View>
       <Texto style={{ color: colores.tintes.oliva.color }} nivel="boton">
-        {participo ? (queLee ?? t('planes.grupo.final.titulo')) : frases.cuandoEmpieza(empieza)}
+        {participo ? frases.enCorto(lectura) : frases.cuandoEmpieza(empieza)}
       </Texto>
       {participo ? null : (
         <Texto nivel="etiqueta" tono="acento">

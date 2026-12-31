@@ -91,10 +91,16 @@ it('detrás de otra aplicación no insiste, y al volver sube lo que quedara', as
   await pasan(0);
   expect(ronda).toHaveBeenCalledTimes(2);
 
-  // Ya no queda nada: volver otra vez no pregunta.
+  // Ya no queda nada: asomarse a otra aplicación y volver no pregunta.
+  await pasan(trasEscribirMs - 1);
   ritmo.alVolver();
   await pasan(0);
   expect(ronda).toHaveBeenCalledTimes(2);
+  // Un rato después sí: en el otro teléfono se ha podido escribir.
+  await pasan(1);
+  ritmo.alVolver();
+  await pasan(0);
+  expect(ronda).toHaveBeenCalledTimes(3);
 });
 
 it('nunca dos a la vez, y lo escrito durante una va en la siguiente', async () => {

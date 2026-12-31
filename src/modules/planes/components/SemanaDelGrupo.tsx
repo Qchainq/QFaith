@@ -10,9 +10,10 @@ import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Texto } from '@shared/components/Texto';
 import { diaDeLaSemanaDe, inicioDeLaSemana, moverDia } from '@shared/i18n/calendario';
-import { diaDeLaSemanaLegible, diaYMesCorto } from '@shared/i18n/fechas';
+import { diaYMesCorto } from '@shared/i18n/fechas';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import {
   cuandoTerminaElGrupo,
   lecturasDelGrupoEntre,
@@ -34,6 +35,7 @@ const principioDeLaSemana = (dia: string, idioma: string): string =>
 export function SemanaDelGrupo({ calendario, hoy, leidas, alAbrir }: PropsSemanaDelGrupo) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
+  const frases = useFrasesDelGrupo(hoy);
   const idioma = i18n.language;
   const esta = principioDeLaSemana(hoy, idioma);
   const limites = useMemo(
@@ -84,7 +86,7 @@ export function SemanaDelGrupo({ calendario, hoy, leidas, alAbrir }: PropsSemana
       ) : (
         <GrupoFilas>
           {suyas.map(({ numero, dia }) => {
-            const escrito = diaDeLaSemanaLegible(dia, idioma);
+            const escrito = frases.enLista(dia);
             const leida = leidas.has(numero);
             return (
               <Fila

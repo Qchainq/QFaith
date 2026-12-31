@@ -12,11 +12,13 @@ export interface PropsVistaDelPlan {
   readonly propuesta: Propuesta;
   readonly dias: readonly number[];
   readonly hoy: string;
+  /** Es de todo un grupo, y de todos se habla. */
+  readonly enGrupo?: boolean;
 }
 
-export function VistaDelPlan({ propuesta, dias, hoy }: PropsVistaDelPlan) {
+export function VistaDelPlan({ propuesta, dias, hoy, enGrupo }: PropsVistaDelPlan) {
   const { espaciado } = useTema();
-  const frases = useFrasesDelPlan(hoy);
+  const frases = useFrasesDelPlan(hoy, enGrupo);
   return (
     <View accessible accessibilityLiveRegion="polite" style={{ gap: espaciado.xs / 2 }}>
       <Texto nivel="boton" style={{ textAlign: 'center' }}>

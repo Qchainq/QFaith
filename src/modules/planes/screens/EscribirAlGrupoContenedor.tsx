@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { PantallaConError } from '@shared/components/PantallaConError';
 
 import { useEnviarPensamiento, type LoDelServidor } from '../hooks/useLecturaEnGrupo';
 import { claveDelGrupo } from '../models/clave';
-import { escribirDestino, type LoDeUnaLectura } from '../models/loDelGrupo';
 import {
   esquemaFormularioPensamiento,
-  PantallaPensamientoDelGrupo,
   type FormularioPensamiento,
-} from './PantallaPensamientoDelGrupo';
+} from '../models/formulariosDelGrupo';
+import { escribirDestino, type LoDeUnaLectura } from '../models/loDelGrupo';
+import { PantallaPensamientoDelGrupo } from './PantallaPensamientoDelGrupo';
 
 export interface PropsEscribirAlGrupoContenedor {
   readonly lecturaId: string;
@@ -47,6 +48,10 @@ export function EscribirAlGrupoContenedor({
         alVolver={alVolver}
       />
     );
+  }
+  // Y si no se ha podido saber, se dice: lo que se dejara a medias sigue guardado.
+  if (lo.sinCargar !== null) {
+    return <PantallaConError titulo={titulo} carga={lo.sinCargar} alVolver={alVolver} />;
   }
   const mio = lo.datos?.pensamientos.find(({ soyYo }) => soyYo);
   return (

@@ -118,7 +118,7 @@ export function PantallaEscribir({
   const { valores, cambiar, sinGuardar, descartar, ponerAlDia } = formulario;
   const { clase, titulo, fecha, fechaFin, hora, horaFin, lugar, notas } = valores;
   const { personas, aviso, repeticion, encargadaA } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const ahora = new Date();
   // Lo que hace otra persona no suena aquí.
   const deOtro = clase === 'tarea' && encargadaA.trim() !== '';

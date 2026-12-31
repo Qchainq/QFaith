@@ -81,6 +81,15 @@ it('con la copia apagada, o esperando a una wifi, lo dice aunque antes fuera bie
   expect(situacion()).toEqual({ en: 'apagada' });
 });
 
+it('en un teléfono nuevo, que falte lo de la nube va antes que lo demás', () => {
+  estado().anotarPorTraer('fallo');
+  estado().fallar('errores.sinConexion');
+  expect(situacion()).toEqual({ en: 'porTraer', por: 'fallo' });
+  mockAjustes.setState({ encendida: false });
+  estado().anotarPorTraer('apagada');
+  expect(situacion()).toEqual({ en: 'porTraer', por: 'apagada' });
+});
+
 describe('lo que se lee', () => {
   const linea = (situacion: SituacionDeSincronizacion, resto: { corta?: true } = {}) =>
     renderizar(<LineaDeSincronizacion situacion={situacion} ahora={new Date(AHORA)} {...resto} />);
@@ -92,6 +101,13 @@ describe('lo que se lee', () => {
   ])('la última vez, como se diría', (desde, dicho) => {
     linea({ en: 'alDia', desde });
     expect(screen.getByText(dicho)).toBeTruthy();
+  });
+
+  it('que falta algo por traer', () => {
+    linea({ en: 'porTraer', por: 'esperaWifi' });
+    expect(screen.getByText(es.sincronizacion.porTraer.esperaWifi)).toBeTruthy();
+    linea({ en: 'porTraer', por: 'fallo' }, { corta: true });
+    expect(screen.getByText(es.sincronizacion.porTraer.corta)).toBeTruthy();
   });
 
   it('al lado del retrato, lo mismo en menos', () => {

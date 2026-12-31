@@ -5,8 +5,9 @@
 import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
 import { cambiarPuntos, type DondeSeGuardan } from '@modules/agenda/use-cases/gestionEncuentros';
 import { LARGO_DEL_TITULO } from '@modules/agenda/models/apunte';
-import { moverDia } from '@shared/i18n/calendario';
+import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { LARGO_DE_UN_PASO, type Paso } from '@shared/services/contenido/lider';
+import type { HorarioDeReunion } from '@shared/services/supabase/repositorioOrganizarIglesia';
 import type { TFunction } from 'i18next';
 
 import { lecturasDelGrupoEntre, type CalendarioDelGrupo } from '../models/grupo';
@@ -26,6 +27,27 @@ export function loDeLaSemana(calendario: CalendarioDelGrupo, dia: string): strin
     porLibro.set(libro, [...(porLibro.get(libro) ?? []), capitulo]);
   }
   return escribirLectura([...porLibro.values()].flat());
+}
+
+/**
+ * La próxima vez que se reúne el grupo, si ha dicho cuándo. `null` si no se sabe: se propone hoy,
+ * sin hora.
+ *
+ * La de hoy cuenta mientras no haya empezado.
+ */
+export function proximaReunion(
+  horario: HorarioDeReunion | null,
+  /** Por el reloj de este teléfono: `AAAA-MM-DD` y `HH:MM`. */
+  ahora: { readonly dia: string; readonly hora: string },
+): { readonly dia: string; readonly hora: string } | null {
+  if (horario === null || horario.dias.length === 0) return null;
+  const { dias, hora } = horario;
+  const yaFue = hora !== null && hora <= ahora.hora;
+  for (let dentroDe = yaFue ? 1 : 0; dentroDe <= 7; dentroDe += 1) {
+    const dia = moverDia(ahora.dia, dentroDe);
+    if (dias.includes(diaDeLaSemanaDe(dia))) return { dia, hora: hora ?? '' };
+  }
+  return null;
 }
 
 export interface ReunionDelGrupo {

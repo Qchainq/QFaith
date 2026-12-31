@@ -71,7 +71,7 @@ export function PantallaEscribirEvento({
     loQueCuenta: ({ id: _, ...escrito }) => escrito,
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
-  const { error, enMarcha, intentar, olvidar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const [preguntando, setPreguntando] = useState(false);
 
   const guardar = (yLosSiguientes: boolean) =>
@@ -84,11 +84,6 @@ export function PantallaEscribirEvento({
     });
 
   const { fecha, semanas, plazas } = valores;
-  /** Lo que más se olvida: al ponerlo, el aviso de que falta se va. */
-  const ponerCuando = (cambio: Partial<FormularioEvento>): void => {
-    olvidar();
-    cambiar(cambio);
-  };
   return (
     <PantallaBase
       forma="formulario"
@@ -135,7 +130,7 @@ export function PantallaEscribirEvento({
           cuando="porVenir"
           obligatoria
           alCambiar={(dia) =>
-            ponerCuando({
+            cambiar({
               fecha: dia,
               // Acabar antes de empezar no puede ser.
               ...(valores.fechaFin !== '' && valores.fechaFin <= dia ? { fechaFin: '' } : {}),
@@ -146,13 +141,13 @@ export function PantallaEscribirEvento({
           etiqueta={t('agenda.escribir.empieza')}
           conAyuda
           valor={valores.hora}
-          alCambiar={(hora) => ponerCuando({ hora })}
+          alCambiar={(hora) => cambiar({ hora })}
         />
         <CampoHora
           etiqueta={t('agenda.escribir.acaba')}
           opcional
           valor={valores.horaFin}
-          alCambiar={(horaFin) => ponerCuando({ horaFin })}
+          alCambiar={(horaFin) => cambiar({ horaFin })}
         />
         {fecha === '' ? null : (
           // Un retiro o un campamento duran varios días.

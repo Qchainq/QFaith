@@ -68,7 +68,7 @@ export function PantallaEmpezar({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { sobre, titulo, soloLaIdea: soloIdea, clase, serie, deAntes } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   const [conTitulo, setConTitulo] = useState(titulo !== '');
   const { titulo: automatico, posibles } = comoSeLlamaria(t, sobre);
   const sinNada = sobre.trim() === '';

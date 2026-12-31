@@ -358,6 +358,47 @@ describe('al abrirse, se ve entero', () => {
     expect(bajar.mock.calls).toEqual([[{ y: 366, animated: true }]]);
   });
 
+  it('lo que sale porque se acaba de pedir se trae solo, y una sola vez', () => {
+    const conAlgoMas = (pedido: boolean) => (
+      <ContextoHuecos value={{ lateral: 24, reservado: 100 }}>
+        <Desplazable>
+          <Tramo>{pedido ? <Tramo seTrae>{null}</Tramo> : null}</Tramo>
+        </Desplazable>
+      </ContextoHuecos>
+    );
+    const { rerender } = renderizar(conAlgoMas(false));
+    const cuerpo = screen.UNSAFE_getByType(ScrollView);
+    const bajar = jest.spyOn(cuerpo.instance as ScrollView, 'scrollTo').mockReturnValue();
+    fireEvent(cuerpo, 'layout', { nativeEvent: { layout: { height: 600 } } });
+    const elDeFuera = () => screen.UNSAFE_getAllByType(Tramo)[0]!.findAllByType(View)[0]!;
+    fireEvent(elDeFuera(), 'layout', { nativeEvent: { layout: { y: 400, height: 50 } } });
+    expect(bajar).not.toHaveBeenCalled();
+
+    rerender(conAlgoMas(true));
+    const nuevo = screen.UNSAFE_getAllByType(Tramo)[1]!.findByType(View);
+    fireEvent(nuevo, 'layout', { nativeEvent: { layout: { y: 50, height: 200 } } });
+    expect(bajar.mock.calls).toEqual([[{ y: 166, animated: true }]]);
+    // Lo que se elija dentro ya no lo mueve.
+    fireEvent(nuevo, 'layout', { nativeEvent: { layout: { y: 50, height: 260 } } });
+    expect(bajar).toHaveBeenCalledTimes(1);
+  });
+
+  it('lo que no cabe entero no empieza detrás de los botones, si la cabecera se ha ido', () => {
+    renderizar(
+      <ContextoHuecos value={{ lateral: 24, reservado: 100, cabecera: null, tapadoArriba: 90 }}>
+        <Desplazable>
+          <Tramo seTrae>{null}</Tramo>
+        </Desplazable>
+      </ContextoHuecos>,
+    );
+    const cuerpo = screen.UNSAFE_getByType(ScrollView);
+    const bajar = jest.spyOn(cuerpo.instance as ScrollView, 'scrollTo').mockReturnValue();
+    fireEvent(cuerpo, 'layout', { nativeEvent: { layout: { height: 600 } } });
+    const tramo = screen.UNSAFE_getByType(Tramo).findByType(View);
+    fireEvent(tramo, 'layout', { nativeEvent: { layout: { y: 700, height: 900 } } });
+    expect(bajar.mock.calls).toEqual([[{ y: 594, animated: true }]]);
+  });
+
   it('al cerrarlo tampoco se mueve', () => {
     const { bajar } = montar();
     abrir();

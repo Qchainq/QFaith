@@ -131,13 +131,31 @@ que han escrito.
 
 **No es un chat.** Un pensamiento por lectura y persona, sin respuestas ni hilos. Se puede
 quitar de la lista, dejar de recibir de alguien y avisar de un abuso, igual que con las
-peticiones. Quien lo escribió no lo sabe.
+peticiones. Quien lo escribió no lo sabe. Terminada la lectura, lo escrito se puede leer, avisar
+de ello y quitarlo; escribir más, no.
+
+**Preparar la reunión** lo puede hacer cualquiera que participe: una cita en su Agenda, cifrada y
+solo suya, con los pasajes de esos días y tres preguntas para conversar. El grupo no se entera.
 
 **Quien organiza** pone descansos, que mueven el calendario de todos, cambia el título y la
-termina. Si se va, pasa a quien más tiempo lleva; en una de toda la iglesia, antes a quien la
-lidere. Quien lidera puede retirar una que no deba estar.
+termina. Si se va, pasa a quien más tiempo lleva. **La de toda la iglesia la lleva siempre quien
+la lidera**: al dejar el encargo pasa a otra persona que lidere y participe, y si no hay ninguna
+sigue su calendario sin que la organice nadie, hasta que se una quien lidere. Quien lidera puede
+retirar una que no deba estar.
 
-**Salir** se puede siempre, sin pedirlo. El plan sigue siendo de cada persona.
+**Lo que me llevo** se escribe de las lecturas a las que ya ha llegado el grupo y hasta dos
+semanas por delante, para quien se adelanta. Hay un tope diario, que nadie alcanza leyendo.
+
+**Con la iglesia suspendida** no se propone, no se une nadie y no se cambia un título. Quienes ya
+leían siguen, se puede salir, y quien lidera puede retirar.
+
+**Salir** se puede siempre, sin pedirlo. El plan sigue siendo de cada persona. Si se dejó algo a
+medio escribir y ya no hay dónde enviarlo, porque se salió o la lectura se retiró, se enseña para
+copiarlo antes de descartarlo.
+
+**Sin conexión** se ve lo último que se supo del grupo, se sigue leyendo y se prepara la reunión.
+El avance y el ánimo, si se comparten, suben después. Unirse, proponer, escribir a los demás o
+cambiar algo de la lectura necesita conexión, y se dice.
 
 ## Mentores
 

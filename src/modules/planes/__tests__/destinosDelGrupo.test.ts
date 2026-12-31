@@ -14,6 +14,7 @@ it('lo que se escribe se vuelve a leer igual', () => {
     { que: 'proponer', grupoId: null },
     { que: 'proponer', grupoId: 'g1' },
     { que: 'lectura', id: 'a' },
+    { que: 'reunion', id: 'a' },
     { que: 'escribir', id: 'a', numero: 12 },
   ];
   expect(destinos.map(escribirDestino).map(leerDestino)).toEqual(destinos);

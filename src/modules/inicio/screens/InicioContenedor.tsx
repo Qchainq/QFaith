@@ -146,8 +146,9 @@ export function InicioContenedor({
         lecturas.length > 0 ? (
           <LecturaDeHoy
             lecturas={lecturas}
-            alLeer={yendose(async ({ id }: Renglon) =>
-              acciones.alLeerDelPlan(id, await lectura.porDondeSeguir(id)),
+            porDondeVan={lectura.porDondeVan}
+            alLeer={yendose(({ id }: Renglon) =>
+              acciones.alLeerDelPlan(id, lectura.porDondeVan.get(id)?.pasaje ?? null),
             )}
             alVer={yendose(({ id }: Renglon) => acciones.alAbrirPlan(diaDeClave(id).inscripcionId))}
             alVerPlanes={yendose(() => acciones.alAbrir('planes'))}

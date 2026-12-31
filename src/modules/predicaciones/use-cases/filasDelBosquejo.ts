@@ -1,7 +1,7 @@
 // Lo que se ve en el editor del bosquejo: los bloques y, donde había otro, la vuelta atrás.
+import { esLoMismo } from '@shared/services/contenido/juntar';
 import type { Bloque } from '@shared/services/contenido/predicacion';
 
-import { esLoMismo } from './juntar';
 import type { BloqueQuitado, Bloques } from './bloques';
 import type { BloquePartido } from './partirBloque';
 

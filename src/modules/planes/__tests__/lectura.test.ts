@@ -8,10 +8,13 @@ import {
   minutosDe,
   minutosDeLectura,
   minutosDeMedia,
+  minutosUnoAUno,
   pesoDe,
   redondearMinutos,
   referenciasDeLectura,
   textoDeLectura,
+  tiempoEnCorto,
+  tiempoEnFrase,
   trozosDe,
 } from '../models/lectura';
 import { PESOS } from '../models/pesos';
@@ -106,6 +109,36 @@ describe('cuánto se tarda', () => {
     const todos = [...PESOS].flatMap(([libro, pesos]) => pesos.map((_, i) => `${libro} ${i + 1}`));
     expect(minutosDe(todos) / 365).toBeGreaterThan(8);
     expect(minutosDe(todos) / 365).toBeLessThan(12);
+  });
+
+  it('lo de una lectura es la suma de lo que se dice de cada uno de sus capítulos', () => {
+    // Se ven los dos números a la vez: tres capítulos de 4, 4 y 5 no pueden ser 12.
+    for (const lectura of ['MAT 1-4', 'PSA 1-5', 'GEN 1-3', 'RUT 1-4']) {
+      const uno = capitulosDe(lectura).map((clave) => minutosUnoAUno([clave]));
+      const suma = uno.reduce((a, b) => a + b, 0);
+      expect(minutosDeLectura(lectura)).toBe(redondearMinutos(suma));
+      expect(suma).toBeLessThanOrEqual(20);
+      expect(minutosDeLectura(lectura)).toBe(suma);
+    }
+  });
+
+  it('desde una hora se cuenta en horas, de media en media', () => {
+    const t = inicializarI18n().getFixedT('es');
+    expect([8, 55, 60, 90, 130, 185].map((cuantos) => tiempoEnCorto(t, cuantos))).toEqual([
+      '8 min',
+      '55 min',
+      '1 h',
+      '1 h y media',
+      '2 h',
+      '3 h',
+    ]);
+    expect([1, 8, 60, 90, 185].map((cuantos) => tiempoEnFrase(t, cuantos))).toEqual([
+      'Alrededor de 1 minuto',
+      'Unos 8 minutos',
+      'Alrededor de 1 hora',
+      'Alrededor de 1 hora y media',
+      'Unas 3 horas',
+    ]);
   });
 
   it('de media, lo de todas entre cuántas son', () => {

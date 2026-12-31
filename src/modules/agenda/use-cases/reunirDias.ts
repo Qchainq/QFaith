@@ -12,7 +12,7 @@ import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import type { Peticion } from '@modules/oracion/models/peticion';
-import { claveDeDia } from '@modules/planes/models/plan';
+import { claveDeDia, diaDeClave } from '@modules/planes/models/plan';
 import {
   lecturasParaElDia,
   type LecturaParaElDia,
@@ -211,8 +211,21 @@ const turno = ({ hora, de }: Renglon): string =>
 
 const porHora = (uno: Renglon, otro: Renglon): number =>
   turno(uno).localeCompare(turno(otro)) ||
-  uno.titulo.localeCompare(otro.titulo) ||
+  comoSeLlama(uno).localeCompare(comoSeLlama(otro)) ||
+  (uno.de === 'lectura' && otro.de === 'lectura' ? porLectura(uno.id, otro.id) : 0) ||
   claveDe(uno).localeCompare(claveDe(otro));
+
+/**
+ * Quien lee varias seguidas de un plan las ve juntas y como vienen en él: por su nombre, Judas
+ * iría antes que Rut.
+ */
+const comoSeLlama = ({ de, titulo, deQue }: Renglon): string =>
+  de === 'lectura' && deQue !== undefined ? deQue : titulo;
+
+const porLectura = (una: string, otra: string): number => {
+  const [esta, aquella] = [diaDeClave(una), diaDeClave(otra)];
+  return esta.inscripcionId.localeCompare(aquella.inscripcionId) || esta.numero - aquella.numero;
+};
 
 type Poner = (dia: string, renglon: Renglon) => void;
 

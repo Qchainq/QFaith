@@ -40,12 +40,16 @@ import {
   type MotorSincronizacion,
 } from '@shared/services/sync/motorSincronizacion';
 import { configuracion } from '@shared/constants/configuracion';
+import { alVolverLaRed } from '@shared/services/red/conexion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
 import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import { juntarTemasDeOtroTelefono } from '@modules/biblioteca-vida/use-cases/juntarCorrecciones';
 import { juntarMetasDeOtroTelefono } from '@modules/metas/use-cases/juntarMetas';
+import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { acomodarPlanes } from '@modules/planes/use-cases/acomodarPlanes';
+import { juntadoresDePlanes } from '@modules/planes/use-cases/juntarLoApuntado';
 import { juntarLoDeOtroTelefono } from '@modules/predicaciones/use-cases/juntarVersiones';
 import {
   claveDeDominio,
@@ -53,6 +57,7 @@ import {
   envoltoriosAnteriores,
 } from '@shared/services/keys/servicioClaves';
 
+import { useContarLoPorTraer } from '../hooks/useContarLoPorTraer';
 import { usePuedeSincronizar } from '../hooks/usePuedeSincronizar';
 import { PantallaSinBase } from '../screens/PantallaSinBase';
 import { contarLoQueQueda, sincronizarConEstado } from '../use-cases/sincronizarConEstado';
@@ -139,6 +144,11 @@ async function construirPorDefecto(parametros: {
       tamanoLote: configuracion.sincronizacion.tamanoLote,
       alQuedarPorSubir: () => useEstadoSincronizacion.getState().anotarPorSubir(true),
       alQuitar: (registro) => olvidarBytes(almacenamientoLocal, registro),
+      juntarSobre: juntadoresDePlanes({
+        usuarioId: parametros.usuarioId,
+        clave: () => claveDeDominio('planes'),
+        claveHash: () => clavesDerivadas().claveHash,
+      }),
     }),
   };
 }
@@ -203,6 +213,18 @@ const juntarTemas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promi
     claveHash: () => clavesDerivadas().claveHash,
   })) > 0;
 
+/** Y si se volvió a repartir un plan de lectura en uno mientras se leía en otro. */
+const acomodarLecturas = ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
+  acomodarPlanes(
+    crearRepositorioSeguimiento({
+      motor,
+      almacen,
+      usuarioId,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }),
+  );
+
 export function ProveedorSincronizacion({
   ref,
   usuarioId,
@@ -251,6 +273,8 @@ export function ProveedorSincronizacion({
     };
   }, [usuarioId, dispositivoId, construir, intento]);
 
+  useContarLoPorTraer(sincronizarEnSegundoPlano ? sincronizacion : null);
+
   // Guardar encima de algo que había cambiado deja una decisión pendiente, y pasa también
   // con la copia apagada. Sin contarla aquí no se sabría hasta la ronda siguiente.
   useEffect(
@@ -293,9 +317,14 @@ export function ProveedorSincronizacion({
     }
 
     let vigente = true;
+    // Al empezar también: la vez anterior se pudo cortar entre lo que llegó y el repaso.
+    let haLlegadoAlgo = true;
+    const dejarDeMirar = motor.alLlegar(() => {
+      haLlegadoAlgo = true;
+    });
     const ritmo = empezarRitmo({
       ronda: async () => {
-        await sincronizarConEstado(motor, undefined, [
+        const { correcta } = await sincronizarConEstado(motor, undefined, [
           async () => {
             if (await juntarPredicaciones(sincronizacion)) void consultas.invalidateQueries();
             // Lo que se junta queda en la cola, y ya cuenta como pendiente de subir.
@@ -309,10 +338,23 @@ export function ProveedorSincronizacion({
             if (await juntarTemas(sincronizacion)) void consultas.invalidateQueries();
             return false;
           },
+          async () => {
+            // Hay que abrir cada día leído: solo cuando ha podido cambiar algo.
+            if (!haLlegadoAlgo) return false;
+            // Antes de empezar y no al acabar: lo que llegue mientras tanto pide otro repaso.
+            haLlegadoAlgo = false;
+            try {
+              if (await acomodarLecturas(sincronizacion)) void consultas.invalidateQueries();
+            } catch (causa) {
+              haLlegadoAlgo = true;
+              throw causa;
+            }
+            return false;
+          },
           // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
           () => subirArchivos(sincronizacion, () => vigente),
         ]);
-        return useEstadoSincronizacion.getState().porSubir;
+        return !correcta || useEstadoSincronizacion.getState().porSubir;
       },
       estaDelante: () => AppState.currentState !== 'background',
     });
@@ -320,12 +362,15 @@ export function ProveedorSincronizacion({
     const suscripcion = AppState.addEventListener('change', (estado) => {
       if (estado === 'active') ritmo.alVolver();
     });
+    const dejarDeMirarLaRed = alVolverLaRed(ritmo.alVolver);
 
     return () => {
       vigente = false;
       ritmo.parar();
       dejarDeOir();
+      dejarDeMirar();
       suscripcion.remove();
+      dejarDeMirarLaRed();
     };
   }, [sincronizacion, sincronizarEnSegundoPlano, puedeSincronizar, consultas]);
 

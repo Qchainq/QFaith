@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import { diaDeLaSemanaDe, escrituraDelCalendario } from '@shared/i18n/calendario';
 import { enumerar } from '@shared/i18n/enumerar';
-import { diaDesdeHoy } from '@shared/i18n/fechas';
+import { diaDeLaSemanaLegible, diaEnFrase } from '@shared/i18n/fechas';
 
-import type { DondeVaElGrupo } from '../models/grupo';
-import { minutosDeLectura, textoDeLectura } from '../models/lectura';
+import { comoAcabo, diaDeMirarla, dondeVaElGrupo, type DondeVaElGrupo } from '../models/grupo';
+import { minutosDeLectura, textoDeLectura, tiempoEnFrase } from '../models/lectura';
 import type { AlguienDelGrupo, LecturaDelGrupo } from '../models/loDelGrupo';
 
 /** Los que se dicen por su nombre. Los demás se juntan: «y 4 personas más». */
@@ -22,8 +22,10 @@ export interface FrasesDelGrupo {
   readonly cuandoEmpieza: (dia: string) => string;
   /** «lunes», «14 de enero»: detrás de un «el». */
   readonly dia: (dia: string) => string;
-  /** Qué lee el grupo, en una línea de una lista. */
-  readonly enCorto: (lecturas: readonly string[], donde: DondeVaElGrupo) => string | null;
+  /** En una lista, donde los días van seguidos: «Hoy», «Mañana», «Martes, 5 de enero». */
+  readonly enLista: (dia: string) => string;
+  /** Qué lee el grupo, en una línea de una lista. De una que ya acabó, cómo. */
+  readonly enCorto: (lectura: LecturaDelGrupo) => string;
   /** Lo mismo en grande: qué se dice encima, cuál es y cuánto se tarda. `null` si ya acabó. */
   readonly enGrande: (
     lecturas: readonly string[],
@@ -41,15 +43,15 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
   const { t, i18n } = useTranslation();
   const idioma = i18n.language;
   return useMemo(() => {
-    const { diaEnFrase } = escrituraDelCalendario(idioma);
+    const { diaEnFrase: diaDeLaSemana } = escrituraDelCalendario(idioma);
     /** El día en medio de una frase que ya dice «el»: también mañana es «el jueves». */
     const escrito = (dia: string): string => {
-      const visto = diaDesdeHoy(dia, idioma, hoy);
-      return visto.cual === 'otro' ? visto.escrito : diaEnFrase(diaDeLaSemanaDe(dia));
+      const visto = diaEnFrase(dia, idioma, hoy);
+      return visto.cual === 'otro' ? visto.escrito : diaDeLaSemana(diaDeLaSemanaDe(dia));
     };
     /** Con otro día que no es hoy: mañana, o el que sea. */
     const enOtroDia = (clave: 'empiezan' | 'siguiente', dia: string): string =>
-      diaDesdeHoy(dia, idioma, hoy).cual === 'manana'
+      diaEnFrase(dia, idioma, hoy).cual === 'manana'
         ? t(`planes.grupo.hoy.${clave}.manana`)
         : t(`planes.grupo.hoy.${clave}.otro`, { dia: escrito(dia) });
 
@@ -63,7 +65,7 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
             ? t('planes.grupo.hoy.lee')
             : enOtroDia(donde.clase === 'porEmpezar' ? 'empiezan' : 'siguiente', donde.dia),
         lectura: textoDeLectura(t, lectura),
-        dura: t('planes.lectura.minutos', { count: minutosDeLectura(lectura) }),
+        dura: tiempoEnFrase(t, minutosDeLectura(lectura)),
         descanso:
           donde.clase === 'otroDia' && donde.descanso !== null
             ? t('planes.grupo.hoy.descanso', { dia: escrito(donde.descanso.hasta) })
@@ -96,7 +98,7 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
         );
       },
       cuandoEmpieza: (dia) => {
-        const visto = diaDesdeHoy(dia, idioma, hoy);
+        const visto = diaEnFrase(dia, idioma, hoy);
         return visto.cual === 'otro'
           ? t(`planes.grupo.ficha.empieza.${dia < hoy ? 'antes' : 'despues'}`, {
               dia: visto.escrito,
@@ -104,9 +106,19 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
           : t(`planes.grupo.ficha.empieza.${visto.cual}`);
       },
       dia: escrito,
-      enCorto: (lecturas, donde) => {
-        const grande = enGrande(lecturas, donde);
-        if (grande === null || donde.clase === 'terminado') return null;
+      enLista: (dia) => {
+        const visto = diaEnFrase(dia, idioma, hoy);
+        return visto.cual === 'otro'
+          ? diaDeLaSemanaLegible(dia, idioma)
+          : t(`calendario.desdeHoy.${visto.cual}`);
+      },
+      enCorto: (lectura) => {
+        const { lecturas, cerrada } = lectura;
+        const donde = dondeVaElGrupo(lectura, diaDeMirarla(lectura, hoy));
+        const grande = cerrada ? null : enGrande(lecturas, donde);
+        if (grande === null || donde.clase === 'terminado') {
+          return t(`planes.grupo.final.${comoAcabo(lecturas, donde)}.titulo`);
+        }
         if (donde.clase === 'hoy') return t('planes.grupo.hoy.corta', { lectura: grande.lectura });
         if (donde.clase === 'otroDia' && donde.descanso !== null) {
           return t('planes.grupo.hoy.descansoCorta', { dia: escrito(donde.descanso.hasta) });

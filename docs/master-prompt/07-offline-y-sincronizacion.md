@@ -45,8 +45,12 @@ inteligente.
 
 ### Sincronización automática
 
-Se ejecutará: al abrir la aplicación, al recuperar Internet, periódicamente,
-antes de cerrar sesión, después de restaurar un respaldo.
+Se ejecutará: al abrir la aplicación, al volver a ella, al recuperar Internet,
+periódicamente, antes de cerrar sesión, después de restaurar un respaldo.
+
+Si una falla, o queda algo por subir, se vuelve a intentar a los quince segundos y cada vez con
+más espera. No se deja para la siguiente de las periódicas: quien acaba de recuperar la red está
+mirando la pantalla.
 
 ### Cola de cambios
 
@@ -76,6 +80,11 @@ Si dos dispositivos modifican el mismo elemento:
 1. Intentar combinar cambios automáticamente.
 2. Si no es posible: mostrar ambas versiones y permitir al usuario decidir.
 
+Hay cosas que nunca se preguntan, porque no se escriben: qué capítulos de una lectura van
+marcados, por ejemplo. Quedan fuera de la huella con la que se comparan dos versiones, y quien
+conoce el contenido le dice al motor cómo juntarlas (`juntarSobre`), para que no se pierda lo que
+se marcó en cada teléfono.
+
 **Nunca sobrescribir información silenciosamente.** Tampoco al decidir: si mientras se elige
 llega otra versión, se enseña y se vuelve a preguntar.
 
@@ -100,6 +109,11 @@ Automáticos, cifrados e incrementales. Nunca bloquearán la aplicación.
 4. Descargar respaldo cifrado.
 5. Reconstruir la base de datos local.
 6. Continuar utilizando la aplicación.
+
+Mientras no ha llegado todo, un teléfono nuevo **no dice que no hay nada**: dice por qué falta lo
+que ya se tenía. Está llegando, se cortó y se sigue intentando, la copia está apagada, o espera al
+wifi. Lo dicen Inicio, el perfil y las pantallas de lo que se escribe. Se recuerda en el teléfono
+que ya se trajo todo una vez, y desde entonces una pantalla vacía es que de verdad no hay nada.
 
 ## Recuperación
 

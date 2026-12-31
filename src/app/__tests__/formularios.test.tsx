@@ -16,6 +16,11 @@ import { PantallaAvance } from '@modules/oracion/screens/PantallaAvance';
 import { PantallaPeticion } from '@modules/oracion/screens/PantallaPeticion';
 import { PantallaEditarPerfil } from '@modules/perfil/screens/PantallaEditarPerfil';
 import { PantallaEditarPersona } from '@modules/personas/screens/PantallaEditarPersona';
+import { HOY } from '@modules/planes/__tests__/grupoDePrueba';
+import { lecturaDePrueba } from '@modules/planes/__tests__/pantallasDelGrupo';
+import { PantallaNombreDelGrupo } from '@modules/planes/screens/PantallaNombreDelGrupo';
+import { PantallaPensamientoDelGrupo } from '@modules/planes/screens/PantallaPensamientoDelGrupo';
+import { PantallaReunionDelGrupo } from '@modules/planes/screens/PantallaReunionDelGrupo';
 import { PantallaEditarNota } from '@modules/sermones/screens/PantallaEditarNota';
 import { PantallaAccion } from '@modules/sermones/screens/PantallaAccion';
 import { diaDe } from '@shared/i18n/fechas';
@@ -76,7 +81,8 @@ const elegir = (titulo: string, opcion: string) => ({
     void fireEvent.press(screen.getByRole('button', { name: `${titulo}: ${opcion}` })),
 });
 
-const { diario, memorial, habitos, sermones, perfil, personas, oracion, biblia, comun } = es;
+const { diario, memorial, habitos, sermones, perfil, personas, oracion, biblia, comun, planes } =
+  es;
 
 const FORMULARIOS: readonly {
   readonly nombre: string;
@@ -269,6 +275,42 @@ const FORMULARIOS: readonly {
       />
     ),
     cambios: [escribir(biblia.nota.campo)],
+  },
+  {
+    nombre: 'lo que me llevo de una lectura en grupo',
+    pantalla: (
+      <PantallaPensamientoDelGrupo lectura="Rut 1" escrito="" alEnviar={nada} alVolver={salir} />
+    ),
+    cambios: [escribir(planes.grupo.llevo.campo)],
+  },
+  {
+    nombre: 'el nombre de una lectura en grupo',
+    pantalla: <PantallaNombreDelGrupo titulo="Rut" alGuardar={nada} alVolver={salir} />,
+    cambios: [escribir(planes.grupo.renombrar.campo)],
+  },
+  {
+    nombre: 'la reunión de un grupo',
+    pantalla: (
+      <PantallaReunionDelGrupo
+        calendario={lecturaDePrueba()}
+        nombre="Los jueves en casa"
+        hoy={HOY}
+        id="cita-1"
+        alApuntar={nada}
+        alVolver={salir}
+      />
+    ),
+    cambios: [
+      escribir(planes.grupo.reunion.campo),
+      {
+        que: 'una de las preguntas',
+        hacer: () =>
+          void fireEvent.changeText(
+            screen.getByDisplayValue(planes.grupo.reunion.pregunta1),
+            '¿Qué te sorprendió?',
+          ),
+      },
+    ],
   },
 ];
 

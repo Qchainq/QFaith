@@ -104,31 +104,47 @@ export interface Intento {
    * «Guardar» guardarían dos veces lo mismo.
    */
   readonly intentar: (accion: () => Promise<unknown>, respaldo: string) => Promise<boolean>;
-  /** Lo que faltaba ya está puesto: seguir pidiéndolo confunde. */
-  readonly olvidar: () => void;
 }
 
-export function useIntento(): Intento {
-  const [error, setError] = useState<string | null>(null);
+/** El último fallo. `con` es lo que había escrito al enseñarlo, si se arregla escribiendo. */
+interface Fallo {
+  readonly clave: string;
+  readonly seCorrige: boolean;
+  readonly con?: { readonly valores: unknown };
+}
+
+/**
+ * `valores` es lo escrito en el formulario: «Falta el título» se va al ponerlo, sin esperar a que
+ * se vuelva a pulsar Guardar. Lo que no depende de lo escrito se queda hasta el siguiente intento.
+ */
+export function useIntento(valores?: object): Intento {
+  const [fallo, setFallo] = useState<Fallo | null>(null);
   const [enMarcha, setEnMarcha] = useState(false);
+  // Se apunta al enseñarlo y no al fallar: guardar puede cambiar lo escrito, al juntarlo con lo
+  // que llegó de otro teléfono, y entonces el aviso no llegaría a verse.
+  if (fallo?.seCorrige === true && fallo.con === undefined)
+    setFallo({ ...fallo, con: { valores } });
+  const corregido = fallo?.con !== undefined && fallo.con.valores !== valores;
   // El segundo toque puede llegar antes de que el botón se pinte apagado.
   const ocupado = useRef(false);
   const intentar = useCallback<Intento['intentar']>(async (accion, respaldo) => {
     if (ocupado.current) return false;
     ocupado.current = true;
     setEnMarcha(true);
-    setError(null);
+    setFallo(null);
     try {
       await accion();
       return true;
     } catch (causa) {
-      setError(mensajeDeFallo(causa, respaldo));
+      setFallo({
+        clave: mensajeDeFallo(causa, respaldo),
+        seCorrige: esErrorApp(causa) && causa.categoria === 'validacion',
+      });
       return false;
     } finally {
       ocupado.current = false;
       setEnMarcha(false);
     }
   }, []);
-  const olvidar = useCallback((): void => setError(null), []);
-  return { error, enMarcha, intentar, olvidar };
+  return { error: fallo === null || corregido ? null : fallo.clave, enMarcha, intentar };
 }

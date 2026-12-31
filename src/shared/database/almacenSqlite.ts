@@ -271,6 +271,7 @@ export async function crearAlmacenSqlite(
   await ponerAlDia(ejecutor);
 
   const claveCursorSinTipos = `cursor:${usuarioId}`;
+  const claveTrajoTodo = `trajoTodo:${usuarioId}`;
   const claveCursor = [claveCursorSinTipos, ...[...tiposQueSeBajan].sort()].join(':');
 
   return {
@@ -449,6 +450,21 @@ export async function crearAlmacenSqlite(
            end`,
         [claveCursor, String(revision)],
       );
+    },
+
+    async seTrajoTodo() {
+      const fila = await ejecutor.primero<{ valor: string }>(
+        'select valor from meta where clave = ?',
+        [claveTrajoTodo],
+      );
+      return fila !== null;
+    },
+
+    async anotarQueSeTrajoTodo() {
+      await ejecutor.correr('insert or ignore into meta (clave, valor) values (?, ?)', [
+        claveTrajoTodo,
+        'si',
+      ]);
     },
 
     async guardarDescargas(descargas) {

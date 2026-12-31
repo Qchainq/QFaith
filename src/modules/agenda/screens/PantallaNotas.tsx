@@ -43,7 +43,7 @@ export function PantallaNotas({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { titulo, deLaCita, notas } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
   return (
     <PantallaBase
       titulo={t('agenda.encuentro.notas')}

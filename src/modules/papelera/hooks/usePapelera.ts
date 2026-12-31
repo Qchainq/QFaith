@@ -49,7 +49,10 @@ export function useRestaurar() {
     mutationFn: (elemento: EnPapelera) => restaurar(dependencias, elemento),
     // Todas: lo restaurado vuelve a la pantalla de su módulo, y un hábito
     // recupera sus recordatorios.
-    onSettled: () => consultas.invalidateQueries(),
+    //
+    // Sin esperar a que se relean: alguna pregunta a la red, y sin ella «Restaurar» se
+    // quedaba diez segundos dando vueltas con lo suyo ya hecho.
+    onSettled: () => void consultas.invalidateQueries(),
     retry: false,
   });
 }

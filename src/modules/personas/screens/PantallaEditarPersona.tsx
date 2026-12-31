@@ -59,7 +59,7 @@ export function PantallaEditarPersona({
   });
   const { valores, cambiar, sinGuardar, descartar } = formulario;
   const { nombre, mes, dia, avisoDeCumple, notas } = valores;
-  const { error, enMarcha, intentar } = useIntento();
+  const { error, enMarcha, intentar } = useIntento(valores);
 
   const suId = persona?.id ?? '';
   const cumple = cumpleDe({ mes, dia });

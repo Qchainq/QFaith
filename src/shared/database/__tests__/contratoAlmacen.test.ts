@@ -349,6 +349,14 @@ describe.each(IMPLEMENTACIONES)('almacén $nombre', ({ crear }) => {
 
       expect(await almacen.leerCursorSincronizacion()).toBe(10);
     });
+
+    it('haber traído algo no es haberlo traído todo', async () => {
+      await almacen.escribirCursorSincronizacion(42);
+      expect(await almacen.seTrajoTodo()).toBe(false);
+      await almacen.anotarQueSeTrajoTodo();
+      await almacen.anotarQueSeTrajoTodo();
+      expect(await almacen.seTrajoTodo()).toBe(true);
+    });
   });
 
   describe('descargas', () => {

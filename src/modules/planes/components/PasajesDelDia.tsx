@@ -15,7 +15,7 @@ import { claveDePasaje, comoReferencia, type DiaPlan } from '../models/plan';
 
 export interface PropsPasajesDelDia {
   readonly dia: DiaPlan;
-  /** Cuando es uno solo, qué es. Ya traducido por quien llama. */
+  /** Cuando es uno solo, lo que dice debajo. Ya traducido por quien llama. */
   readonly detalle: string;
   /** Los que ya se han leído, por su clave. */
   readonly hechos: ReadonlySet<string>;

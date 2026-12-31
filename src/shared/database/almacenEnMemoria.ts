@@ -40,6 +40,7 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
   const descargas = new Map<string, Descarga>();
   const borradores = new Map<string, BorradorLocal>();
   let cursor = 0;
+  let trajoTodo = false;
 
   const clave = (tipoEntidad: string, id: string): string => `${tipoEntidad}:${id}`;
 
@@ -113,6 +114,14 @@ export function crearAlmacenEnMemoria(): AlmacenLocal {
       // El cursor nunca retrocede: si dos sincronizaciones se solapan, la
       // más atrasada no debe hacer que se vuelvan a pedir cambios ya vistos.
       cursor = Math.max(cursor, revision);
+    },
+
+    async seTrajoTodo() {
+      return trajoTodo;
+    },
+
+    async anotarQueSeTrajoTodo() {
+      trajoTodo = true;
     },
 
     async guardarDescargas(nuevas) {

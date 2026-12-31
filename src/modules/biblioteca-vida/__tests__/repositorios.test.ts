@@ -157,7 +157,7 @@ describe('lo ya leído', () => {
     await indice().guardar(LEIDO);
     expect(await indice().leer()).toEqual(LEIDO);
     const [guardado] = await almacen.listarDescargas(TIPO_INDICE);
-    expect(JSON.stringify(guardado)).not.toMatch(/familia|PSA/);
+    expect(JSON.stringify(guardado)).not.toMatch(/familia|libro/);
     expect(guardado?.descargadoEn).toBe('');
   });
 

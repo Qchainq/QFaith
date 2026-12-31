@@ -135,6 +135,7 @@ export function PantallaPersonas({
             </Texto>
           ) : (
             <EstadoVacio
+              loTuyo
               icono="persona"
               tinte="arcilla"
               titulo={t('personas.vacio.titulo')}

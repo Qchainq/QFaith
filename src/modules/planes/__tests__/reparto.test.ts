@@ -10,10 +10,11 @@ import {
   type Orden,
 } from '../models/planPropio';
 import {
+  acomodarLoLeido,
   contarCapitulos,
   eleccionDeLecturas,
   eleccionDeLibros,
-  libroDeCadaLectura,
+  librosDeCadaCamino,
   LIBROS_DE,
   LIBROS_EN_ORDEN,
   maximoDeLecturas,
@@ -221,6 +222,85 @@ describe('volver a repartir lo que queda', () => {
   });
 });
 
+describe('lo que se leyó con el reparto de antes', () => {
+  /** Lo leído, cada día con las lecturas de entonces. */
+  const leidas = (deEntonces: readonly string[], ...numeros: readonly number[]) =>
+    numeros.map((numero) => ({
+      numero,
+      capitulos: capitulosDe(deEntonces[numero - 1] ?? ''),
+    }));
+  const SUELTOS = ['GEN 1', 'GEN 2', 'GEN 3', 'GEN 4', 'GEN 5', 'GEN 6'];
+  const DE_TRES = ['GEN 1-3', 'GEN 4-6'];
+
+  it.each([
+    [
+      'más largas: lo que no se leyó sigue detrás',
+      DE_TRES,
+      leidas(SUELTOS, 1),
+      ['GEN 1', 'GEN 2-3', 'GEN 4-6'],
+    ],
+    [
+      'más cortas: lo leído no se vuelve a pedir',
+      SUELTOS,
+      leidas(DE_TRES, 1),
+      ['GEN 1-3', 'GEN 4', 'GEN 5', 'GEN 6'],
+    ],
+    ['varias ya leídas', DE_TRES, leidas(SUELTOS, 1, 2, 3), ['GEN 1', 'GEN 2', 'GEN 3', 'GEN 4-6']],
+    [
+      'más leídas que lecturas quedaban',
+      ['GEN 1-3'],
+      leidas(SUELTOS, 1, 2),
+      ['GEN 1', 'GEN 2', 'GEN 3'],
+    ],
+    [
+      'la que se saltó sigue atrás, y no delante',
+      DE_TRES,
+      leidas(SUELTOS, 1, 3),
+      ['GEN 1', 'GEN 2', 'GEN 3', 'GEN 4-6'],
+    ],
+    [
+      'las que se saltaron, tantas como huecos',
+      DE_TRES,
+      leidas(SUELTOS, 5),
+      ['GEN 1', 'GEN 2', 'GEN 3', 'GEN 4', 'GEN 5', 'GEN 6'],
+    ],
+  ])('%s', (_, lecturas, leido, comoQuedan) => {
+    expect(acomodarLoLeido({ lecturas, orden: 'seguido', leido })).toEqual(comoQuedan);
+  });
+
+  it('si se leyó lo que dice, o no se sabe qué se leyó, no se toca nada', () => {
+    const sinTocar = (leido: ReturnType<typeof leidas>) =>
+      expect(acomodarLoLeido({ lecturas: DE_TRES, orden: 'seguido', leido })).toBeNull();
+    sinTocar([]);
+    sinTocar(leidas(DE_TRES, 1, 2));
+    sinTocar([{ numero: 1, capitulos: [] }]);
+    sinTocar([{ numero: 1, capitulos: ['RUT 1'] }]);
+  });
+
+  it('al azar: no se pierde ningún capítulo, lo leído no se mueve y a la segunda no hay nada que hacer', () => {
+    const azar = azarCon(11);
+    let acomodados = 0;
+    for (let i = 0; i < 200; i += 1) {
+      const orden = azar.deEntre(ORDENES);
+      const pedido = { libros: azar.algunas(LIBROS_EN_ORDEN), orden };
+      const deAntes = repartir({ ...pedido, cuantas: azar.entero(5, 200) });
+      const lecturas = repartir({ ...pedido, cuantas: azar.entero(5, 200) });
+      const hasta = azar.entero(1, deAntes.length);
+      const leido = leidas(deAntes, ...Array.from({ length: hasta }, (_, n) => n + 1));
+      const nuevas = acomodarLoLeido({ lecturas, orden, leido });
+      if (nuevas === null) continue;
+      acomodados += 1;
+      expect(nuevas.every((una) => FORMA_DE_UNA_LECTURA.test(una))).toBe(true);
+      expect(nuevas.slice(0, hasta)).toEqual(deAntes.slice(0, hasta));
+      const juntos = nuevas.flatMap(capitulosDe);
+      expect(new Set(juntos).size).toBe(juntos.length);
+      expect([...juntos].sort()).toEqual(lecturas.flatMap(capitulosDe).sort());
+      expect(acomodarLoLeido({ lecturas: nuevas, orden, leido })).toBeNull();
+    }
+    expect(acomodados).toBeGreaterThan(150);
+  });
+});
+
 describe('de unas lecturas que vienen de otro sitio', () => {
   it('se sabe qué se lee y en qué orden', () => {
     for (const orden of ORDENES) {
@@ -243,18 +323,26 @@ describe('de unas lecturas que vienen de otro sitio', () => {
   });
 });
 
-describe('de qué libro es cada una', () => {
-  it('con dos caminos, del que está en todas', () => {
-    const lecturas = repartir({ libros: ['RUT', 'MAT'], orden: 'antiguoYNuevo', cuantas: 28 });
-    // Rut solo está en cuatro: agrupar por él las partiría en ocho trozos.
-    expect(new Set(libroDeCadaLectura(lecturas, 'antiguoYNuevo'))).toEqual(new Set(['MAT']));
+describe('de qué libros es cada una', () => {
+  it('con dos caminos, de los dos, y cada uno por su lado', () => {
+    const [antiguo, nuevo] = librosDeCadaCamino(
+      ['RUT 1-2|MAT 1', 'MAT 2', 'RUT 3-4|MAT 3'],
+      'antiguoYNuevo',
+    );
+    expect(antiguo).toEqual([
+      { numero: 1, libros: ['RUT'] },
+      { numero: 3, libros: ['RUT'] },
+    ]);
+    expect(nuevo?.map(({ numero }) => numero)).toEqual([1, 2, 3]);
   });
 
-  it('la que acaba uno y empieza otro es del que acaba', () => {
-    expect(libroDeCadaLectura(['GEN 1-50', 'GEN 50|EXO 1-2', 'EXO 3'], 'seguido')).toEqual([
-      'GEN',
-      'GEN',
-      'EXO',
+  it('la que acaba uno y empieza otro es primero del que acaba', () => {
+    expect(librosDeCadaCamino(['GEN 1-49', 'GEN 50|EXO 1-2', 'EXO 3'], 'seguido')).toEqual([
+      [
+        { numero: 1, libros: ['GEN'] },
+        { numero: 2, libros: ['GEN', 'EXO'] },
+        { numero: 3, libros: ['EXO'] },
+      ],
     ]);
   });
 });

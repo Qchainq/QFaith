@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import { escrituraDelCalendario, moverDia } from '@shared/i18n/calendario';
 import { enumerar } from '@shared/i18n/enumerar';
-import { diaDeLaSemanaLegible, diaDesdeHoy, fechaLegible } from '@shared/i18n/fechas';
+import { diaDeLaSemanaLegible, diaEnFrase, fechaLegible } from '@shared/i18n/fechas';
 
 import type { Plazo } from '../models/calendarioDelPlan';
+import { tiempoEnCorto } from '../models/lectura';
 import type { Propuesta } from '../use-cases/proponerPlan';
 
 const LA_SEMANA_ENTERA = 7;
@@ -30,20 +31,21 @@ export interface FrasesDelPlan {
   readonly termina: (dia: string) => string;
 }
 
-export function useFrasesDelPlan(hoy: string): FrasesDelPlan {
+/** `enGrupo`, para proponer una lectura: habla de todos, «Terminan hacia el…». */
+export function useFrasesDelPlan(hoy: string, enGrupo = false): FrasesDelPlan {
   const { t, i18n } = useTranslation();
   const idioma = i18n.language;
   return useMemo(() => {
-    const { diaEnFrase } = escrituraDelCalendario(idioma);
+    const { diaEnFrase: diaDeLaSemana } = escrituraDelCalendario(idioma);
     return {
       cuando: (dia) => {
-        const visto = diaDesdeHoy(dia, idioma, hoy);
+        const visto = diaEnFrase(dia, idioma, hoy);
         return visto.cual === 'otro'
           ? t('calendario.eseDia', { dia: visto.escrito })
           : t(`calendario.desdeHoy.${visto.cual}`);
       },
       enLista: (dia) => {
-        const visto = diaDesdeHoy(dia, idioma, hoy);
+        const visto = diaEnFrase(dia, idioma, hoy);
         if (visto.cual !== 'otro') return t(`calendario.desdeHoy.${visto.cual}`);
         // Más allá podría ser el mismo día de otro año.
         return dia < moverDia(hoy, CASI_UN_ANO)
@@ -57,21 +59,26 @@ export function useFrasesDelPlan(hoy: string): FrasesDelPlan {
         if (suyos.length === LA_SEMANA_ENTERA) return t('planes.propio.queDias.todos');
         return suyos.length >= PARA_UN_TRAMO && ultimo - primero === suyos.length - 1
           ? t('planes.propio.queDias.tramo', {
-              desde: diaEnFrase(primero),
-              hasta: diaEnFrase(ultimo),
+              desde: diaDeLaSemana(primero),
+              hasta: diaDeLaSemana(ultimo),
             })
-          : enumerar(suyos.map(diaEnFrase), idioma);
+          : enumerar(suyos.map(diaDeLaSemana), idioma);
       },
       plazo: (plazo) =>
         plazo.clase === 'hasta' || plazo.clase === 'alDia'
           ? ''
           : t(`planes.propio.plazo.${plazo.clase}`, { count: plazo.cuantos }),
-      cuanto: ({ capitulosAlDia, minutosAlDia }, dias) =>
-        t(`planes.propio.vista.${dias.length === LA_SEMANA_ENTERA ? 'cadaDia' : 'cadaVez'}`, {
-          count: capitulosAlDia,
-          minutos: minutosAlDia,
+      cuanto: ({ capitulosAlDia, unoODos, minutosAlDia }, dias) => {
+        const cada = dias.length === LA_SEMANA_ENTERA ? 'cadaDia' : 'cadaVez';
+        const tiempo = tiempoEnCorto(t, minutosAlDia);
+        return unoODos
+          ? t(`planes.propio.vista.unoODos.${cada}`, { tiempo })
+          : t(`planes.propio.vista.${cada}`, { count: capitulosAlDia, tiempo });
+      },
+      termina: (dia) =>
+        t(enGrupo ? 'planes.grupo.ficha.termina' : 'planes.propio.vista.termina', {
+          dia: fechaLegible(dia, idioma),
         }),
-      termina: (dia) => t('planes.propio.vista.termina', { dia: fechaLegible(dia, idioma) }),
     };
-  }, [t, idioma, hoy]);
+  }, [t, idioma, hoy, enGrupo]);
 }

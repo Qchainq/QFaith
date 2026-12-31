@@ -25,6 +25,8 @@ export interface PropsLoDeUnaDelGrupo {
   } | null;
   readonly trabajando: boolean;
   readonly sePuedeEscribir: boolean;
+  /** Todavía no: el grupo tardará en llegar a esta. */
+  readonly aunNo?: boolean;
   /** En una terminada, un hueco vacío ya no espera a nadie: no se enseña. */
   readonly sinHuecos?: boolean;
   /** Lo que se acaba de hacer con lo que alguien escribió, ya traducido. */
@@ -41,6 +43,7 @@ export function LoDeUnaDelGrupo({
   animo,
   trabajando,
   sePuedeEscribir,
+  aunNo = false,
   sinHuecos = false,
   hecho,
   alEscribir,
@@ -75,6 +78,7 @@ export function LoDeUnaDelGrupo({
           pensamientos={datos?.pensamientos ?? []}
           ilegibles={datos?.ilegibles ?? 0}
           sePuedeEscribir={sePuedeEscribir}
+          aunNo={aunNo}
           hecho={hecho}
           alEscribir={alEscribir}
           alAbrirOpciones={alAbrirOpciones}

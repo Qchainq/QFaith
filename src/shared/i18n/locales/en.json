@@ -229,6 +229,15 @@
       "sinConexion": "Offline, saved here",
       "error": "Saved here, not synced"
     },
+    "porTraer": {
+      "titulo": "Your things aren’t here yet",
+      "llegando": "If you already used the app, what you had is on its way to this phone. It may take a little while.",
+      "fallo": "If you already used the app, what you had is still saved in the cloud. It couldn’t reach this phone, and we’re still trying.",
+      "apagada": "If you already used the app, what you had is saved in the cloud. To bring it to this phone, turn on the backup in Settings, under “Backup and data”.",
+      "esperaWifi": "If you already used the app, what you had is saved in the cloud. It will reach this phone once there’s Wi-Fi.",
+      "irAlPerfil": "Go to my profile",
+      "corta": "Your things are still in the cloud"
+    },
     "sinBase": {
       "titulo": "We couldn’t open your agenda",
       "mensaje": "It’s still on this phone, and nothing has been deleted. Sometimes the phone is out of space: free up a little and try again."
@@ -3054,7 +3063,11 @@
     "lectura": {
       "variosCapitulos": "{{libro}} {{desde}}–{{hasta}}",
       "minutos_one": "About 1 minute",
-      "minutos_other": "About {{count}} minutes"
+      "minutos_other": "About {{count}} minutes",
+      "horas_one": "About 1 hour",
+      "horas_other": "About {{count}} hours",
+      "horasYMedia_one": "About an hour and a half",
+      "horasYMedia_other": "About {{count}} and a half hours"
     },
     "queLeer": {
       "biblia": "The whole Bible",
@@ -3088,7 +3101,7 @@
     "reflexion": "What do you want to remember from today?",
     "guardarReflexion": "Save what I wrote",
     "preguntas": "To think about",
-    "pasajes": "Today’s reading",
+    "abrirEnLaBiblia": "Open in the Bible",
     "pausar": "Pause",
     "retomar": "Resume",
     "abandonar": "Leave the plan",
@@ -3104,7 +3117,6 @@
     "leido": "Read",
     "diaAnterior": "Previous day",
     "diaSiguiente": "Next day",
-    "lecturaDelDia": "That day’s reading",
     "loQueEscribiste": "What you wrote",
     "ilegible": "What you wrote on this day can’t be opened on this device. It’s still saved.",
     "terminados": "Ones you have read",
@@ -3141,12 +3153,14 @@
       "puertas": {
         "crear": "Make my plan",
         "crearDetalle": "Choose what to read and for how long",
-        "grupo": "Read with others",
+        "grupo": "Read together",
         "grupoDetalle": "With your group or your church"
       },
       "tarjeta": {
         "leer": "Read",
         "verPlan": "See the plan",
+        "conElGrupo": "With {{nombre}}",
+        "enGrupo": "With a group",
         "llevas_one": "1 reading so far",
         "llevas_other": "{{count}} readings so far",
         "noEsta": "This plan is no longer here. If you deleted it, it’s in the trash.",
@@ -3167,36 +3181,46 @@
         "tramo": "{{desde}} to {{hasta}}"
       },
       "vista": {
-        "cadaDia_one": "One chapter · {{minutos}} min a day",
-        "cadaDia_other": "About {{count}} chapters · {{minutos}} min a day",
-        "cadaVez_one": "One chapter · {{minutos}} min each day you read",
-        "cadaVez_other": "About {{count}} chapters · {{minutos}} min each day you read",
+        "cadaDia_one": "One chapter · {{tiempo}} a day",
+        "cadaDia_other": "About {{count}} chapters · {{tiempo}} a day",
+        "cadaVez_one": "One chapter · {{tiempo}} each reading day",
+        "cadaVez_other": "About {{count}} chapters · {{tiempo}} each reading day",
+        "unoODos": {
+          "cadaDia": "One or two chapters · {{tiempo}} a day",
+          "cadaVez": "One or two chapters · {{tiempo}} each reading day"
+        },
         "termina": "You finish around {{dia}}",
-        "sobraTiempo": "With one chapter at a time, you finish sooner.",
-        "conEstosDias": "If you read {{dias}}, it lasts all that time.",
-        "leerEsosDias": "Read {{dias}}"
+        "sobraTiempo": "With one chapter at a time, it ends sooner.",
+        "conEstosDias": "Reading {{dias}}, it lasts all that time.",
+        "leerEsosDias": "Read {{dias}}",
+        "esMucho": "These are very long readings. Over {{plazo}}, there’s time to take them in.",
+        "esMuchoConMas": "These are very long readings. With more time, they’re easier to take in.",
+        "leerloEn": "Read it over {{plazo}}"
       },
       "crear": {
         "titulo": "Make my plan",
         "paso": "Step {{paso}} of {{total}}",
         "que": "What do you want to read?",
+        "que_grupo": "What do you want to read together?",
         "detalle": {
           "biblia": "From Genesis to Revelation",
           "nuevo": "From Matthew to Revelation",
           "antiguo": "From Genesis to Malachi",
           "evangelios": "Matthew, Mark, Luke and John",
-          "salmosYProverbios": "Prayers and advice for every day",
+          "salmosYProverbios": "Prayers, songs and advice",
           "libros": "One or several, whichever you like"
         },
         "elegirLibros": "Choose books",
         "queLibros": "Which books?",
         "ningunLibro": "Tap the books you want to read.",
+        "ningunLibro_grupo": "Tap the books you want to read together.",
         "todos": "All of them",
         "todosLosDe": "All of them: {{parte}}",
         "capitulos_one": "{{count}} chapter",
         "capitulos_other": "{{count}} chapters",
         "tiempo": "For how long?",
         "otro": "Other",
+        "otroDetalle": "In days, by a date or by chapters",
         "comoDecirlo": "How you want to say it",
         "enDias": "Days",
         "hastaUnaFecha": "Date",
@@ -3206,13 +3230,16 @@
         "cuantosAlDia": "How many chapters a day?",
         "unidadAlDia": "chapters a day",
         "hastaCuando": "When do you want to finish?",
+        "hastaCuando_grupo": "When does the group want to finish?",
         "fechaImposible": "Choose a day that comes after you start.",
         "sinDias": "Choose at least one day to read.",
         "continuar": "Continue",
         "asiQueda": "This is your plan",
         "primeras": "Your first readings",
+        "primeras_grupo": "The first readings",
         "siQuieres": "If you want to change something",
         "cuandoEmpiezas": "When do you start?",
+        "cuandoEmpiezas_grupo": "When does the group start?",
         "empiezas": {
           "hoy": "You start today",
           "manana": "You start tomorrow",
@@ -3224,17 +3251,23 @@
           "otroDia": "Another day"
         },
         "queDiaEmpiezas": "What day do you start?",
+        "queDiaEmpiezas_grupo": "What day does the group start?",
         "queDias": "What days do you read?",
+        "queDias_grupo": "What days does the group read?",
         "lees": "You read {{dias}}",
+        "lees_grupo": "The group reads {{dias}}",
         "orden": "In what order?",
         "nombre": "Name of the plan",
-        "empezar": "Start"
+        "nombre_grupo": "Name of the reading",
+        "empezar": "Start",
+        "seguimos": "Picking up where you left off."
       },
       "plan": {
         "hoy": "Today’s reading",
         "proxima": "Your next reading",
         "marcar": "Mark as read",
         "leida": "Read",
+        "vasPor": "You’re at {{capitulo}}",
         "siguiente": {
           "hoy": "Next is {{lectura}}, today.",
           "manana": "Next is {{lectura}}, tomorrow.",
@@ -3243,6 +3276,7 @@
         "terminasteLibro": "With this reading you have finished {{libros}}.",
         "seguirLeyendo": "Keep reading",
         "deshacer": "Undo",
+        "recordar": "Note what I want to remember",
         "semana": "This week",
         "yaLeida": "{{lectura}}, read",
         "llevas": "What you have read",
@@ -3271,6 +3305,9 @@
         "posicion": "Reading {{numero}} of {{total}}",
         "minutos_one": "{{count}} min",
         "minutos_other": "{{count}} min",
+        "horas": "{{count}} h",
+        "horasYMedia": "{{count}}½ h",
+        "leer": "Read {{capitulo}}",
         "anterior": "Previous reading",
         "siguiente": "Next reading",
         "seguirAqui": "Continue from here",
@@ -3293,14 +3330,20 @@
         "retomar": "Resume the plan",
         "borrar": "Delete the plan",
         "borrarPregunta": "The plan and what you wrote in it will go to the trash. You can restore them for 30 days.",
-        "borrarConfirmar": "Move it to the trash"
+        "borrarConfirmar": "Move it to the trash",
+        "borrarDelGrupo": {
+          "pregunta": "This plan belongs to a group reading. If you only delete it, you still take part, and the group still sees what you shared. If you leave, that is deleted too. The plan and what you wrote in it go to the trash, and you can restore them for 30 days.",
+          "salir": "Leave the reading and delete it",
+          "solo": "Delete only the plan"
+        }
       },
       "fin": {
-        "mensaje": "You finished it. What you have read stays with you.",
+        "mensaje": "What you have read stays with you.",
         "fechas": "From {{desde}} to {{hasta}}",
         "unDia": "On {{dia}}",
         "memorial": "Keep it in the Memorial",
         "guardado": "It’s now in your Memorial.",
+        "verRecuerdo": "See it in the Memorial",
         "recuerdo": "I finished reading: {{plan}}",
         "repetir": "Read it again",
         "otro": "Make another plan"
@@ -3339,12 +3382,12 @@
         "mensaje": "You’ve asked to join {{iglesia}}. Once they accept you, you can read with its people."
       },
       "vacia": {
-        "titulo": "Read with company",
+        "titulo": "Read in good company",
         "mensaje": "Choose a book and how long to take, and suggest it to your group. You all start on the same day, each on your own phone."
       },
       "mias": "You’re reading",
       "porUnirse": "You can join",
-      "terminadas": "Already read",
+      "terminadas": "The ones that have ended",
       "empezarOtra": "Start another",
       "proponer": {
         "titulo": "Suggest a reading",
@@ -3380,8 +3423,9 @@
       "ficha": {
         "que": "What you’ll read",
         "cuanto": "How much",
-        "cuantoDetalle_one": "One chapter, {{minutos}} min, {{dias}}",
-        "cuantoDetalle_other": "About {{count}} chapters, {{minutos}} min, {{dias}}",
+        "cuantoDetalle_one": "One chapter, {{tiempo}}, {{dias}}",
+        "cuantoDetalle_other": "About {{count}} chapters, {{tiempo}}, {{dias}}",
+        "cuantoUnoODos": "One or two chapters, {{tiempo}}, {{dias}}",
         "desde": "Since when",
         "empieza": {
           "hoy": "Starts today",
@@ -3434,11 +3478,16 @@
         "nota": "You can move to the group’s reading. Anything you skip stays unread, and you can go back whenever you like.",
         "conElGrupo": "Go with the group",
         "aMiRitmo": "Keep my own pace",
+        "aTuRitmo": "At your own pace",
         "yaVas": "You’re now on the same reading as the group."
       },
       "sinPlan": {
         "texto": "You take part, but your plan isn’t on this phone.",
         "poner": "Follow it here"
+      },
+      "aMedias": {
+        "lectura": "You’re no longer reading with that group, so this can’t be sent. Copy it if you’d like to keep it.",
+        "propuesta": "To suggest it you need to be in a church. Meanwhile, it stays here."
       },
       "yaNoEsta": {
         "texto": "This group reading is no longer there. Your plan stays with you, with everything you’ve read.",
@@ -3491,8 +3540,8 @@
         "llega_one": "It has reached {{count}} person.",
         "llega_other": "It has reached {{count}} people.",
         "llegaSoloATi": "Saved. You’ll see it here, and nobody else for now.",
-        "sinClave_one": "Not {{count}} person yet: they need to open the app first.",
-        "sinClave_other": "Not {{count}} people yet: they need to open the app first.",
+        "sinClave_one": "{{count}} person can’t see it yet: they need to open the app first.",
+        "sinClave_other": "{{count}} people can’t see it yet: they need to open the app first.",
         "hecho": {
           "retirar": "Removed. The group no longer sees it.",
           "quitar": "Removed from your list.",
@@ -3500,6 +3549,7 @@
           "avisar": "Report sent. Thank you for telling us."
         },
         "nadie": "No one wrote anything for this one.",
+        "aunNo": "When the group gets close to this reading, you can share what you’re taking away here.",
         "privado": "Only the people reading with you see it, and it’s encrypted for each person.",
         "caben_one": "Room for {{count}} more letter.",
         "caben_other": "Room for {{count}} more letters."
@@ -3529,6 +3579,12 @@
         "sinNadie": "Nobody else has joined yet.",
         "organiza": "Organizer"
       },
+      "contar": {
+        "group": "Tell the group",
+        "church": "Tell the church",
+        "detalle": "With a message, wherever you usually talk",
+        "mensaje": "Come and read “{{titulo}}” with {{nombre}} in Agenda de Líder. In Plans, open Read together and you’ll see it there."
+      },
       "menu": {
         "descansos": "Rest weeks",
         "renombrar": "Change the name",
@@ -3542,6 +3598,7 @@
         "titulo": "Leave the reading?",
         "quePasa": "Your plan stays with you, with everything you’ve read. What you shared is deleted from the group.",
         "quePasaSiOrganizas": "Your plan stays with you, with everything you’ve read. What you shared is deleted from the group, and whoever has been in it longest will organize it.",
+        "quePasaSiOrganizasIglesia": "Your plan stays with you, with everything you’ve read. What you were sharing is removed from the group. Someone else who leads the church and is reading it will organize it.",
         "quePasaSiEstasSolo": "Your plan stays with you, with everything you’ve read. As there’s nobody else, the group reading closes.",
         "si": "Leave",
         "hecho": "You’ve left that reading. Your plan stays with you."
@@ -3601,14 +3658,22 @@
         "abrir": "See it in the Calendar"
       },
       "final": {
-        "titulo": "You read it together",
         "texto_one": "One reading, since {{dia}}. Thank you for walking this in company.",
         "texto_other": "{{count}} readings, since {{dia}}. Thank you for walking this in company.",
-        "cerrada": "The person organizing it brought it to a close. Thank you for walking this in company.",
         "libros": "The books you read",
         "tuPlan": "Your plan is still at {{lectura}}, no rush.",
         "seguir": "Continue my plan",
-        "otra": "Suggest another reading"
+        "otra": "Suggest another reading",
+        "entera": {
+          "titulo": "You read it together"
+        },
+        "aMedias": {
+          "titulo": "This is as far as you went together"
+        },
+        "sinEmpezar": {
+          "titulo": "This reading was closed",
+          "texto": "It didn’t get to start. Whenever you’d like to read together, you can suggest another."
+        }
       },
       "enIglesia": {
         "titulo": "What you read together",
@@ -3628,6 +3693,7 @@
         "demasiadas": "That’s all for today. Try again tomorrow.",
         "demasiadasLecturas": "You already organize many readings. Finish one to start another.",
         "demasiadosCodigos": "You’ve tried many codes today. Try again tomorrow.",
+        "aunNoLlega": "The group hasn’t reached that reading yet. You’ll be able to send it when they’re close.",
         "noDisponible": "Reading together isn’t available yet.",
         "sinEscribir": "Write something before sending it.",
         "largo": "It’s a little long: there’s room for 280 letters.",

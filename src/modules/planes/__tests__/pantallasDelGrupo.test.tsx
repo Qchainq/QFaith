@@ -3,13 +3,20 @@
 //
 // Lo que se vigila es lo que se dice de los demás: quién la ha leído, y nunca quién falta.
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
+import { Insignia } from '@shared/components/Insignia';
 import es from '@shared/i18n/locales/es.json';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
+import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
+import { QuienesLeen } from '../components/QuienesLeen';
+import { PantallaCodigoDelGrupo } from '../screens/PantallaCodigoDelGrupo';
+import { PantallaConQuienLeer } from '../screens/PantallaConQuienLeer';
 import { PantallaDescansosDelGrupo } from '../screens/PantallaDescansosDelGrupo';
 import { PantallaNombreDelGrupo } from '../screens/PantallaNombreDelGrupo';
 import { PantallaPensamientoDelGrupo } from '../screens/PantallaPensamientoDelGrupo';
+import { PantallaReunionDelGrupo } from '../screens/PantallaReunionDelGrupo';
 import { PantallaUnaDelGrupo } from '../screens/PantallaUnaDelGrupo';
 import { PantallaUnirseAlGrupo } from '../screens/PantallaUnirseAlGrupo';
 import { HOY } from './grupoDePrueba';
@@ -105,7 +112,7 @@ describe('la puerta', () => {
 
   it('de la que acabó por su calendario dice que la leyeron juntos, y no cuándo empezó', () => {
     renderizar(<LaPuerta lo={{ lecturas: [lecturaDePrueba({ empieza: '2026-12-01' })] }} />);
-    expect(screen.getByText(grupo.final.titulo)).toBeTruthy();
+    expect(screen.getByText(grupo.final.entera.titulo)).toBeTruthy();
   });
 });
 
@@ -199,13 +206,38 @@ describe('la lectura, por dentro', () => {
 
   it('a otra altura, dos caminos: con el grupo o a mi ritmo', async () => {
     const alIrConElGrupo = jest.fn();
-    const alLeer = jest.fn();
-    renderizar(<LaLectura alIrConElGrupo={alIrConElGrupo} alLeer={alLeer} />);
+    const alSeguirAMiRitmo = jest.fn();
+    renderizar(<LaLectura alIrConElGrupo={alIrConElGrupo} alSeguirAMiRitmo={alSeguirAMiRitmo} />);
     expect(screen.getByText('Tú vas por Rut 1')).toBeTruthy();
     await tocar(grupo.miSitio.conElGrupo);
     expect(alIrConElGrupo).toHaveBeenCalledWith(3);
     await tocar(grupo.miSitio.aMiRitmo);
+    expect(alSeguirAMiRitmo).toHaveBeenCalled();
+  });
+
+  it('a quien ya ha dicho que va a su ritmo no se le vuelve a preguntar', async () => {
+    const alIrConElGrupo = jest.fn();
+    const alLeer = jest.fn();
+    renderizar(<LaLectura aMiRitmo alIrConElGrupo={alIrConElGrupo} alLeer={alLeer} />);
+    expect(screen.queryByText(grupo.miSitio.nota)).toBeNull();
+    expect(screen.queryByText(grupo.miSitio.aMiRitmo)).toBeNull();
+    // Su lectura, a mano; y volver con el grupo, también.
+    await tocar(/Tú vas por Rut 1/);
     expect(alLeer).toHaveBeenCalledWith(1);
+    await tocar(grupo.miSitio.conElGrupo);
+    expect(alIrConElGrupo).toHaveBeenCalledWith(3);
+  });
+
+  it('nadie recibe un aviso de una propuesta: contarlo está a mano, y más recién hecha', async () => {
+    const alContar = jest.fn();
+    const { rerender } = renderizar(
+      <LaLectura hecho="Lista." recienPropuesta alContar={alContar} />,
+    );
+    expect(screen.getAllByRole('button', { name: new RegExp(grupo.contar.group) })).toHaveLength(2);
+    await act(async () => void fireEvent.press(screen.getAllByText(grupo.contar.group)[0]!));
+    expect(alContar).toHaveBeenCalled();
+    rerender(<LaLectura alContar={null} />);
+    expect(screen.queryByText(grupo.contar.group)).toBeNull();
   });
 
   it.each([
@@ -254,7 +286,7 @@ describe('la lectura, por dentro', () => {
         alProponerOtra={alProponerOtra}
       />,
     );
-    expect(screen.getByRole('header', { name: grupo.final.titulo })).toBeTruthy();
+    expect(screen.getByRole('header', { name: grupo.final.entera.titulo })).toBeTruthy();
     expect(screen.getByText(/5 lecturas, desde el 1 de diciembre de 2026/)).toBeTruthy();
     expect(screen.getByText('Judas')).toBeTruthy();
     expect(screen.getByText('Tu plan sigue por Rut 1, sin prisa.')).toBeTruthy();
@@ -267,7 +299,11 @@ describe('la lectura, por dentro', () => {
   it('una terminada no enseña huecos vacíos ni deja empezar a compartir', () => {
     renderizar(
       <LaLectura
-        lectura={lecturaDePrueba({ cerrada: true, comparto: false })}
+        lectura={lecturaDePrueba({
+          cerrada: true,
+          terminadaEn: `${HOY}T10:00:00.000Z`,
+          comparto: false,
+        })}
         mio={null}
         deUna={deUna({
           lo: delServidor({ hanLeido: [], pensamientos: [], ilegibles: 0 }),
@@ -276,10 +312,29 @@ describe('la lectura, por dentro', () => {
         })}
       />,
     );
-    expect(screen.getByText(grupo.final.cerrada)).toBeTruthy();
+    // Se cerró por Rut 3: no se cuentan las cinco, ni Judas, que nadie llegó a leer.
+    expect(screen.getByText(grupo.final.aMedias.titulo)).toBeTruthy();
+    expect(screen.getByText(/^3 lecturas, desde el 28 de diciembre/)).toBeTruthy();
+    expect(screen.queryByText('Judas')).toBeNull();
     expect(screen.queryByText(grupo.quienes.titulo)).toBeNull();
     expect(screen.queryByText(grupo.llevo.titulo)).toBeNull();
     expect(screen.queryByRole('switch')).toBeNull();
+  });
+
+  it('la que se cerró antes de empezar no dice que la leyeran', () => {
+    renderizar(
+      <LaLectura
+        lectura={lecturaDePrueba({
+          empieza: '2027-01-04',
+          cerrada: true,
+          terminadaEn: `${HOY}T10:00:00.000Z`,
+        })}
+        mio={null}
+      />,
+    );
+    expect(screen.getByText(grupo.final.sinEmpezar.titulo)).toBeTruthy();
+    expect(screen.queryByText(/Gracias por hacer el camino/)).toBeNull();
+    expect(screen.queryByText(grupo.semana.titulo)).toBeNull();
   });
 
   it('se puede ir a otra semana, y la mía dice cuáles he leído', async () => {
@@ -429,4 +484,179 @@ it('el nombre no se queda vacío', async () => {
   await act(async () => void fireEvent.changeText(campo, ' Rut, sin prisa '));
   await act(async () => void fireEvent.press(guardar));
   expect(alGuardar).toHaveBeenCalledWith('Rut, sin prisa');
+});
+
+describe('preparar la reunión', () => {
+  const montar = (alApuntar = jest.fn(async () => undefined)) => {
+    const alAbrirEnLaAgenda = jest.fn();
+    renderizar(
+      <PantallaReunionDelGrupo
+        calendario={lecturaDePrueba()}
+        nombre="Los jueves en casa"
+        hoy={HOY}
+        id="cita-1"
+        alApuntar={alApuntar}
+        alAbrirEnLaAgenda={alAbrirEnLaAgenda}
+        alVolver={nada}
+      />,
+    );
+    return { alApuntar, alAbrirEnLaAgenda };
+  };
+  const cambiar = (de: string, a: string) =>
+    act(async () => void fireEvent.changeText(screen.getByDisplayValue(de), a));
+
+  const alJueves = async () => {
+    await tocar(new RegExp(`^${grupo.reunion.dia}`));
+    await tocar(/31 de diciembre de 2026/);
+  };
+
+  it('lo leído es lo de la semana del día que se elija', async () => {
+    montar();
+    expect(screen.getByDisplayValue('Lo que leímos: Rut 1–3')).toBeTruthy();
+    await alJueves();
+    expect(screen.getByDisplayValue('Lo que leímos: Rut 1–4')).toBeTruthy();
+  });
+
+  it('lo que uno haya escrito en los puntos no lo cambia elegir otro día', async () => {
+    montar();
+    await cambiar(grupo.reunion.pregunta1, '¿Por qué se quedó Rut?');
+    await alJueves();
+    expect(screen.getByDisplayValue('¿Por qué se quedó Rut?')).toBeTruthy();
+    expect(screen.getByDisplayValue('Lo que leímos: Rut 1–3')).toBeTruthy();
+  });
+
+  it('una hora que no lo es no se apunta, y sin hora sí', async () => {
+    const { alApuntar } = montar();
+    const hora = screen.getByLabelText(new RegExp(`^${grupo.reunion.hora}`));
+    await act(async () => void fireEvent.changeText(hora, '99'));
+    await tocar(grupo.reunion.apuntar);
+    expect(alApuntar).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.changeText(hora, ''));
+    await tocar(grupo.reunion.apuntar);
+    expect(alApuntar).toHaveBeenCalledWith(expect.objectContaining({ hora: null, dia: HOY }));
+  });
+
+  it('apuntada, dice cuándo y lleva a la Agenda, sin campos que ya no sirven', async () => {
+    const { alAbrirEnLaAgenda } = montar();
+    await tocar(grupo.reunion.apuntar);
+    expect(
+      screen.getByText('Apuntada en tu Agenda para el miércoles, 30 de diciembre.'),
+    ).toBeTruthy();
+    expect(screen.queryByDisplayValue(grupo.reunion.pregunta1)).toBeNull();
+    await tocar(grupo.reunion.abrir);
+    expect(alAbrirEnLaAgenda).toHaveBeenCalledWith('cita-1', HOY);
+  });
+
+  it('si no se puede guardar, lo dice, y nada se pierde', async () => {
+    montar(
+      jest.fn(async () => {
+        throw new Error('sin sitio');
+      }),
+    );
+    await cambiar(grupo.reunion.pregunta1, '¿Por qué se quedó Rut?');
+    await tocar(grupo.reunion.apuntar);
+    expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
+    expect(screen.getByDisplayValue('¿Por qué se quedó Rut?')).toBeTruthy();
+  });
+});
+
+it('en una lectura terminada lo mío se quita, y ya no se cambia', () => {
+  const opciones = (sePuedeEscribir: boolean) =>
+    renderizar(
+      <OpcionesDeUnPensamiento
+        pensamiento={{
+          id: 'p1',
+          usuarioId: 'ana',
+          nombre: 'Ana',
+          texto: 'Rut se quedó.',
+          enviadoEn: `${HOY}T10:00:00.000Z`,
+          soyYo: true,
+        }}
+        numero={3}
+        trabajando={false}
+        sePuedeEscribir={sePuedeEscribir}
+        alHacer={nada}
+        alEscribir={nada}
+        alAvisar={nada}
+        alCerrar={nada}
+      />,
+    );
+  const enMarcha = opciones(true);
+  expect(screen.getByText(grupo.llevo.cambiar)).toBeTruthy();
+  enMarcha.unmount();
+  opciones(false);
+  expect(screen.queryByText(grupo.llevo.cambiar)).toBeNull();
+  expect(screen.getByText(grupo.llevo.retirar)).toBeTruthy();
+});
+
+it('con la letra grande, quién la organiza va debajo de su nombre', () => {
+  const montar = () =>
+    renderizar(
+      <QuienesLeen
+        personas={[{ usuarioId: 'luis', nombre: 'Luis', soyYo: false }]}
+        sinCargar={null}
+        organizadorId="luis"
+        alCerrar={nada}
+      />,
+    );
+  const conLetra = (fontScale: number) =>
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 390, height: 844, scale: 2, fontScale });
+  conLetra(1);
+  const normal = montar();
+  expect(screen.UNSAFE_queryByType(Insignia)).toBeTruthy();
+  normal.unmount();
+  conLetra(1.6);
+  montar();
+  expect(screen.UNSAFE_queryByType(Insignia)).toBeNull();
+  expect(screen.getByText(grupo.grupo.organiza)).toBeTruthy();
+  jest.restoreAllMocks();
+});
+
+describe('el código', () => {
+  const montar = (extra: Partial<Parameters<typeof PantallaCodigoDelGrupo>[0]> = {}) => {
+    const alBuscar = jest.fn();
+    renderizar(
+      <PantallaCodigoDelGrupo
+        buscando={false}
+        fallo={null}
+        resultado={null}
+        alBuscar={alBuscar}
+        alCambiar={nada}
+        alVolver={nada}
+        {...extra}
+      />,
+    );
+    return alBuscar;
+  };
+
+  it('vale como se dicte: en minúsculas, con espacios o con guiones', async () => {
+    const alBuscar = montar();
+    const campo = screen.getByLabelText(grupo.codigo.campo);
+    await act(async () => void fireEvent.changeText(campo, 'abcd-23'));
+    await tocar(grupo.codigo.buscar);
+    expect(alBuscar).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.changeText(campo, 'abcd-2 345'));
+    await act(async () => void fireEvent(campo, 'submitEditing'));
+    expect(alBuscar).toHaveBeenCalledWith('ABCD2345');
+  });
+
+  it('mientras se busca no se vuelve a pedir', async () => {
+    const alBuscar = montar({ escrito: 'ABCD2345', buscando: true });
+    const campo = screen.getByLabelText(grupo.codigo.campo);
+    await act(async () => void fireEvent(campo, 'submitEditing'));
+    expect(alBuscar).not.toHaveBeenCalled();
+  });
+});
+
+it('quien no está en ningún grupo puede empezar una igual, con invitación', async () => {
+  const alElegir = jest.fn();
+  const invitacion = {
+    alcance: 'invited',
+    id: 'iglesia-1',
+    nombre: 'El Olivo',
+    iglesia: 'El Olivo',
+  } as const;
+  renderizar(<PantallaConQuienLeer sitios={[invitacion]} alElegir={alElegir} alVolver={nada} />);
+  await tocar(new RegExp(`^${grupo.proponer.invited}`));
+  expect(alElegir).toHaveBeenCalledWith(invitacion);
 });
