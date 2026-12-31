@@ -5,6 +5,8 @@ export const ORIGENES = [
   'cita',
   'tarea',
   'habito',
+  /** Lo que toca leer de un plan. */
+  'lectura',
   'oracion',
   'sermon',
   'iglesia',
@@ -36,7 +38,10 @@ export interface Renglon {
   readonly deCadaDia: boolean;
   /** De una cita, los puntos que quedan por tratar. Sin ninguno, no está. */
   readonly porTratar?: number;
-  /** De un paso, cómo se llama lo que se prepara: él solo dice «Repasarlo». */
+  /**
+   * De un paso, cómo se llama lo que se prepara: él solo dice «Repasarlo». De una lectura, el
+   * plan.
+   */
   readonly deQue?: string;
   /** Algo a lo que se iba a ir y la iglesia ha cancelado. */
   readonly cancelado?: true;

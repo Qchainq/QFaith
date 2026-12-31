@@ -52,7 +52,7 @@ export interface Decision {
   readonly pedido: RecordatorioPedido;
   /**
    * Los días en que suena, de aquí a `DIAS_POR_DELANTE`. El que es de un solo día lo lleva
-   * aunque caiga más lejos.
+   * aunque caiga más lejos, y el que empieza más allá, su primero.
    */
   readonly dias: readonly string[];
   /** Los que le tocaban y ya tienen el máximo. */
@@ -95,6 +95,25 @@ function crearCuenta(maximo: number) {
   };
 }
 
+/** Si le toca ese día: por lo que se repite, y porque ya ha empezado, no ha acabado ni descansa. */
+const leTocaEl = (
+  { recordatorio, desdeEl = '', hastaEl, descansos = [] }: RecordatorioPedido,
+  dia: string,
+): boolean =>
+  tocaEse(recordatorio.repeticion, dia) &&
+  dia >= desdeEl &&
+  (hastaEl === undefined || dia <= hastaEl) &&
+  !descansos.some(({ desde, hasta }) => dia >= desde && dia <= hasta);
+
+/**
+ * El primero de lo que empieza más allá de lo que se mira. Basta con ese: al tocarlo se abre la
+ * aplicación, y para entonces ya se ven los demás.
+ */
+const suPrimerDia = (pedido: RecordatorioPedido, desdeEl: string): readonly string[] =>
+  Array.from({ length: DIAS_POR_DELANTE }, (_, i) => moverDia(desdeEl, i))
+    .filter((dia) => leTocaEl(pedido, dia))
+    .slice(0, 1);
+
 const seOye = (fecha: string, minutoDelDia: MinutoDelDia, ahora: Date): boolean =>
   instanteDe(fecha, minutoDelDia) > ahora;
 
@@ -116,7 +135,7 @@ export function decidirAvisos(
   const cuenta = crearCuenta(preferencias.limites.espiritualesAlDia);
 
   return pedidos.map((pedido): Decision => {
-    const { categoria, hastaEl, hechoEl, recordatorio } = pedido;
+    const { categoria, desdeEl = '', hastaEl, hechoEl, recordatorio } = pedido;
     const { minutoDelDia, repeticion } = recordatorio;
     const callado = (motivo: string, sinSitio: readonly string[] = []): Decision => ({
       pedido,
@@ -158,9 +177,9 @@ export function decidirAvisos(
     const leTocan = (
       repeticion.tipo === 'unica'
         ? [repeticion.fecha]
-        : proximos.filter(
-            (dia) => tocaEse(repeticion, dia) && (hastaEl === undefined || dia <= hastaEl),
-          )
+        : desdeEl > ultimo
+          ? suPrimerDia(pedido, desdeEl)
+          : proximos.filter((dia) => leTocaEl(pedido, dia))
     )
       // Lo que ya está hecho no hace falta recordarlo. Si había sonado antes, sonó.
       .filter((dia) => dia !== hechoEl || !seOye(dia, minutoDelDia, ahora));
@@ -174,7 +193,8 @@ export function decidirAvisos(
     if (dias.length === 0 && sinSitio.length > 0) {
       return callado('notificaciones.errores.limiteAlcanzado', sinSitio);
     }
-    cuenta.anotar(recordatorio, dias, hastaEl === undefined || hastaEl > ultimo);
+    const sigue = (hastaEl === undefined || hastaEl > ultimo) && desdeEl <= ultimo;
+    cuenta.anotar(recordatorio, dias, sigue);
     return { pedido, dias, sinSitio };
   });
 }

@@ -163,7 +163,7 @@ export function AgendaContenedor({
   // Hasta que se haga otra cosa.
   const [recienQuitado, setRecienQuitado] = useState<RecienQuitado | null>(null);
 
-  const { hay, ilegibles, cargando, sinCargar, sinEventos } = useAgenda(repositorioIglesia);
+  const { hay, ilegibles, cargando, sinCargar, sinEventos } = useAgenda(hoy, repositorioIglesia);
   const buscar = useBuscarApunte();
   const guardar = useGuardarApunte();
   const alternarTarea = useAlternarTarea();

@@ -38,8 +38,12 @@ export interface RecordatorioPedido extends LoSenalado {
   readonly recordatorio: Recordatorio;
   /** Un día en que ya está hecho: ese no hace falta. */
   readonly hechoEl?: string;
+  /** El primer día en que toca, si lo que se repite todavía no ha empezado. */
+  readonly desdeEl?: string;
   /** El último día en que toca, si lo que se repite tiene fin. */
   readonly hastaEl?: string;
+  /** Tramos en que no toca, con los dos días incluidos. */
+  readonly descansos?: readonly { readonly desde: string; readonly hasta: string }[];
   /** De cuándo es lo que se recuerda. Entre los de su tipo, los de antes tienen sitio antes. */
   readonly creadoEn?: string;
 }

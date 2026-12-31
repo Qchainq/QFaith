@@ -67,7 +67,8 @@
       "prayer_updates": "Seguir con lo que anotabas de una petición",
       "encounters": "Seguir con lo de una reunión",
       "people": "Seguir con la ficha de una persona",
-      "teachings": "Seguir con lo que preparabas"
+      "teachings": "Seguir con lo que preparabas",
+      "user_reading_plans": "Seguir con tu plan de lectura"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -101,6 +102,12 @@
     "tuAgenda": "Tu agenda de hoy",
     "yMas_one": "Y {{count}} cosa más",
     "yMas_other": "Y {{count}} cosas más",
+    "lecturaDeHoy": {
+      "titulo": "Tu lectura de hoy",
+      "verPlan": "Ver el plan",
+      "verPlanes": "Ver planes",
+      "leida": "Leída"
+    },
     "esperanRespuesta_one": "{{count}} persona espera tu respuesta en la iglesia",
     "esperanRespuesta_other": "{{count}} personas esperan tu respuesta en la iglesia",
     "semana": {
@@ -860,7 +867,7 @@
       },
       "empezar": {
         "habito": "Empezar un hábito",
-        "plan": "Ver los planes",
+        "plan": "Crear un plan",
         "predicacion": "Preparar una"
       },
       "cuantosPorSemana": "¿Cuántos días por semana?"
@@ -904,7 +911,7 @@
         "habito": "Ver el hábito",
         "personas": "Poner una cita",
         "diario": "Escribir en el diario",
-        "plan": "Ir a tus planes",
+        "plan": "Ver el plan",
         "predicacion": "Seguir preparándola"
       }
     },
@@ -960,12 +967,14 @@
     "encenderTipo": "Encender estos avisos",
     "permitir": "Permitir los avisos",
     "abrirAjustes": "Abrir los ajustes del teléfono",
+    "yaHayHabitoDeLeer": "Tu hábito «{{habito}}» ya te avisa para leer ({{hora}}). Con la misma hora, los dos llegan juntos en un solo aviso.",
     "situacion": {
-      "sinPreguntar": "Este teléfono todavía no tiene permiso para avisarte, así que tus recordatorios no sonarán. Solo lo usamos para los que pongas tú: de tu agenda, de tus hábitos, para orar y de lo que te propongas al escuchar un sermón. En tu perfil, en «Configuración», eliges de cuáles.",
+      "sinPreguntar": "Este teléfono todavía no tiene permiso para avisarte, así que tus recordatorios no sonarán. Solo lo usamos para los que pongas tú: de tu agenda, de tus hábitos, para leer la Biblia, para orar y de lo que te propongas al escuchar un sermón. En tu perfil, en «Configuración», eliges de cuáles.",
       "porPedir": "Al guardar, el teléfono te pedirá permiso para avisarte. Solo lo usamos para los recordatorios que pongas tú, y en tu perfil, en «Configuración», eliges de qué tipo.",
       "apagados": "Ahora tienes los avisos apagados en Agenda de Líder. Enciéndelos para que este suene.",
       "apagados_agenda": "Tienes apagados los avisos de tu agenda. Enciéndelos para que este suene.",
       "apagados_habito": "Tienes apagados los avisos de tus hábitos. Enciéndelos para que este suene.",
+      "apagados_lectura": "Tienes apagados los avisos de lectura. Enciéndelos para que este suene.",
       "apagados_oracion": "Tienes apagados los avisos de oración. Enciéndelos para que este suene.",
       "apagados_sermon": "Tienes apagados los avisos de sermones. Enciéndelos para que este suene.",
       "denegado": "Este teléfono no permite avisos de Agenda de Líder. Puedes permitirlos en sus ajustes.",
@@ -1627,7 +1636,7 @@
       "silencio": "Horas sin avisos",
       "maxDiarios": "Avisos al día, como mucho",
       "maxDiariosNinguno": "Ninguno",
-      "maxDiariosNota": "Vale para hábitos, oración y sermones. Los de tu agenda van aparte.",
+      "maxDiariosNota": "Vale para hábitos, lectura, oración y sermones. Los de tu agenda van aparte.",
       "tipos": {
         "titulo": "Qué avisos quieres",
         "agenda": {
@@ -1637,6 +1646,10 @@
         "habito": {
           "nombre": "Hábitos",
           "deQue": "Los que tengan recordatorio"
+        },
+        "lectura": {
+          "nombre": "Lectura",
+          "deQue": "Los planes que tengan recordatorio"
         },
         "oracion": {
           "nombre": "Oración",
@@ -2843,7 +2856,7 @@
       "noExiste": "Eso ya no está disponible.",
       "requiereDesbloqueo": "Desbloquea Agenda de Líder para continuar."
     },
-    "canal": "Hábitos, oración y sermones",
+    "canal": "Hábitos, lectura, oración y sermones",
     "canalDeAgenda": "Agenda"
   },
   "pulso": {
@@ -3072,7 +3085,6 @@
       "ti": "¿Qué te dice a ti?",
       "recordar": "¿Qué quieres recordar?"
     },
-    "marcarLeido": "Marcar como leído",
     "reflexion": "¿Qué quieres recordar de hoy?",
     "guardarReflexion": "Guardar lo que escribí",
     "preguntas": "Para pensar",
@@ -3108,6 +3120,519 @@
     "camino": {
       "ahora": "Día {{dia}}, por el que vas",
       "leido": "Día {{dia}}, leído"
+    },
+    "enLaBiblia": {
+      "deHoy": {
+        "uno": "Lectura de hoy",
+        "varios": "Lectura de hoy · {{cual}} de {{de}}"
+      },
+      "otra": {
+        "uno": "Lectura {{numero}}",
+        "varios": "Lectura {{numero}} · {{cual}} de {{de}}"
+      },
+      "leidoYSeguir": "Leído · seguir con {{capitulo}}",
+      "seguir": "Seguir con {{capitulo}}",
+      "terminarHoy": "Terminar la lectura de hoy",
+      "terminar": "Terminar la lectura",
+      "volver": "Volver al plan",
+      "yaLeido": "Ya lo has leído"
+    },
+    "propio": {
+      "puertas": {
+        "crear": "Crear mi plan",
+        "crearDetalle": "Elige qué leer y en cuánto tiempo",
+        "grupo": "Leer en grupo",
+        "grupoDetalle": "Con tu grupo o con tu iglesia"
+      },
+      "tarjeta": {
+        "leer": "Leer",
+        "verPlan": "Ver el plan",
+        "llevas_one": "Llevas 1 lectura",
+        "llevas_other": "Llevas {{count}} lecturas",
+        "noEsta": "Este plan ya no está aquí. Si lo borraste, está en la papelera.",
+        "ilegible": "Este plan no se puede abrir en este teléfono. Sigue guardado."
+      },
+      "plazo": {
+        "dias_one": "{{count}} día",
+        "dias_other": "{{count}} días",
+        "semanas_one": "{{count}} semana",
+        "semanas_other": "{{count}} semanas",
+        "meses_one": "{{count}} mes",
+        "meses_other": "{{count}} meses",
+        "anos_one": "{{count}} año",
+        "anos_other": "{{count}} años"
+      },
+      "queDias": {
+        "todos": "todos los días",
+        "tramo": "de {{desde}} a {{hasta}}"
+      },
+      "vista": {
+        "cadaDia_one": "Un capítulo · {{minutos}} min cada día",
+        "cadaDia_other": "Unos {{count}} capítulos · {{minutos}} min cada día",
+        "cadaVez_one": "Un capítulo · {{minutos}} min cada día que leas",
+        "cadaVez_other": "Unos {{count}} capítulos · {{minutos}} min cada día que leas",
+        "termina": "Terminas hacia el {{dia}}",
+        "sobraTiempo": "Con un capítulo cada vez, terminas antes.",
+        "conEstosDias": "Si lees {{dias}}, te dura todo ese tiempo.",
+        "leerEsosDias": "Leer {{dias}}"
+      },
+      "crear": {
+        "titulo": "Crear mi plan",
+        "paso": "Paso {{paso}} de {{total}}",
+        "que": "¿Qué quieres leer?",
+        "detalle": {
+          "biblia": "De Génesis a Apocalipsis",
+          "nuevo": "De Mateo a Apocalipsis",
+          "antiguo": "De Génesis a Malaquías",
+          "evangelios": "Mateo, Marcos, Lucas y Juan",
+          "salmosYProverbios": "Oraciones y consejos para cada día",
+          "libros": "Uno o varios, los que tú quieras"
+        },
+        "elegirLibros": "Elegir libros",
+        "queLibros": "¿Qué libros?",
+        "ningunLibro": "Toca los libros que quieras leer.",
+        "todos": "Todos",
+        "todosLosDe": "Todos: {{parte}}",
+        "capitulos_one": "{{count}} capítulo",
+        "capitulos_other": "{{count}} capítulos",
+        "tiempo": "¿En cuánto tiempo?",
+        "otro": "Otro",
+        "comoDecirlo": "Cómo quieres decirlo",
+        "enDias": "Días",
+        "hastaUnaFecha": "Fecha",
+        "alDia": "Capítulos",
+        "cuantosDias": "¿Cuántos días?",
+        "unidadDias": "días",
+        "cuantosAlDia": "¿Cuántos capítulos al día?",
+        "unidadAlDia": "capítulos al día",
+        "hastaCuando": "¿Cuándo quieres terminar?",
+        "fechaImposible": "Elige un día que venga después de empezar.",
+        "sinDias": "Elige al menos un día para leer.",
+        "continuar": "Continuar",
+        "asiQueda": "Así queda tu plan",
+        "primeras": "Tus primeras lecturas",
+        "siQuieres": "Si quieres cambiar algo",
+        "cuandoEmpiezas": "¿Cuándo empiezas?",
+        "empiezas": {
+          "hoy": "Empiezas hoy",
+          "manana": "Empiezas mañana",
+          "otro": "Empiezas el {{dia}}"
+        },
+        "comienzo": {
+          "lunes": "El lunes",
+          "dia1": "El día 1",
+          "otroDia": "Otro día"
+        },
+        "queDiaEmpiezas": "¿Qué día empiezas?",
+        "queDias": "¿Qué días lees?",
+        "lees": "Lees {{dias}}",
+        "orden": "¿En qué orden?",
+        "nombre": "Nombre del plan",
+        "empezar": "Empezar"
+      },
+      "plan": {
+        "hoy": "La lectura de hoy",
+        "proxima": "Tu próxima lectura",
+        "marcar": "Marcar como leída",
+        "leida": "Leída",
+        "siguiente": {
+          "hoy": "La siguiente es {{lectura}}, hoy.",
+          "manana": "La siguiente es {{lectura}}, mañana.",
+          "otro": "La siguiente es {{lectura}}, el {{dia}}."
+        },
+        "terminasteLibro": "Con esta lectura has terminado {{libros}}.",
+        "seguirLeyendo": "Seguir leyendo",
+        "deshacer": "Deshacer",
+        "semana": "Esta semana",
+        "yaLeida": "{{lectura}}, leída",
+        "llevas": "Lo que llevas",
+        "lecturas_one": "{{count}} lectura",
+        "lecturas_other": "{{count}} lecturas",
+        "librosEnteros_one": "Un libro entero: {{libros}}",
+        "librosEnteros_other": "{{count}} libros enteros: {{libros}}",
+        "muchosLibros_one": "{{count}} libro entero",
+        "muchosLibros_other": "{{count}} libros enteros",
+        "todas": "Todas las lecturas",
+        "todasDetalle": "Abre la que quieras",
+        "ajustar": "Ajustar el plan",
+        "ajustarDetalle": "El ritmo, los días, el recordatorio y el nombre",
+        "ajustarDetalleSinRitmo": "Los días y el recordatorio"
+      },
+      "lecturas": {
+        "verlas": "Cómo verlas",
+        "porLibro": "Por libro",
+        "porMes": "Por mes",
+        "leidas_one": "{{count}} leída",
+        "leidas_other": "{{count}} leídas",
+        "cuandoQuieras": "Para cuando quieras",
+        "ahora": "Vas por aquí"
+      },
+      "lectura": {
+        "posicion": "Lectura {{numero}} de {{total}}",
+        "minutos_one": "{{count}} min",
+        "minutos_other": "{{count}} min",
+        "anterior": "Lectura anterior",
+        "siguiente": "Lectura siguiente",
+        "seguirAqui": "Seguir desde aquí",
+        "seguirAquiDetalle": "El plan sigue por esta lectura. Las de antes quedan como están, y puedes volver a ellas cuando quieras.",
+        "quitarMarca": "Quitar la marca de leída"
+      },
+      "ajustar": {
+        "ritmo": "¿A qué ritmo?",
+        "igual": "Dejarlo como está",
+        "igualDetalle": "Si paras unos días, la fecha se mueve sola.",
+        "fecha": "Acabar para una fecha",
+        "fechaDetalle": "Se reparte otra vez lo que viene.",
+        "alDia": "Más despacio o más deprisa",
+        "alDiaDetalle": "Elige cuántos capítulos cada vez.",
+        "cuantosCadaVez": "¿Cuántos capítulos cada vez?",
+        "unidadCadaVez": "capítulos cada vez",
+        "loLeido": "Lo que ya has leído se queda como está.",
+        "delGrupo": "Las lecturas de este plan las lleva tu grupo. Aquí cambias tus días, tu recordatorio y el nombre.",
+        "pausar": "Pausar el plan",
+        "retomar": "Retomar el plan",
+        "borrar": "Borrar el plan",
+        "borrarPregunta": "El plan y lo que escribiste en él irán a la papelera. Puedes recuperarlos durante 30 días.",
+        "borrarConfirmar": "Llevarlo a la papelera"
+      },
+      "fin": {
+        "mensaje": "Lo terminaste. Lo que has leído se queda contigo.",
+        "fechas": "Del {{desde}} al {{hasta}}",
+        "unDia": "El {{dia}}",
+        "memorial": "Guardarlo en el Memorial",
+        "guardado": "Ya está en tu Memorial.",
+        "recuerdo": "Terminé de leer: {{plan}}",
+        "repetir": "Volver a leerlo",
+        "otro": "Crear otro plan"
+      }
+    },
+    "temas": {
+      "empezar": "Para empezar a leer",
+      "momentos": "Para lo que estás viviendo",
+      "familia": "En casa",
+      "servir": "Para servir a otros",
+      "fechas": "Navidad y Pascua",
+      "otros": "Otros planes"
+    },
+    "grupo": {
+      "titulo": "Leer en grupo",
+      "descripcion": "Cada quien en su teléfono, y todos lo mismo",
+      "deAntes": "Esto es lo último que vimos. Se pondrá al día cuando haya conexión.",
+      "sinNombre": "Alguien de tu iglesia",
+      "personas_one": "{{count}} persona",
+      "personas_other": "{{count}} personas",
+      "conQuien": {
+        "church": "Toda la iglesia",
+        "invited": "Con invitación"
+      },
+      "noDisponible": {
+        "titulo": "Todavía no está disponible",
+        "mensaje": "Leer en grupo llegará en cuanto actualicemos el servidor. Tus planes funcionan como siempre."
+      },
+      "sinIglesia": {
+        "titulo": "Se lee con gente de tu iglesia",
+        "mensaje": "Únete a tu iglesia y podrás leer la Biblia con un grupo: las mismas lecturas, cada quien en su teléfono.",
+        "ir": "Ir a Iglesia"
+      },
+      "esperando": {
+        "titulo": "Falta que te contesten",
+        "mensaje": "Has pedido entrar en {{iglesia}}. Cuando te acepten, podrás leer con su gente."
+      },
+      "vacia": {
+        "titulo": "Leer acompañado",
+        "mensaje": "Elige un libro y en cuánto tiempo, y proponlo a tu grupo. Lo empiezan el mismo día y cada quien lo lleva en su teléfono."
+      },
+      "mias": "En las que lees",
+      "porUnirse": "Puedes unirte",
+      "terminadas": "Las que ya leyeron",
+      "empezarOtra": "Empezar otra",
+      "proponer": {
+        "titulo": "Proponer una lectura",
+        "detalle": "A tu grupo, o a quien invites",
+        "conQuien": "¿Con quién quieres leer?",
+        "group": "Lo verán quienes están en el grupo",
+        "church": "Toda la iglesia",
+        "churchDetalle": "Lo verá todo el mundo en {{iglesia}}",
+        "invited": "Con quien yo invite",
+        "invitedDetalle": "Con un código, para gente de {{iglesia}}",
+        "enviar": "Proponerla",
+        "paraQuien": "La leerán juntos",
+        "hecha": "Lista. Quienes están en {{nombre}} ya pueden unirse.",
+        "hechaConCodigo": "Lista. Comparte el código con quien quieras que lea contigo.",
+        "asiQueda": "Así queda la lectura"
+      },
+      "codigo": {
+        "titulo": "Tengo un código",
+        "detalle": "Te lo da quien organiza la lectura",
+        "campo": "Código",
+        "ayuda": "Son ocho letras y números.",
+        "buscar": "Buscar",
+        "noExiste": "Ese código no está. Repásalo con quien te lo dio.",
+        "otraIglesia": "Es de {{iglesia}}",
+        "otraIglesiaTexto": "Para leer con ese grupo, únete antes a esa iglesia. Su código es {{codigo}}.",
+        "compartir": "Compartir el código",
+        "copiar": "Copiarlo",
+        "copiado": "Copiado",
+        "deLaLectura": "Código de esta lectura",
+        "soloDeAqui": "Solo vale para gente de {{iglesia}}.",
+        "mensaje": "Te invito a leer «{{titulo}}» conmigo en Agenda de Líder. En Planes, entra en Leer en grupo y escribe este código: {{codigo}}"
+      },
+      "ficha": {
+        "que": "Qué se lee",
+        "cuanto": "Cuánto",
+        "cuantoDetalle_one": "Un capítulo, {{minutos}} min, {{dias}}",
+        "cuantoDetalle_other": "Unos {{count}} capítulos, {{minutos}} min, {{dias}}",
+        "desde": "Desde cuándo",
+        "empieza": {
+          "hoy": "Empiezan hoy",
+          "manana": "Empiezan mañana",
+          "ayer": "Empezaron ayer",
+          "antes": "Empezaron el {{dia}}",
+          "despues": "Empiezan el {{dia}}"
+        },
+        "termina": "Terminan hacia el {{dia}}",
+        "quien": "Quién la organiza",
+        "cuantas": "Quiénes participan",
+        "unirme": "Unirme",
+        "ponerlaEnMarcha": "Seguirla en este teléfono",
+        "yaEstas": "Ya participas, pero tu plan no está en este teléfono. Aquí lo pones en marcha.",
+        "porDonde": "¿Por dónde empiezas?",
+        "conElGrupo": "Con el grupo",
+        "conElGrupoDetalle": "Por {{lectura}}. Lo de antes se queda sin leer, y puedes volver.",
+        "principio": "Desde el principio, a tu ritmo",
+        "principioDetalle": "Por {{lectura}}. Puedes ir con el grupo cuando quieras.",
+        "hecha": "Ya lees con el grupo. La tienes también en tus planes."
+      },
+      "queVeran": {
+        "titulo": "Qué verán las demás personas",
+        "nombre": "Tu nombre en {{iglesia}}",
+        "avance": "Lo que has leído, solo si lo enciendes",
+        "nunca": "Lo que escribes para ti, nunca"
+      },
+      "compartir": {
+        "etiqueta": "Compartir mi avance",
+        "explicacion": "Verán tu nombre en las que ya has leído. Nunca verán cuáles te faltan. Puedes apagarlo cuando quieras, y se borra."
+      },
+      "hoy": {
+        "lee": "Hoy el grupo lee",
+        "corta": "Hoy: {{lectura}}",
+        "leida": "Ya la has leído",
+        "empiezan": {
+          "manana": "Mañana empiezan con",
+          "otro": "El {{dia}} empiezan con"
+        },
+        "siguiente": {
+          "manana": "Mañana el grupo lee",
+          "otro": "El {{dia}} el grupo lee"
+        },
+        "descanso": "El grupo descansa hasta el {{dia}}.",
+        "descansoCorta": "De descanso hasta el {{dia}}",
+        "ver": "Ver con el grupo"
+      },
+      "miSitio": {
+        "vas": "Tú vas por {{lectura}}",
+        "nota": "Puedes ir por la misma que el grupo. Lo que te saltes se queda sin leer, y puedes volver cuando quieras.",
+        "conElGrupo": "Ir con el grupo",
+        "aMiRitmo": "Seguir a mi ritmo",
+        "yaVas": "Ya vas por la misma que el grupo."
+      },
+      "sinPlan": {
+        "texto": "Participas, pero tu plan no está en este teléfono.",
+        "poner": "Seguirla aquí"
+      },
+      "yaNoEsta": {
+        "texto": "Esta lectura en grupo ya no está. Tu plan sigue contigo, con todo lo que has leído.",
+        "seguir": "Seguir por mi cuenta"
+      },
+      "quienes": {
+        "titulo": "Quién la ha leído",
+        "hoy_one": "{{nombres}} ya leyó la de hoy",
+        "hoy_other": "{{nombres}} ya leyeron la de hoy",
+        "otra_one": "{{nombres}} la leyó",
+        "otra_other": "{{nombres}} la leyeron",
+        "mas_one": "{{count}} persona más",
+        "mas_other": "{{count}} personas más",
+        "soloTu": "Ya la has leído. Cuando alguien más lo comparta, lo verás aquí.",
+        "nadie": "Cuando alguien la lea y quiera contarlo, lo verás aquí.",
+        "deOtra": "Quién ha leído {{lectura}}"
+      },
+      "animo": {
+        "titulo": "Déjales un ánimo",
+        "amen": "Amén",
+        "did_me_good": "Me ha hecho bien",
+        "thanks_for_reading": "Gracias por leer conmigo",
+        "praying_for_group": "Oro por el grupo"
+      },
+      "llevo": {
+        "titulo": "Lo que me llevo",
+        "invitacion": "Una frase basta. Solo la leen quienes leen contigo, y va cifrada para cada persona.",
+        "escribir": "Escribir lo que me llevo",
+        "tuya": "Tú",
+        "cambiar": "Cambiar lo que escribiste",
+        "retirar": "Quitarlo para todos",
+        "retirarPregunta": "Dejará de verlo todo el grupo. Quien ya lo leyó puede recordarlo.",
+        "retirarSi": "Quitarlo",
+        "opciones": "Más opciones: lo de {{nombre}}",
+        "misOpciones": "Más opciones: lo tuyo",
+        "opcionesTitulo": "Lo de {{nombre}}",
+        "quitar": "Quitar de mi lista",
+        "quitarPregunta": "Dejarás de verlo aquí, y no se puede volver atrás. No se lo diremos a quien lo escribió.",
+        "quitarSi": "Quitarlo",
+        "dejar": "Dejar de recibir de esta persona",
+        "dejarPregunta": "No verás lo que comparta aquí ni en oración, ni le llegará lo que compartas tú. No le diremos nada. Puedes volver a recibir cuando quieras, desde el menú de Iglesia.",
+        "dejarSi": "Dejar de recibir",
+        "avisar": "Avisar de un abuso",
+        "avisarNota": "Nos llega quién lo escribió, en qué lectura y el motivo. El texto no: va cifrado y no podemos leerlo. A esa persona no le diremos que has avisado.",
+        "ilegibles_one": "Hay {{count}} que este teléfono no puede abrir.",
+        "ilegibles_other": "Hay {{count}} que este teléfono no puede abrir.",
+        "campo": "¿Qué te llevas de esta lectura?",
+        "ayuda": "Una frase corta. Se puede quitar después.",
+        "enviar": "Enviar",
+        "llega_one": "Le ha llegado a {{count}} persona.",
+        "llega_other": "Les ha llegado a {{count}} personas.",
+        "llegaSoloATi": "Guardado. Lo verás aquí, y de momento nadie más.",
+        "sinClave_one": "A {{count}} persona todavía no: tiene que abrir antes la aplicación.",
+        "sinClave_other": "A {{count}} personas todavía no: tienen que abrir antes la aplicación.",
+        "hecho": {
+          "retirar": "Quitado. El grupo ya no lo ve.",
+          "quitar": "Quitado de tu lista.",
+          "dejarDeRecibir": "Ya no recibirás lo que comparta esa persona. Puedes cambiarlo en el menú de Iglesia.",
+          "avisar": "Aviso enviado. Gracias por contarlo."
+        },
+        "nadie": "Nadie escribió nada en esta.",
+        "privado": "Solo lo leen quienes leen contigo, y va cifrado para cada persona.",
+        "caben_one": "Cabe {{count}} letra más.",
+        "caben_other": "Caben {{count}} letras más."
+      },
+      "semana": {
+        "titulo": "Esta semana",
+        "otra": "Del {{desde}} al {{hasta}}",
+        "anterior": "Semana anterior",
+        "siguiente": "Semana siguiente",
+        "sinLecturas": "Esa semana el grupo no lee.",
+        "leida": "{{dia}} · leída"
+      },
+      "una": {
+        "leer": "Leer {{lectura}}"
+      },
+      "libros": {
+        "terminado": "El grupo ha terminado {{libros}}",
+        "hoy": "Hoy el grupo termina {{libros}}",
+        "nota": "Una buena ocasión para contarse qué se lleva cada quien."
+      },
+      "grupo": {
+        "titulo": "El grupo",
+        "quienes": "Quiénes participan",
+        "reunion": "Preparar la reunión",
+        "reunionDetalle": "Una cita en tu Agenda, con la semana y de qué hablar",
+        "invitar": "Invitar a alguien",
+        "sinNadie": "Todavía no se ha unido nadie más.",
+        "organiza": "La organiza"
+      },
+      "menu": {
+        "descansos": "Semanas de descanso",
+        "renombrar": "Cambiar el nombre",
+        "terminar": "Terminar la lectura",
+        "retirar": "Retirar esta lectura",
+        "salir": "Salir de la lectura",
+        "avisar": "Avisar de un abuso",
+        "verPlan": "Ver mi plan"
+      },
+      "salir": {
+        "titulo": "¿Salir de la lectura?",
+        "quePasa": "Tu plan sigue contigo, con todo lo que has leído. Se borra del grupo lo que compartías.",
+        "quePasaSiOrganizas": "Tu plan sigue contigo, con todo lo que has leído. Se borra del grupo lo que compartías, y pasa a organizarla quien más tiempo lleva.",
+        "quePasaSiEstasSolo": "Tu plan sigue contigo, con todo lo que has leído. Como no hay nadie más, la lectura del grupo se cierra.",
+        "si": "Salir",
+        "hecho": "Ya no estás en esa lectura. Tu plan sigue contigo."
+      },
+      "terminar": {
+        "titulo": "¿Terminar la lectura?",
+        "quePasa": "Se cierra para todo el grupo, y ya no podrá unirse nadie. El plan de cada persona sigue siendo suyo.",
+        "si": "Terminarla",
+        "hecho": "La lectura ha terminado para todo el grupo."
+      },
+      "retirar": {
+        "titulo": "¿Retirar esta lectura?",
+        "quePasa": "Desaparece para todo el mundo, con lo que se haya compartido en ella. El plan de cada persona sigue siendo suyo.",
+        "si": "Retirarla",
+        "hecho": "La lectura se ha retirado."
+      },
+      "avisar": {
+        "nota": "Nos llega el nombre de la lectura, quién la organiza y el motivo. A esa persona no le diremos que has avisado.",
+        "hecho": "Aviso enviado. Gracias por contarlo."
+      },
+      "descansos": {
+        "titulo": "Semanas de descanso",
+        "explicacion": "Esos días el grupo no lee, y todo lo que viene después se corre para todo el mundo.",
+        "nuevo": "Poner un descanso",
+        "desde": "Desde",
+        "hasta": "Hasta",
+        "seMueve": "El grupo terminaría hacia el {{dia}}. Ahora termina hacia el {{antes}}.",
+        "noMueve": "En esos días no hay lecturas: no cambia nada.",
+        "masLargo": "Un descanso puede durar hasta tres meses.",
+        "poner": "Poner el descanso",
+        "puestos": "Los que hay",
+        "delAl": "Del {{desde}} al {{hasta}}",
+        "unDia": "El {{dia}}",
+        "quitar": "Quitar el descanso: {{cual}}",
+        "ninguno": "No hay ninguno puesto."
+      },
+      "renombrar": {
+        "titulo": "El nombre",
+        "campo": "Nombre",
+        "ayuda": "Lo ve todo el grupo."
+      },
+      "reunion": {
+        "titulo": "Preparar la reunión",
+        "nota": "Queda en tu Agenda, y solo la ves tú",
+        "campo": "Cómo se llama",
+        "nombrePuesto": "Reunión: {{nombre}}",
+        "dia": "Qué día",
+        "hora": "A qué hora",
+        "puntos": "De qué hablar",
+        "puntosNota": "Quita lo que no quieras. En la Agenda puedes cambiarlo y añadir más.",
+        "leido": "Lo que leímos: {{lectura}}",
+        "pregunta1": "¿Qué parte se te quedó, y por qué?",
+        "pregunta2": "¿Qué nos dice de cómo es Dios?",
+        "pregunta3": "¿Qué queremos hacer distinto esta semana?",
+        "apuntar": "Apuntar en mi Agenda",
+        "hecha": "Apuntada en tu Agenda para el {{dia}}.",
+        "abrir": "Verla en la Agenda"
+      },
+      "final": {
+        "titulo": "Lo leyeron juntos",
+        "texto_one": "Una lectura, desde el {{dia}}. Gracias por hacer el camino en compañía.",
+        "texto_other": "{{count}} lecturas, desde el {{dia}}. Gracias por hacer el camino en compañía.",
+        "cerrada": "Quien la organizaba la dio por terminada. Gracias por hacer el camino en compañía.",
+        "libros": "Los libros que leyeron",
+        "tuPlan": "Tu plan sigue por {{lectura}}, sin prisa.",
+        "seguir": "Seguir con mi plan",
+        "otra": "Proponer otra lectura"
+      },
+      "enIglesia": {
+        "titulo": "Lo que leen juntos",
+        "ver": "Ver y unirme",
+        "ninguna": "Proponer una lectura",
+        "ningunaDetalle": "Lean la Biblia juntos, cada quien en su teléfono"
+      },
+      "errores": {
+        "suspendido": "De momento no puedes compartir. Si crees que es un error, escríbenos desde Ayuda.",
+        "noTeToca": "Eso lo decide quien organiza la lectura.",
+        "noPuedesProponer": "Para proponerla hay que estar en ese grupo. A toda la iglesia, solo quien la lidera.",
+        "noEsta": "Esta lectura ya no está.",
+        "noCabe": "Ya participan 500 personas, y no caben más.",
+        "noCabenDescansos": "Ya hay doce descansos. Quita alguno para poner otro.",
+        "cerrada": "Esta lectura ya terminó.",
+        "noComparto": "Primero enciende «Compartir mi avance».",
+        "demasiadas": "Hoy no se puede más. Vuelve a probar mañana.",
+        "demasiadasLecturas": "Ya organizas muchas lecturas. Termina alguna para empezar otra.",
+        "demasiadosCodigos": "Has probado muchos códigos hoy. Vuelve a intentarlo mañana.",
+        "noDisponible": "Leer en grupo todavía no está disponible.",
+        "sinEscribir": "Escribe algo antes de enviarlo.",
+        "largo": "Es un poco largo: caben 280 letras.",
+        "sinClaves": "Todavía no se puede enviar: nadie del grupo ha abierto la aplicación desde que existe esto."
+      }
     }
   },
   "arca": {
@@ -3478,6 +4003,7 @@
       "privacidad": "Tu privacidad",
       "telefono": "Tu contraseña y tu teléfono",
       "guardado": "Lo que guardas",
+      "lectura": "Leer la Biblia",
       "avisos": "Recordatorios",
       "cuenta": "Tu cuenta",
       "iglesia": "Tu iglesia"
@@ -3547,6 +4073,14 @@
       "predicar": {
         "pregunta": "¿Puedo predicar con el teléfono en la mano?",
         "respuesta": "Sí. Abre la que preparaste y pulsa «Predicar»: verás una parte cada vez, en letra grande, con el tiempo que llevas. Tocas a la derecha para seguir y a la izquierda para volver. No necesita internet; para tener también los pasajes, descarga antes tu Biblia. Si entra una llamada, al volver sigues en la misma parte."
+      },
+      "plan": {
+        "pregunta": "¿Cómo leo la Biblia con un plan?",
+        "respuesta": "Entra en Planes, pulsa «Crear mi plan» y elige qué leer y en cuánto tiempo: las lecturas se reparten solas. Al terminar cada capítulo, al final de la página está el paso al siguiente. Si un día no lees, el plan te espera por la misma lectura y la fecha se mueve sola. En «Ajustar el plan» cambias el ritmo, los días y el recordatorio."
+      },
+      "leerEnGrupo": {
+        "pregunta": "¿Qué ve el grupo si leemos juntos?",
+        "respuesta": "El nombre con el que entraste en tu iglesia. Lo que has leído, solo si enciendes «Compartir mi avance», y puedes apagarlo cuando quieras. Nadie ve quién no ha leído. Lo que escribes para ti se queda contigo; al grupo solo le llega lo que tú decidas enviarle."
       },
       "crearIglesia": {
         "pregunta": "¿Cómo creo mi iglesia?",
@@ -3664,6 +4198,7 @@
       "cita": "Cita",
       "tarea": "Tarea",
       "habito": "Hábito",
+      "lectura": "Lectura",
       "oracion": "Oración",
       "sermon": "De un sermón",
       "iglesia": "Tu iglesia",
@@ -3901,6 +4436,10 @@
     "meta": {
       "titulo": "Ponerte una meta",
       "detalle": "Algo que quieras cuidar"
+    },
+    "plan": {
+      "titulo": "Crear un plan de lectura",
+      "detalle": "Qué leer, y en cuánto tiempo"
     }
   },
   "hora": {

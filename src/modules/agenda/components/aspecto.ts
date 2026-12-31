@@ -21,6 +21,7 @@ export const TINTE_DE: Readonly<Record<Origen, NombreTinte>> = {
   cita: 'azul',
   tarea: 'dorado',
   habito: 'oliva',
+  lectura: 'oliva',
   oracion: 'arcilla',
   // Es algo por hacer, venga de donde venga.
   sermon: 'dorado',

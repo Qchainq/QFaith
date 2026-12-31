@@ -25,6 +25,7 @@ import { guardarPeticion } from '@modules/oracion/use-cases/gestionPeticiones';
 import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
 import { guardarPersona } from '@modules/personas/use-cases/prepararPersona';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { planConEstasLecturas } from '@modules/planes/use-cases/crearPlan';
 import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
 import { crearRepositorioPulso } from '@modules/pulso/repositories/repositorioPulso';
 import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
@@ -258,6 +259,21 @@ const FORMULARIOS: Readonly<
       await repositorio.completarDia({ ...parametros, totalDias: 7 });
     } else await repositorio.reescribirReflexion(parametros);
     return repositorio.idDelDia(inscripcionId, 1);
+  },
+  // Al corregirlo, su nombre: es lo único que alguien escribe en él.
+  user_reading_plans: async (aparato, nombre, marca) => {
+    const repositorio = crearRepositorioSeguimiento({
+      ...aparato,
+      clavePlanes: () => claveDeDominio('planes'),
+    });
+    const suyo = (await repositorio.inscripciones()).find(({ esPropio }) => esPropio);
+    const { id } =
+      suyo === undefined
+        ? await repositorio.crearPropio(
+            planConEstasLecturas({ nombre, lecturas: ['MRK 1-2'], empieza: DIA, grupo: null }),
+          )
+        : await repositorio.ajustar({ inscripcionId: suyo.id, nombre, marca });
+    return id;
   },
 };
 

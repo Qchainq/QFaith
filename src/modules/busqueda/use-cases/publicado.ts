@@ -2,7 +2,7 @@
 //
 // Ya se ha bajado para enseñarlo en su módulo, y se busca aquí: tampoco para esto sale
 // del teléfono lo que se escribe.
-import { claveDeDia, estaViva, type Inscripcion, type Plan } from '@modules/planes/models/plan';
+import { estaViva, type Inscripcion, type Plan } from '@modules/planes/models/plan';
 import type { Sermon } from '@modules/sermones/models/sermon';
 import { prepararTexto } from '@shared/services/contenido/palabras';
 
@@ -32,7 +32,7 @@ const laDe = (plan: Plan, inscripciones: readonly Inscripcion[]): Inscripcion | 
 };
 
 /**
- * Los planes: los que se siguen, por el día en que van; los demás, en su lista.
+ * Los planes: los que se siguen, el suyo por dentro; los demás, en su lista.
  *
  * El mismo puede llegar dos veces, del catálogo y de lo guardado en el teléfono. Sin
  * conexión solo está lo segundo.
@@ -50,7 +50,7 @@ export function planesQueSeEncuentran(
         : {
             a: 'registro',
             tipo: 'reading_progress',
-            clave: claveDeDia(inscripcion.id, inscripcion.diaActual),
+            clave: inscripcion.id,
           };
     return publicado(
       {

@@ -1,5 +1,6 @@
 // Leer un capítulo: su texto, que es público, y lo que la persona tiene en él, que es
 // suyo y está en el teléfono.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Sitio } from '@shared/components/sitio';
@@ -51,6 +52,11 @@ export interface PropsLecturaContenedor {
   readonly sitio: Sitio;
   readonly anterior: OtroCapitulo | null;
   readonly siguiente: OtroCapitulo | null;
+  /** Lo que va al final, si se lee por algo de fuera. Se le dice cómo darlo por leído aquí. */
+  readonly alAcabar: {
+    readonly rotulo: string;
+    readonly pie: (alDarPorLeido: () => Promise<void>) => ReactNode;
+  } | null;
   readonly alAbrirNota: (nota: NotaBiblica) => void;
   /** Una que aún no existe: de un versículo, o del capítulo entero. */
   readonly alEscribirNota: (versiculo: number | null) => void;
@@ -70,6 +76,7 @@ export function LecturaContenedor({
   sitio,
   anterior,
   siguiente,
+  alAcabar,
   alAbrirNota,
   alEscribirNota,
   alVerCapitulos,
@@ -90,6 +97,8 @@ export function LecturaContenedor({
   const quitarSubrayado = useQuitarSubrayado();
   const marcar = useMarcar();
   const quitarMarcador = useQuitarMarcador();
+  // Lo que falle al acabar se dice ahí, junto a lo que se pulsó.
+  const marcarAlAcabar = useMarcar();
 
   const anotarLectura = useAnotarLectura(lugar, versiculos.data?.length ?? 0);
 
@@ -101,6 +110,12 @@ export function LecturaContenedor({
   );
   // De un capítulo hay uno por cada día que se leyó.
   const lecturas = deAqui.filter(({ versiculo }) => versiculo === null);
+  const darPorLeido = async (): Promise<void> => {
+    anotarLectura();
+    const hoy = diaDe(new Date().toISOString());
+    if (lecturas.some(({ creadoEn }) => diaDe(creadoEn) === hoy)) return;
+    await marcarAlAcabar.mutateAsync({ ...lugar, versiculo: null });
+  };
   const alternar = (versiculo: number): void => {
     const puestos = deAqui.filter((marcador) => marcador.versiculo === versiculo);
     if (puestos.length === 0) marcar.mutate({ ...lugar, versiculo });
@@ -213,6 +228,9 @@ export function LecturaContenedor({
       }}
       anterior={anterior}
       siguiente={siguiente}
+      alAcabar={
+        alAcabar === null ? null : { rotulo: alAcabar.rotulo, pie: alAcabar.pie(darPorLeido) }
+      }
       alVerCapitulos={alVerCapitulos}
       alVerTraducciones={alVerTraducciones}
       alVolver={alVolver}

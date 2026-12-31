@@ -10,6 +10,7 @@ import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import type { RepositorioOrganizarIglesia } from '@shared/services/supabase/repositorioOrganizarIglesia';
 
+import type { PropsGruposDeIglesia } from '../components/GruposDeIglesia';
 import type { ParaOrganizar } from '../components/comunesDeOrganizar';
 import { TodaviaNo } from '../components/TodaviaNo';
 import { useAccionDeIglesia, useSolicitudes } from '../hooks/useIglesia';
@@ -75,7 +76,7 @@ function partesPara(quien: QuienOrganiza): readonly ParteDeOrganizar[] {
   ];
 }
 
-export interface PropsOrganizarContenedor {
+export interface PropsOrganizarContenedor extends Pick<PropsGruposDeIglesia, 'lecturaDe'> {
   readonly suya: IglesiaConRol;
   readonly empezar: PorDondeEmpezar;
   /** Inyectables para las pruebas: evitan depender de la red. */
@@ -89,6 +90,7 @@ export function OrganizarContenedor({
   empezar,
   iglesia: comoMiembro,
   organizar: repositorio,
+  lecturaDe,
   alCerrar,
 }: PropsOrganizarContenedor) {
   const { t } = useTranslation();
@@ -208,6 +210,7 @@ export function OrganizarContenedor({
         key={grupo.id}
         grupo={grupo}
         comoMiembro={comoMiembro}
+        lecturaDe={lecturaDe}
         alEditar={() => abrir({ que: 'escribirGrupo', id: grupo.id })}
         alPonerEvento={() =>
           abrir({ que: 'eventos', empezar: { ...EVENTO_NUEVO, grupoId: grupo.id } })

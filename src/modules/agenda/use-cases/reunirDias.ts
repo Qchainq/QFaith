@@ -4,14 +4,20 @@
 // solo se mira qué día cae cada cosa y se pone junto.
 //
 // **Lo que ya pasó no señala a nadie.** De los días anteriores se enseña lo que hubo y lo
-// que se hizo; no los hábitos que no se marcaron ni las oraciones que tocaban
-// (invariante 12). Una tarea sin hacer sí sigue en su día, porque ahí la puso alguien y ahí
+// que se hizo; no los hábitos que no se marcaron, ni lo que tocaba leer, ni las oraciones que
+// tocaban (invariante 12). Una tarea sin hacer sí sigue en su día, porque ahí la puso alguien y ahí
 // la buscará.
 import type { Habito } from '@modules/habitos/models/habito';
 import { habitosDeHoy } from '@modules/habitos/use-cases/habitosDeHoy';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import { repeticionDeHabito } from '@modules/notificaciones/use-cases/recordatoriosDeHabitos';
 import type { Peticion } from '@modules/oracion/models/peticion';
+import { claveDeDia } from '@modules/planes/models/plan';
+import {
+  lecturasParaElDia,
+  type LecturaParaElDia,
+  type PlanConRecorrido,
+} from '@modules/planes/use-cases/recorrido';
 import type { Persona } from '@modules/personas/models/persona';
 import { claveDePaso } from '@modules/predicaciones/models/clave';
 import type { Predicacion } from '@modules/predicaciones/models/predicacion';
@@ -33,6 +39,8 @@ export interface LoQueHay {
   readonly habitos?: readonly Habito[];
   /** De cada hábito, los días que se ha hecho. Del que falte no se sabe todavía. */
   readonly cumplidos?: ReadonlyMap<string, readonly string[]>;
+  /** Los planes de lectura, con lo que se leyó y lo que toca. */
+  readonly planes?: readonly PlanConRecorrido[];
   readonly peticiones?: readonly Peticion[];
   readonly acciones?: readonly AccionSermon[];
   readonly eventos?: readonly Evento[];
@@ -77,6 +85,22 @@ export function reunirDias(hay: LoQueHay, entre: Entre): ReadonlyMap<string, rea
     if (persona.cumple === null) continue;
     for (const dia of diasEnQueCae(serieDelCumple(persona.cumple), entre.desde, entre.hasta)) {
       poner(dia, deCumple(persona, dia));
+    }
+  }
+  const planes = hay.planes ?? [];
+  if (planes.length > 0) {
+    const deCadaDia = new Set(
+      planes.flatMap(({ inscripcion: { id, dias: suyos } }) =>
+        suyos.length === DIAS_DE_LA_SEMANA ? [id] : [],
+      ),
+    );
+    for (let dia = entre.desde; dia <= entre.hasta; dia = moverDia(dia, 1)) {
+      for (const lectura of lecturasParaElDia(planes, dia)) {
+        poner(dia, {
+          ...deLectura(lectura, dia, entre.hoy),
+          deCadaDia: deCadaDia.has(lectura.inscripcionId),
+        });
+      }
     }
   }
   const habitos = hay.habitos ?? [];
@@ -170,6 +194,7 @@ export function loSiguiente(deHoy: readonly Renglon[], ahora: string): Renglon |
 }
 
 const HORAS_DEL_DIA = 24;
+const DIAS_DE_LA_SEMANA = 7;
 
 /** Lo que sin hora es de todo el día. Lo demás, sin hora, es que da igual cuándo. */
 const TODO_EL_DIA: ReadonlySet<Origen> = new Set([
@@ -270,6 +295,22 @@ const deHabito = (habito: Habito, dia: string, hecho: boolean | null): Renglon =
   deCadaDia: repeticionDeHabito(habito).tipo === 'diaria',
 });
 
+/** Como en los hábitos, lo de mañana todavía no se marca: para adelantarse está el plan. */
+const deLectura = (
+  { inscripcionId, numero, plan, lectura, leida, hora }: LecturaParaElDia,
+  dia: string,
+  hoy: string,
+): Renglon => ({
+  ...SIN_MAS,
+  de: 'lectura',
+  id: claveDeDia(inscripcionId, numero),
+  dia,
+  titulo: lectura.titulo,
+  hora,
+  hecho: dia > hoy ? null : leida,
+  deQue: plan.titulo,
+});
+
 /** ¿Pidió que se le recordara ese día? */
 function avisaEse({ aviso, estado, creadaEn }: Peticion, dia: string): boolean {
   if (aviso === null || estado !== 'active' || dia < diaDe(creadaEn)) return false;
@@ -277,7 +318,6 @@ function avisaEse({ aviso, estado, creadaEn }: Peticion, dia: string): boolean {
   return aviso.dias.length === 0 || aviso.dias.includes(diaDeLaSemanaDe(dia));
 }
 
-const DIAS_DE_LA_SEMANA = 7;
 const esDeCadaDia = (aviso: Peticion['aviso']): boolean =>
   aviso !== null &&
   aviso.fecha === null &&

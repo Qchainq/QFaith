@@ -1,6 +1,7 @@
-// Baja los planes que se siguen mientras la aplicación está abierta.
+// Baja los planes que se siguen mientras la aplicación está abierta, y sube lo leído a los
+// grupos en los que se comparte.
 //
-// No pinta nada. Existe para quien estrena teléfono: sus inscripciones llegan con
+// No pinta nada. Lo de bajar existe para quien estrena teléfono: sus inscripciones llegan con
 // la sincronización, y sin esto los planes no estarían hasta entrar en su
 // pantalla con conexión.
 //
@@ -11,6 +12,7 @@ import { usePuedeSincronizar } from '@modules/sincronizacion/hooks/usePuedeSincr
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { useEstadoSesion } from '@shared/state/estadoSesion';
 
+import { useAvanceAlDia } from '../hooks/useLecturaEnGrupo';
 import { useTraerMisPlanes } from '../hooks/usePlanes';
 
 export function PlanesAlDia() {
@@ -19,5 +21,6 @@ export function PlanesAlDia() {
   const abierta = useEstadoSesion((estado) => estado.fase === 'lista');
   const puede = usePuedeSincronizar(usuarioId);
   useTraerMisPlanes(abierta && puede);
+  useAvanceAlDia(abierta && puede);
   return null;
 }

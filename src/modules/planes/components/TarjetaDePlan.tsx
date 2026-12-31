@@ -9,13 +9,11 @@ import { View } from 'react-native';
 import { Boton } from '@shared/components/Boton';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { enumerar } from '@shared/i18n/enumerar';
-import { referenciaLegible } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { minutosDeLectura } from '../models/lectura';
+import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
+import { detalleDeLectura } from '../models/nombreDeLectura';
 import {
-  comoReferencia,
   posicionEnPlan,
   type DiaPlan,
   type Inscripcion,
@@ -30,15 +28,23 @@ export interface InscripcionConPlan extends TrasPararla {
   /** El día por el que se va. */
   readonly dia: DiaPlan | null;
   readonly diasLeidos: number;
+  /** Qué día cae la que toca, `AAAA-MM-DD`. `null` si no se sabe, o si no toca ninguna. */
+  readonly cuando: string | null;
+  /** Las leídas, por su número. Sin saberlo, todas las de antes de la que toca. */
+  readonly leidas?: ReadonlySet<number> | undefined;
 }
 
 export type AccionDePlan = 'pausar' | 'retomar' | 'abandonar';
 
 export interface PropsTarjetaDePlan extends InscripcionConPlan {
+  readonly hoy: string;
   /** Aún está llegando. */
   readonly bajando: boolean;
   readonly empezando: boolean;
+  /** La lectura que toca. */
   readonly alAbrir: () => void;
+  /** El plan por dentro. */
+  readonly alVerPlan: () => void;
   readonly alRepetir: () => void;
   readonly alCambiarEstado: (accion: AccionDePlan) => void;
 }
@@ -48,17 +54,21 @@ export function TarjetaDePlan({
   plan,
   dia,
   diasLeidos,
+  cuando,
   reemplazada,
   sePuedeRepetir,
+  hoy,
   bajando,
   empezando,
   alAbrir,
+  alVerPlan,
   alRepetir,
   alCambiarEstado,
 }: PropsTarjetaDePlan) {
   const { t, i18n } = useTranslation();
   const { colores, espaciado } = useTema();
-  const { estado, diaActual } = inscripcion;
+  const frases = useFrasesDelPlan(hoy);
+  const { estado, diaActual, propio, ilegible } = inscripcion;
   const terminado = estado === 'completed';
   /** Ya no se sigue: solo se relee, o se empieza otra vez. */
   const soloSeRelee = terminado || reemplazada;
@@ -68,16 +78,28 @@ export function TarjetaDePlan({
   const delDia = soloSeRelee ? '' : (dia?.titulo ?? '');
   const titulo = delDia === '' ? (plan?.titulo ?? null) : delDia;
   const posicion = posicionEnPlan(inscripcion, plan?.dias ?? null);
-  const lectura =
-    soloSeRelee || dia === null
-      ? ''
-      : dia.lectura !== undefined
-        ? // En uno a medida el título ya dice qué capítulos son.
-          t('planes.lectura.minutos', { count: minutosDeLectura(dia.lectura) })
-        : enumerar(
-            dia.referencias.map((una) => referenciaLegible(t, comoReferencia(una))),
-            i18n.language,
-          );
+  const lectura = soloSeRelee || dia === null ? '' : detalleDeLectura(t, i18n.language, dia);
+  const debajo =
+    propio === null || soloSeRelee
+      ? [
+          t(posicion.clave, posicion.valores),
+          // Lo leído, nunca lo que falta.
+          soloSeRelee ? t('planes.leidos', { count: diasLeidos }) : lectura,
+        ]
+      : // En uno a medida se dice cuándo toca y cuánto se tarda: el día 14 no le dice nada a nadie.
+        [cuando === null || parado ? '' : frases.cuando(cuando), lectura];
+
+  // Lo que hay no se puede abrir en este teléfono. Sigue siendo suyo, y en otro puede abrirse:
+  // como lo demás que no se abre, se dice y no se ofrece quitarlo.
+  if (plan === null && ilegible) {
+    return (
+      <Superficie separacion="md">
+        <Texto nivel="nota" tono="secundario">
+          {t('planes.propio.tarjeta.ilegible')}
+        </Texto>
+      </Superficie>
+    );
+  }
 
   const otraVez = sePuedeRepetir ? (
     <Boton
@@ -110,14 +132,13 @@ export function TarjetaDePlan({
           </Texto>
         )}
         <Texto nivel="nota" tono="secundario">
-          {[
-            t(posicion.clave, posicion.valores),
-            // Lo leído, nunca lo que falta.
-            soloSeRelee ? t('planes.leidos', { count: diasLeidos }) : lectura,
-          ]
-            .filter((parte) => parte !== '')
-            .join(' · ')}
+          {debajo.filter((parte) => parte !== '').join(' · ')}
         </Texto>
+        {propio === null || soloSeRelee || diasLeidos === 0 ? null : (
+          <Texto nivel="nota" tono="secundario">
+            {t('planes.propio.tarjeta.llevas', { count: diasLeidos })}
+          </Texto>
+        )}
         {parado ? (
           <Texto nivel="nota" tono="secundario">
             {t(reemplazada ? 'planes.parado.deOtraVez' : `planes.parado.${estado}`)}
@@ -130,7 +151,7 @@ export function TarjetaDePlan({
           <Boton
             icono="lectura"
             etiqueta={t('planes.verDiasLeidos')}
-            onPress={alAbrir}
+            onPress={alVerPlan}
             variante={sePuedeRepetir ? 'secundario' : 'primario'}
           />
           {otraVez}
@@ -142,37 +163,48 @@ export function TarjetaDePlan({
           ) : (
             <Boton
               icono="lectura"
-              etiqueta={t('planes.leerElDia', { dia: diaActual })}
+              etiqueta={
+                propio === null
+                  ? t('planes.leerElDia', { dia: diaActual })
+                  : t('planes.propio.tarjeta.leer')
+              }
               onPress={alAbrir}
             />
           )}
-          {estado === 'abandoned' ? (
-            otraVez
-          ) : (
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                justifyContent: 'space-evenly',
-                marginVertical: -espaciado.sm,
-              }}
-            >
-              {estado === 'active' ? (
-                <Boton
-                  variante="texto"
-                  compacto
-                  etiqueta={t('planes.pausar')}
-                  onPress={() => alCambiarEstado('pausar')}
-                />
-              ) : null}
+          {estado === 'abandoned' ? otraVez : null}
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-evenly',
+              marginVertical: -espaciado.sm,
+            }}
+          >
+            {plan === null ? null : (
+              <Boton
+                variante="texto"
+                compacto
+                etiqueta={t('planes.propio.tarjeta.verPlan')}
+                onPress={alVerPlan}
+              />
+            )}
+            {estado === 'active' ? (
+              <Boton
+                variante="texto"
+                compacto
+                etiqueta={t('planes.pausar')}
+                onPress={() => alCambiarEstado('pausar')}
+              />
+            ) : null}
+            {estado === 'abandoned' ? null : (
               <Boton
                 variante="texto"
                 compacto
                 etiqueta={t('planes.abandonar')}
                 onPress={() => alCambiarEstado('abandonar')}
               />
-            </View>
-          )}
+            )}
+          </View>
         </>
       )}
     </Superficie>

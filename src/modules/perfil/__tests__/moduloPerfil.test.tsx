@@ -658,6 +658,7 @@ describe('configuración', () => {
       'Decir de qué es',
       'Agenda',
       'Hábitos',
+      'Lectura',
       'Oración',
       'Sermones',
       'Horas sin avisos',

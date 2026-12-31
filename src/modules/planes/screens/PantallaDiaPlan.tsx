@@ -8,7 +8,6 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FilasDePasajes } from '@modules/biblia/components/FilasDePasajes';
 import { AvisoDeBorrador } from '@modules/borradores/components/AvisoDeBorrador';
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
@@ -28,8 +27,9 @@ import { useIntento } from '@shared/errores/fallos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { PasajesDelDia } from '../components/PasajesDelDia';
+import { minutosDeLectura } from '../models/lectura';
 import {
-  comoReferencia,
   posicionDelDia,
   type DiaCompletado,
   type DiaPlan,
@@ -54,6 +54,12 @@ export interface PropsPantallaDiaPlan {
     readonly siguiente: number | null;
     readonly alSeguir: () => Promise<void>;
   } | null;
+  /** Un capítulo suelto, según se lee. No acaba la lectura. */
+  readonly alMarcarPasaje: (pasaje: string, leido: boolean) => Promise<void>;
+  /** Deshacer haberla dado por leída. */
+  readonly alDesmarcar: () => Promise<void>;
+  /** Que el plan siga por esta. `null` si ya va por ella, o si no se puede. */
+  readonly alSeguirDesdeAqui: (() => Promise<void>) | null;
   /** Corregir lo escrito en un día que ya se leyó. */
   readonly alReescribir: (reflexion: string) => Promise<void>;
   /** `null` cuando no hay a dónde ir. */
@@ -76,6 +82,9 @@ export function PantallaDiaPlan({
   leidos,
   aMedias,
   alMarcarLeido,
+  alMarcarPasaje,
+  alDesmarcar,
+  alSeguirDesdeAqui,
   sinSuDia,
   alReescribir,
   alAnterior,
@@ -101,6 +110,18 @@ export function PantallaDiaPlan({
   // El plan cambió y ese día ya no está, o lo que hay escrito no se abre.
   const sinCampo = dia === null || leido?.ilegible === true;
   const posicion = posicionDelDia(numero, totalDias);
+  /** De un plan a medida: se cuentan lecturas, y se sabe cuánto se tarda. */
+  const lectura = dia?.lectura;
+  const donde =
+    lectura !== undefined && totalDias !== null
+      ? t('planes.propio.lectura.posicion', { numero, total: totalDias })
+      : t(posicion.clave, posicion.valores);
+  // Las de siempre acaban en «¿Qué quieres recordar?», que es lo que se escribe debajo.
+  const todas = dia?.preguntas ?? [];
+  const paraContestar = lectura === undefined || yaLeido ? undefined : todas.at(-1);
+  const preguntas = lectura === undefined ? todas : todas.slice(0, -1);
+  const cambiando = (accion: () => Promise<void>) => (): void =>
+    void intentar(accion, 'errores.cambio');
 
   const guardar = () =>
     intentar(async () => {
@@ -117,7 +138,7 @@ export function PantallaDiaPlan({
   const boton = !yaLeido
     ? dia === null
       ? null
-      : 'planes.marcarLeido'
+      : 'planes.propio.plan.marcar'
     : // Releer no pide nada. El botón sale cuando hay algo que guardar.
       sinGuardar && !sinCampo
       ? 'planes.guardarReflexion'
@@ -127,17 +148,16 @@ export function PantallaDiaPlan({
     <PantallaBase
       titulo={dia !== null && dia.titulo.length > 0 ? dia.titulo : t('planes.titulo')}
       descripcion={[
-        t(posicion.clave, posicion.valores),
-        ...(yaLeido ? [t('planes.leido')] : []),
+        donde,
+        ...(yaLeido
+          ? [t(lectura === undefined ? 'planes.leido' : 'planes.propio.plan.leida')]
+          : lectura === undefined
+            ? []
+            : [t('planes.lectura.minutos', { count: minutosDeLectura(lectura) })]),
       ].join(' · ')}
       bajoElTitulo={
         totalDias === null ? undefined : (
-          <Tramos
-            etiqueta={t(posicion.clave, posicion.valores)}
-            total={totalDias}
-            hechos={leidos}
-            actual={numero}
-          />
+          <Tramos etiqueta={donde} total={totalDias} hechos={leidos} actual={numero} />
         )
       }
       alVolver={alVolver}
@@ -146,6 +166,7 @@ export function PantallaDiaPlan({
       fallo={error}
       sinPestanas
       sinArco
+      cabeceraSeVa
       pie={
         sinSuDia !== null ? (
           <Boton
@@ -183,13 +204,18 @@ export function PantallaDiaPlan({
           </>
         ) : (
           <>
-            {dia.referencias.length > 0 && (
-              <FilasDePasajes
-                pasajes={dia.referencias.map(comoReferencia)}
-                detalle={t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}
-                alLeer={alLeer}
-              />
-            )}
+            <PasajesDelDia
+              dia={dia}
+              detalle={t(yaLeido ? 'planes.lecturaDelDia' : 'planes.pasajes')}
+              hechos={new Set(leido?.hechos)}
+              // Lo que hay apuntado y no se abre no se puede cambiar sin perderlo.
+              alMarcar={
+                yaLeido || leido?.ilegible === true
+                  ? undefined
+                  : (pasaje, hecho) => cambiando(() => alMarcarPasaje(pasaje, hecho))()
+              }
+              alLeer={alLeer}
+            />
 
             {dia.contenido.length > 0 && (
               <Texto nivel="lectura" serif>
@@ -197,9 +223,9 @@ export function PantallaDiaPlan({
               </Texto>
             )}
 
-            {dia.preguntas.length > 0 && (
+            {preguntas.length > 0 && (
               <Seccion titulo={t('planes.preguntas')}>
-                {dia.preguntas.map((pregunta) => (
+                {preguntas.map((pregunta) => (
                   <PunteoDorado key={pregunta}>
                     <Texto tono="secundario">{pregunta}</Texto>
                   </PunteoDorado>
@@ -213,7 +239,13 @@ export function PantallaDiaPlan({
             ) : (
               <View style={{ gap: tema.espaciado.md }}>
                 <CampoTexto
-                  etiqueta={t(yaLeido ? 'planes.loQueEscribiste' : 'planes.reflexion')}
+                  etiqueta={
+                    yaLeido
+                      ? t('planes.loQueEscribiste')
+                      : paraContestar === undefined
+                        ? t('planes.reflexion')
+                        : paraContestar
+                  }
                   opcional={!yaLeido}
                   value={reflexion}
                   onChangeText={(escrito) => cambiar({ reflexion: escrito })}
@@ -225,6 +257,30 @@ export function PantallaDiaPlan({
             )}
           </>
         )}
+
+        {alSeguirDesdeAqui === null ? null : (
+          <View style={{ gap: tema.espaciado.sm }}>
+            <Boton
+              variante="secundario"
+              icono="bandera"
+              etiqueta={t('planes.propio.lectura.seguirAqui')}
+              deshabilitado={enMarcha}
+              onPress={cambiando(alSeguirDesdeAqui)}
+            />
+            <Texto nivel="nota" tono="secundario">
+              {t('planes.propio.lectura.seguirAquiDetalle')}
+            </Texto>
+          </View>
+        )}
+
+        {yaLeido && dia !== null ? (
+          <Boton
+            variante="texto"
+            etiqueta={t('planes.propio.lectura.quitarMarca')}
+            deshabilitado={enMarcha}
+            onPress={cambiando(alDesmarcar)}
+          />
+        ) : null}
 
         {alAnterior === null && alSiguiente === null ? null : (
           <View
@@ -242,7 +298,9 @@ export function PantallaDiaPlan({
                 variante="secundario"
                 compacto
                 icono="volver"
-                etiqueta={t('planes.diaAnterior')}
+                etiqueta={t(
+                  lectura === undefined ? 'planes.diaAnterior' : 'planes.propio.lectura.anterior',
+                )}
                 onPress={alAnterior}
               />
             )}
@@ -251,7 +309,9 @@ export function PantallaDiaPlan({
                 variante="secundario"
                 compacto
                 iconoFinal="seguir"
-                etiqueta={t('planes.diaSiguiente')}
+                etiqueta={t(
+                  lectura === undefined ? 'planes.diaSiguiente' : 'planes.propio.lectura.siguiente',
+                )}
                 onPress={alSiguiente}
               />
             )}

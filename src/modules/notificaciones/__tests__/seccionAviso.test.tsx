@@ -14,7 +14,11 @@ import {
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { SeccionAviso } from '../components/SeccionAviso';
-import type { AvisosDelFormulario } from '../components/SeccionRecordatorio';
+import {
+  SeccionRecordatorio,
+  type AvisosDelFormulario,
+  type PropsSeccionRecordatorio,
+} from '../components/SeccionRecordatorio';
 import type { SituacionDeAviso } from '../hooks/useRecordatorios';
 import { comoSeEscribe } from '../models/aviso';
 import { pedidoDeOracion } from '../use-cases/recordatoriosConAviso';
@@ -205,4 +209,37 @@ it('las horas de silencio van como las tenga puestas el teléfono', () => {
   renderizar(<Seccion />);
   encender('Recordármelo');
   expect(screen.getByText(/de 10:00\sp\.\sm\. a 7:00\sa\.\sm\./)).toBeTruthy();
+});
+
+describe('si un hábito ya avisa de lo mismo', () => {
+  const pintar = (props: Partial<PropsSeccionRecordatorio> = {}) =>
+    renderizar(
+      <SeccionRecordatorio
+        activo
+        hora="08:00"
+        cuando={{ hora: '08:00', repeticion: { tipo: 'diaria' } }}
+        situacion={null}
+        avisos={{ ...AVISOS, habitoDeLeer: { titulo: 'Leer un salmo', hora: '07:00' } }}
+        alCambiarActivo={() => undefined}
+        alCambiarHora={() => undefined}
+        {...props}
+      />,
+    );
+  const elAviso = () => screen.queryByText(/Leer un salmo/);
+
+  it('se dice al ponerle hora a un plan de lectura, y cómo hacer que llegue uno solo', async () => {
+    pintar({ paraLeer: true });
+    expect(elAviso()).toHaveTextContent(/7:00.*la misma hora, los dos llegan juntos/);
+    await act(() => usarIdioma('en'));
+    expect(elAviso()).toHaveTextContent(/already reminds you to read/);
+  });
+
+  it.each([
+    ['en lo demás', {}],
+    ['con el aviso apagado', { paraLeer: true, activo: false }],
+    ['sin ese hábito', { paraLeer: true, avisos: AVISOS }],
+  ])('%s, no', (_cual, props) => {
+    pintar(props);
+    expect(elAviso()).toBeNull();
+  });
 });

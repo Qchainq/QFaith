@@ -60,6 +60,7 @@ export type CategoriaApagable = Exclude<Categoria, 'seguridad'>;
 export const CATEGORIAS_QUE_AVISAN = [
   'agenda',
   'habito',
+  'lectura',
   'oracion',
   'sermon',
 ] as const satisfies readonly CategoriaApagable[];

@@ -1,0 +1,614 @@
+// Una lectura en grupo, con todo lo que hay dentro. Conecta las pantallas puras con los hooks.
+//
+// Lo del grupo está en el servidor y lo de quien mira, en su plan de este teléfono. Se juntan
+// aquí: por dónde va el grupo sale de la fecha, y por dónde va uno, de lo que ha leído.
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { HojaConPregunta } from '@modules/iglesia/components/HojaConPregunta';
+import { PantallaAvisarDeAbuso } from '@modules/iglesia/screens/PantallaAvisarDeAbuso';
+import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
+import { Boton } from '@shared/components/Boton';
+import { CodigoParaCompartir } from '@shared/components/CodigoParaCompartir';
+import { Desplazable } from '@shared/components/Desplazable';
+import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { HojaInferior } from '@shared/components/HojaInferior';
+import type { NombreIcono } from '@shared/components/Icono';
+import type { AccionDeMenu } from '@shared/components/MenuDeCabecera';
+import { PantallaBase } from '@shared/components/PantallaBase';
+import { PantallaConError } from '@shared/components/PantallaConError';
+import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
+import { generarUuid } from '@shared/services/crypto/aleatoriedad';
+import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo';
+
+import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
+import { QuienesLeen } from '../components/QuienesLeen';
+import {
+  useApuntarReunion,
+  useCambiarAnimo,
+  useHacerConUnPensamiento,
+  useHacerEnLaLectura,
+  useLecturasDelGrupo,
+  useLoDeUnaLectura,
+  useQuienesLeen,
+  useUnirseALectura,
+} from '../hooks/useLecturaEnGrupo';
+import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
+import {
+  useMisPlanes,
+  usePlanPorDentro,
+  useSaltarALectura,
+  type PlanPorDentro,
+} from '../hooks/usePlanes';
+import { diaDeLaLectura, dondeVaElGrupo } from '../models/grupo';
+import { textoDeLectura } from '../models/lectura';
+import {
+  animoConocido,
+  escribirDestino,
+  type LecturaDelGrupo,
+  type Pensamiento,
+} from '../models/loDelGrupo';
+import { miPlanDe, type AccionSobreUnaLectura } from '../use-cases/lecturaEnGrupo';
+import type { AccionSobreUnPensamiento } from '../use-cases/pensamientosDelGrupo';
+import { EscribirAlGrupoContenedor } from './EscribirAlGrupoContenedor';
+import { PantallaDescansosDelGrupo } from './PantallaDescansosDelGrupo';
+import { PantallaLecturaEnGrupo } from './PantallaLecturaEnGrupo';
+import { PantallaNombreDelGrupo } from './PantallaNombreDelGrupo';
+import { PantallaReunionDelGrupo } from './PantallaReunionDelGrupo';
+import { PantallaUnaDelGrupo } from './PantallaUnaDelGrupo';
+import { PantallaUnirseAlGrupo } from './PantallaUnirseAlGrupo';
+
+/**
+ * Mi plan con esa lectura. Con número, esa de sus lecturas; sin él, por dentro. `destino` es a
+ * donde se vuelve al cerrarlo.
+ */
+export type AbrirMiPlan = (
+  inscripcionId: string,
+  numero: number | undefined,
+  destino: string,
+) => void;
+
+export interface PropsUnaLecturaEnGrupoContenedor {
+  readonly id: string;
+  readonly hoy: string;
+  /** Cómo se llega: con algo que decir, o a hacer algo. */
+  readonly recienLlegado: {
+    readonly hecho?: string;
+    readonly escribir?: number;
+    readonly invitando?: boolean;
+  };
+  readonly alTocar: (sinGuardar: boolean) => void;
+  readonly alAbrirPlan: AbrirMiPlan;
+  readonly alAbrirEnLaAgenda?: ((apunteId: string, dia: string) => void) | undefined;
+  readonly alProponerOtra: (grupoId: string | null) => void;
+  /** Ya no se está en ella, o ya no está. Con lo que hay que decir. */
+  readonly alSalir: (hecho: string) => void;
+  readonly alVolver: () => void;
+}
+
+export function UnaLecturaEnGrupoContenedor(props: PropsUnaLecturaEnGrupoContenedor) {
+  const { id, hoy, alVolver } = props;
+  const { t } = useTranslation();
+  const lista = useLecturasDelGrupo();
+  const mios = useMisPlanes();
+  const mio = miPlanDe(mios.data ?? [], id);
+  const dentro = usePlanPorDentro(mio?.id ?? '', hoy);
+  const hacer = useHacerEnLaLectura(id);
+  /** Ya se ha enseñado. Al unirse hay que leer el plan nuevo, y no puede cerrarse mientras. */
+  const [abierta, setAbierta] = useState(false);
+
+  const lectura = lista.datos?.lecturas.find((una) => una.id === id) ?? null;
+  const titulo = lectura?.titulo ?? t('planes.grupo.titulo');
+  // Con lo de antes a la vista no se sabe si ya no está, o si es que todavía no había llegado.
+  const sinCargar =
+    lista.sinCargar ??
+    cargaFallida(mios) ??
+    dentro.sinCargar ??
+    (lectura === null && lista.deAntes
+      ? { error: 'errores.cargar', alReintentar: lista.alReintentar }
+      : null);
+  if (sinCargar !== null) {
+    return <PantallaConError titulo={titulo} carga={sinCargar} alVolver={alVolver} />;
+  }
+  const falta =
+    lista.cargando ||
+    mios.data === undefined ||
+    dentro.datos === undefined ||
+    (lectura === null && !lista.alDia && !lista.noDisponible);
+  if (!falta && !abierta && lectura !== null) setAbierta(true);
+  if (falta && (!abierta || lectura === null)) {
+    return (
+      <PantallaBase titulo={titulo} mensajeCargando={t('comun.cargando')} alVolver={alVolver} />
+    );
+  }
+
+  if (lectura === null) {
+    const motivo = lista.noDisponible ? t('planes.grupo.noDisponible.mensaje') : null;
+    return (
+      <PantallaBase
+        titulo={titulo}
+        alVolver={alVolver}
+        fallo={falloDeLoUltimo([hacer, 'errores.cambio'])}
+      >
+        <Desplazable>
+          <EstadoVacio
+            icono="iglesia"
+            tinte="oliva"
+            mensaje={
+              motivo ??
+              (mio === null ? t('planes.grupo.errores.noEsta') : t('planes.grupo.yaNoEsta.texto'))
+            }
+          >
+            {motivo !== null || mio === null ? null : (
+              <Boton
+                etiqueta={t('planes.grupo.yaNoEsta.seguir')}
+                cargando={hacer.isPending}
+                onPress={() =>
+                  hacer.mutate(
+                    { hacer: 'seguirPorMiCuenta' },
+                    { onSuccess: () => props.alAbrirPlan(mio.id, undefined, '') },
+                  )
+                }
+              />
+            )}
+          </EstadoVacio>
+        </Desplazable>
+      </PantallaBase>
+    );
+  }
+
+  return (
+    <PorDentro
+      {...props}
+      lectura={lectura}
+      plan={dentro.datos ?? null}
+      faltaElPlan={dentro.datos === null}
+      deAntes={lista.deAntes}
+      alReintentar={lista.alReintentar}
+    />
+  );
+}
+
+/** En qué parte de la lectura se está. */
+type Vista =
+  | { readonly en: 'grupo' }
+  | { readonly en: 'una'; readonly numero: number }
+  | { readonly en: 'escribir'; readonly numero: number; readonly desde: 'grupo' | 'una' }
+  | { readonly en: 'unirse' | 'descansos' | 'renombrar' }
+  | { readonly en: 'reunion'; readonly id: string }
+  /** `null`: del nombre de la lectura. */
+  | {
+      readonly en: 'avisar';
+      readonly de: Pensamiento | null;
+      readonly antes: Vista;
+    };
+
+/** Lo que sale desde abajo, sin irse de donde se está. */
+type Hoja =
+  | { readonly de: 'quienes' | 'invitar' | 'salir' | 'terminar' | 'retirar' }
+  | { readonly de: 'pensamiento'; readonly cual: Pensamiento };
+
+const EL_GRUPO: Vista = { en: 'grupo' };
+
+interface PropsPorDentro extends PropsUnaLecturaEnGrupoContenedor {
+  readonly lectura: LecturaDelGrupo;
+  /** `null` si no está en este teléfono, o si todavía no se participa. */
+  readonly plan: PlanPorDentro | null;
+  /** Se sabe que no está, y no que aún se está leyendo. */
+  readonly faltaElPlan: boolean;
+  readonly deAntes: boolean;
+  readonly alReintentar: () => void;
+}
+
+function PorDentro({
+  id,
+  hoy,
+  lectura,
+  plan,
+  faltaElPlan,
+  deAntes,
+  alReintentar,
+  recienLlegado,
+  alTocar,
+  alAbrirPlan,
+  alAbrirEnLaAgenda,
+  alProponerOtra,
+  alSalir,
+  alVolver,
+}: PropsPorDentro) {
+  const { t } = useTranslation();
+  const frases = useFrasesDelGrupo(hoy);
+  const [vista, setVista] = useState<Vista>(
+    recienLlegado.escribir === undefined
+      ? EL_GRUPO
+      : { en: 'escribir', numero: recienLlegado.escribir, desde: 'grupo' },
+  );
+  const [hoja, setHoja] = useState<Hoja | null>(
+    recienLlegado.invitando === true ? { de: 'invitar' } : null,
+  );
+  const [hecho, setHecho] = useState<string | null>(recienLlegado.hecho ?? null);
+  /** Lo de un pensamiento se dice junto a ellos, que es donde se está mirando. */
+  const [hechoConUno, setHechoConUno] = useState<string | null>(null);
+  /** Cómo era al pulsar «Unirme»: hasta que acabe se sigue viendo la misma ficha. */
+  const [uniendose, setUniendose] = useState<LecturaDelGrupo | null>(null);
+  const sitio = useRef(0);
+
+  const { usuarioId } = useSincronizacion();
+  const { lecturas, participo, cerrada, personas } = lectura;
+  const organizo = lectura.organizadorId === usuarioId;
+  const donde = dondeVaElGrupo(lectura, hoy);
+  /** La de hoy, o la última que ha leído el grupo. */
+  const reciente = Math.max(1, donde.clase === 'hoy' ? donde.numero : donde.pasadas);
+  const numero = 'numero' in vista ? vista.numero : reciente;
+  const escrita = (cual: number): string => textoDeLectura(t, lecturas[cual - 1] ?? '');
+
+  const lo = useLoDeUnaLectura(participo ? lectura : null, numero);
+  const quienes = useQuienesLeen(lectura, hoja?.de === 'quienes');
+  const unirse = useUnirseALectura();
+  const hacer = useHacerEnLaLectura(id);
+  const conUno = useHacerConUnPensamiento(id);
+  const animar = useCambiarAnimo();
+  const saltar = useSaltarALectura();
+  const apuntar = useApuntarReunion();
+
+  const acciones = [unirse, hacer, conUno, animar, saltar];
+  const trabajando = acciones.some(({ isPending }) => isPending);
+  const fallo = falloDeLoUltimo(...acciones.map((accion) => [accion, 'errores.cambio'] as const));
+  /** Lo que se dijo de lo anterior ya no viene a cuento. */
+  const empezarDeNuevo = (): void => {
+    for (const accion of acciones) accion.reset();
+    setHecho(null);
+    setHechoConUno(null);
+    setHoja(null);
+  };
+  const ir = (a: Vista): void => {
+    empezarDeNuevo();
+    alTocar(false);
+    setVista(a);
+  };
+  const alGrupo = (): void => ir(EL_GRUPO);
+  const alAvisar = (de: Pensamiento | null) => (): void => ir({ en: 'avisar', de, antes: vista });
+  const escribir = (): void =>
+    ir({ en: 'escribir', numero, desde: vista.en === 'una' ? 'una' : 'grupo' });
+
+  const accion = (
+    icono: NombreIcono,
+    cual: 'verPlan' | 'descansos' | 'renombrar' | 'terminar' | 'retirar' | 'salir' | 'avisar',
+    alPulsar: () => void,
+  ): AccionDeMenu => ({
+    icono,
+    etiqueta: t(`planes.grupo.menu.${cual}`),
+    alPulsar,
+    destructivo: cual === 'retirar' || cual === 'terminar',
+  });
+  const paraRetirar = lectura.puedoRetirarla
+    ? [accion('papelera', 'retirar', () => setHoja({ de: 'retirar' }))]
+    : [];
+  // Del nombre que uno mismo le ha puesto no hay de qué avisar.
+  const paraAvisar = organizo ? [] : [accion('aviso', 'avisar', alAvisar(null))];
+
+  const mio = useMemo(
+    () =>
+      plan === null
+        ? null
+        : {
+            actual: plan.recorrido.actual,
+            leidas: new Set(
+              plan.delUsuario.flatMap((dia) => (dia.completadoEn === null ? [] : [dia.numero])),
+            ),
+          },
+    [plan],
+  );
+
+  const hacerEsto = (
+    accion: AccionSobreUnaLectura,
+    alAcabar: () => void = () => undefined,
+  ): void => {
+    empezarDeNuevo();
+    hacer.mutate(accion, { onSuccess: alAcabar });
+  };
+  const conElPensamiento = (accion: AccionSobreUnPensamiento): void => {
+    empezarDeNuevo();
+    conUno.mutate(accion, {
+      onSuccess: () => {
+        if (accion.hacer === 'avisar') setVista(vista.en === 'avisar' ? vista.antes : EL_GRUPO);
+        if (accion.hacer === 'avisar' && accion.pensamientoId === null) {
+          setHecho(t('planes.grupo.avisar.hecho'));
+        } else setHechoConUno(t(`planes.grupo.llevo.hecho.${accion.hacer}`));
+      },
+    });
+  };
+
+  const preguntar = (cual: 'salir' | 'terminar' | 'retirar') => (
+    <HojaConPregunta
+      titulo={t(`planes.grupo.${cual}.titulo`)}
+      quePasa={
+        cual !== 'salir'
+          ? t(`planes.grupo.${cual}.quePasa`)
+          : personas <= 1
+            ? t('planes.grupo.salir.quePasaSiEstasSolo')
+            : organizo
+              ? t('planes.grupo.salir.quePasaSiOrganizas')
+              : t('planes.grupo.salir.quePasa')
+      }
+      confirmar={t(`planes.grupo.${cual}.si`)}
+      trabajando={hacer.isPending}
+      alConfirmar={() =>
+        hacerEsto({ hacer: cual }, () => {
+          const dicho = t(`planes.grupo.${cual}.hecho`);
+          if (cual === 'terminar') setHecho(dicho);
+          else alSalir(dicho);
+        })
+      }
+      alCerrar={() => setHoja(null)}
+    />
+  );
+  const deLaHoja = (): ReactNode => {
+    if (hoja === null) return undefined;
+    switch (hoja.de) {
+      case 'quienes':
+        return (
+          <QuienesLeen
+            personas={quienes.data}
+            sinCargar={cargaFallida(quienes)}
+            organizadorId={lectura.organizadorId}
+            alCerrar={() => setHoja(null)}
+          />
+        );
+      case 'invitar':
+        return (
+          <HojaInferior titulo={t('planes.grupo.grupo.invitar')} alCerrar={() => setHoja(null)}>
+            <CodigoParaCompartir
+              codigo={lectura.codigo ?? ''}
+              rotulo={t('planes.grupo.codigo.deLaLectura')}
+              nota={t('planes.grupo.codigo.soloDeAqui', { iglesia: lectura.iglesia })}
+              mensaje={t('planes.grupo.codigo.mensaje', {
+                titulo: lectura.titulo,
+                codigo: lectura.codigo,
+              })}
+              compartir={t('planes.grupo.codigo.compartir')}
+              copiar={t('planes.grupo.codigo.copiar')}
+              copiado={t('planes.grupo.codigo.copiado')}
+            />
+          </HojaInferior>
+        );
+      case 'pensamiento':
+        return (
+          <OpcionesDeUnPensamiento
+            pensamiento={hoja.cual}
+            numero={numero}
+            trabajando={trabajando}
+            alHacer={conElPensamiento}
+            alEscribir={escribir}
+            alAvisar={alAvisar(hoja.cual)}
+            alCerrar={() => setHoja(null)}
+          />
+        );
+      default:
+        return preguntar(hoja.de);
+    }
+  };
+
+  // ── Lo que ocupa la pantalla entera ──────────────────────────────────
+
+  if (vista.en === 'avisar') {
+    const { de, antes } = vista;
+    return (
+      <PantallaAvisarDeAbuso
+        nota={t(de === null ? 'planes.grupo.avisar.nota' : 'planes.grupo.llevo.avisarNota')}
+        deAlguien={de !== null}
+        trabajando={conUno.isPending}
+        fallo={fallo}
+        alEnviar={(motivo, dejarDeRecibir) =>
+          conElPensamiento({
+            hacer: 'avisar',
+            pensamientoId: de?.id ?? null,
+            motivo,
+            dejarDeRecibir,
+          })
+        }
+        alCerrar={() => ir(antes)}
+      />
+    );
+  }
+
+  if (!participo || vista.en === 'unirse' || uniendose !== null) {
+    return (
+      <PantallaUnirseAlGrupo
+        lectura={uniendose ?? lectura}
+        hoy={hoy}
+        trabajando={unirse.isPending}
+        fallo={fallo}
+        hecho={hecho}
+        menu={participo ? [] : [...paraRetirar, ...paraAvisar]}
+        alUnirse={(como) => {
+          empezarDeNuevo();
+          setUniendose(lectura);
+          unirse.mutate(
+            { ficha: lectura, hoy, ...como },
+            {
+              onSuccess: () => {
+                setVista(EL_GRUPO);
+                setHecho(t('planes.grupo.ficha.hecha'));
+              },
+              onSettled: () => setUniendose(null),
+            },
+          );
+        }}
+        hoja={deLaHoja()}
+        alVolver={participo ? alGrupo : alVolver}
+      />
+    );
+  }
+
+  if (vista.en === 'escribir') {
+    return (
+      <EscribirAlGrupoContenedor
+        // El de cada lectura es otro.
+        key={vista.numero}
+        lecturaId={id}
+        numero={vista.numero}
+        escrita={escrita(vista.numero)}
+        lo={lo}
+        alTocar={alTocar}
+        alEnviado={(dicho) => {
+          ir(vista.desde === 'una' ? { en: 'una', numero: vista.numero } : EL_GRUPO);
+          setHechoConUno(dicho);
+        }}
+        alVolver={() => ir(vista.desde === 'una' ? { en: 'una', numero: vista.numero } : EL_GRUPO)}
+      />
+    );
+  }
+
+  if (vista.en === 'descansos') {
+    return (
+      <PantallaDescansosDelGrupo
+        // Con lo que se acaba de poner, los campos proponen otra vez.
+        key={lectura.descansos.map(({ desde, hasta }) => desde + hasta).join()}
+        calendario={lectura}
+        hoy={hoy}
+        trabajando={hacer.isPending}
+        fallo={fallo}
+        alPoner={(descanso) => hacerEsto({ hacer: 'descanso', ...descanso })}
+        alQuitar={(desde) => hacerEsto({ hacer: 'quitarDescanso', desde })}
+        alVolver={alGrupo}
+      />
+    );
+  }
+
+  if (vista.en === 'renombrar') {
+    return (
+      <PantallaNombreDelGrupo
+        titulo={lectura.titulo}
+        alGuardar={async (titulo) => {
+          await hacer.mutateAsync({ hacer: 'renombrar', titulo });
+          alGrupo();
+        }}
+        alVolver={alGrupo}
+      />
+    );
+  }
+
+  if (vista.en === 'reunion') {
+    return (
+      <PantallaReunionDelGrupo
+        calendario={lectura}
+        nombre={lectura.alcance === 'group' ? frases.conQuien(lectura) : lectura.titulo}
+        hoy={hoy}
+        id={vista.id}
+        alApuntar={async (reunion) => void (await apuntar.mutateAsync(reunion))}
+        alAbrirEnLaAgenda={alAbrirEnLaAgenda}
+        alVolver={alGrupo}
+      />
+    );
+  }
+
+  // ── La lectura, y una de las suyas ───────────────────────────────────
+
+  const suya = plan?.delUsuario.find((dia) => dia.numero === numero);
+  const leida = suya?.completadoEn ?? null;
+  const alElegirAnimo = (animo: Animo | null): void => {
+    if (plan === null || leida === null) return;
+    setHecho(null);
+    animar.mutate({
+      lecturaId: id,
+      inscripcionId: plan.inscripcion.id,
+      numero,
+      leida: diaDe(leida),
+      animo,
+    });
+  };
+  const deUna = {
+    lo,
+    esLaDeHoy: donde.clase === 'hoy' && numero === donde.numero,
+    // Hoy no toca ninguna, y arriba se ve la siguiente: hay que decir de cuál se habla.
+    cual: vista.en === 'grupo' && (cerrada || donde.clase !== 'hoy') ? escrita(numero) : undefined,
+    // Se ve lo que el grupo ve de uno: sin compartirlo, no hay a quién dejarle un ánimo.
+    animo:
+      leida === null || !lectura.comparto || cerrada
+        ? null
+        : { elegido: animoConocido(suya?.animo), alElegir: alElegirAnimo },
+    sePuedeEscribir: !cerrada,
+    hecho: hechoConUno,
+    alEscribir: escribir,
+    alAbrirOpciones: (cual: Pensamiento) => {
+      setHechoConUno(null);
+      setHoja({ de: 'pensamiento', cual });
+    },
+  };
+  const aqui = escribirDestino({ que: 'lectura', id });
+  /** Se lee en el plan de cada cual: lo que se marca ahí es lo que cuenta. */
+  const alLeer = (cual: number): void =>
+    plan === null ? ir({ en: 'unirse' }) : alAbrirPlan(plan.inscripcion.id, cual, aqui);
+
+  if (vista.en === 'una') {
+    return (
+      <PantallaUnaDelGrupo
+        lectura={lecturas[vista.numero - 1] ?? ''}
+        dia={diaDeLaLectura(lectura, vista.numero)}
+        hoy={hoy}
+        fallo={fallo}
+        trabajando={trabajando}
+        hoja={deLaHoja()}
+        deUna={deUna}
+        alLeer={plan === null ? null : () => alLeer(vista.numero)}
+        alVolver={alGrupo}
+      />
+    );
+  }
+
+  return (
+    <PantallaLecturaEnGrupo
+      lectura={lectura}
+      hoy={hoy}
+      donde={donde}
+      mio={mio}
+      faltaElPlan={faltaElPlan}
+      deAntes={deAntes}
+      alReintentar={alReintentar}
+      hecho={hecho}
+      fallo={fallo}
+      trabajando={trabajando}
+      hoja={deLaHoja()}
+      sitio={sitio}
+      menu={[
+        ...(plan === null
+          ? []
+          : [accion('planes', 'verPlan', () => alAbrirPlan(plan.inscripcion.id, undefined, aqui))]),
+        ...(organizo && !cerrada
+          ? [
+              accion('ocaso', 'descansos', () => ir({ en: 'descansos' })),
+              accion('editar', 'renombrar', () => ir({ en: 'renombrar' })),
+              accion('hecho', 'terminar', () => setHoja({ de: 'terminar' })),
+            ]
+          : []),
+        ...paraAvisar,
+        accion('salir', 'salir', () => setHoja({ de: 'salir' })),
+        ...paraRetirar,
+      ]}
+      deUna={deUna}
+      alLeer={alLeer}
+      alAbrirUna={(cual) => ir({ en: 'una', numero: cual })}
+      alIrConElGrupo={(cual) => {
+        if (plan === null) return;
+        empezarDeNuevo();
+        saltar.mutate(
+          { inscripcionId: plan.inscripcion.id, numero: cual },
+          { onSuccess: () => setHecho(t('planes.grupo.miSitio.yaVas')) },
+        );
+      }}
+      alPonerEnMarcha={() => ir({ en: 'unirse' })}
+      alCompartir={(comparto) => hacerEsto({ hacer: 'compartir', comparto })}
+      alVerQuienes={() => setHoja({ de: 'quienes' })}
+      alPrepararReunion={() => ir({ en: 'reunion', id: generarUuid() })}
+      alInvitar={
+        lectura.alcance === 'invited' && lectura.codigo !== null
+          ? () => setHoja({ de: 'invitar' })
+          : null
+      }
+      alProponerOtra={() => alProponerOtra(lectura.grupoId)}
+      alVolver={alVolver}
+    />
+  );
+}

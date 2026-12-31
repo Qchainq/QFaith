@@ -25,7 +25,7 @@ import { enumerar } from '@shared/i18n/enumerar';
 
 import { Acompanamiento, type EleccionDeAcompanante } from '../components/Acompanamiento';
 import { EventosDeIglesia } from '../components/EventosDeIglesia';
-import { GruposDeIglesia } from '../components/GruposDeIglesia';
+import { GruposDeIglesia, type PropsGruposDeIglesia } from '../components/GruposDeIglesia';
 import { OpcionesDeLoRecibido } from '../components/OpcionesDeLoRecibido';
 import { PeticionesRecibidas } from '../components/PeticionesRecibidas';
 import { SolicitudesPorContestar } from '../components/SolicitudesPorContestar';
@@ -49,7 +49,11 @@ const MAXIMO_DE_NOMBRES = 3;
 /** Y lo que se levanta el dibujo para que no lo tape. */
 const ALZA = 21;
 
-export interface PropsPantallaIglesia extends IglesiaConRol, Pick<PropsTarjetaDeEvento, 'avisoDe'> {
+export interface PropsPantallaIglesia
+  extends
+    IglesiaConRol,
+    Pick<PropsTarjetaDeEvento, 'avisoDe'>,
+    Pick<PropsGruposDeIglesia, 'lecturaDe'> {
   /** Por dónde iba, al volver de lo que se abre desde aquí. */
   readonly sitio?: Sitio;
   /** Las demás a las que se pertenece. */
@@ -134,6 +138,7 @@ export function PantallaIglesia({
   alHacer,
   alHacerConLoRecibido,
   avisoDe,
+  lecturaDe,
 }: PropsPantallaIglesia) {
   const { t, i18n } = useTranslation();
   const [abierto, setAbierto] = useState<Abierto | null>(null);
@@ -348,6 +353,7 @@ export function PantallaIglesia({
           <GruposDeIglesia
             grupos={grupos}
             {...acciones}
+            lecturaDe={lecturaDe}
             alAbrirOpciones={(grupo) => setAbierto({ que: 'grupo', grupo })}
           />
         ) : null}

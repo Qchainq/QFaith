@@ -282,12 +282,52 @@ salga de la Biblia que se lee.
 **Privacidad.** Va cifrada entera, y ni la iglesia ni la empresa pueden leerla. Compartir el
 bosquejo es decisión de quien lo escribió, y antes se le dice que sale sin cifrar.
 
+## Módulo 14 — Leer la Biblia con un plan
+
+**Objetivo:** que leer la Biblia entera, o un trozo, sea algo que se puede: se elige una vez y,
+desde ahí, cada día se abre lo que toca.
+
+**Crear mi plan** cuesta cuatro toques: qué leer (toda, un Testamento, los Evangelios, Salmos y
+Proverbios o los libros que se elijan), en cuánto tiempo, y así queda. Se reparte por lo largo que es
+cada capítulo y no por cuántos son, sin partir ninguno, y antes de empezar se ve cuánto es cada día y
+hacia cuándo se termina. Cuándo se empieza, qué días se lee, el orden, el recordatorio y el nombre ya
+van puestos, por si no se quieren pensar.
+
+**El plan avanza cuando se lee, nunca por calendario.** Si pasan días sin leer, espera por la misma
+lectura y la fecha se mueve sola. Se puede adelantar, volver a una de antes, seguir desde otra, cambiar
+de ritmo, acabar para una fecha, pausarlo, dejarlo y borrarlo.
+
+**En la Biblia,** al final de cada capítulo que toca está el paso al siguiente, y en el último,
+terminar la lectura. Lo que se da por leído ahí lo está también en la Biblia, una sola vez.
+
+**En lo demás.** Lo de hoy sale en Inicio en una línea, y un toque lo abre por donde se iba. En la
+Agenda es un renglón más de los días que toca, con la hora del recordatorio si la tiene, y se marca
+ahí mismo. De los días que ya pasaron solo se ve lo leído. Cuenta para Tu progreso y para las metas,
+y se encuentra al buscar.
+
+**Al terminarlo** se ve lo que se leyó y lo que se escribió, y se puede guardar en el Memorial, volver
+a leerlo o crear otro.
+
+**Leer en grupo.** Un grupo, la iglesia entera o quien tenga el código leen lo mismo y empiezan el
+mismo día, y cada quien lo lleva en su teléfono. Antes de unirse se dice qué verán las demás personas:
+el nombre. Lo que se ha leído, solo si se enciende. Quien va por otra lectura elige ir con el grupo o
+seguir a su ritmo. A quien lee acompañado se le puede dejar un ánimo de una lista, y una frase corta
+de lo que uno se lleva, que se cifra para cada persona.
+
+**Lo que no hace.** No dice «vas atrasado», no cuenta lo que falta ni quién falta, tampoco a quien
+organiza ni a quien lidera. No hay rachas, porcentajes ni clasificaciones, y lo del grupo no es un
+chat: no hay respuestas.
+
+**Privacidad.** El plan de cada persona va cifrado entero: qué lee, cada cuánto y lo que escribe. Lo
+que lee un grupo es de la iglesia, como un evento, y el servidor lo ve.
+
 ## Integraciones
 
 Todos los módulos deberán integrarse entre sí. Por ejemplo:
 
 - La IA podrá leer las notas autorizadas.
 - Los hábitos podrán abrir la Biblia.
+- Los planes de lectura se leerán en la Biblia, y saldrán en Inicio y en la Agenda.
 - Las oraciones podrán vincular versículos.
 - El diario podrá vincular sermones.
 - Los sermones podrán guardar tareas.

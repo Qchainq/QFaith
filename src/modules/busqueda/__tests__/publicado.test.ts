@@ -21,11 +21,11 @@ const inscripcion = (id: string, cambio: Partial<Inscripcion> = {}): Inscripcion
 const destinoCon = (...inscripciones: Inscripcion[]) =>
   planesQueSeEncuentran([plan('p1')], inscripciones)[0]?.destino;
 
-it('un plan que se sigue se abre por el día en que va; los demás, en su lista', () => {
+it('un plan que se sigue se abre por dentro; los demás, en su lista', () => {
   expect(destinoCon(inscripcion('i1'))).toEqual({
     a: 'registro',
     tipo: 'reading_progress',
-    clave: 'i1:3',
+    clave: 'i1',
   });
   expect(destinoCon(inscripcion('de otro', { planId: 'p2' }))).toEqual({
     a: 'modulo',
@@ -37,8 +37,8 @@ it('si se empezó varias veces, la que está en marcha; y si ninguna, la última
   const vieja = inscripcion('vieja', { estado: 'paused' });
   const nueva = inscripcion('nueva', { estado: 'completed', empezadoEn: '2026-06-01' });
   const media = inscripcion('media', { estado: 'abandoned', empezadoEn: '2026-03-01' });
-  expect(destinoCon(media, nueva, vieja)).toMatchObject({ clave: 'vieja:3' });
-  expect(destinoCon(media, nueva)).toMatchObject({ clave: 'nueva:3' });
+  expect(destinoCon(media, nueva, vieja)).toMatchObject({ clave: 'vieja' });
+  expect(destinoCon(media, nueva)).toMatchObject({ clave: 'nueva' });
 });
 
 it('el mismo plan, del catálogo y del teléfono, sale una vez', () => {
@@ -47,7 +47,7 @@ it('el mismo plan, del catálogo y del teléfono, sale una vez', () => {
   expect(vistos[1]).toMatchObject({ palabras: ' p2 una semana en calma', grupo: 'planes' });
 });
 
-it('uno a medida se encuentra por su nombre y por lo que se lee, y se abre donde va', () => {
+it('uno a medida se encuentra por su nombre y por lo que se lee, y se abre por dentro', () => {
   const propia = inscripcionDePrueba({
     id: 'mio',
     planId: 'mio',
@@ -60,7 +60,7 @@ it('uno a medida se encuentra por su nombre y por lo que se lee, y se abre donde
     {
       titulo: 'Con mi madre',
       palabras: ' con mi madre rut y judas',
-      destino: { a: 'registro', tipo: 'reading_progress', clave: 'mio:2' },
+      destino: { a: 'registro', tipo: 'reading_progress', clave: 'mio' },
     },
   ]);
 });

@@ -17,6 +17,8 @@ export interface PorSeguir {
   readonly dia?: string;
   /** Lo nuevo es con esta persona: se propone su nombre. */
   readonly con?: string;
+  /** El capítulo es de esta lectura de un plan (`claveDeDia`): al acabarlo se sigue con ella. */
+  readonly lectura?: string;
 }
 
 /** Lo que no cuelga de Inicio. */

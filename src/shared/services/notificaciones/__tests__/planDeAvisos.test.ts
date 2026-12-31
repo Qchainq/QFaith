@@ -386,3 +386,48 @@ describe('lo que tiene último día', () => {
     expect(lejos?.dias).toHaveLength(1);
   });
 });
+
+describe('lo que todavía no ha empezado, y lo que descansa', () => {
+  const deAqui = (cuantos: number): string => moverDia(HOY, cuantos);
+  const susDias = (pedidos: readonly RecordatorioPedido[]): readonly string[] =>
+    [...loQueSuena(programar(pedidos))].filter(([, horas]) => horas.length > 0).map(([d]) => d);
+
+  it('no suena hasta su primer día, y desde ahí se repite solo cuanto antes', () => {
+    const pedido = pedir('a', 600, CADA_DIA, { desdeEl: deAqui(3) });
+
+    expect(susDias([pedido])[0]).toBe(deAqui(3));
+    expect(susDias([pedido])).toHaveLength(DIAS_POR_DELANTE - 3);
+    // Los cuatro días de la semana que no se pierden ninguna vez ya se repiten.
+    const cadencias = programar([pedido]).map(({ cadencia }) => cadencia.tipo);
+    expect(cadencias.filter((tipo) => tipo === 'semanal')).toHaveLength(4);
+  });
+
+  it('si empieza más allá de lo que se mira, se deja puesto su primer día', () => {
+    const lejos = deAqui(90);
+    const pedido = pedir('a', 600, cada(6, 7), { desdeEl: lejos });
+    const [suyo, ...mas] = programar([pedido]);
+
+    expect(mas).toEqual([]);
+    expect(suyo?.cadencia).toEqual({ tipo: 'unica', fecha: '2026-12-05' });
+    expect(diaDeLaSemanaDe('2026-12-05')).toBe(6);
+    expect('2026-12-05' >= lejos).toBe(true);
+  });
+
+  it('en un descanso calla, con los dos días incluidos, y después sigue', () => {
+    const descansos = [{ desde: deAqui(5), hasta: deAqui(8) }];
+    const suena = susDias([pedir('a', 600, CADA_DIA, { descansos })]);
+
+    expect(suena).toHaveLength(DIAS_POR_DELANTE - 4);
+    expect(suena).toEqual(expect.arrayContaining([deAqui(4), deAqui(9)]));
+    expect(suena).not.toEqual(expect.arrayContaining([deAqui(5)]));
+    expect(suena).not.toEqual(expect.arrayContaining([deAqui(8)]));
+  });
+
+  it('mientras no suena deja su sitio a los demás', () => {
+    const [, otro] = decidir(
+      [pedir('a', 600, CADA_DIA, { desdeEl: deAqui(3) }), pedir('b', 660)],
+      alDia(1),
+    );
+    expect(otro?.dias).toEqual([HOY, deAqui(1), deAqui(2)]);
+  });
+});

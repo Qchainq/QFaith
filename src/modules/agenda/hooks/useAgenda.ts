@@ -7,6 +7,7 @@ import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
+import { usePlanesConRecorrido } from '@modules/planes/hooks/usePlanes';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -67,12 +68,17 @@ export interface AgendaEntera {
 
 const NINGUNO: readonly never[] = [];
 
-/** Lo que hay en la agenda y lo que tiene día en los demás sitios. */
-export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera {
+/**
+ * Lo que hay en la agenda y lo que tiene día en los demás sitios.
+ *
+ * @param hoy El de la pantalla, que sabe cuándo cambia: lo que toca leer depende de él.
+ */
+export function useAgenda(hoy: string, repositorioIglesia?: RepositorioIglesia): AgendaEntera {
   const apuntes = useApuntes();
   const { data: deHabitos } = useHabitos();
   const habitos = deHabitos?.habitos ?? NINGUNO;
   const cumplidos = useCumplidos(habitos);
+  const planes = usePlanesConRecorrido(hoy).datos ?? NINGUNO;
   const peticiones = usePeticionesConAviso().data ?? NINGUNO;
   const acciones = useAcciones().data ?? NINGUNO;
   const personas = usePersonas().data?.todos ?? NINGUNO;
@@ -89,6 +95,7 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
         apuntes: suyos,
         habitos,
         cumplidos,
+        planes,
         peticiones,
         acciones,
         eventos: deLaIglesia,
@@ -100,6 +107,7 @@ export function useAgenda(repositorioIglesia?: RepositorioIglesia): AgendaEntera
         suyos,
         habitos,
         cumplidos,
+        planes,
         peticiones,
         acciones,
         deLaIglesia,

@@ -21,6 +21,8 @@ export interface PropsCaminoDelPlan {
     readonly total: number;
     /** El día por el que se va. Terminado, el siguiente al último: están todos leídos. */
     readonly vaPor: number;
+    /** Las leídas, si se ha podido saltar alguna. Sin decirlas, todas las de antes. */
+    readonly leidas?: ReadonlySet<number> | undefined;
     readonly alAbrir?: ((numero: number) => void) | undefined;
   } | null;
 }
@@ -53,7 +55,13 @@ export function CaminoDelPlan({ plan }: PropsCaminoDelPlan) {
                 <Parada
                   numero={numero}
                   lado={lado}
-                  estado={deAhora ? 'ahora' : numero < plan.vaPor ? 'leido' : 'porVenir'}
+                  estado={
+                    deAhora
+                      ? 'ahora'
+                      : (plan.leidas?.has(numero) ?? numero < plan.vaPor)
+                        ? 'leido'
+                        : 'porVenir'
+                  }
                   {...(alAbrir === undefined || numero > plan.vaPor
                     ? {}
                     : { alPulsar: () => alAbrir(numero) })}
@@ -120,9 +128,12 @@ function Parada({
     <Pulsable
       onPress={alPulsar}
       hitSlop={Math.max(0, (AREA_TACTIL_MINIMA - lado) / 2)}
-      accessibilityLabel={t(deAhora ? 'planes.camino.ahora' : 'planes.camino.leido', {
-        dia: numero,
-      })}
+      accessibilityLabel={
+        estado === 'porVenir'
+          ? // Una que se saltó: se puede volver a ella, y no se dice que falte.
+            t('planes.posicion.sinTotal', { dia: numero })
+          : t(deAhora ? 'planes.camino.ahora' : 'planes.camino.leido', { dia: numero })
+      }
     >
       {dibujo}
     </Pulsable>

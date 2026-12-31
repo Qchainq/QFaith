@@ -1,5 +1,5 @@
 // Un grupo por dentro, para quien lo lleva: cuándo se reúne y quién está. Pantalla pura.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
@@ -38,6 +38,8 @@ export interface PropsPantallaGrupo {
   readonly fallo: string | null;
   readonly alEditar: () => void;
   readonly alPonerEvento: () => void;
+  /** Lo que leen juntos. */
+  readonly lectura?: ReactNode;
   readonly alContestar: (accion: AccionDeIglesia) => void;
   readonly alSacar: (membresiaId: string, alSalirBien: () => void) => void;
   /** Lo que solo hace quien lleva la iglesia. */
@@ -59,6 +61,7 @@ export function PantallaGrupo({
   fallo,
   alEditar,
   alPonerEvento,
+  lectura = null,
   alContestar,
   alSacar,
   alPonerQuienLoLleva,
@@ -165,6 +168,7 @@ export function PantallaGrupo({
           etiqueta={t('iglesia.grupo.ponerEvento')}
           onPress={alPonerEvento}
         />
+        {lectura}
         <AvisoDeCarga carga={sinCargar} />
         <SolicitudesPorContestar
           solicitudes={(delGrupo ?? [])

@@ -74,6 +74,7 @@ const ASPECTO: Readonly<
 > = {
   agenda: { icono: 'calendario', tinte: 'azul' },
   habito: { icono: 'habitos', tinte: 'oliva' },
+  lectura: { icono: 'planes', tinte: 'oliva' },
   oracion: { icono: 'oracion', tinte: 'arcilla' },
   sermon: { icono: 'sermones', tinte: 'azul' },
 };

@@ -11,6 +11,9 @@ import { crearRepositorioMetas, TIPO_META } from '@modules/metas/repositories/re
 import { guardarMeta } from '@modules/metas/use-cases/gestionMetas';
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
+import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import type { PlanPropio } from '@modules/planes/models/planPropio';
+import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import {
   ProveedorSincronizacion,
@@ -124,6 +127,8 @@ const inicioA = (
         alIrA={nada}
         alAbrirProgreso={nada}
         alAbrirMetas={nada}
+        alLeerDelPlan={nada}
+        alAbrirPlan={nada}
         {...acciones}
       />
     </ProveedorNotificaciones>
@@ -220,6 +225,102 @@ describe('quien espera respuesta en la iglesia', () => {
     await waitFor(() => expect(mias.mock.calls.length).toBeGreaterThan(1));
     await act(async () => new Promise((ya) => setTimeout(ya, 20)));
     expect(screen.queryByText(/espera/)).toBeNull();
+  });
+});
+
+describe('la lectura de hoy', () => {
+  // Un martes.
+  const HOY = '2026-12-29';
+  beforeEach(() => void fingirHoy(`${HOY}T13:00:00.000Z`));
+  afterEach(() => jest.useRealTimers());
+
+  const planes = () =>
+    crearRepositorioSeguimiento({
+      ...sincronizacion,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  const seguir = (extra: Partial<PlanPropio> = {}) =>
+    planes().crearPropio(
+      planPropioDePrueba({ lecturas: ['RUT 1-3', 'RUT 4'], empieza: '2026-12-01', ...extra }),
+    );
+  const abrir = async () => {
+    const acciones = { alLeerDelPlan: jest.fn(), alAbrirPlan: jest.fn(), alAbrir: jest.fn() };
+    renderizar(inicioA(`${HOY}T08:00`, avisos, acciones));
+    // Lo de debajo es lo último en llegar.
+    await screen.findByText(es.inicio.habitosDeHoy);
+    return acciones;
+  };
+  const { lecturaDeHoy, tuAgenda } = es.inicio;
+
+  it('en una línea, y con un toque se lee por donde se iba', async () => {
+    const { id } = await seguir();
+    await planes().marcarPasaje({ inscripcionId: id, numero: 1, pasaje: 'RUT 1', leido: true });
+    const { alLeerDelPlan, alAbrirPlan } = await abrir();
+
+    expect(await screen.findByRole('header', { name: lecturaDeHoy.titulo })).toBeOnTheScreen();
+    fireEvent.press(await screen.findByRole('button', { name: 'Rut 1–3' }));
+    await waitFor(() =>
+      expect(alLeerDelPlan).toHaveBeenCalledWith(
+        `${id}:1`,
+        expect.objectContaining({ libro: 'RUT', capitulo: 2 }),
+      ),
+    );
+    // Tiene su sitio: no sale otra vez en la agenda, ni la hace salir.
+    expect(screen.queryByText(tuAgenda)).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: lecturaDeHoy.verPlan }));
+    expect(alAbrirPlan).toHaveBeenCalledWith(id);
+  });
+
+  it('leída, se dice, y lleva a su plan', async () => {
+    const { id } = await seguir();
+    await planes().completarDia({ inscripcionId: id, numero: 1, totalDias: 2 });
+    const { alLeerDelPlan, alAbrirPlan } = await abrir();
+    expect(await screen.findByText(lecturaDeHoy.leida)).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Rut 1–3' }));
+    expect(alAbrirPlan).toHaveBeenCalledWith(id);
+    expect(alLeerDelPlan).not.toHaveBeenCalled();
+  });
+
+  it('con dos planes salen los dos, y con más, los demás están en Planes', async () => {
+    await seguir({ nombre: 'Uno' });
+    await seguir({ nombre: 'Dos', lecturas: ['JUD 1'] });
+    await seguir({ nombre: 'Tres', lecturas: ['OBA 1'] });
+    const { alAbrir } = await abrir();
+    await screen.findByRole('header', { name: lecturaDeHoy.titulo });
+    expect(screen.getAllByText(/^(Uno|Dos|Tres)$/)).toHaveLength(2);
+    fireEvent.press(screen.getByRole('button', { name: lecturaDeHoy.verPlanes }));
+    expect(alAbrir).toHaveBeenCalledWith('planes');
+  });
+
+  it('mientras se averigua cuál es se le guarda el sitio, y lo de debajo no salta', async () => {
+    await seguir();
+    const { almacen } = sincronizacion;
+    const listar = almacen.listar.bind(almacen);
+    let llegar = (): void => undefined;
+    const espera = new Promise<void>((listo) => (llegar = listo));
+    jest.spyOn(almacen, 'listar').mockImplementation(async (tipo, ...resto) => {
+      if (tipo === 'reading_progress') await espera;
+      return listar(tipo, ...resto);
+    });
+    renderizar(inicioA(`${HOY}T08:00`));
+    const guardado = () =>
+      screen.queryAllByText(lecturaDeHoy.titulo, { includeHiddenElements: true });
+    await waitFor(() => expect(guardado()).toHaveLength(1));
+    expect(screen.queryByText(lecturaDeHoy.titulo)).toBeNull();
+    await act(async () => llegar());
+    expect(await screen.findByRole('button', { name: 'Rut 1–3' })).toBeOnTheScreen();
+    expect(guardado()).toHaveLength(1);
+  });
+
+  it('sin nada que leer hoy no ocupa sitio, ni lo guarda', async () => {
+    const { id } = await seguir();
+    await planes().pausar(id);
+    // Este solo se lee los domingos.
+    await seguir({ dias: [7] });
+    await abrir();
+    expect(screen.queryByText(lecturaDeHoy.titulo, { includeHiddenElements: true })).toBeNull();
   });
 });
 

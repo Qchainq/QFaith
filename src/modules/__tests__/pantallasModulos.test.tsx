@@ -61,6 +61,8 @@ const PANTALLAS = [
         alIrA={() => undefined}
         alAbrirProgreso={() => undefined}
         alAbrirMetas={() => undefined}
+        alLeerDelPlan={() => undefined}
+        alAbrirPlan={() => undefined}
       />
     ),
     titulo: /^Buen/,

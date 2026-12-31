@@ -15,6 +15,7 @@ export const TIPOS_CON_BORRADOR = [
   'sermon_notes',
   'bible_notes',
   'reading_progress',
+  'user_reading_plans',
   'spiritual_pulses',
   'habits',
   'goals',

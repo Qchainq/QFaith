@@ -51,6 +51,8 @@ export interface BorradorMemorial extends ContenidoMemorial, ConMarca {
   readonly metaId?: string;
   /** Lo mismo, si nace de una vez que se predicó. */
   readonly vezId?: string;
+  /** Lo mismo, si nace de un plan de lectura que se terminó. */
+  readonly planId?: string;
 }
 
 export const esquemaBorradorMemorial = z.object({

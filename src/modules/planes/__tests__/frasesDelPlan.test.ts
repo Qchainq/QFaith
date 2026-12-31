@@ -1,0 +1,79 @@
+// Cómo se dice un plan en palabras, en los dos idiomas.
+import { renderHook } from '@testing-library/react-native';
+import { createElement, type ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
+
+import { inicializarI18n } from '@shared/i18n';
+
+import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
+
+const i18n = inicializarI18n();
+const HOY = '2026-12-30';
+const conTextos = ({ children }: { readonly children: ReactNode }) =>
+  createElement(I18nextProvider, { i18n }, children);
+const frases = () => renderHook(() => useFrasesDelPlan(HOY), { wrapper: conTextos }).result.current;
+
+describe.each([
+  [
+    'es',
+    {
+      todos: 'todos los días',
+      laborables: 'de lunes a viernes',
+      dos: 'lunes y martes',
+      sueltos: 'lunes, miércoles y viernes',
+      cerca: 'Martes, 5 de enero',
+      lejos: '5 de enero de 2028',
+      hoy: 'Hoy',
+      manana: 'Mañana',
+      termina: 'Terminas hacia el 29 de diciembre de 2027',
+      cada: 'Unos 3 capítulos · 10 min cada día',
+      cadaVez: 'Un capítulo · 4 min cada día que leas',
+    },
+  ],
+  [
+    'en',
+    {
+      todos: 'every day',
+      laborables: 'Monday to Friday',
+      dos: 'Monday and Tuesday',
+      sueltos: 'Monday, Wednesday and Friday',
+      cerca: 'Tuesday, January 5',
+      lejos: 'January 5, 2028',
+      hoy: 'Today',
+      manana: 'Tomorrow',
+      termina: 'You finish around December 29, 2027',
+      cada: 'About 3 chapters · 10 min a day',
+      cadaVez: 'One chapter · 4 min each day you read',
+    },
+  ],
+] as const)('en %s', (idioma, dice) => {
+  beforeAll(async () => void (await i18n.changeLanguage(idioma)));
+  afterAll(async () => void (await i18n.changeLanguage('es')));
+
+  it('los días en que se lee', () => {
+    const { queDias } = frases();
+    expect(queDias([1, 2, 3, 4, 5, 6, 7])).toBe(dice.todos);
+    expect(queDias([5, 1, 2, 3, 4, 1])).toBe(dice.laborables);
+    // Un tramo de dos no es un tramo.
+    expect(queDias([1, 2])).toBe(dice.dos);
+    expect(queDias([1, 3, 5])).toBe(dice.sueltos);
+    expect(queDias([])).toBe('');
+  });
+
+  it('cuándo toca cada lectura: el año solo si hace falta', () => {
+    const { enLista } = frases();
+    expect(enLista(HOY)).toBe(dice.hoy);
+    expect(enLista('2026-12-31')).toBe(dice.manana);
+    expect(enLista('2027-01-05')).toBe(dice.cerca);
+    // Dentro de un año, «martes, 5 de enero» podría ser el de esta semana que viene.
+    expect(enLista('2028-01-05')).toBe(dice.lejos);
+  });
+
+  it('de cuánto es, y hacia cuándo se termina', () => {
+    const { cuanto, termina } = frases();
+    const propuesta = { capitulosAlDia: 3, minutosAlDia: 10 } as never;
+    expect(cuanto(propuesta, [1, 2, 3, 4, 5, 6, 7])).toBe(dice.cada);
+    expect(cuanto({ capitulosAlDia: 1, minutosAlDia: 4 } as never, [2, 4])).toBe(dice.cadaVez);
+    expect(termina('2027-12-29')).toBe(dice.termina);
+  });
+});

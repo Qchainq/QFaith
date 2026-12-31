@@ -52,6 +52,9 @@ Pueden indicar: lectura disponible, día del plan, tiempo estimado.
 plan, reprogramar, recuperar días, continuar sin reiniciar y adaptar el
 calendario.
 
+Hoy avisa cada plan que tenga hora, los días en que se lee y todavía no se ha leído
+(`recordatoriosDeLectura.ts`). Nunca con el pasaje ni con el nombre del plan.
+
 ## Revisión de sermón
 
 Recordatorios opcionales: al día siguiente, a mitad de semana, antes del

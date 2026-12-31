@@ -24,6 +24,8 @@ import { useHoySi } from '@modules/metas/hooks/useHoySi';
 import { useMetas } from '@modules/metas/hooks/useMetas';
 import { claveDeSugerida } from '@modules/metas/models/clave';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
+import { useLecturaDeHoy } from '@modules/planes/hooks/useLecturaDeHoy';
+import { diaDeClave } from '@modules/planes/models/plan';
 import { useHechosRecientes, useTuSemana } from '@modules/progreso/hooks/useHechosRecientes';
 import type { CosaDeLaSemana } from '@modules/progreso/models/semana';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
@@ -34,9 +36,11 @@ import { moverDia } from '@shared/i18n/calendario';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import type { OtraPestana } from '@shared/navigation/tipos';
 import { compartirTexto } from '@shared/services/compartir/texto';
+import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
 import type { Acceso } from '../components/Accesos';
+import { LecturaDeHoy, SitioDeLaLectura } from '../components/LecturaDeHoy';
 import { dondeSeLee } from '../use-cases/dondeSeLee';
 import { PantallaInicio } from './PantallaInicio';
 
@@ -51,6 +55,10 @@ export interface PropsInicioContenedor {
   readonly alSeguir: (pendiente: Pendiente) => void;
   /** Abre en la Biblia el capítulo del versículo del día. */
   readonly alLeer: (versiculo: VersiculoDelDia) => void;
+  /** Abre lo que toca leer hoy (`claveDeDia`) por ese capítulo. Sin él, en su plan. */
+  readonly alLeerDelPlan: (clave: string, capitulo: Referencia | null) => void;
+  /** Abre un plan por dentro, por su inscripción. */
+  readonly alAbrirPlan: (inscripcionId: string) => void;
   /** Abre algo de hoy en el sitio donde vive. */
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   readonly alVerAgenda: () => void;
@@ -79,9 +87,10 @@ export function InicioContenedor({
   const pulso = usePulsoDeHoy(hoy);
   const porDecidir = useCuantoPorDecidir();
   const aMedias = usePendientes();
-  const agenda = useAgenda(repositorioIglesia);
+  const agenda = useAgenda(hoy, repositorioIglesia);
   const esperanRespuesta = useCuantasEsperan(repositorioIglesia);
   const versiculo = useVersiculoDelDia(hoy);
+  const lectura = useLecturaDeHoy(hoy);
   const { marcar, ...delMarcar } = useMarcar();
   const favorito = useGuardarElDelDia(versiculo ?? null);
   // Lo hecho se lee una vez, para la semana y para las metas.
@@ -99,6 +108,7 @@ export function InicioContenedor({
     const dias = reunirDias(hay, { desde: ayer, hasta: hoy, hoy });
     return { deHoy: dias.get(hoy) ?? [], deAyer: dias.get(ayer) ?? [] };
   }, [hay, hoy]);
+  const lecturas = deHoy.filter(({ de }) => de === 'lectura');
   const conAlgo = semana?.dias.some((dia) => dia.conAlgo) ?? false;
   /** Se va a otra parte, donde quizá lo arregle: a la vuelta ya no viene a cuento. */
   const yendose =
@@ -132,6 +142,20 @@ export function InicioContenedor({
       // Sin nada en siete días no hay semana que enseñar: queda el paisaje.
       semana={semana === null && recientes.sinCargar === null ? undefined : conAlgo ? semana : null}
       metas={deMetas.metas ?? (deMetas.sinCargar === null ? undefined : null)}
+      lecturaDeHoy={
+        lecturas.length > 0 ? (
+          <LecturaDeHoy
+            lecturas={lecturas}
+            alLeer={yendose(async ({ id }: Renglon) =>
+              acciones.alLeerDelPlan(id, await lectura.porDondeSeguir(id)),
+            )}
+            alVer={yendose(({ id }: Renglon) => acciones.alAbrirPlan(diaDeClave(id).inscripcionId))}
+            alVerPlanes={yendose(() => acciones.alAbrir('planes'))}
+          />
+        ) : lectura.porSaber ? (
+          <SitioDeLaLectura />
+        ) : null
+      }
       versiculo={versiculo}
       versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}

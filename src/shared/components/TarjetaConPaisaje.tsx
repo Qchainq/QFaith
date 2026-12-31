@@ -11,6 +11,7 @@ import {
 import { Icono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { letraMaximaDe, Texto } from '@shared/components/Texto';
+import { conSuNumero } from '@shared/services/contenido/referencia';
 import { letraQueCabe } from '@shared/theme/anchoDeLetra';
 import { esLetraGrande, medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -30,9 +31,6 @@ const NIVEL = 'tituloSecundario';
 const FLECHA = 18;
 /** `minima`: a todo lo ancho y con la letra del teléfono grande, sigue siendo la más grande. */
 const LETRA = { mayor: 28, menor: 18, minima: 15 };
-/** Al partirse, un número no se queda solo: ni el del capítulo debajo, ni el del libro arriba. */
-const conSuNumero = (titulo: string): string =>
-  titulo.replace(/^(\d+) /, '$1\u00a0').replace(/ (\d+)$/, '\u00a0$1');
 
 export function TarjetaConPaisaje({
   accion,

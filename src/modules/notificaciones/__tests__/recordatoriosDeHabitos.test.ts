@@ -5,7 +5,11 @@
 // aparece en la pantalla bloqueada de nadie por muy útil que resultara.
 import type { Habito } from '@modules/habitos/models/habito';
 
-import { recordatoriosDeHabitos, repeticionDeHabito } from '../use-cases/recordatoriosDeHabitos';
+import {
+  habitoDeLeer,
+  recordatoriosDeHabitos,
+  repeticionDeHabito,
+} from '../use-cases/recordatoriosDeHabitos';
 
 /** Un título del tipo que la gente pone de verdad, y que no puede salir. */
 const TITULO = 'Dejar de beber';
@@ -144,5 +148,35 @@ describe('lo que no viaja', () => {
       'recordatorio',
       'ruta',
     ]);
+  });
+});
+
+describe('el hábito de leer que ya avisa', () => {
+  const HOY = '2026-12-29';
+  const salmo = con({ categoria: 'lectura', titulo: 'Leer un salmo', horaRecordatorio: '07:00' });
+
+  it('es el de esa categoría, y el primero del día si hay dos', () => {
+    const deNoche = con({
+      categoria: 'lectura',
+      titulo: 'Leer antes de dormir',
+      horaRecordatorio: '21:00',
+    });
+    expect(habitoDeLeer([BASE, deNoche, salmo], HOY)).toEqual({
+      titulo: 'Leer un salmo',
+      hora: '07:00',
+    });
+    // Se llame como se llame: por el título sería adivinar.
+    expect(habitoDeLeer([con({ titulo: 'Leer la Biblia' })], HOY)).toBeNull();
+  });
+
+  it('no lo es el que no va a sonar', () => {
+    for (const cambios of [
+      { recordatorioActivo: false },
+      { activo: false },
+      { fechaFin: '2026-12-28' },
+    ]) {
+      expect(habitoDeLeer([{ ...salmo, ...cambios }], HOY)).toBeNull();
+    }
+    expect(habitoDeLeer([{ ...salmo, fechaFin: HOY }], HOY)).not.toBeNull();
   });
 });

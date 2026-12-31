@@ -1,0 +1,437 @@
+// Leer en grupo, con varias personas y un teléfono cada una.
+//
+// Lo que manda es que el plan de cada cual es suyo: el servidor sabe qué lee el grupo, y de
+// cada persona solo lo que ella haya querido contar.
+import { fingirHoy } from '@shared/testing/fingirHoy';
+
+import { dondeVaElGrupo } from '../models/grupo';
+import {
+  buscarPorCodigo,
+  cambiarAnimo,
+  compartirMiAvance,
+  elQueYaLlevaba,
+  hacerEnLaLectura,
+  miPlanDe,
+  ponerAlDiaLosPlanes,
+  ponerAlDiaMiAvance,
+  proponerLectura,
+  quienesLeen,
+  salirDeLectura,
+  unirseALectura,
+  verLecturas,
+  type Propuesta,
+} from '../use-cases/lecturaEnGrupo';
+import { crearGente, HOY, type Gente, type Telefono } from './grupoDePrueba';
+import { planPropioDePrueba, RUT_Y_JUDAS } from './planesDePrueba';
+
+const ID = '33333333-0000-4000-8000-000000000001';
+
+let gente: Gente;
+let luis: Telefono;
+let ana: Telefono;
+
+beforeEach(() => {
+  fingirHoy(`${HOY}T12:00:00.000Z`);
+  gente = crearGente();
+  luis = gente.telefonoDe('luis');
+  ana = gente.telefonoDe('ana');
+});
+
+afterAll(() => jest.useRealTimers());
+
+const proponer = (quien: Telefono, extra: Partial<Propuesta> = {}) =>
+  proponerLectura(quien.fuentes, {
+    id: ID,
+    sitio: { alcance: 'group', id: 'jueves' },
+    plan: planPropioDePrueba({ empieza: HOY }),
+    comparto: false,
+    ...extra,
+  });
+
+/** La ficha, como la ve esa persona. */
+async function laFicha(quien: Telefono, id = ID) {
+  const { lecturas } = await verLecturas(quien.fuentes, quien.yo);
+  const ficha = lecturas.find((una) => una.id === id);
+  if (ficha === undefined) throw new Error('no la ve');
+  return ficha;
+}
+
+const unirse = async (
+  quien: Telefono,
+  { comparto = false, desde = 'conElGrupo' as 'conElGrupo' | 'principio' } = {},
+) => unirseALectura(quien.fuentes, { ficha: await laFicha(quien), comparto, desde, hoy: HOY });
+
+const leer = (quien: Telefono, inscripcionId: string, numero: number) =>
+  quien.fuentes.seguimiento.completarDia({ inscripcionId, numero, totalDias: 5, reflexion: '' });
+
+const marcasDe = (quien: string) =>
+  gente.lecturas.datos.marcas
+    .filter(({ usuarioId }) => usuarioId === quien)
+    .map(({ numero, animo }) => [numero, animo]);
+
+describe('Qué hay', () => {
+  it('sin iglesia no se pregunta por ninguna lectura, y se sabe que no se está en ninguna', async () => {
+    const nadie = gente.telefonoDe('de-fuera');
+    // Aunque el servidor todavía no sepa de esto, se le explica igual.
+    gente.lecturas.datos.red = 'sinMigracion';
+    expect(await verLecturas(nadie.fuentes, 'de-fuera')).toEqual({
+      lecturas: [],
+      sitios: [],
+      esperando: null,
+    });
+  });
+
+  it('a quien espera que le contesten se le dice cuál', async () => {
+    await ana.fuentes.iglesia.solicitarIngreso({
+      iglesiaId: 'iglesia-1',
+      usuarioId: 'nuevo',
+      nombre: 'Nuria',
+    });
+    const nuevo = gente.telefonoDe('nuevo');
+    expect(await verLecturas(nuevo.fuentes, 'nuevo')).toMatchObject({
+      sitios: [],
+      esperando: 'Iglesia de prueba',
+    });
+  });
+
+  it('se puede leer con el grupo propio o con quien se invite; con toda la iglesia, quien la lidera', async () => {
+    const deLuis = await verLecturas(luis.fuentes, 'luis');
+    expect(deLuis.sitios.map(({ alcance, nombre }) => [alcance, nombre])).toEqual([
+      ['group', 'Los jueves en casa'],
+      ['invited', 'Iglesia de prueba'],
+    ]);
+    const marta = gente.telefonoDe('marta');
+    expect(
+      (await verLecturas(marta.fuentes, 'marta')).sitios.map(({ alcance }) => alcance),
+    ).toEqual(['church', 'invited']);
+  });
+
+  it('la del grupo la ven los demás, con el nombre de quien la organiza', async () => {
+    await proponer(luis);
+    expect(await laFicha(ana)).toMatchObject({
+      titulo: 'Rut y Judas, sin prisa',
+      iglesia: 'Iglesia de prueba',
+      grupo: 'Los jueves en casa',
+      organiza: 'Luis',
+      personas: 1,
+      participo: false,
+    });
+  });
+});
+
+describe('Proponer', () => {
+  it('deja la lectura en el grupo y mi plan en este teléfono, con las mismas lecturas', async () => {
+    const { inscripcionId, codigo } = await proponer(luis, { comparto: true });
+    expect(codigo).toBeNull();
+    const mio = await luis.fuentes.seguimiento.obtener(inscripcionId);
+    expect(mio?.propio).toMatchObject({
+      lecturas: [...RUT_Y_JUDAS],
+      grupo: { id: ID, empieza: HOY, descansos: [], comparto: true },
+    });
+  });
+
+  it('repetir el envío no crea otra, ni otro plan', async () => {
+    await proponer(luis);
+    await proponer(luis);
+    expect(gente.lecturas.datos.lecturas).toHaveLength(1);
+    expect(await luis.fuentes.seguimiento.inscripciones()).toHaveLength(1);
+  });
+
+  it('si no sale, no queda un plan de un grupo que no lo sabe', async () => {
+    gente.lecturas.datos.red = 'cortada';
+    await expect(proponer(luis)).rejects.toMatchObject({ categoria: 'conectividad' });
+    expect(await luis.fuentes.seguimiento.inscripciones()).toEqual([]);
+  });
+
+  it('dice por qué no puede ser con palabras que se entienden', async () => {
+    await expect(
+      proponer(luis, { sitio: { alcance: 'church', id: 'iglesia-1' } }),
+    ).rejects.toMatchObject({ claveMensaje: 'planes.grupo.errores.noPuedesProponer' });
+    gente.iglesia.datos.suspendidas.add('luis');
+    await expect(proponer(luis)).rejects.toMatchObject({
+      claveMensaje: 'planes.grupo.errores.suspendido',
+    });
+  });
+
+  it('con invitación da el código, y con él se encuentra desde la misma iglesia', async () => {
+    const { codigo } = await proponer(luis, { sitio: { alcance: 'invited', id: 'iglesia-1' } });
+    expect(codigo).toMatch(/^[A-Z2-9]{8}$/);
+    // Ana no la ve en su lista: hace falta el código.
+    await expect(laFicha(ana)).rejects.toThrow('no la ve');
+    expect(await buscarPorCodigo(ana.fuentes, codigo!)).toMatchObject({
+      clase: 'encontrada',
+      lectura: { titulo: 'Rut y Judas, sin prisa', organiza: 'Luis', participo: false },
+    });
+    expect(await buscarPorCodigo(ana.fuentes, 'ZZZZZZZZ')).toEqual({ clase: 'noExiste' });
+    expect(await buscarPorCodigo(gente.telefonoDe('de-fuera').fuentes, codigo!)).toMatchObject({
+      clase: 'otraIglesia',
+      iglesia: 'Iglesia de prueba',
+    });
+  });
+});
+
+describe('Unirse', () => {
+  it('pone el plan con las mismas lecturas, y se ve quiénes participan', async () => {
+    await proponer(luis);
+    const { inscripcionId } = await unirse(ana);
+    const suyo = await ana.fuentes.seguimiento.obtener(inscripcionId);
+    expect(suyo).toMatchObject({ estado: 'active', diaActual: 1 });
+    expect(suyo?.propio?.lecturas).toEqual([...RUT_Y_JUDAS]);
+    expect((await laFicha(ana)).personas).toBe(2);
+    expect(await quienesLeen(ana.fuentes, await laFicha(ana), 'ana')).toEqual([
+      { usuarioId: 'ana', nombre: 'Ana', soyYo: true },
+      { usuarioId: 'luis', nombre: 'Luis', soyYo: false },
+    ]);
+  });
+
+  it('quien no ha puesto su nombre sale al final, y sin inventarle uno', async () => {
+    await proponer(luis);
+    await unirse(gente.telefonoDe('ines'));
+    await unirse(ana);
+    expect(
+      (await quienesLeen(ana.fuentes, await laFicha(ana), 'ana')).map(({ nombre }) => nombre),
+    ).toEqual(['Ana', 'Luis', null]);
+  });
+
+  it('a mitad, se empieza por la de hoy o por el principio, y su plan no nace con lo de antes', async () => {
+    await proponer(luis, { plan: planPropioDePrueba({ empieza: '2026-12-28' }) });
+    expect(dondeVaElGrupo(await laFicha(ana), HOY)).toMatchObject({ clase: 'hoy', numero: 3 });
+
+    const conElGrupo = await unirse(ana);
+    const suyo = await ana.fuentes.seguimiento.obtener(conElGrupo.inscripcionId);
+    expect(suyo).toMatchObject({ diaActual: 3, propio: { empieza: HOY } });
+    // Lo saltado no se da por leído.
+    expect(await ana.fuentes.seguimiento.diasDe(conElGrupo.inscripcionId)).toEqual([]);
+
+    const ines = gente.telefonoDe('ines');
+    const desdeElPrincipio = await unirse(ines, { desde: 'principio' });
+    expect(await ines.fuentes.seguimiento.obtener(desdeElPrincipio.inscripcionId)).toMatchObject({
+      diaActual: 1,
+    });
+  });
+
+  it('si no sale, no se queda con un plan de un grupo en el que no está', async () => {
+    await proponer(luis);
+    const ficha = await laFicha(ana);
+    gente.lecturas.datos.red = 'cortada';
+    await expect(
+      unirseALectura(ana.fuentes, { ficha, comparto: false, desde: 'conElGrupo', hoy: HOY }),
+    ).rejects.toMatchObject({ categoria: 'conectividad' });
+    expect(await ana.fuentes.seguimiento.inscripciones()).toEqual([]);
+  });
+
+  it('en otro teléfono, sin el plan todavía, se pone en marcha sin perder que se comparte', async () => {
+    await proponer(luis);
+    await unirse(ana, { comparto: true });
+    const elOtro = gente.telefonoDe('ana');
+    expect((await laFicha(elOtro)).participo).toBe(true);
+    await unirse(elOtro, { comparto: true });
+    expect(await elOtro.fuentes.seguimiento.inscripciones()).toMatchObject([
+      { propio: { grupo: { id: ID, comparto: true } } },
+    ]);
+  });
+});
+
+describe('Salir', () => {
+  it('el plan sigue siendo de quien lo lleva, con lo leído, y se borra lo que se compartía', async () => {
+    await proponer(luis);
+    const { inscripcionId } = await unirse(ana, { comparto: true });
+    await leer(ana, inscripcionId, 1);
+    await ponerAlDiaMiAvance(ana.fuentes, 'ana');
+    expect(marcasDe('ana')).toEqual([[1, null]]);
+
+    await salirDeLectura(ana.fuentes, ID);
+    expect(marcasDe('ana')).toEqual([]);
+    expect(await ana.fuentes.seguimiento.obtener(inscripcionId)).toMatchObject({
+      estado: 'active',
+      diaActual: 2,
+      propio: { grupo: null },
+    });
+    expect(await ana.fuentes.seguimiento.diasDe(inscripcionId)).toHaveLength(1);
+  });
+
+  it('quien vuelve sigue con el mismo plan, y no empieza otro al lado', async () => {
+    await proponer(luis);
+    const { inscripcionId } = await unirse(ana);
+    await leer(ana, inscripcionId, 1);
+    await salirDeLectura(ana.fuentes, ID);
+
+    const suyas = await ana.fuentes.seguimiento.inscripciones();
+    expect(elQueYaLlevaba(suyas, RUT_Y_JUDAS)?.id).toBe(inscripcionId);
+    expect(await unirse(ana, { desde: 'principio' })).toEqual({ inscripcionId });
+    expect(miPlanDe(await ana.fuentes.seguimiento.inscripciones(), ID)).toMatchObject({
+      id: inscripcionId,
+      diaActual: 2,
+    });
+  });
+
+  it('sin red no se sale a medias: sigue como estaba', async () => {
+    await proponer(luis);
+    const { inscripcionId } = await unirse(ana);
+    gente.lecturas.datos.red = 'cortada';
+    await expect(salirDeLectura(ana.fuentes, ID)).rejects.toMatchObject({
+      categoria: 'conectividad',
+    });
+    expect((await ana.fuentes.seguimiento.obtener(inscripcionId))?.propio?.grupo?.id).toBe(ID);
+  });
+
+  it('al irse quien organiza pasa a quien más tiempo lleva', async () => {
+    await proponer(luis);
+    await unirse(ana);
+    await salirDeLectura(luis.fuentes, ID);
+    expect((await laFicha(ana)).organizadorId).toBe('ana');
+  });
+});
+
+describe('Lo leído', () => {
+  it('sin compartir no sube nada', async () => {
+    const { inscripcionId } = await proponer(luis);
+    await leer(luis, inscripcionId, 1);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([]);
+  });
+
+  it('lo leído sin red sube cuando vuelve, con su ánimo, y repetirlo no lo duplica', async () => {
+    const { inscripcionId } = await proponer(luis, { comparto: true });
+    gente.lecturas.datos.red = 'cortada';
+    await leer(luis, inscripcionId, 1);
+    await leer(luis, inscripcionId, 2);
+    await cambiarAnimo(luis.fuentes, {
+      lecturaId: ID,
+      inscripcionId,
+      numero: 2,
+      leida: HOY,
+      animo: 'amen',
+    });
+    await expect(ponerAlDiaMiAvance(luis.fuentes, 'luis')).rejects.toMatchObject({
+      categoria: 'conectividad',
+    });
+    expect(marcasDe('luis')).toEqual([]);
+
+    gente.lecturas.datos.red = 'bien';
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([
+      [1, null],
+      [2, 'amen'],
+    ]);
+  });
+
+  it('desmarcarla la quita también de allí', async () => {
+    const { inscripcionId } = await proponer(luis, { comparto: true });
+    await leer(luis, inscripcionId, 1);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    await luis.fuentes.seguimiento.desmarcarDia({ inscripcionId, numero: 1, totalDias: 5 });
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([]);
+  });
+
+  it('al dejar de compartirlo se borra de allí, y al volver sube lo que ya estaba leído', async () => {
+    const { inscripcionId } = await proponer(luis, { comparto: true });
+    await leer(luis, inscripcionId, 1);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+
+    const compartir = (comparto: boolean) =>
+      compartirMiAvance(luis.fuentes, { lecturaId: ID, comparto, usuarioId: 'luis' });
+    await compartir(false);
+    expect(marcasDe('luis')).toEqual([]);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([]);
+
+    await compartir(true);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([[1, null]]);
+  });
+
+  it('el ánimo se pone sin red, pero para quitarlo hace falta: ya lo está viendo el grupo', async () => {
+    const { inscripcionId } = await proponer(luis, { comparto: true });
+    await leer(luis, inscripcionId, 1);
+    const poner = (animo: 'amen' | null) =>
+      cambiarAnimo(luis.fuentes, { lecturaId: ID, inscripcionId, numero: 1, leida: HOY, animo });
+    await poner('amen');
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([[1, 'amen']]);
+
+    gente.lecturas.datos.red = 'cortada';
+    await expect(poner(null)).rejects.toMatchObject({ categoria: 'conectividad' });
+    expect(await luis.fuentes.seguimiento.diasDe(inscripcionId)).toMatchObject([{ animo: 'amen' }]);
+
+    gente.lecturas.datos.red = 'bien';
+    await poner(null);
+    expect(marcasDe('luis')).toEqual([[1, null]]);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(marcasDe('luis')).toEqual([[1, null]]);
+  });
+
+  it('una lectura que ya no está no impide apuntar lo de otra', async () => {
+    const otra = ID.replace(/1$/, '2');
+    const una = await proponer(luis, { comparto: true });
+    const segunda = await proponer(luis, { id: otra, comparto: true });
+    await leer(luis, una.inscripcionId, 1);
+    await leer(luis, segunda.inscripcionId, 1);
+    await gente.lecturas.para('marta').retirar(ID);
+    await ponerAlDiaMiAvance(luis.fuentes, 'luis');
+    expect(gente.lecturas.datos.marcas.map(({ lecturaId }) => lecturaId)).toEqual([otra]);
+  });
+});
+
+describe('Llevarla', () => {
+  it('un descanso mueve el calendario de todos, también el que cada cual lleva en su teléfono', async () => {
+    await proponer(luis);
+    const { inscripcionId } = await unirse(ana);
+    await hacerEnLaLectura(luis.fuentes, 'luis', ID, {
+      hacer: 'descanso',
+      desde: '2026-12-31',
+      hasta: '2027-01-03',
+    });
+    const { lecturas } = await verLecturas(ana.fuentes, 'ana');
+    expect(await ponerAlDiaLosPlanes(ana.fuentes.seguimiento, lecturas)).toBe(true);
+    expect((await ana.fuentes.seguimiento.obtener(inscripcionId))?.propio?.grupo).toMatchObject({
+      descansos: [{ desde: '2026-12-31', hasta: '2027-01-03' }],
+    });
+    // Y si no ha cambiado nada, no se escribe.
+    expect(await ponerAlDiaLosPlanes(ana.fuentes.seguimiento, lecturas)).toBe(false);
+
+    await hacerEnLaLectura(luis.fuentes, 'luis', ID, {
+      hacer: 'quitarDescanso',
+      desde: '2026-12-31',
+    });
+    expect((await laFicha(ana)).descansos).toEqual([]);
+  });
+
+  it('solo la lleva quien la organiza', async () => {
+    await proponer(luis);
+    await unirse(ana);
+    for (const accion of [
+      { hacer: 'renombrar', titulo: 'Otra cosa' },
+      { hacer: 'terminar' },
+      { hacer: 'descanso', desde: HOY, hasta: HOY },
+    ] as const) {
+      await expect(hacerEnLaLectura(ana.fuentes, 'ana', ID, accion)).rejects.toMatchObject({
+        claveMensaje: 'planes.grupo.errores.noTeToca',
+      });
+    }
+  });
+
+  it('se renombra y se termina, y ya no se une nadie más', async () => {
+    await proponer(luis);
+    const ficha = await laFicha(ana);
+    await hacerEnLaLectura(luis.fuentes, 'luis', ID, { hacer: 'renombrar', titulo: ' Rut ' });
+    expect((await laFicha(ana)).titulo).toBe('Rut');
+    await hacerEnLaLectura(luis.fuentes, 'luis', ID, { hacer: 'terminar' });
+    expect((await laFicha(luis)).cerrada).toBe(true);
+    await expect(
+      unirseALectura(ana.fuentes, { ficha, comparto: false, desde: 'principio', hoy: HOY }),
+    ).rejects.toMatchObject({ claveMensaje: 'planes.grupo.errores.cerrada' });
+  });
+
+  it('al retirarla, mi plan se queda conmigo', async () => {
+    const { inscripcionId } = await proponer(luis);
+    await hacerEnLaLectura(luis.fuentes, 'luis', ID, { hacer: 'retirar' });
+    expect(gente.lecturas.datos.lecturas).toEqual([]);
+    expect(await luis.fuentes.seguimiento.obtener(inscripcionId)).toMatchObject({
+      estado: 'active',
+      propio: { grupo: null },
+    });
+  });
+});

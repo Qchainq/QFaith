@@ -41,6 +41,7 @@ import {
   type Libro,
   type Lugar,
 } from '../models/biblia';
+import type { AlAcabar } from '../models/alAcabar';
 import type { FiltroDeLoGuardado } from '../models/guardado';
 import { GuardadoContenedor } from './GuardadoContenedor';
 import { HistorialContenedor } from './HistorialContenedor';
@@ -57,6 +58,8 @@ export interface PropsBibliaContenedor {
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
   readonly alBuscar?: () => void;
+  /** Lo que va al final de un capítulo que se lee por algo de fuera: la lectura de un plan. */
+  readonly alAcabar?: AlAcabar;
 }
 
 /** `desde` es de dónde se ha llegado, que es a donde se vuelve. */
@@ -93,6 +96,8 @@ const hayQueElegir = (libro: Libro): boolean => libro.capitulos > 1;
 interface LoDeAntes {
   readonly vista: Vista;
   readonly leido: number;
+  /** De qué lectura de un plan es lo que se ha pedido, si lo es. */
+  readonly lectura: string | undefined;
 }
 
 /**
@@ -111,7 +116,12 @@ function paraVolver(vista: Vista): Vista {
 const laPedida = ({ lugar, enVezDe }: Lectura): string =>
   enVezDe?.traduccionId ?? lugar.traduccionId;
 
-export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibliaContenedor = {}) {
+export function BibliaContenedor({
+  porSeguir,
+  alRegresar,
+  alBuscar,
+  alAcabar,
+}: PropsBibliaContenedor = {}) {
   const { t, i18n } = useTranslation();
   const [vista, setVista] = useState<Vista>(LA_PORTADA);
   // Mientras se ve algo que se ha pedido desde fuera. Al cerrarlo se vuelve allí, y la pestaña
@@ -202,14 +212,12 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
     traduccionId === null &&
     porSeguir?.clave.includes(':') === true &&
     lugarDeClave(porSeguir.clave).traduccionId === '';
-  usePorSeguir(esperar ? undefined : porSeguir, (clave, { versiculo, escribir, regresar }) => {
-    // La pestaña sigue montada, y puede haber otra cosa abierta. Si solo se estaba
-    // leyendo, se cambia por lo que se pide; si hay algo escrito, no.
-    if (vista.nombre === 'nota' && sinGuardar) return;
+  const seguirCon = (clave: string, pedido: PorSeguir): void => {
+    const { versiculo, escribir, regresar, lectura } = pedido;
     // Si lo que hay ya se había pedido desde fuera, lo de antes sigue siendo lo de antes.
     setAntes(
       regresar === true
-        ? (antes ?? { vista: paraVolver(vista), leido: enLaLectura.current })
+        ? { ...(antes ?? { vista: paraVolver(vista), leido: enLaLectura.current }), lectura }
         : null,
     );
     // La de un capítulo dice cuál es. La de una nota es su identificador.
@@ -239,6 +247,12 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
           }
         : { nombre: 'lectura', lugar, empezarEn: versiculo },
     );
+  };
+  // La pestaña sigue montada, y puede haber otra cosa abierta. Si solo se estaba leyendo, se
+  // cambia por lo que se pide; si hay una nota a medias, lo pedido espera a que se cierre.
+  usePorSeguir(esperar ? undefined : porSeguir, seguirCon, {
+    abierto: vista.nombre === 'nota',
+    sinGuardar,
   });
   const noRegresar = useRegresar(porSeguir, antes === null, alRegresar);
   /** Quien pide otra cosa de aquí ya no está en lo que vino a buscar. */
@@ -528,21 +542,20 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
   const { anterior, siguiente } = vecinosDe(losLibros ?? [], lugar);
   // De la que ya no está se avisa una vez, y se sigue en esta.
   const seSigue = enVezDe?.porque === 'yaNoEsta' ? undefined : enVezDe;
-  const paso = (otro: Lugar | null) => {
-    if (otro === null) return null;
+  /** Sin dejar aquello por lo que se vino: volver sigue llevando al mismo sitio. */
+  const pasarA = (otro: Lugar, porCual?: number): void => {
     // En cuanto se pueda, en la que se quería. Si no contestaba, se sigue en esta: volver a
     // esperar en cada capítulo no dejaría leer.
     const yaSePuede =
       (enVezDe?.porque === 'sinConexion' && !sinConexion) ||
       (enVezDe?.porque === 'noLoTrae' && otro.libro !== lugar.libro);
-    return {
-      nombre: nombreDe(otro),
-      alIr: () =>
-        yaSePuede
-          ? leer({ ...otro, traduccionId: laPedida(vista) }, { desde })
-          : leer(otro, { desde, enVezDe: seSigue }),
-    };
+    if (yaSePuede) {
+      leer({ ...otro, traduccionId: laPedida(vista) }, { desde, empezarEn: porCual });
+    } else leer(otro, { desde, enVezDe: seSigue, empezarEn: porCual });
   };
+  const paso = (otro: Lugar | null) =>
+    otro === null ? null : { nombre: nombreDe(otro), alIr: () => pasarA(otro) };
+  const final = alAcabar?.(lugar, antes?.lectura) ?? null;
   // Al volver a él, donde se estaba: el versículo por el que se abrió ya se leyó.
   const este: Vista = { nombre: 'lectura', lugar, enVezDe, desde };
   const avisoDeOtra = (): string | null => {
@@ -577,6 +590,20 @@ export function BibliaContenedor({ porSeguir, alRegresar, alBuscar }: PropsBibli
       sitio={enLaLectura}
       anterior={paso(anterior)}
       siguiente={paso(siguiente)}
+      alAcabar={
+        final === null
+          ? null
+          : {
+              rotulo: final.rotulo,
+              pie: (alDarPorLeido) =>
+                final.pie({
+                  alDarPorLeido,
+                  alIr: ({ libro, capitulo }, versiculo) =>
+                    pasarA({ traduccionId: lugar.traduccionId, libro, capitulo }, versiculo),
+                  alCerrar: antes?.lectura === undefined ? null : () => void dejarLoPedido(desde),
+                }),
+            }
+      }
       alAbrirNota={(nota) => verNota({ id: nota.id, nota })}
       alEscribirNota={(versiculo) => verNota({ lugar, versiculo })}
       alVerCapitulos={conCapitulos === null ? null : () => verLosCapitulos(conCapitulos, este)}

@@ -49,6 +49,10 @@ En un plan publicado no se cambia el orden de los días ni se quita ninguno: a q
 sexto le tocaría otra lectura. Un plan nuevo se añade al final, con el número siguiente. Una
 prueba del proyecto avisa si algo de esto se mueve, si un pasaje no existe o si falta un idioma.
 
+En la aplicación salen agrupados por temas. El de cada plan está en
+`src/modules/planes/models/temas.ts`, por su número: al añadir uno hay que ponerlo también ahí, y
+otra prueba lo recuerda. A quien tenga una versión de antes le sale al final, en «Otros planes».
+
 ## Retirar un plan
 
 En **Table Editor**, tabla `reading_plans`, busca el plan y pon `is_published` en `false`. Hay

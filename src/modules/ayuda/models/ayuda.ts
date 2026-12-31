@@ -8,6 +8,7 @@ const TODOS = [
   { id: 'privacidad', preguntas: ['quienLee', 'iglesia', 'ia', 'puertas', 'arca'] },
   { id: 'telefono', preguntas: ['olvide', 'estreno', 'perdido', 'sinConexion'] },
   { id: 'guardado', preguntas: ['aSalvo', 'borrado', 'llevar', 'biblioteca', 'predicar'] },
+  { id: 'lectura', preguntas: ['plan', 'leerEnGrupo'] },
   { id: 'iglesia', preguntas: ['crearIglesia', 'quienLidera'] },
   { id: 'avisos', preguntas: ['noLlegan'] },
   { id: 'cuenta', preguntas: ['eliminar'] },

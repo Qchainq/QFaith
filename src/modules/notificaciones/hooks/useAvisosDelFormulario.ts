@@ -1,8 +1,10 @@
 // Lo que un formulario con recordatorio necesita de los avisos, sea de lo que sea.
 import { Linking } from 'react-native';
 
+import { useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useGuardarAjustes } from '@modules/perfil/hooks/usePerfil';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { diaDe } from '@shared/i18n/fechas';
 import { useIrAAvisos } from '@shared/navigation/irAAvisos';
 import { DETALLE_POR_DEFECTO } from '@shared/services/notificaciones/contenidoVisible';
 import { LIMITES_MAXIMOS, SILENCIO_POR_DEFECTO } from '@shared/services/notificaciones/politica';
@@ -11,6 +13,7 @@ import type { RecordatorioPedido } from '@shared/services/notificaciones/servici
 
 import type { AvisosDelFormulario } from '../components/SeccionRecordatorio';
 import { usePreferenciasDeAviso } from '../services/contextoNotificaciones';
+import { habitoDeLeer } from '../use-cases/recordatoriosDeHabitos';
 import { usePedirPermisoNotificaciones, useSituacionDeAviso } from './useRecordatorios';
 
 export interface AvisosParaFormulario {
@@ -32,6 +35,7 @@ export function useAvisosDelFormulario(): AvisosParaFormulario {
   const preferencias = usePreferenciasDeAviso();
   const ajustes = useGuardarAjustes();
   const alIrAAvisos = useIrAAvisos();
+  const habitos = useHabitos().data?.habitos;
   const silencio = preferencias?.silencio ?? SILENCIO_POR_DEFECTO;
 
   return {
@@ -47,6 +51,11 @@ export function useAvisosDelFormulario(): AvisosParaFormulario {
         ),
       alAbrirAjustes: () => void Linking.openSettings(),
       alIrAAvisos,
+      // Con los de los hábitos apagados no hay dos avisos: solo sonará este.
+      habitoDeLeer:
+        preferencias?.apagadas.has('habito') === true
+          ? null
+          : habitoDeLeer(habitos ?? [], diaDe(new Date().toISOString())),
     },
     trasGuardar: async (pedido) => {
       if (pedido !== undefined && situacionDe(pedido) === 'porPedir') {

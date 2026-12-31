@@ -82,6 +82,9 @@ apague · Traducciones · Lo que guardas · Últimas lecturas · Buscar
 - **Elige un capítulo**: los leídos y por el que se va, de otro color.
 - **Lectura**: el capítulo se marca al terminar. Si se leyó otro día, lo que se ofrece es «Leído
   otra vez hoy», y quitar la marca pregunta si solo la de hoy o todas.
+- **Si toca en un plan**, al final del texto está cómo seguir: «Leído · seguir con Génesis 2», y en
+  el último, «Terminar la lectura de hoy», que lleva al plan. Entre capítulo y capítulo no hay que
+  volver a la lista. Abajo, entre las flechas, se dice por cuál se va: «Lectura de hoy · 1 de 3».
 - Se vuelve de uno en uno y cada pantalla está donde se dejó. Tocar otra vez la pestaña lleva a
   la portada. Lo que se abre desde fuera (un pasaje, el versículo del día, el buscador) va
   derecho a la lectura, y al volver se está donde estaba el enlace, y la pestaña como se dejó.
@@ -109,7 +112,8 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | **Memorial** | Recuerdos por fecha · Recuerdo · Nuevo y editar |
 | **Biblioteca de Vida** | Un día como hoy, los temas y lo último · Un tema, de lo último o desde el principio · De qué trata algo · Fechas: años y meses · Respuestas: lo pedido, cuánto pasó y qué vino · Pasajes · Un pasaje: su texto y dónde se citó. Cada texto abre lo que se escribió, en su sitio |
 | **Sermones** | Tus notas, lo que te propusiste y los de tu iglesia · Un sermón de tu iglesia · Nota (tema, frases, pasajes, propósitos) · Propósito · Avisar de un abuso |
-| **Planes** | El camino del plan · El día |
+| **Planes** | Los tuyos, por descubrir y los que ya leíste, con dos puertas arriba · Crear mi plan: qué leer, en cuánto tiempo y así queda · Un plan por dentro: la lectura de hoy, esta semana y lo que llevas · Una lectura · Todas las lecturas · Ajustar el plan · Al terminarlo |
+| **Leer en grupo**, desde Planes y desde un grupo de la iglesia | Las lecturas de tu iglesia · Proponer una: qué, en cuánto tiempo y con quién · Tengo un código · Unirse, y qué verán las demás personas · Hoy el grupo lee: quién la ha leído, un ánimo y lo que se llevan · Lo que comparto · Avisar de un abuso |
 | **Iglesia, sin estar en ninguna** | Dos puertas: Tengo un código · Crear el espacio de mi iglesia (nombre, ciudad y cómo te verán) · Invitar: el código, compartirlo y qué hacer después |
 | **Iglesia, dentro** | Peticiones, grupos y eventos · Un evento · Un grupo: cuándo se reúne y quién lo lleva · Sobre la iglesia: quién la administra, dónde está y salir · Cómo te ven · De quién no recibes · Avisar de un abuso |
 | **Iglesia, organizar** | Solicitudes · Personas: buscar, encargo y sacar · Grupos: crear, cambiar, quién está y cerrar · Eventos: crear, cambiar, quién viene, quién ha venido y cancelar · Sermones: borradores, publicados y retirados, y traer uno de mis predicaciones · Datos y código · Cerrar la iglesia |
@@ -155,7 +159,10 @@ que llevaba varias cosas a la misma hora
 
 Estaban en la primera versión de este documento y no entran en la primera de la
 aplicación: audio de la Biblia, oír y ver los sermones sin salir de la aplicación
-(hoy su enlace se abre fuera), planes hechos por la IA, y la lista de avisos recibidos. De la
+(hoy su enlace se abre fuera), planes hechos por la IA, y la lista de avisos recibidos. De los
+planes de lectura, también leer la Biblia en orden cronológico, que es una decisión editorial
+discutible; y al leer en grupo, clasificaciones, comentarios con respuestas y grupos con gente de
+fuera de la iglesia. De la
 iglesia: cursos, donaciones, voluntarios, noticias, biblioteca de materiales, entrar con un
 código QR y el panel web. De los
 avisos quedan también posponer, el resumen a una hora elegida, los que mandaría el servidor,

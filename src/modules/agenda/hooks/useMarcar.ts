@@ -1,5 +1,6 @@
 // Marcar algo del día, sea de lo que sea: cada cosa se guarda en su sitio.
 import { useAlternarDia } from '@modules/habitos/hooks/useHabitos';
+import { useAlternarLectura } from '@modules/planes/hooks/useAlternarLectura';
 import { useMarcarPaso } from '@modules/predicaciones/hooks/usePredicaciones';
 import { leerClaveDePaso } from '@modules/predicaciones/models/clave';
 import { useAlternarHecha } from '@modules/sermones/hooks/useSermones';
@@ -20,12 +21,14 @@ export function useMarcar(): Marcar {
   const habito = useAlternarDia();
   const accion = useAlternarHecha();
   const paso = useMarcarPaso();
+  const lectura = useAlternarLectura();
   return {
     marcar: ({ de, id, dia, hecho }) => {
       const suPaso = de === 'paso' ? leerClaveDePaso(id) : null;
       if (de === 'habito') {
         habito.mutate({ habitoId: id, fecha: dia });
-      } else if (de === 'sermon') accion.mutate(id);
+      } else if (de === 'lectura') lectura.mutate({ clave: id, leida: hecho === true });
+      else if (de === 'sermon') accion.mutate(id);
       else if (suPaso !== null) paso.mutate({ ...suPaso, hecho: hecho !== true });
       else tarea.mutate({ id, dia });
     },
@@ -34,12 +37,14 @@ export function useMarcar(): Marcar {
       [habito, 'errores.cambio'],
       [accion, 'errores.cambio'],
       [paso, 'errores.cambio'],
+      [lectura, 'errores.cambio'],
     ),
     olvidarFallo: () => {
       tarea.reset();
       habito.reset();
       accion.reset();
       paso.reset();
+      lectura.reset();
     },
   };
 }

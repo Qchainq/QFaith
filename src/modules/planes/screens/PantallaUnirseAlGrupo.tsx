@@ -1,0 +1,191 @@
+// La ficha de una lectura antes de unirse: qué se lee, desde cuándo, cuánto al día, quién la
+// organiza, y qué verán las demás personas. Pantalla pura.
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+
+import { Aviso } from '@shared/components/Aviso';
+import { Boton } from '@shared/components/Boton';
+import { Desplazable } from '@shared/components/Desplazable';
+import { Elecciones } from '@shared/components/Elecciones';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
+import { Icono, type NombreIcono } from '@shared/components/Icono';
+import { Interruptor } from '@shared/components/Interruptor';
+import type { AccionDeMenu } from '@shared/components/MenuDeCabecera';
+import { PantallaBase, type PropsPantallaBase } from '@shared/components/PantallaBase';
+import { Superficie } from '@shared/components/Superficie';
+import { Texto } from '@shared/components/Texto';
+import { fechaLegible } from '@shared/i18n/fechas';
+import { useTema } from '@shared/theme/ProveedorTema';
+
+import { QueVeranDeMi } from '../components/QueVeranDeMi';
+import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
+import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
+import { cuandoTerminaElGrupo, dondeVaElGrupo } from '../models/grupo';
+import { capitulosDe, minutosDeMedia, textoDeLectura } from '../models/lectura';
+import type { LecturaDelGrupo } from '../models/loDelGrupo';
+import { eleccionDeLecturas } from '../models/reparto';
+import type { DesdeDonde } from '../use-cases/lecturaEnGrupo';
+import { nombreDeLoElegido, ritmoDe } from '../use-cases/proponerPlan';
+
+export interface PropsPantallaUnirseAlGrupo {
+  readonly lectura: LecturaDelGrupo;
+  readonly hoy: string;
+  readonly trabajando: boolean;
+  /** Clave de i18n de lo último que no salió. */
+  readonly fallo: string | null;
+  /** Se ha avisado de su nombre: ya traducido. */
+  readonly hecho?: string | null;
+  readonly menu: readonly AccionDeMenu[];
+  /** Lo que se pregunta desde abajo, en vez del botón. */
+  readonly hoja?: PropsPantallaBase['pie'];
+  readonly alUnirse: (como: { readonly comparto: boolean; readonly desde: DesdeDonde }) => void;
+  readonly alVolver: () => void;
+}
+
+function Dato({
+  icono,
+  que,
+  children,
+  detalle,
+}: {
+  readonly icono: NombreIcono;
+  readonly que: string;
+  readonly children: string;
+  readonly detalle?: string | undefined;
+}) {
+  const { colores, espaciado } = useTema();
+  return (
+    <View accessible style={{ flexDirection: 'row', gap: espaciado.md - 2 }}>
+      <View style={{ paddingTop: 2 }}>
+        <Icono nombre={icono} color={colores.tintes.oliva.color} tamano={20} />
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Texto nivel="nota" tono="secundario">
+          {que}
+        </Texto>
+        <Texto nivel="boton">{children}</Texto>
+        {detalle === undefined ? null : (
+          <Texto nivel="nota" tono="secundario">
+            {detalle}
+          </Texto>
+        )}
+      </View>
+    </View>
+  );
+}
+
+export function PantallaUnirseAlGrupo({
+  lectura,
+  hoy,
+  trabajando,
+  fallo,
+  hecho = null,
+  menu,
+  hoja,
+  alUnirse,
+  alVolver,
+}: PropsPantallaUnirseAlGrupo) {
+  const { t, i18n } = useTranslation();
+  const frases = useFrasesDelGrupo(hoy);
+  const delPlan = useFrasesDelPlan(hoy);
+  const { lecturas, dias, participo } = lectura;
+  // Ya se participa y falta el plan: lo que se eligió compartir sigue puesto.
+  const [comparto, setComparto] = useState(participo && lectura.comparto);
+  const [desde, setDesde] = useState<DesdeDonde>('conElGrupo');
+  const donde = dondeVaElGrupo(lectura, hoy);
+  const aMitad = donde.clase !== 'terminado' && donde.numero > 1 ? donde.numero : null;
+  const escrita = (numero: number): string => textoDeLectura(t, lecturas[numero - 1] ?? '');
+  const muchas = lecturas.length > 1;
+
+  return (
+    <PantallaBase
+      titulo={lectura.titulo}
+      descripcion={frases.conQuien(lectura)}
+      cabeceraSeVa
+      sinPestanas
+      alVolver={alVolver}
+      volverInactivo={trabajando}
+      menu={menu}
+      fallo={fallo}
+      pie={
+        hoja ?? (
+          <Boton
+            etiqueta={t(`planes.grupo.ficha.${participo ? 'ponerlaEnMarcha' : 'unirme'}`)}
+            cargando={trabajando}
+            onPress={() => alUnirse({ comparto, desde: aMitad === null ? 'principio' : desde })}
+          />
+        )
+      }
+    >
+      <Desplazable separacion="xl">
+        {hecho === null ? null : <Aviso clase="hecho" texto={hecho} />}
+        {participo ? <Aviso texto={t('planes.grupo.ficha.yaEstas')} /> : null}
+        <Superficie separacion="ml">
+          <Dato
+            icono="biblia"
+            que={t('planes.grupo.ficha.que')}
+            {...(muchas
+              ? {
+                  detalle: t('planes.grupo.ficha.termina', {
+                    dia: fechaLegible(cuandoTerminaElGrupo(lectura), i18n.language),
+                  }),
+                }
+              : {})}
+          >
+            {nombreDeLoElegido(t, i18n.language, eleccionDeLecturas(lecturas))}
+          </Dato>
+          <Dato icono="duracion" que={t('planes.grupo.ficha.cuanto')}>
+            {t('planes.grupo.ficha.cuantoDetalle', {
+              count: muchas ? ritmoDe(lecturas) : capitulosDe(lecturas[0] ?? '').length,
+              minutos: minutosDeMedia(lecturas),
+              dias: delPlan.queDias(dias),
+            })}
+          </Dato>
+          <Dato icono="calendario" que={t('planes.grupo.ficha.desde')}>
+            {frases.cuandoEmpieza(lectura.empieza)}
+          </Dato>
+          {lectura.organiza === null ? null : (
+            <Dato icono="persona" que={t('planes.grupo.ficha.quien')}>
+              {lectura.organiza}
+            </Dato>
+          )}
+          <Dato icono="iglesia" que={t('planes.grupo.ficha.cuantas')}>
+            {t('planes.grupo.personas', { count: lectura.personas })}
+          </Dato>
+        </Superficie>
+
+        {aMitad === null ? null : (
+          <Elecciones<DesdeDonde>
+            titulo={t('planes.grupo.ficha.porDonde')}
+            opciones={[
+              {
+                valor: 'conElGrupo',
+                titulo: t('planes.grupo.ficha.conElGrupo'),
+                detalle: t('planes.grupo.ficha.conElGrupoDetalle', { lectura: escrita(aMitad) }),
+              },
+              {
+                valor: 'principio',
+                titulo: t('planes.grupo.ficha.principio'),
+                detalle: t('planes.grupo.ficha.principioDetalle', { lectura: escrita(1) }),
+              },
+            ]}
+            valor={desde}
+            alElegir={setDesde}
+            deshabilitado={trabajando}
+          />
+        )}
+
+        <QueVeranDeMi iglesia={lectura.iglesia} />
+        <GrupoFilas>
+          <Interruptor
+            etiqueta={t('planes.grupo.compartir.etiqueta')}
+            explicacion={t('planes.grupo.compartir.explicacion')}
+            valor={comparto}
+            alCambiar={setComparto}
+          />
+        </GrupoFilas>
+      </Desplazable>
+    </PantallaBase>
+  );
+}

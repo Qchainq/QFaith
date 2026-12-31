@@ -122,6 +122,8 @@ const montarInicio = () =>
       alIrA={() => undefined}
       alAbrirProgreso={() => undefined}
       alAbrirMetas={() => undefined}
+      alLeerDelPlan={() => undefined}
+      alAbrirPlan={() => undefined}
     />,
   );
 

@@ -18,6 +18,8 @@ export interface PropsFilaDesplegable {
   readonly nombre: string;
   /** Cómo está ahora. */
   readonly valor: string;
+  /** Debajo, en pequeño: cuánto dura un plan. */
+  readonly detalle?: string | undefined;
   /** No tiene nada puesto: se escribe más flojo. */
   readonly vacia?: boolean;
   readonly abierta: boolean;
@@ -30,6 +32,7 @@ export function FilaDesplegable({
   icono,
   nombre,
   valor,
+  detalle,
   vacia = false,
   abierta,
   alAlternar,
@@ -55,8 +58,9 @@ export function FilaDesplegable({
           alAlternar();
         }}
         // «Aviso: 30 minutos antes» ya dice de qué es: con el nombre delante se oiría dos veces.
-        accessibilityLabel={valor.startsWith(`${nombre}: `) ? valor : `${nombre}: ${valor}`}
+        accessibilityLabel={valor.startsWith(nombre) ? valor : `${nombre}: ${valor}`}
         accessibilityState={{ expanded: abierta }}
+        {...(detalle === undefined ? {} : { accessibilityHint: detalle })}
         estiloInterior={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -70,9 +74,14 @@ export function FilaDesplegable({
           color={vacia ? tema.colores.textoTenue : tema.colores.acento}
           tamano={20}
         />
-        <Texto tono={vacia ? 'tenue' : 'principal'} style={{ flex: 1 }}>
-          {valor}
-        </Texto>
+        <View style={{ flex: 1 }}>
+          <Texto tono={vacia ? 'tenue' : 'principal'}>{valor}</Texto>
+          {detalle === undefined ? null : (
+            <Texto nivel="nota" tono="secundario">
+              {detalle}
+            </Texto>
+          )}
+        </View>
         <Icono
           nombre={abierta ? 'plegar' : 'desplegar'}
           color={tema.colores.textoTenue}

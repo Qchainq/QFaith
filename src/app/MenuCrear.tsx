@@ -28,6 +28,7 @@ const QUE = [
   { que: 'peticion', icono: 'oracion', tono: 'arcilla' },
   { que: 'habito', icono: 'hecho', tono: 'oliva' },
   { que: 'meta', icono: 'metas', tono: 'oliva' },
+  { que: 'plan', icono: 'planes', tono: 'oliva' },
   { que: 'recuerdo', icono: 'memorial', tono: 'dorado' },
   { que: 'sermon', icono: 'sermones', tono: 'azul' },
 ] as const satisfies readonly {

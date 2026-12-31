@@ -65,6 +65,10 @@ export function tituloDeCapitulo(
   return `${t(`biblia.alCitar.${libro}`, { defaultValue: nombre })} ${capitulo}`;
 }
 
+/** Al partirse, un número no se queda solo: ni el del capítulo debajo, ni el del libro arriba. */
+export const conSuNumero = (titulo: string): string =>
+  titulo.replace(/^(\d+) /, '$1\u00a0').replace(/ (\d+)$/, '\u00a0$1');
+
 /**
  * Cómo se escribe para mostrarlo: «Juan 3:16», o «John 3:16» en inglés.
  */

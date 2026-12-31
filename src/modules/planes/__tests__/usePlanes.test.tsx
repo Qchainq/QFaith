@@ -259,7 +259,7 @@ it('en pausa no espera hoy; al terminarlo se puede dar otra vuelta, y borrado no
   await waitFor(() => expect(pantalla.current.planes.datos).toHaveLength(2));
 
   await act(() => pantalla.current.borrar.mutateAsync(inscripcionId));
-  expect(pantalla.current.uno.datos).toBeNull();
+  await waitFor(() => expect(pantalla.current.uno.datos).toBeNull());
   expect(pantalla.current.planes.datos).toHaveLength(1);
 });
 

@@ -870,7 +870,7 @@ describe('algo pedido desde fuera con la Biblia abierta', () => {
     expect(await elTexto('t1 JHN 1')).toBeTruthy();
   });
 
-  it('si hay una nota a medio escribir, se queda', async () => {
+  it('si hay una nota a medio escribir, espera a que se salga de ella', async () => {
     const { rerender } = montar({ clave: 't1:RUT:2' });
     await pulsar(biblia.nota.delCapitulo);
     await escribir('Sin terminar');
@@ -878,10 +878,11 @@ describe('algo pedido desde fuera con la Biblia abierta', () => {
     await unRato();
     expect(screen.getByDisplayValue('Sin terminar')).toBeTruthy();
 
-    // Al salir de ella, ya se puede pedir otra cosa.
     await pulsar(comun.cerrar);
     await pulsar(salida.salir);
-    await elTexto('t1 RUT 2');
+    expect(await elTexto('t1 JHN 1')).toBeTruthy();
+
+    // Y después se puede pedir otra cosa.
     rerender(laPestana({ clave: 't1:JHN:2' }));
     expect(await elTexto('t1 JHN 2')).toBeTruthy();
   });

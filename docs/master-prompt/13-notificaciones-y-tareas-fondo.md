@@ -42,8 +42,8 @@ comportamiento. Nunca deberán convertirse en una herramienta adictiva.
 12. Actualizaciones importantes de la aplicación
 13. Citas y tareas de la agenda
 
-En la primera versión avisan la agenda, los hábitos, la oración, lo que uno se propone al
-escuchar un sermón y los eventos de iglesia a los que se va: **todo se programa en el
+En la primera versión avisan la agenda, los hábitos, los planes de lectura, la oración, lo que
+uno se propone al escuchar un sermón y los eventos de iglesia a los que se va: **todo se programa en el
 teléfono** y nada necesita servidor. Cada sección dice, al final, qué hay hoy y qué queda
 para después del lanzamiento.
 
@@ -83,7 +83,7 @@ silencio, días activos, frecuencia máxima, canal de entrega.
 La configuración deberá sincronizarse entre dispositivos cuando corresponda.
 
 Hoy, en Configuración › Avisos: el interruptor general, uno por tipo (agenda, hábitos,
-oración y sermones), si el aviso dice de qué es, las horas sin avisos y el máximo al día.
+lectura, oración y sermones), si el aviso dice de qué es, las horas sin avisos y el máximo al día.
 Viaja con la cuenta. Los que no avisan todavía no tienen interruptor: uno que no hace nada
 engaña. **Para después:** días activos, y elegir sonido, vibración o canal en la aplicación
 (en Android ya se hace en los ajustes del teléfono, porque cada canal es suyo).
@@ -208,8 +208,23 @@ estimado.
 La lógica deberá permitir: pausar el plan, reprogramar, recuperar días,
 continuar sin reiniciar, adaptar el calendario.
 
-El aviso de un plan queda **para después del lanzamiento**; los planes en sí ya no
-reprochan el atraso.
+Hoy cada plan puede tener una hora, y avisa los días en que se lee. Se pone al crearlo o en
+«Ajustar el plan», y empieza apagado.
+
+- **Nunca dice el pasaje ni el nombre del plan**, que lo escribe la persona: el texto es el de
+  todos, o «Tu lectura. Puedes continuar donde quedaste.» si eligió que se diga de qué es.
+- **El día que ya se ha leído no avisa**, fuera la lectura que fuera. Sin saberlo todavía, avisa.
+- **No cuenta días.** Quien vuelve después de dos semanas recibe el mismo aviso que quien leyó
+  ayer: no hay «te esperábamos» ni «llevas tres días».
+- En pausa, terminado o borrado no avisa. Tampoco en las semanas de descanso de un grupo, ni
+  antes de empezar: del que empieza dentro de más de dos meses se programa solo el primer día.
+- **Cuenta para el máximo diario**, detrás de los hábitos: si no caben todos, es de los que callan
+  después.
+- **Tocarlo abre ese plan** por lo que toca, también si había que abrir la aplicación con llave.
+- Quien ya tiene un hábito de leer que avisa lo ve al poner la hora, y que con la misma hora
+  llegan juntos en un solo aviso.
+
+**Para después:** el tiempo estimado en el aviso, posponer y marcarla desde él.
 
 ## Revisión de sermón
 

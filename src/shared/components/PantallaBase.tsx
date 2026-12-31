@@ -154,6 +154,12 @@ export interface PropsPantallaBase {
    * de su borde de arriba: con él sigue detrás de la hora, y al tirar de la lista.
    */
   readonly propia?: { readonly pintada: ReactNode; readonly color: string };
+  /**
+   * La cabecera de siempre, pero que se va con lo demás al bajar, y arriba solo quedan sus
+   * botones. Para lo que se viene a leer: con la letra grande, un título de dos renglones se
+   * queda con media pantalla.
+   */
+  readonly cabeceraSeVa?: boolean;
   /** Se cierra con un aspa, y no con una flecha: no es un sitio, es algo que se responde. */
   readonly seCierra?: boolean;
   /** Sin el arco: lo que va bajo el título llega hasta el borde. */
@@ -196,6 +202,7 @@ export function PantallaBase({
   sinPestanas = forma === 'formulario',
   dibujo,
   propia,
+  cabeceraSeVa = false,
   seCierra = forma === 'formulario',
   sinArco = false,
   montado = 0,
@@ -290,10 +297,12 @@ export function PantallaBase({
   const bajoLosBotones = margenes.top + AIRE_ARRIBA + AREA_TACTIL_MINIMA + espaciado.sm;
 
   // Mientras se carga no hay nada que desplazar, y la cabecera se queda en su sitio.
-  const conLoDemas = (dibujo !== undefined || propia !== undefined) && children !== undefined;
-  const colorDeArriba = propia?.color ?? dibujo?.color ?? colores.tonos[tema.tono].cabecera;
+  const conLoDemas =
+    (dibujo !== undefined || propia !== undefined || cabeceraSeVa) && children !== undefined;
   const tapada = pendiente !== null || encima !== null || conMenu;
   const fondo = enHoja ? colores.hoja : colores.fondo;
+  const colorDeArriba =
+    propia?.color ?? dibujo?.color ?? (deColor ? colores.tonos[tema.tono].cabecera : fondo);
 
   // Con el botón de guardar al lado, el título de en medio necesita sitio. Si no lo hay, por
   // un teléfono estrecho o una letra grande, baja a su propio renglón.
@@ -500,7 +509,7 @@ export function PantallaBase({
           </View>
         ) : forma === 'clara' ? (
           <>
-            {fila}
+            {conLoDemas && fila !== undefined ? <View style={styles.huecoDeFila} /> : fila}
             <Texto
               nivel="tituloPrincipal"
               serif
@@ -707,6 +716,7 @@ export function PantallaBase({
               paddingBottom: libreAbajo,
             }}
           >
+            {fallo === null || !conLoDemas ? null : <Aviso clase="error" texto={t(fallo)} />}
             <ContextoHuecos.Provider value={huecos}>
               <ProveedorSalida value={salir}>{pie}</ProveedorSalida>
             </ContextoHuecos.Provider>
@@ -715,8 +725,9 @@ export function PantallaBase({
 
         {conLoDemas ? (
           <>
-            {fallo === null ? null : (
+            {fallo === null || pie !== undefined ? null : (
               // Arriba taparía el dibujo, o lo empujaría. Abajo se ve, se haya bajado o no.
+              // Con un pie va dentro de él, que si no taparía su botón.
               <View
                 style={{
                   position: 'absolute',
@@ -747,7 +758,7 @@ export function PantallaBase({
                   { top: margenes.top + AIRE_ARRIBA, left: lateral, right: lateral },
                 ]}
               >
-                {enSuTono(<SobreLaCabecera>{fila}</SobreLaCabecera>)}
+                {deColor ? enSuTono(<SobreLaCabecera>{fila}</SobreLaCabecera>) : fila}
               </View>
             )}
           </>
@@ -788,6 +799,7 @@ export function PantallaBase({
 }
 
 const styles = StyleSheet.create({
+  huecoDeFila: { height: AREA_TACTIL_MINIMA },
   contenedor: { flex: 1 },
   // Por encima de lo que se desplaza.
   fija: { zIndex: 1, pointerEvents: 'box-none' },

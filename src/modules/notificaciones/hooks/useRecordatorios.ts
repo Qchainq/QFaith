@@ -15,6 +15,7 @@ import { useApuntes } from '@modules/agenda/hooks/useAgenda';
 import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
+import { useFechasDeLectura, useMisPlanes } from '@modules/planes/hooks/usePlanes';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAccionesConAviso } from '@modules/sermones/hooks/useSermones';
 import { diaDe } from '@shared/i18n/fechas';
@@ -34,6 +35,7 @@ import { loQuePasaDelMaximo, type PasaDelMaximo } from '../use-cases/maximoAlDia
 import { recordatorioDeAccion, recordatorioDePeticion } from '../use-cases/recordatoriosConAviso';
 import { recordatoriosDeAgenda } from '../use-cases/recordatoriosDeAgenda';
 import { conAviso, recordatoriosDeHabitos } from '../use-cases/recordatoriosDeHabitos';
+import { recordatoriosDeLectura } from '../use-cases/recordatoriosDeLectura';
 
 import { useAvisosDeEventos } from './useAvisosDeEventos';
 
@@ -76,6 +78,9 @@ export function useProbarAviso() {
 type LoPedido = (ahora: Date) => readonly RecordatorioPedido[];
 function usePedidos(): LoPedido | undefined {
   const habitos = useHabitos().data?.habitos;
+  const planes = useMisPlanes().data;
+  // Lo mismo que con los hábitos: sin saber si ya se ha leído hoy, se avisa.
+  const leidos = useFechasDeLectura().data;
   const peticiones = usePeticionesConAviso().data;
   const acciones = useAccionesConAviso().data;
   const apuntes = useApuntes().data?.apuntes;
@@ -87,6 +92,7 @@ function usePedidos(): LoPedido | undefined {
   return useMemo(
     () =>
       habitos === undefined ||
+      planes === undefined ||
       peticiones === undefined ||
       acciones === undefined ||
       apuntes === undefined ||
@@ -94,9 +100,11 @@ function usePedidos(): LoPedido | undefined {
       predicaciones === undefined ||
       eventos === undefined
         ? undefined
-        : (ahora) =>
-            [
-              ...recordatoriosDeHabitos(habitos, cumplidos, diaDe(ahora.toISOString())),
+        : (ahora) => {
+            const hoy = diaDe(ahora.toISOString());
+            return [
+              ...recordatoriosDeHabitos(habitos, cumplidos, hoy),
+              ...recordatoriosDeLectura(planes, leidos ?? new Map(), hoy),
               // Las que llevan más tiempo, antes: cambiar una no puede callar a otra.
               ...[...peticiones]
                 .sort((una, otra) => una.creadaEn.localeCompare(otra.creadaEn))
@@ -106,8 +114,20 @@ function usePedidos(): LoPedido | undefined {
                 { apuntes, personas, predicaciones, eventos: eventos.map(comoCita) },
                 ahora,
               ),
-            ].filter((pedido) => pedido !== undefined),
-    [habitos, cumplidos, peticiones, acciones, apuntes, personas, predicaciones, eventos],
+            ].filter((pedido) => pedido !== undefined);
+          },
+    [
+      habitos,
+      cumplidos,
+      planes,
+      leidos,
+      peticiones,
+      acciones,
+      apuntes,
+      personas,
+      predicaciones,
+      eventos,
+    ],
   );
 }
 

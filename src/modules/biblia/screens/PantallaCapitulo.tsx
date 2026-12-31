@@ -91,6 +91,11 @@ export interface PropsPantallaCapitulo {
   /** `null` cuando no hay a dónde ir. */
   readonly anterior: OtroCapitulo | null;
   readonly siguiente: OtroCapitulo | null;
+  /**
+   * Se lee por algo de fuera, como la lectura de un plan. Dice por dónde se va donde los demás
+   * tienen «Marcar como leído», y debajo del texto pone cómo seguir.
+   */
+  readonly alAcabar?: { readonly rotulo: string; readonly pie: ReactNode } | null;
   /** `null` si solo tiene uno, o no se sabe cuántos. */
   readonly alVerCapitulos: (() => void) | null;
   readonly alVerTraducciones: () => void;
@@ -134,6 +139,7 @@ export function PantallaCapitulo({
   alQuitarLeido,
   anterior,
   siguiente,
+  alAcabar = null,
   alVerCapitulos,
   alVerTraducciones,
   alVolver,
@@ -234,7 +240,11 @@ export function PantallaCapitulo({
     ) : (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: tema.espaciado.sm + 2 }}>
         <AOtro cual={anterior} icono="volver" pista={t('biblia.capituloAnterior')} />
-        {hayTexto ? (
+        {alAcabar !== null ? (
+          <Texto nivel="nota" tono="secundario" style={{ flex: 1, textAlign: 'center' }}>
+            {alAcabar.rotulo}
+          </Texto>
+        ) : hayTexto ? (
           <MarcaDeLeido
             leidoEn={leidoEn}
             alMarcar={alMarcarLeido}
@@ -311,6 +321,7 @@ export function PantallaCapitulo({
         )}
         <AvisoDeCarga carga={sinLoMio} />
         {elTexto()}
+        {hayTexto ? alAcabar?.pie : null}
         {notas.length === 0 ? null : (
           <Seccion titulo={t('biblia.misNotas')}>
             {notas.map((nota) => (

@@ -3,80 +3,101 @@
 // Junta las dos mitades del módulo: el catálogo, que es de todos, y el
 // seguimiento, que es de cada uno. La pantalla no sabe que vienen de sitios
 // distintos y no tiene por qué saberlo.
+//
+// Lo de un plan por dentro lo lleva `UnPlanContenedor`, y la lectura en grupo, el suyo. Aquí
+// está la lista, crear uno, y por dónde se va y se vuelve.
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { elDiaDe, useAhora } from '@modules/agenda/hooks/useAhora';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
-import { PantallaBase } from '@shared/components/PantallaBase';
+import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
+import { recordatorioDeLectura } from '@modules/notificaciones/use-cases/recordatoriosDeLectura';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida, falloDeLoUltimo } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
+import type { InscripcionConPlan } from '../components/TarjetaDePlan';
 import {
-  useBuscarDia,
   useCambiarEstadoPlan,
-  useCompletarDia,
-  useDejarAtras,
+  useCrearPlan,
   useDiasLeidos,
   useEmpezarPlan,
   useMisPlanes,
+  usePlanesConRecorrido,
   usePlanesDisponibles,
   usePlanesGuardados,
   usePrimerosDias,
-  useReescribirReflexion,
   useRepetirPlan,
   useTraerMisPlanes,
 } from '../hooks/usePlanes';
-import {
-  claveDeDia,
-  diaDeClave,
-  diasAtras,
-  esquemaFormularioDia,
-  trasPararla,
-  type DiaCompletado,
-  type FormularioDia,
-} from '../models/plan';
-import type { InscripcionConPlan } from '../components/TarjetaDePlan';
-import { PantallaDiaPlan } from './PantallaDiaPlan';
+import { leerClave } from '../models/clave';
+import { escribirDestino } from '../models/loDelGrupo';
+import { trasPararla, type Inscripcion } from '../models/plan';
+import { esquemaFormularioPlan, type FormularioPlan } from '../use-cases/crearPlan';
+import { LecturaEnGrupoContenedor } from './LecturaEnGrupoContenedor';
+import { PantallaCrearPlan } from './PantallaCrearPlan';
 import { PantallaPlanes } from './PantallaPlanes';
+import { UnPlanContenedor, type DentroDelPlan } from './UnPlanContenedor';
 
 type Vista =
   | { readonly nombre: 'lista' }
-  | {
-      readonly nombre: 'dia';
-      readonly id: string;
-      /** `null` es el día por el que va. */
-      readonly numero: number | null;
-    };
+  | { readonly nombre: 'crear' }
+  /** Uno de los que se siguen, y por dónde se va dentro de él. */
+  | ({ readonly nombre: 'plan'; readonly id: string; readonly dentro: DentroDelPlan } & Regreso)
+  /** «Leer en grupo». Lo lleva `LecturaEnGrupoContenedor`: aquí solo se abre y se cierra. */
+  | ({ readonly nombre: 'grupo'; readonly destino: string } & Regreso);
+
+/** Del plan se pasa a su grupo y del grupo al plan: se vuelve a donde se estaba, no a la lista. */
+interface Regreso {
+  readonly regreso?: Vista | undefined;
+}
+
+type VistaDeUnPlan = Extract<Vista, { nombre: 'plan' }>;
+
+const LISTA: Vista = { nombre: 'lista' };
+const porDentro = (id: string): VistaDeUnPlan => ({ nombre: 'plan', id, dentro: { que: 'plan' } });
 
 export interface PropsPlanesContenedor {
-  /** Lo que se quiere abrir al llegar: algo a medias, o encontrado al buscar. */
+  /** Lo que se quiere abrir al llegar (`leerClave`): un plan, algo a medias, o lo encontrado. */
   readonly porSeguir?: PorSeguir | undefined;
   /** Vuelve a donde se estaba antes de abrirlo. */
   readonly alRegresar?: () => void;
   /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
-  readonly alLeer?: (pasaje: Referencia) => void;
+  readonly alLeer?: (pasaje: Referencia, lectura?: string) => void;
+  /** Para leer en grupo hay que estar en una iglesia. */
+  readonly alIrALaIglesia?: () => void;
+  /** La reunión que se ha apuntado para hablar de lo leído. */
+  readonly alAbrirEnLaAgenda?: (apunteId: string, dia: string) => void;
 }
 
-export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesContenedor = {}) {
+export function PlanesContenedor({
+  porSeguir,
+  alRegresar,
+  alLeer,
+  alIrALaIglesia,
+  alAbrirEnLaAgenda,
+}: PropsPlanesContenedor = {}) {
   const { t, i18n } = useTranslation();
-  const [vista, setVista] = useState<Vista>({ nombre: 'lista' });
+  const hoy = elDiaDe(useAhora());
+  const [vista, setVista] = useState<Vista>(LISTA);
+  const [sinGuardar, setSinGuardar] = useState(false);
   const sitio = useRef(0);
 
   const catalogo = usePlanesDisponibles(i18n.language);
   const mios = useMisPlanes();
   const leidos = useDiasLeidos();
+  const conRecorrido = usePlanesConRecorrido(hoy);
   const empezar = useEmpezarPlan();
+  const crear = useCrearPlan();
   const repetir = useRepetirPlan();
-  const completar = useCompletarDia();
-  const dejarAtras = useDejarAtras();
-  const reescribir = useReescribirReflexion();
-  const buscarDia = useBuscarDia();
   const cambiarEstado = useCambiarEstadoPlan();
   const guardados = usePlanesGuardados();
   const descarga = useTraerMisPlanes();
+  const { avisos, trasGuardar } = useAvisosDelFormulario();
 
   // Sin saber cuáles se siguen se pedirían de más.
   const sinEmpezar =
@@ -87,113 +108,146 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
           .filter((id) => !mios.data.some(({ planId }) => planId === id));
   const primerosDias = usePrimerosDias(sinEmpezar);
 
+  const ir = (a: Vista): void => {
+    // Lo que falló en la lista no puede esperar al volver.
+    empezar.reset();
+    repetir.reset();
+    cambiarEstado.reset();
+    setSinGuardar(false);
+    setVista(a);
+  };
   const deLaLista = (id: string) => (mios.data ?? []).find((i) => i.id === id) ?? null;
-  const abierta = vista.nombre === 'dia' ? deLaLista(vista.id) : null;
+  const alDia = (id: string, numero: number | null): VistaDeUnPlan => ({
+    nombre: 'plan',
+    id,
+    dentro: {
+      que: 'dia',
+      numero: numero === deLaLista(id)?.diaActual ? null : numero,
+      desde: 'lista',
+    },
+  });
 
   // Hasta saber por dónde va cada plan no se sabe si ese día es el de ahora.
-  usePorSeguir(mios.data === undefined ? undefined : porSeguir, (clave) => {
-    const { inscripcionId: id, numero } = diaDeClave(clave);
-    // Llegar aquí siempre es desde Inicio, con la lista delante.
-    setVista({ nombre: 'dia', id, numero: deLaLista(id)?.diaActual === numero ? null : numero });
-  });
+  usePorSeguir(
+    mios.data === undefined ? undefined : porSeguir,
+    (clave) => {
+      const pedido = leerClave(clave);
+      switch (pedido.que) {
+        case 'crear':
+          setVista({ nombre: 'crear' });
+          return;
+        case 'plan':
+          setVista(porDentro(pedido.inscripcionId));
+          return;
+        case 'ajustar':
+          setVista({ nombre: 'plan', id: pedido.inscripcionId, dentro: { que: 'ajustar' } });
+          return;
+        case 'dia':
+          setVista(alDia(pedido.inscripcionId, pedido.numero));
+          return;
+        case 'grupo':
+          setVista({ nombre: 'grupo', destino: pedido.destino });
+      }
+    },
+    // De lo que solo se mira se pasa a lo que se pide. Lo que se escribe, no se quita de delante.
+    { abierto: vista.nombre !== 'lista', sinGuardar },
+  );
   useRegresar(porSeguir, vista.nombre === 'lista', alRegresar);
 
   const planPorId = useMemo(
     () => new Map((catalogo.data ?? []).map((plan) => [plan.id, plan])),
     [catalogo.data],
   );
+  const recorridos = useMemo(
+    () =>
+      new Map(
+        (conRecorrido.datos ?? []).map(({ inscripcion, recorrido }) => [inscripcion.id, recorrido]),
+      ),
+    [conRecorrido.datos],
+  );
 
-  // El plan ha podido irse mientras se escribía sobre él, desde otro teléfono. Se
-  // abre igual: hay que poder ver lo escrito.
-  const numero = vista.nombre === 'dia' ? (vista.numero ?? abierta?.diaActual ?? null) : null;
-  if (vista.nombre === 'dia' && numero !== null) {
-    // Se lee siempre lo que hay en el teléfono. La red solo cuenta si falta.
-    const copia = abierta === null ? undefined : guardados.data?.get(abierta.planId);
-    const faltaElPlan = abierta !== null && copia === undefined;
-    const delDia = copia?.dias.find((d) => d.numero === numero) ?? null;
-    const volver = (): void => setVista({ nombre: 'lista' });
-    // Hasta el día por el que se va, y no más allá: el plan se abre leyéndolo.
-    const irAlDia = (otro: number) => (): void =>
-      setVista({ ...vista, numero: otro === abierta?.diaActual ? null : otro });
+  const alVolver = (): void => ir('regreso' in vista ? (vista.regreso ?? LISTA) : LISTA);
 
-    const sinCargar = cargaFallida(guardados, ...(faltaElPlan ? [descarga] : []));
-    if (sinCargar !== null) {
-      return <PantallaConError titulo={t('planes.titulo')} carga={sinCargar} alVolver={volver} />;
-    }
-
-    if (guardados.isPending || (faltaElPlan && descarga.isPending)) {
-      return (
-        <PantallaBase
-          titulo={t('planes.titulo')}
-          mensajeCargando={t('comun.cargando')}
-          alVolver={volver}
-        />
-      );
-    }
-
-    // El día por el que iba ya no está. Sin una salida, el plan no acabaría nunca.
-    const atascado =
-      delDia === null && abierta?.diaActual === numero && abierta.estado !== 'completed';
-    const siguiente = atascado
-      ? (copia?.dias.map((d) => d.numero).find((cual) => cual > numero) ?? null)
-      : null;
-
+  if (vista.nombre === 'grupo') {
     return (
-      <FormularioAbierto<FormularioDia, DiaCompletado>
-        tipo="reading_progress"
-        clave={claveDeDia(vista.id, numero)}
-        esquema={esquemaFormularioDia}
-        // Lo que se escribió en él también se espera: el campo nacería vacío, y
-        // guardarlo borraría lo que había.
-        buscar={buscarDia.buscar}
-        idDe={buscarDia.idDe}
-        titulo={t('planes.titulo')}
-        alVolver={volver}
+      <LecturaEnGrupoContenedor
+        key={vista.destino}
+        destino={vista.destino}
+        alVolver={alVolver}
+        alAbrirPlan={(id, numero, destino) =>
+          ir({
+            ...(numero === undefined ? porDentro(id) : alDia(id, numero)),
+            regreso:
+              destino === vista.destino ? vista : { nombre: 'grupo', destino, regreso: vista },
+          })
+        }
+        alTocar={setSinGuardar}
+        alIrALaIglesia={alIrALaIglesia}
+        alAbrirEnLaAgenda={alAbrirEnLaAgenda}
+      />
+    );
+  }
+
+  if (vista.nombre === 'crear') {
+    return (
+      <FormularioAbierto<FormularioPlan, Inscripcion>
+        tipo="user_reading_plans"
+        clave={CLAVE_NUEVO}
+        esquema={esquemaFormularioPlan}
+        titulo={t('planes.propio.crear.que')}
+        forma="clara"
+        alVolver={alVolver}
+        alTocar={setSinGuardar}
       >
-        {({ registro: leido, aMedias, marca, yaGuardado }) => (
-          <PantallaDiaPlan
-            numero={numero}
-            totalDias={copia?.plan.dias ?? null}
-            dia={delDia}
-            leido={leido ?? null}
-            leidos={abierta === null ? 0 : diasAtras(abierta, copia?.plan.dias ?? 0)}
+        {({ aMedias }) => (
+          <PantallaCrearPlan
+            hoy={hoy}
             aMedias={aMedias}
-            alVolver={volver}
-            alLeer={alLeer}
-            alAnterior={abierta !== null && numero > 1 ? irAlDia(numero - 1) : null}
-            alSiguiente={
-              abierta !== null && numero < abierta.diaActual ? irAlDia(numero + 1) : null
-            }
-            alMarcarLeido={async (reflexion) => {
-              if (copia === undefined) return;
-              await completar.mutateAsync({
-                inscripcionId: vista.id,
-                numero,
-                totalDias: copia.plan.dias,
-                reflexion,
-                marca,
-              });
-              // De vuelta en el camino, con el día ya andado. El siguiente está ahí, sin prisa.
-              volver();
+            avisos={avisos}
+            alEmpezar={async (plan) => {
+              const { id } = await crear.mutateAsync(plan);
+              await trasGuardar(
+                plan.aviso === null
+                  ? undefined
+                  : recordatorioDeLectura({
+                      inscripcionId: id,
+                      hora: plan.aviso,
+                      dias: plan.dias,
+                      desde: plan.empieza > hoy ? plan.empieza : null,
+                      descansos: [],
+                    }),
+              );
+              ir(porDentro(id));
             }}
-            sinSuDia={
-              atascado
-                ? {
-                    siguiente,
-                    alSeguir: async () => {
-                      await dejarAtras.mutateAsync({ inscripcionId: vista.id, siguiente });
-                      if (siguiente === null) volver();
-                    },
-                  }
-                : null
-            }
-            alReescribir={async (reflexion) => {
-              await reescribir.mutateAsync({ inscripcionId: vista.id, numero, reflexion, marca });
-              await yaGuardado();
-            }}
+            alVolver={alVolver}
           />
         )}
       </FormularioAbierto>
+    );
+  }
+
+  if (vista.nombre === 'plan') {
+    const { id } = vista;
+    return (
+      <UnPlanContenedor
+        // Lo que se deja abierto dentro de uno es de ese.
+        key={id}
+        id={id}
+        dentro={vista.dentro}
+        alIr={(dentro) => ir({ ...vista, dentro })}
+        alVolver={alVolver}
+        alCrearOtro={() => ir({ nombre: 'crear' })}
+        alAbrirPlan={(otro) => ir(porDentro(otro))}
+        alAbrirGrupo={(grupoId) =>
+          ir({
+            nombre: 'grupo',
+            destino: escribirDestino({ que: 'lectura', id: grupoId }),
+            regreso: vista,
+          })
+        }
+        alTocar={setSinGuardar}
+        alLeer={alLeer}
+      />
     );
   }
 
@@ -204,26 +258,31 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
   }
 
   const entradas: readonly InscripcionConPlan[] = (mios.data ?? []).map(
-    (inscripcion, _i, todas) => ({
-      inscripcion,
-      ...trasPararla(inscripcion, todas, {
+    (inscripcion, _i, todas) => {
+      const recorrido = recorridos.get(inscripcion.id);
+      return {
+        inscripcion,
+        ...trasPararla(inscripcion, todas, {
+          diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
+          // De un plan retirado ya no queda nada que leer.
+          quedanDias: guardados.data?.get(inscripcion.planId)?.dias.length !== 0,
+        }),
+        // El catálogo es el del idioma de ahora, y hace falta red para verlo. Un plan
+        // recién empezado, en cambio, aún puede no haber terminado de bajar.
+        plan:
+          guardados.data?.get(inscripcion.planId)?.plan ??
+          planPorId.get(inscripcion.planId) ??
+          null,
+        dia:
+          guardados.data
+            ?.get(inscripcion.planId)
+            ?.dias.find(({ numero: cual }) => cual === inscripcion.diaActual) ?? null,
         diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
-        // De un plan retirado ya no queda nada que leer.
-        quedanDias: guardados.data?.get(inscripcion.planId)?.dias.length !== 0,
-      }),
-      // El catálogo es el del idioma de ahora, y hace falta red para verlo. Un plan
-      // recién empezado, en cambio, aún puede no haber terminado de bajar.
-      plan:
-        guardados.data?.get(inscripcion.planId)?.plan ?? planPorId.get(inscripcion.planId) ?? null,
-      dia:
-        guardados.data
-          ?.get(inscripcion.planId)
-          ?.dias.find(({ numero: cual }) => cual === inscripcion.diaActual) ?? null,
-      diasLeidos: leidos.data?.get(inscripcion.id) ?? 0,
-    }),
+        cuando: recorrido?.calendario[0]?.dia ?? null,
+        leidas: recorrido?.leidas,
+      };
+    },
   );
-
-  const entradaDe = (id: string) => entradas.find(({ inscripcion }) => inscripcion.id === id);
 
   return (
     <PantallaPlanes
@@ -240,26 +299,15 @@ export function PlanesContenedor({ porSeguir, alRegresar, alLeer }: PropsPlanesC
       )}
       empezando={empezar.isPending || repetir.isPending}
       sitio={sitio}
+      hoy={hoy}
+      alCrear={() => ir({ nombre: 'crear' })}
+      alLeerEnGrupo={() => ir({ nombre: 'grupo', destino: '' })}
       alEmpezar={(planId) => empezar.mutate(planId)}
       alRepetir={(id) =>
-        repetir.mutate(id, {
-          onSuccess: (nueva) => setVista({ nombre: 'dia', id: nueva.id, numero: null }),
-        })
+        repetir.mutate(id, { onSuccess: (nueva) => setVista(alDia(nueva.id, null)) })
       }
-      alAbrir={(id, dia) => {
-        empezar.reset();
-        repetir.reset();
-        cambiarEstado.reset();
-        const cual = deLaLista(id);
-        // Uno que ya no se sigue se relee desde el principio.
-        const elegido =
-          dia ?? (entradaDe(id)?.reemplazada || cual?.estado === 'completed' ? 1 : null);
-        setVista({
-          nombre: 'dia',
-          id,
-          numero: elegido === cual?.diaActual ? null : elegido,
-        });
-      }}
+      alAbrir={(id, dia) => ir(alDia(id, dia ?? null))}
+      alVerPlan={(id) => ir(porDentro(id))}
       alCambiarEstado={(inscripcionId, accion) => cambiarEstado.mutate({ inscripcionId, accion })}
     />
   );

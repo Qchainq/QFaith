@@ -19,7 +19,7 @@ export interface PropsPersonaDeIglesia {
 const TINTES: readonly NombreTinte[] = ['arcilla', 'azul', 'dorado', 'oliva'];
 
 /** Cada persona, siempre del mismo color. */
-function tinteDe(nombre: string | null): NombreTinte {
+export function tinteDePersona(nombre: string | null): NombreTinte {
   const suma = [...(nombre ?? '')].reduce((va, letra) => va + (letra.codePointAt(0) ?? 0), 0);
   return TINTES[suma % TINTES.length] ?? 'arcilla';
 }
@@ -39,7 +39,7 @@ export function PersonaDeIglesia({ nombre, titulo, detalle, fin }: PropsPersonaD
   const { espaciado } = useTema();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.sm + espaciado.xs }}>
-      <Monograma nombre={nombre} tinte={tinteDe(nombre)} />
+      <Monograma nombre={nombre} tinte={tinteDePersona(nombre)} />
       <View style={{ flex: 1 }}>
         <Texto nivel="boton">{titulo ?? nombre ?? t('iglesia.sinNombre')}</Texto>
         {detalle === undefined ? null : (

@@ -383,7 +383,7 @@ describe('las notas', () => {
       expect(await screen.findByText(borradores.cambiado)).toBeTruthy();
     });
 
-    it('con otra a medias delante, no se cambia por la que se pide', async () => {
+    it('con otra a medias delante, la que se pide espera a que se guarde', async () => {
       const una = await unaNota('Una');
       const otra = await unaNota('Otra', { capitulo: 4 });
       const { rerender } = montar({ clave: una.id });
@@ -391,6 +391,8 @@ describe('las notas', () => {
       rerender(laPestana({ clave: otra.id }));
       await act(async () => new Promise((listo) => setTimeout(listo, 30)));
       expect(await escrito()).toBe('Una, con más');
+      await pulsar(comun.guardar);
+      expect(await screen.findByDisplayValue('Otra')).toBeTruthy();
     });
   });
 });

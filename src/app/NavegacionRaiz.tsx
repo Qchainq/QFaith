@@ -21,7 +21,6 @@ import type { Renglon } from '@modules/agenda/models/renglon';
 import { CHARLA_NUEVA, claveDeEncuentro } from '@modules/agenda/models/clave';
 import { AgendaContenedor } from '@modules/agenda/screens/AgendaContenedor';
 import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador';
-import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import type { Destino } from '@modules/busqueda/models/busqueda';
 import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
 import { claveDeLibro, claveDeLugar, claveSinTraduccion } from '@modules/biblia/models/biblia';
@@ -44,6 +43,10 @@ import {
   type PropsPerfilContenedor,
 } from '@modules/perfil/screens/PerfilContenedor';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
+import { LecturaDeUnGrupo } from '@modules/planes/components/LecturaDeUnGrupo';
+import { claveDelGrupo } from '@modules/planes/models/clave';
+import { escribirDestino } from '@modules/planes/models/loDelGrupo';
+import { diaDeClave } from '@modules/planes/models/plan';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { useSeguirEnElPulpito } from '@modules/predicaciones/hooks/useSeguirEnElPulpito';
 import { claveDelPulpito, leerClaveDePaso } from '@modules/predicaciones/models/clave';
@@ -74,6 +77,7 @@ import type { Referencia } from '@shared/services/contenido/referencia';
 
 import { BarraDePestanas } from './BarraDePestanas';
 import type { Creable } from './MenuCrear';
+import { PestanaBiblia } from './PestanaBiblia';
 import { RescateDePantalla } from './Rescate';
 
 const Pestanas = createBottomTabNavigator<PestanasParamList>();
@@ -185,6 +189,7 @@ function abrirEnSuModulo(
       navegacion.navigate('Sermones', parametros);
       return;
     case 'reading_progress':
+    case 'user_reading_plans':
       navegacion.navigate('Planes', parametros);
       return;
     case 'spiritual_pulses':
@@ -249,13 +254,21 @@ function abrirLoHecho(
 function leerPasaje(
   pestanas: Pick<NavigationProp<PestanasParamList>, 'navigate'> | undefined,
   { libro, capitulo, versiculoInicio }: Referencia,
-  volverA?: OtraPestana,
+  {
+    volverA,
+    lectura,
+  }: {
+    readonly volverA?: OtraPestana;
+    /** La del plan por la que se lee (`claveDeDia`): al acabar el capítulo se sigue con ella. */
+    readonly lectura?: string | undefined;
+  } = {},
 ): void {
   pestanas?.navigate('Biblia', {
     porSeguir: {
       clave: claveSinTraduccion({ libro, capitulo }),
       regresar: true,
       ...(versiculoInicio === null ? {} : { versiculo: versiculoInicio }),
+      ...(lectura === undefined ? {} : { lectura }),
     },
     ...(volverA === undefined ? {} : { volverA }),
   });
@@ -264,6 +277,17 @@ function leerPasaje(
 /** Desde qué pestaña se abrió algo que vive en la de Inicio, si no fue desde ella. */
 function deDondeVino(parametros: InicioParamList[keyof InicioParamList]): OtraPestana | undefined {
   return parametros !== undefined && 'volverA' in parametros ? parametros.volverA : undefined;
+}
+
+/** A dónde se vuelve al cerrar el plan que ha quedado debajo mientras se lee en la Biblia. */
+function vueltaDePlanes(pestanas: ReturnType<NavigationProp<PestanasParamList>['getState']>): {
+  readonly regresar: true | undefined;
+  readonly volverA: OtraPestana | undefined;
+} {
+  const delante = pestanas.routes.find(({ name }) => name === 'Inicio')?.state?.routes.at(-1);
+  if (delante?.name !== 'Planes') return { regresar: true, volverA: undefined };
+  const parametros = delante.params as InicioParamList['Planes'];
+  return { regresar: parametros?.porSeguir?.regresar, volverA: parametros?.volverA };
 }
 
 /** Cierra lo que hay abierto encima de la portada, y vuelve a donde se estaba. */
@@ -304,7 +328,7 @@ function irAHacerlo(
       navegacion.navigate('Predicaciones', parametros);
       return;
     case 'plan':
-      navegacion.navigate('Planes');
+      navegacion.navigate('Planes', parametros);
   }
 }
 
@@ -329,6 +353,9 @@ function abrirDelDia(
         screen: 'Habitos',
         params: { ...porSeguir(id), ...volverA },
       });
+      return;
+    case 'lectura':
+      navegar('Inicio', { screen: 'Planes', params: { ...porSeguir(id), ...volverA } });
       return;
     case 'sermon':
       navegar('Inicio', {
@@ -390,6 +417,9 @@ function crear(
     case 'meta':
       navegar('Inicio', { screen: 'Metas', params: parametros('Metas') });
       return;
+    case 'plan':
+      navegar('Inicio', { screen: 'Planes', params: parametros('Planes') });
+      return;
     case 'recuerdo':
       navegar('Inicio', { screen: 'Memorial', params: parametros('Memorial') });
       return;
@@ -434,6 +464,7 @@ function abrirLoSenalado(
     case 'Habitos':
     case 'Iglesia':
     case 'Personas':
+    case 'Planes':
     case 'Predicaciones':
       navegar('Inicio', { screen: ruta, params: { porSeguir: { clave: entidadId, ...como } } });
       return;
@@ -507,6 +538,16 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
             alLeer={({ lugar, versiculo }) =>
               abrirDesdeAqui(navigation, { a: 'pasaje', ...lugar, versiculo })
             }
+            alAbrirPlan={(id) => irAHacerlo(navigation, 'plan', id)}
+            alLeerDelPlan={(clave, capitulo) => {
+              if (capitulo === null) {
+                navigation.navigate('Planes', { porSeguir: { clave, regresar: true } });
+                return;
+              }
+              // Debajo queda su plan: al terminar se ve lo que viene, y al cerrarlo, Inicio.
+              irAHacerlo(navigation, 'plan', diaDeClave(clave).inscripcionId);
+              leerPasaje(pestanasDe(navigation), capitulo, { lectura: clave });
+            }}
           />
         )}
       </PilaInicio.Screen>
@@ -638,6 +679,17 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
           <IglesiaContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => cerrar(navigation, route.params)}
+            lecturaDe={(grupoId, enSuTarjeta) => (
+              <LecturaDeUnGrupo
+                grupoId={grupoId}
+                enSuTarjeta={enSuTarjeta}
+                alAbrir={(destino) =>
+                  navigation.navigate('Planes', {
+                    porSeguir: { clave: claveDelGrupo(escribirDestino(destino)), regresar: true },
+                  })
+                }
+              />
+            )}
           />
         )}
       </PilaInicio.Screen>
@@ -667,7 +719,13 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
           <PlanesContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => cerrar(navigation, route.params)}
-            alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
+            alLeer={(pasaje, lectura?: string) =>
+              leerPasaje(pestanasDe(navigation), pasaje, { lectura })
+            }
+            alIrALaIglesia={() => navigation.navigate('Iglesia')}
+            alAbrirEnLaAgenda={(clave, dia) =>
+              abrirEnSuModulo(navigation, { tipo: 'agenda_items', clave }, { dia, regresar: true })
+            }
           />
         )}
       </PilaInicio.Screen>
@@ -874,7 +932,7 @@ export function NavegacionRaiz({
           <Pestanas.Screen name="Biblia" options={{ title: t('navegacion.biblia') }}>
             {({ route, navigation }) => (
               <ProveedorTono tono="marino">
-                <PantallaBiblia
+                <PestanaBiblia
                   porSeguir={route.params?.porSeguir}
                   alRegresar={() => navigation.navigate(route.params?.volverA ?? 'Inicio')}
                   alBuscar={() =>
@@ -883,6 +941,18 @@ export function NavegacionRaiz({
                       params: { volverA: 'Biblia' },
                     })
                   }
+                  alAbrirPlan={(id, deEl) => {
+                    const { regresar, volverA } = deEl
+                      ? vueltaDePlanes(navigation.getState())
+                      : { regresar: true as const, volverA: 'Biblia' as const };
+                    navigation.navigate('Inicio', {
+                      screen: 'Planes',
+                      params: {
+                        porSeguir: { clave: id, ...(regresar === undefined ? {} : { regresar }) },
+                        ...(volverA === undefined ? {} : { volverA }),
+                      },
+                    });
+                  }}
                 />
               </ProveedorTono>
             )}
@@ -893,7 +963,7 @@ export function NavegacionRaiz({
                 <PantallaOracion
                   porSeguir={route.params?.porSeguir}
                   alRegresar={() => navigation.navigate(route.params?.volverA ?? 'Inicio')}
-                  alLeer={(pasaje) => leerPasaje(navigation, pasaje, 'Oracion')}
+                  alLeer={(pasaje) => leerPasaje(navigation, pasaje, { volverA: 'Oracion' })}
                   alBuscar={() =>
                     navigation.navigate('Inicio', {
                       screen: 'Busqueda',

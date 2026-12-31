@@ -14,6 +14,8 @@ import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import type { Ajustes } from '@modules/perfil/models/perfil';
+import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { crearRepositorioSermones } from '@modules/sermones/repositories/repositorioNotasSermon';
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -367,6 +369,84 @@ describe('el que ya está hecho hoy', () => {
     fingirHoy('2026-09-02T12:00:00.000Z');
     volver();
     await waitFor(() => expect(cadencias()).toEqual([{ tipo: 'diaria' }]));
+  });
+});
+
+describe('un plan de lectura', () => {
+  afterEach(() => jest.useRealTimers());
+
+  const seguimientoDe = (almacen: AlmacenLocal) =>
+    crearRepositorioSeguimiento({
+      motor: crearMotorSincronizacion({
+        almacen,
+        remoto: crearServidorEnMemoria(),
+        usuarioId: USUARIO,
+        dispositivoId: 'dispositivo-1',
+      }),
+      almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  const RUT = planPropioDePrueba({ aviso: '20:00', empieza: '2026-08-01' });
+  const cadencias = (programados: ReadonlyMap<string, AvisoProgramable>) =>
+    [...programados.values()].map(({ cadencia }) => cadencia);
+
+  it('en marcha avisa a su hora, sin decir ni el plan ni el pasaje', async () => {
+    fingirHoy('2026-09-01T12:00:00.000Z');
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    const { id } = await seguimientoDe(almacen).crearPropio(RUT);
+
+    await montar({
+      notificacionesActivas: true,
+      puerto,
+      almacen,
+      ajustes: { detalleNotificacion: 'area' },
+    });
+    await waitFor(() => expect(programados.size).toBe(1));
+    expect([...programados.values()][0]).toMatchObject({
+      entidadId: id,
+      ruta: 'Planes',
+      categoria: 'lectura',
+      claveCuerpo: 'notificaciones.visible.lectura.cuerpo',
+      minutoDelDia: 20 * 60,
+      cadencia: { tipo: 'diaria' },
+    });
+    expect(JSON.stringify([...programados.values()])).not.toMatch(/Rut|RUT|Judas/);
+  });
+
+  it('leída la de hoy, hoy ya no avisa; y mañana sí', async () => {
+    fingirHoy('2026-09-01T12:00:00.000Z');
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    const repositorio = seguimientoDe(almacen);
+    const { id: inscripcionId } = await repositorio.crearPropio(RUT);
+    await repositorio.completarDia({ inscripcionId, numero: 1, totalDias: 5 });
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await waitFor(() => expect(programados.size).toBeGreaterThan(1));
+    expect(cadencias(programados)).not.toContainEqual({ tipo: 'diaria' });
+    expect(cadencias(programados)).not.toContainEqual({ tipo: 'semanal', dia: 2 });
+    expect(cadencias(programados)).not.toContainEqual({ tipo: 'unica', fecha: '2026-09-01' });
+    expect(cadencias(programados)).toContainEqual({ tipo: 'semanal', dia: 3 });
+  });
+
+  it.each([
+    ['en pausa', 'pausar'],
+    ['aparcado', 'abandonar'],
+    ['en la papelera', 'retirar'],
+  ] as const)('%s no avisa', async (_como, accion) => {
+    const almacen = crearAlmacenEnMemoria();
+    const { puerto, programados } = puertoDePrueba();
+    const repositorio = seguimientoDe(almacen);
+    const { id } = await repositorio.crearPropio(RUT);
+    await repositorio[accion](id);
+
+    await montar({ notificacionesActivas: true, puerto, almacen });
+    await screen.findByText('montado');
+    await new Promise((resolver) => setTimeout(resolver, 50));
+    expect(programados.size).toBe(0);
   });
 });
 

@@ -596,8 +596,8 @@ it('un plan empezado en otro teléfono se lee en este sin red, sin haberlo abier
   await pulsar(planes.leerElDia.replace('{{dia}}', '2'));
   expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
 
-  await pulsar(planes.marcarLeido);
-  expect(await screen.findByText(planes.terminados)).toBeTruthy();
+  await pulsar(planes.propio.plan.marcar);
+  expect(await screen.findByText(planes.propio.fin.mensaje)).toBeTruthy();
 });
 
 it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', async () => {

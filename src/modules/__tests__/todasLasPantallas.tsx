@@ -20,7 +20,9 @@ import { PantallaOnboarding } from '@modules/autenticacion/screens/PantallaOnboa
 import { PantallaRestaurar } from '@modules/autenticacion/screens/PantallaRestaurar';
 import { AyudaContenedor } from '@modules/ayuda/screens/AyudaContenedor';
 import { BibliaContenedor } from '@modules/biblia/screens/BibliaContenedor';
+import { PantallaCapitulo } from '@modules/biblia/screens/PantallaCapitulo';
 import { BibliotecaContenedor } from '@modules/biblioteca-vida/screens/BibliotecaContenedor';
+import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 import { BusquedaContenedor } from '@modules/busqueda/screens/BusquedaContenedor';
 import { DiarioContenedor } from '@modules/diario/screens/DiarioContenedor';
 import { ExportarContenedor } from '@modules/exportacion/screens/ExportarContenedor';
@@ -45,6 +47,8 @@ import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
 import { charla, cita, persona, peticion } from '@modules/personas/__tests__/deEjemplo';
 import { PantallaFicha } from '@modules/personas/screens/PantallaFicha';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
+import { PANTALLAS_DE_UN_PLAN } from '@modules/planes/__tests__/pantallasDelPlan';
+import { AlAcabarElCapitulo } from '@modules/planes/components/AlAcabarElCapitulo';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PANTALLAS_DEL_TALLER } from '@modules/predicaciones/__tests__/pantallasDelTaller';
 import { tallerVacio } from '@modules/predicaciones/models/predicacion';
@@ -176,6 +180,58 @@ const unaMeta = (cambio: Parameters<typeof metaDePrueba>[0]) => (
   />
 );
 
+/** El primer capítulo de una lectura de dos: debajo del texto, darlo por leído y seguir. */
+const porUnPlan = () => {
+  const paradas = [1, 2].map((capitulo) => ({
+    libro: 'RUT',
+    capitulo,
+    versiculo: null,
+    claves: [`RUT ${capitulo}`],
+  }));
+  const [parada] = paradas;
+  if (parada === undefined) return <></>;
+  return (
+    <PantallaCapitulo
+      titulo="Rut 1"
+      versiculos={[{ libro: 'RUT', capitulo: 1, numero: 1, texto: 'Un texto de ejemplo.' }]}
+      notas={[]}
+      leidoEn={[]}
+      anterior={null}
+      siguiente={{ nombre: 'Rut 2', alIr: nada }}
+      alAcabar={{
+        rotulo: 'Lectura de hoy · 1 de 2',
+        pie: (
+          <AlAcabarElCapitulo
+            lectura={{
+              inscripcionId: 'i1',
+              numero: 1,
+              paradas,
+              parada,
+              cual: 1,
+              deHoy: true,
+              leida: false,
+            }}
+            hoy="2026-12-29"
+            alDarPorLeido={nadaPronto}
+            alSeguir={nada}
+            alAcabar={nada}
+          />
+        ),
+      }}
+      alCambiarLetra={nada}
+      alSubrayar={nada}
+      alAlternarFavorito={nada}
+      alAnotar={nada}
+      alAbrirNota={nada}
+      alMarcarLeido={nada}
+      alQuitarLeido={nada}
+      alVerCapitulos={nada}
+      alVerTraducciones={nada}
+      alVolver={nada}
+    />
+  );
+};
+
 export const PANTALLAS = [
   [
     'Inicio',
@@ -193,6 +249,8 @@ export const PANTALLAS = [
         alIrA={nada}
         alAbrirProgreso={nada}
         alAbrirMetas={nada}
+        alLeerDelPlan={nada}
+        alAbrirPlan={nada}
       />
     ),
   ],
@@ -315,6 +373,7 @@ export const PANTALLAS = [
   ['Oración', OracionContenedor],
   ['Hábitos', HabitosContenedor],
   ['Biblia', BibliaContenedor],
+  ['Un capítulo de la lectura de un plan', porUnPlan],
   ['Biblioteca de vida', BibliotecaContenedor],
   ['Memorial', MemorialContenedor],
   ['Tus metas, sin ninguna', () => <MetasContenedor alIrA={nada} />],
@@ -356,6 +415,8 @@ export const PANTALLAS = [
   ['Sermones', SermonesContenedor],
   ['Pulso', () => <PulsoContenedor alLeer={nada} />],
   ['Planes', PlanesContenedor],
+  ['Crear mi plan', () => <PlanesContenedor porSeguir={{ clave: CLAVE_NUEVO }} />],
+  ...PANTALLAS_DE_UN_PLAN,
   ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
   [
     'Cambiar la contraseña',

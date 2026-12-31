@@ -47,7 +47,9 @@ async function comoLaDejaOtraVersion(
               ...deMas.contenido,
             }),
           }
-        : {}),
+        : tipo === 'user_reading_plans'
+          ? { paraComparar: JSON.stringify({ ...contenido, ...deMas.contenido, grupo: undefined }) }
+          : {}),
       clave: claveDeDominio(DOMINIO_POR_TIPO[tipo]),
       claveHash: telefono.claveHash(),
       vinculo: { usuarioId: USUARIO, tipoEntidad: tipo, entidadId: id },

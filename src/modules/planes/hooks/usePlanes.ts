@@ -220,6 +220,17 @@ export function useDiasLeidos() {
   });
 }
 
+/** Qué días se leyó de cada plan, sin abrir ninguno. */
+export function useFechasDeLectura() {
+  const repositorio = useRepositorioSeguimiento();
+  const { usuarioId } = useSincronizacion();
+
+  return useQuery({
+    queryKey: clavesConsulta.fechas(usuarioId),
+    queryFn: () => repositorio.fechasDeLectura(),
+  });
+}
+
 /** Lo que se lee por pantalla: está, se está leyendo, o no se ha podido. */
 export interface LoLeido<T> {
   readonly datos: T | undefined;
@@ -236,14 +247,9 @@ export interface LoLeido<T> {
  * @param hoy El día del teléfono, `AAAA-MM-DD`: el de la pantalla, que sabe cuándo cambia.
  */
 export function usePlanesConRecorrido(hoy: string): LoLeido<readonly PlanConRecorrido[]> {
-  const repositorio = useRepositorioSeguimiento();
-  const { usuarioId } = useSincronizacion();
   const mios = useMisPlanes();
   const guardados = usePlanesGuardados();
-  const fechas = useQuery({
-    queryKey: clavesConsulta.fechas(usuarioId),
-    queryFn: () => repositorio.fechasDeLectura(),
-  });
+  const fechas = useFechasDeLectura();
 
   const datos = useMemo(() => {
     const [planes, dias] = [guardados.data, fechas.data];
@@ -340,6 +346,11 @@ export function useBuscarDia(): {
     }),
     [elDia, idDelDia],
   );
+}
+
+/** Una inscripción, para cambiarla: siempre la de ahora mismo. */
+export function useBuscarPlan(): (inscripcionId: string) => Promise<Inscripcion | null> {
+  return useRepositorioSeguimiento().obtener;
 }
 
 /** Un plan del catálogo: el suyo, o con el aviso y los días que se elijan al empezarlo. */
@@ -468,11 +479,9 @@ export function useCompletarDia() {
   return useMutation({
     mutationFn: (parametros: DesdeFormulario<DiaPorCompletar>) =>
       repositorio.completarDia(parametros),
-    onSuccess: () => {
-      // Se invalida la rama entera de lo propio, no el catálogo: marcar un día
-      // no cambia lo que QFaith publica.
-      void cliente.invalidateQueries({ queryKey: ['planes', 'mios', usuarioId] });
-    },
+    // Se invalida la rama entera de lo propio, no el catálogo: marcar un día no cambia lo que
+    // QFaith publica. Y se espera: lo que se abre después dice cuál es la siguiente.
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['planes', 'mios', usuarioId] }),
   });
 }
 

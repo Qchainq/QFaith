@@ -4,6 +4,7 @@ import { useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
+import { useMisPlanes, usePlanesGuardados } from '@modules/planes/hooks/usePlanes';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAccionesConAviso } from '@modules/sermones/hooks/useSermones';
 import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
@@ -23,9 +24,20 @@ export function useNombreDe(): {
   const apuntes = useApuntes();
   const personas = usePersonas();
   const predicaciones = usePredicaciones();
+  const planes = useMisPlanes();
+  const guardados = usePlanesGuardados();
   // Del que no se encuentra no se dice que ya no está: puede ser que falte red.
   const { eventos } = useEventosDeMisIglesias();
-  const consultas = [habitos, peticiones, acciones, apuntes, personas, predicaciones];
+  const consultas = [
+    habitos,
+    peticiones,
+    acciones,
+    apuntes,
+    personas,
+    predicaciones,
+    planes,
+    guardados,
+  ];
 
   return {
     cargando: consultas.some(({ isPending }) => isPending),
@@ -51,6 +63,11 @@ export function useNombreDe(): {
           return suyo(personas.data?.todos, ({ nombre }) => nombre);
         case 'Predicaciones':
           return suyo(predicaciones.data?.todos, ({ titulo }) => titulo);
+        case 'Planes': {
+          const plan = planes.data?.find(({ id }) => id === entidadId);
+          // Uno del catálogo puede no haber bajado todavía: se sigue, y aún no se sabe su nombre.
+          return plan === undefined ? null : guardados.data?.get(plan.planId)?.plan.titulo;
+        }
         case 'Iglesia':
           return suyo(eventos, ({ titulo }) => titulo) ?? undefined;
         default:

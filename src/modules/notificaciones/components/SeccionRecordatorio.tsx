@@ -10,6 +10,7 @@ import { Tramo } from '@shared/components/Desplazable';
 import { Interruptor } from '@shared/components/Interruptor';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
+import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { Detalle } from '@shared/services/notificaciones/contenidoVisible';
 import type { CategoriaQueAvisa } from '@shared/services/notificaciones/politica';
 import type { RecordatorioPedido } from '@shared/services/notificaciones/servicioNotificaciones';
@@ -35,6 +36,14 @@ export interface AvisosDelFormulario {
   readonly alAbrirAjustes: () => void;
   /** A donde se cambian el silencio y el máximo. El formulario se queda abierto debajo. */
   readonly alIrAAvisos?: (() => void) | undefined;
+  /** El hábito de leer que ya avisa, si lo hay. */
+  readonly habitoDeLeer?: HabitoQueAvisa | null;
+}
+
+export interface HabitoQueAvisa {
+  readonly titulo: string;
+  /** `HH:MM`. */
+  readonly hora: string;
 }
 
 export interface PropsSeccionRecordatorio {
@@ -47,6 +56,8 @@ export interface PropsSeccionRecordatorio {
   readonly avisos: AvisosDelFormulario;
   readonly alCambiarActivo: (activo: boolean) => void;
   readonly alCambiarHora: (hora: string) => void;
+  /** Es para leer la Biblia: si un hábito ya avisa de lo mismo, se dice. */
+  readonly paraLeer?: boolean;
   /** Qué días, si hay que elegirlos aquí. */
   readonly children?: ReactNode;
 }
@@ -59,11 +70,14 @@ export function SeccionRecordatorio({
   avisos,
   alCambiarActivo,
   alCambiarHora,
+  paraLeer = false,
   children,
 }: PropsSeccionRecordatorio) {
   const { t } = useTranslation();
   const tema = useTema();
   const cuandoSuena = useCuandoSuena();
+  const escribirHora = useHoraLegible();
+  const yaAvisa = paraLeer ? (avisos.habitoDeLeer ?? null) : null;
 
   const suena = situacion === null || situacion === 'porPedir';
 
@@ -87,6 +101,15 @@ export function SeccionRecordatorio({
               valor={hora}
               alCambiar={alCambiarHora}
             />
+
+            {yaAvisa !== null ? (
+              <Texto nivel="nota" tono="secundario">
+                {t('recordatorio.yaHayHabitoDeLeer', {
+                  habito: yaAvisa.titulo,
+                  hora: escribirHora(yaAvisa.hora),
+                })}
+              </Texto>
+            ) : null}
 
             <SituacionDelAviso situacion={situacion} avisos={avisos} />
 

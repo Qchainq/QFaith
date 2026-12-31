@@ -31,6 +31,8 @@ export interface LoDeHoy {
   readonly habitos: readonly Renglon[];
 }
 
+/** Lo que en Inicio va en su propia sección, y no entre lo de la agenda. */
+const CON_SU_SITIO: ReadonlySet<Renglon['de']> = new Set(['habito', 'lectura']);
 const EN_INICIO = 3;
 const ACABA_EL_DIA = '24:00';
 
@@ -54,12 +56,14 @@ export function loDeHoy(
   deAyer: readonly Renglon[] = [],
 ): LoDeHoy {
   const habitos = deHoy.filter(({ de }) => de === 'habito');
-  const resto = deHoy.filter(({ de }) => de !== 'habito');
+  const resto = deHoy.filter(({ de }) => !CON_SU_SITIO.has(de));
   const siguiente = siguienteDe(resto, ahora);
   const minuto = aHora(ahora.getHours() * 60 + ahora.getMinutes());
   const deAnoche = deAyer.filter(
     (renglon) =>
-      renglon.de !== 'habito' && pasaDeMedianoche(renglon) && (renglon.horaFin ?? '') >= minuto,
+      !CON_SU_SITIO.has(renglon.de) &&
+      pasaDeMedianoche(renglon) &&
+      (renglon.horaFin ?? '') >= minuto,
   );
   const enTotal = [
     ...deAnoche,

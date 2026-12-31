@@ -4,6 +4,7 @@ import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIg
 import type { GrupoDeIglesia } from '@shared/services/supabase/repositorioOrganizarIglesia';
 
 import type { ParaOrganizar } from '../components/comunesDeOrganizar';
+import type { PropsGruposDeIglesia } from '../components/GruposDeIglesia';
 import { useAccionDeIglesia } from '../hooks/useIglesia';
 import {
   useAccionDeOrganizar,
@@ -14,7 +15,8 @@ import { organizaTodo } from '../models/organizar';
 import { conSuNombre } from '../use-cases/personas';
 import { PantallaGrupo } from './PantallaGrupo';
 
-export interface PropsGrupoContenedor extends ParaOrganizar {
+export interface PropsGrupoContenedor
+  extends ParaOrganizar, Pick<PropsGruposDeIglesia, 'lecturaDe'> {
   readonly grupo: GrupoDeIglesia;
   /** Con el que se contesta a quien pide entrar. */
   readonly comoMiembro: RepositorioIglesia | undefined;
@@ -30,6 +32,7 @@ export function GrupoContenedor({
   grupo,
   alEditar,
   alPonerEvento,
+  lecturaDe,
   alVolver,
 }: PropsGrupoContenedor) {
   const personas = usePersonasDeIglesia(iglesia.id, repositorio);
@@ -50,6 +53,7 @@ export function GrupoContenedor({
       fallo={falloDeLoUltimo([accion, 'errores.cambio'], [contestar, 'errores.cambio'])}
       alEditar={alEditar}
       alPonerEvento={alPonerEvento}
+      lectura={lecturaDe?.(grupo.id, false)}
       alContestar={(que) => contestar.mutate(que)}
       alSacar={(membresiaId, alSalirBien) =>
         accion.mutate({ hacer: 'sacarDelGrupo', membresiaId }, { onSuccess: alSalirBien })

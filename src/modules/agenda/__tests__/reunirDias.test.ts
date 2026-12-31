@@ -1,9 +1,19 @@
 import type { Habito } from '@modules/habitos/models/habito';
 import type { Evento } from '@modules/iglesia/models/iglesia';
 import type { Peticion } from '@modules/oracion/models/peticion';
+import {
+  diaDePrueba,
+  inscripcionDePrueba,
+  planPropioDePrueba,
+} from '@modules/planes/__tests__/planesDePrueba';
+import type { DiaCompletado, Inscripcion } from '@modules/planes/models/plan';
+import type { PlanPropio } from '@modules/planes/models/planPropio';
+import { planDesdeLecturas } from '@modules/planes/use-cases/planDesdeLecturas';
+import { recorridoDe, type PlanConRecorrido } from '@modules/planes/use-cases/recorrido';
 import { claveDePaso } from '@modules/predicaciones/models/clave';
 import { tallerVacio, type Predicacion } from '@modules/predicaciones/models/predicacion';
 import type { AccionSermon } from '@modules/sermones/models/sermon';
+import { inicializarI18n } from '@shared/i18n';
 
 import type { Apunte } from '../models/apunte';
 import type { Encuentro } from '../models/encuentro';
@@ -265,6 +275,96 @@ describe('los hábitos', () => {
   it('sin recordatorio no tiene hora', () => {
     const suelto = habito({ recordatorioActivo: false });
     expect(enUnDia({ habitos: [suelto], cumplidos })).toMatchObject([{ hora: null }]);
+  });
+});
+
+describe('lo que toca leer', () => {
+  // De lunes a viernes, un capítulo cada día. Ayer se leyó Rut 1.
+  const plan = (
+    propio: Partial<PlanPropio> = {},
+    suya: Partial<Inscripcion> = {},
+    leidos: readonly DiaCompletado[] = [diaDePrueba(1, '2026-12-28T12:00:00.000Z')],
+  ): PlanConRecorrido => {
+    const inscripcion = inscripcionDePrueba({
+      planId: 'plan-1',
+      diaActual: 2,
+      propio: planPropioDePrueba({
+        empieza: '2026-12-28',
+        dias: [1, 2, 3, 4, 5],
+        aviso: '06:30',
+        ...propio,
+      }),
+      ...suya,
+    });
+    const elPlan = planDesdeLecturas(inicializarI18n().t, 'es', inscripcion)!;
+    return {
+      ...elPlan,
+      inscripcion,
+      recorrido: recorridoDe({ inscripcion, total: elPlan.dias.length, dias: leidos, hoy: HOY }),
+    };
+  };
+  const loDeCadaDia = (planes: readonly PlanConRecorrido[]) =>
+    [...entre({ planes }, '2026-12-26', '2027-01-04')].map(([dia, [uno]]) => [
+      dia,
+      uno?.titulo,
+      uno?.hecho,
+    ]);
+
+  it('está en su día, con su hora y de qué plan es, y al tocarlo se sabe cuál abrir', () => {
+    expect(enUnDia({ planes: [plan()] })).toMatchObject([
+      {
+        de: 'lectura',
+        id: 'inscripcion-1:2',
+        titulo: 'Rut 2',
+        deQue: 'Rut y Judas, sin prisa',
+        hora: '06:30',
+        hecho: false,
+        deCadaDia: false,
+      },
+    ]);
+  });
+
+  it('va entre lo demás por su hora, y sin ella, con lo que se hace cuando se pueda', () => {
+    const conHabito = { habitos: [habito()], cumplidos: new Map([['h1', []]]) };
+    expect(titulos(enUnDia({ ...conHabito, planes: [plan()] }))).toEqual([
+      'Rut 2',
+      'Leer un salmo',
+    ]);
+    expect(titulos(enUnDia({ ...conHabito, planes: [plan({ aviso: null })] }))).toEqual([
+      'Leer un salmo',
+      'Rut 2',
+    ]);
+  });
+
+  it('de los días que ya pasaron solo sale lo que se leyó, y lo de mañana no se marca', () => {
+    expect(loDeCadaDia([plan()])).toEqual([
+      ['2026-12-28', 'Rut 1', true],
+      [HOY, 'Rut 2', false],
+      ['2026-12-30', 'Rut 3', null],
+      ['2026-12-31', 'Rut 4', null],
+      // El fin de semana no lee: su viernes es el primero de enero.
+      ['2027-01-01', 'Judas 1', null],
+    ]);
+  });
+
+  it('lo leído hoy sigue en el día, hecho, y lo que viene no se adelanta solo', () => {
+    const leidos = [
+      diaDePrueba(1, '2026-12-28T12:00:00.000Z'),
+      diaDePrueba(2, '2026-12-29T12:00:00.000Z'),
+    ];
+    expect(loDeCadaDia([plan({}, { diaActual: 3 }, leidos)]).slice(1, 3)).toEqual([
+      [HOY, 'Rut 2', true],
+      ['2026-12-30', 'Rut 3', null],
+    ]);
+  });
+
+  it('en pausa no hay nada por delante; lo leído sigue en su día', () => {
+    expect(loDeCadaDia([plan({}, { estado: 'paused' })])).toEqual([['2026-12-28', 'Rut 1', true]]);
+  });
+
+  it('el que se lee todos los días es de los de cada día, como un hábito', () => {
+    const diario = plan({ dias: [1, 2, 3, 4, 5, 6, 7] });
+    expect(enUnDia({ planes: [diario] })).toMatchObject([{ deCadaDia: true }]);
   });
 });
 

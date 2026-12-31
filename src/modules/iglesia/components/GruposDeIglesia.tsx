@@ -1,4 +1,5 @@
 // Los grupos de la iglesia: pedir entrar, y salir.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -23,13 +24,19 @@ export interface PropsGruposDeIglesia {
   readonly alHacer: (accion: AccionDeIglesia) => void;
   /** Lo que se hace de vez en cuando con uno, detrás de su «…». */
   readonly alAbrirOpciones: (grupo: Grupo) => void;
+  /** Lo que leen juntos, si se está dentro. Lo pone quien monta la pantalla. */
+  readonly lecturaDe?: LecturaDeUnGrupo | undefined;
 }
+
+/** Va dentro de la tarjeta del grupo, o es una parte de su pantalla. */
+export type LecturaDeUnGrupo = (grupoId: string, enSuTarjeta: boolean) => ReactNode;
 
 export function GruposDeIglesia({
   grupos,
   trabajando,
   alHacer,
   alAbrirOpciones,
+  lecturaDe,
 }: PropsGruposDeIglesia) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
@@ -72,6 +79,7 @@ export function GruposDeIglesia({
           />
         )}
         {descripcion === null || descripcion === '' ? null : <Texto>{descripcion}</Texto>}
+        {mio?.dentro === true ? lecturaDe?.(id, true) : null}
         {mio === null ? (
           <Boton
             variante="secundario"

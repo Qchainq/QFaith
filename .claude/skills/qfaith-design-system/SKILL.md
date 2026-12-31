@@ -97,6 +97,9 @@ calcula, no se deja a `adjustsFontSizeToFit`, que en una web o en una foto no ha
 («×», título y «Guardar», sin barra), `clara` (leer o conversar) y `centrada` (un momento
 a solas). No se inventa una quinta.
 
+Donde se viene a leer, `cabeceraSeVa`: la cabecera baja con lo demás y arriba quedan sus
+botones. Fija, con la letra grande se lleva media pantalla.
+
 ## Efecto Liquid Glass
 
 Solo **lo que flota**: la barra, los botones redondos de una cabecera, la mancha de un
@@ -183,7 +186,7 @@ Lo que hay, en `src/shared/components/`:
 | Lo que se desplaza | `Lista` · `Desplazable`. Nunca `FlatList` ni `ScrollView` sueltos: tapan la barra y cortan las sombras. Con `sitio` se vuelve a donde se estaba, y con `abrirPor` o `useAbrirPor` se abre por lo que se busca |
 | Un buscador en una cabecera, que lleva a otra pantalla | `EntradaDeBusqueda` |
 | Una tarjeta | `Superficie` · `TarjetaPulsable` si se pulsa entera · `TarjetaDestacada` o `TarjetaConPaisaje`, una por pantalla |
-| Filas de ajustes, de menú o de una lista | `GrupoFilas` con `Fila`, `Interruptor` o `FilaDesplegable` |
+| Filas de ajustes, de menú o de una lista | `GrupoFilas` con `Fila`, `Interruptor` o `FilaDesplegable`, que con `detalle` dice algo más debajo del nombre |
 | Elegir una entre pocas | `Opciones` · `Elecciones` si de cada una hay que decir algo más. Nunca un botón que va rotando |
 | Elegir un número entre muchos | `RejillaNumeros`: los hechos y el actual, de otro color |
 | Cuántas veces, con «−» y «+» | `Contador`: el número también se escribe |

@@ -3,6 +3,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-
 
 import { ProveedorNotificaciones } from '@modules/notificaciones/services/contextoNotificaciones';
 import { AJUSTES_POR_DEFECTO } from '@modules/perfil/use-cases/gestionPerfil';
+import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
 import { claveDePaso } from '@modules/predicaciones/models/clave';
 import { tallerVacio } from '@modules/predicaciones/models/predicacion';
 import { crearRepositorioPredicaciones } from '@modules/predicaciones/repositories/repositorioPredicaciones';
@@ -838,6 +840,44 @@ describe('si el aviso va a sonar, se sabe antes de guardar', () => {
     await act(async () => contestar());
     await esperarQueSeVaya(() => screen.queryByLabelText(escribir.frase));
     expect(await sincronizacion.almacen.listar('agenda_items')).toHaveLength(1);
+  });
+});
+
+describe('lo que toca leer de un plan', () => {
+  const planes = () =>
+    crearRepositorioSeguimiento({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePlanes: () => claveDeDominio('planes'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+
+  it('se ve en el día, se marca ahí y se abre donde se lee', async () => {
+    const { id } = await planes().crearPropio(planPropioDePrueba({ empieza: '2026-12-29' }));
+    montar();
+    const casilla = () => screen.findByRole('checkbox', { name: /Rut 1/ });
+    expect((await casilla()).props.accessibilityState).toMatchObject({ checked: false });
+    expect(screen.getByText(/Rut y Judas, sin prisa/)).toBeOnTheScreen();
+
+    await act(async () => void fireEvent.press(await casilla()));
+    await waitFor(async () =>
+      expect((await casilla()).props.accessibilityState).toMatchObject({ checked: true }),
+    );
+    // Lo leído hoy sigue ahí, y el plan ya va por la siguiente.
+    expect(await planes().obtener(id)).toMatchObject({ diaActual: 2 });
+
+    // Y si fue sin querer, se deshace del mismo modo.
+    await act(async () => void fireEvent.press(await casilla()));
+    await waitFor(async () =>
+      expect((await casilla()).props.accessibilityState).toMatchObject({ checked: false }),
+    );
+    expect(await planes().obtener(id)).toMatchObject({ diaActual: 1 });
+
+    await pulsar(/Rut 1/);
+    expect(alAbrirFuera).toHaveBeenCalledWith(
+      expect.objectContaining({ de: 'lectura', id: `${id}:1` }),
+    );
   });
 });
 

@@ -28,6 +28,7 @@ import {
   useSolicitudes,
   useUsuarioId,
 } from '../hooks/useIglesia';
+import type { LecturaDeUnGrupo } from '../components/GruposDeIglesia';
 import { useQuienOrganiza } from '../hooks/useOrganizar';
 import { useAlternarOrando, useOrando } from '../hooks/useOrando';
 import { organizaTodo, tieneAlgoQueOrganizar } from '../models/organizar';
@@ -49,6 +50,8 @@ export interface PropsIglesiaContenedor {
   /** El evento que se ha tocado en la agenda. */
   readonly porSeguir?: PorSeguir | undefined;
   readonly alRegresar?: () => void;
+  /** Lo que lee cada grupo. Es de Planes, y aquí solo se le hace sitio. */
+  readonly lecturaDe?: LecturaDeUnGrupo;
 }
 
 /** Lo que se abre encima de la iglesia. Cada cosa vuelve a la de antes. */
@@ -64,6 +67,7 @@ export function IglesiaContenedor({
   organizar,
   porSeguir,
   alRegresar,
+  lecturaDe,
 }: PropsIglesiaContenedor = {}) {
   const { t } = useTranslation();
   const [pila, setPila] = useState<readonly Vista[]>([]);
@@ -222,6 +226,7 @@ export function IglesiaContenedor({
         empezar={vista.empezar}
         iglesia={repositorio}
         organizar={organizar}
+        lecturaDe={lecturaDe}
         alCerrar={cerrar}
       />
     );
@@ -249,6 +254,7 @@ export function IglesiaContenedor({
       eventos={porVenir}
       laLlevan={laLlevan.data}
       avisoDe={(evento) => <AvisoDeEvento evento={evento} />}
+      lecturaDe={lecturaDe}
       mentorias={mentorias.data ?? []}
       usuarioId={usuarioId}
       sinCargar={sinCargar}

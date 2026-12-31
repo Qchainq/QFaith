@@ -231,6 +231,8 @@ const inicio = (
     alIrA={() => undefined}
     alAbrirProgreso={() => undefined}
     alAbrirMetas={() => undefined}
+    alLeerDelPlan={() => undefined}
+    alAbrirPlan={() => undefined}
   />
 );
 const elPulso = <PulsoContenedor alLeer={() => undefined} />;
@@ -347,9 +349,11 @@ async function empezarPlan(): Promise<void> {
 async function terminarPlan(): Promise<void> {
   await empezarPlan();
   await pulsar(leerElDia(1));
-  await pulsar(planes.marcarLeido);
-  await pulsar(leerElDia(2));
-  await pulsar(planes.marcarLeido);
+  await pulsar(planes.propio.plan.marcar);
+  await pulsar(planes.propio.plan.seguirLeyendo);
+  await pulsar(planes.propio.plan.marcar);
+  await screen.findByText(planes.propio.fin.mensaje);
+  await pulsar(comun.volver);
   await screen.findByText(planes.terminados);
 }
 
@@ -520,16 +524,19 @@ const ACCIONES: readonly {
       await pulsar(leerElDia(1));
       await escribir(planes.reflexion, 'Me quedo con la calma');
     },
-    hacer: () => pulsar(planes.marcarLeido),
+    hacer: () => pulsar(planes.propio.plan.marcar),
     aviso: errores.guardar,
     intacto: () => expect(screen.getByDisplayValue('Me quedo con la calma')).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: leerElDia(2) }),
+    // Al plan, que dice cuál es la siguiente.
+    hecho: () => screen.getByRole('button', { name: planes.propio.plan.seguirLeyendo }),
   },
   {
     que: 'corregir lo escrito en un día ya leído',
     llegar: async () => {
       await terminarPlan();
       await pulsar(planes.verDiasLeidos);
+      await pulsar(planes.propio.plan.todas);
+      await pulsar(/^Título del día 1/);
       await escribir(planes.loQueEscribiste, 'Lo entiendo mejor ahora');
     },
     hacer: () => pulsar(planes.guardarReflexion),
@@ -877,7 +884,7 @@ describe('lo que se dejó atrás', () => {
     await pulsar(leerElDia(1));
     await screen.findByText('Texto del día 1.');
     const arreglar = sinSitio();
-    await pulsar(planes.marcarLeido);
+    await pulsar(planes.propio.plan.marcar);
     await screen.findByText(errores.guardar);
     arreglar();
 
@@ -917,7 +924,7 @@ describe('lo que se dejó atrás', () => {
         : TABLAS['reading_plan_days'],
     }));
     montar(<PlanesContenedor />);
-    await screen.findByText('Otro plan');
+    await pulsar(/^Otro plan/);
     sinSitio();
     await pulsar(planes.empezar);
     await screen.findByText(errores.cambio);

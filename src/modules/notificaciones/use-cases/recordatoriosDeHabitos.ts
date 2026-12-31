@@ -88,6 +88,22 @@ export const conAviso = <Uno extends HabitoConAviso>(habitos: readonly Uno[]): r
   habitos.filter((habito) => recordatorioDeHabito(habito) !== undefined);
 
 /**
+ * El hábito de leer que ya avisa, el primero del día, para poder decirlo a quien le pone hora a
+ * un plan de lectura. Se le conoce por su categoría: por el título sería adivinar.
+ */
+export function habitoDeLeer(
+  habitos: readonly Habito[],
+  hoy: string,
+): { readonly titulo: string; readonly hora: string } | null {
+  const [primero] = conAviso(habitos)
+    .filter(({ categoria, fechaFin }) => categoria === 'lectura' && (fechaFin ?? hoy) >= hoy)
+    .sort((uno, otro) => (uno.horaRecordatorio ?? '').localeCompare(otro.horaRecordatorio ?? ''));
+  return primero === undefined || primero.horaRecordatorio === null
+    ? null
+    : { titulo: primero.titulo, hora: primero.horaRecordatorio };
+}
+
+/**
  * Los de todos. Del que ya está hecho hoy no se avisa hoy: recordarle a alguien lo que
  * acaba de hacer es decirle que nadie se ha enterado.
  */
