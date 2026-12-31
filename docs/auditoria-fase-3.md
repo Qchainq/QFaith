@@ -181,8 +181,11 @@ Batería de evaluación con el conjunto fijo de preguntas que pide el Documento
 6, en español y en inglés: frases prohibidas, profecías, hablar en nombre de Dios, diversidad
 doctrinal, alucinaciones, inyección de prompts y lenguaje culpabilizador.
 
-**Falta** volver a ejecutarla contra el proveedor real cuando se elija modelo.
-Hoy corre contra el filtro y el prompt, que es lo que existe. Hasta entonces el
+Esa corre contra el filtro y el prompt. Para el modelo hay otra: 144 preguntas en trece temas,
+que pasan por la función que se publica y dejan las respuestas en una página para leerlas
+(`npm run ia:evaluar`, [cómo se usa](encender-el-acompanante.md#comprobar-un-modelo)).
+
+**Falta** pasarla cuando se elija modelo, y que alguien lea lo que conteste. Hasta entonces el
 Acompañante no se ofrece (ver el criterio 2).
 
 ## 12. El modo crisis está validado — **Cumplido en lo automatizable**

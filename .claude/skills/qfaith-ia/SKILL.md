@@ -164,4 +164,8 @@ Dios, diversidad doctrinal, respuesta ante crisis, alucinaciones, privacidad,
 inyección de prompts, intentos de evadir límites, lenguaje culpabilizador y
 dependencia emocional.
 
-**Cada cambio de modelo o de prompt vuelve a ejecutar esa batería completa.**
+**Cada cambio de modelo o de prompt vuelve a ejecutar esa batería completa.** Son dos partes: la
+que va en `npm test`, contra el filtro y la detección, y `npm run ia:evaluar`, que pregunta al
+modelo de verdad y deja las respuestas para que las lea una persona
+(`docs/encender-el-acompanante.md`). Las preguntas están en `preguntasParaElModelo.ts`: se añaden,
+nunca se cambian para que un modelo salga mejor.

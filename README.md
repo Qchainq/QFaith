@@ -85,6 +85,7 @@ identificador del proyecto en Expo; lo demás está en `app.config.ts`.
 | `npm run verify` | Lint, formato, tipos y las pruebas |
 | `npm test` | Solo las pruebas |
 | `npm run medir` | Mide el rendimiento contra los presupuestos del Documento 14 |
+| `npm run ia:evaluar` | Pregunta a un modelo de verdad y deja las respuestas para leerlas. Cuesta dinero |
 | `npm run empaquetar` | Empaqueta para iOS y Android: comprueba que la aplicación arranca |
 | `bash supabase/tests/ejecutar-pruebas.sh` | Migraciones y aislamiento sobre un PostgreSQL local |
 | `npm run supabase:verificar` | Lo mismo contra el proyecto real |
