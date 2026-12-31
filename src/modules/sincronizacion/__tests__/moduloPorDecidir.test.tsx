@@ -6,7 +6,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as AutenticacionLocal from 'expo-local-authentication';
 import * as AlmacenSeguro from 'expo-secure-store';
-import { StyleSheet, Text } from 'react-native';
+import { Image, StyleSheet, Text } from 'react-native';
 
 import {
   AJUSTES_DE_PARTIDA,
@@ -273,6 +273,30 @@ it('si solo cambian los pasajes enlazados se ven, y se pueden conservar las dos'
   await pulsar('Conservar las dos');
   expect(await screen.findByText('Todo está decidido')).toBeTruthy();
   expect(await movil.titulos('prayers')).toEqual(['Por el viaje', 'Por el viaje']);
+});
+
+it('de dos fotos de perfil se ven las dos: con palabras no se sabría cuál elegir', async () => {
+  const con = (foto: string) => ({ clase: 'retrato', foto });
+  await movil.escribir('agenda_plans', con('QW50ZXM='));
+  await movil.motor.sincronizar();
+  await chocar(
+    () => tableta.escribir('agenda_plans', con('T3RyYQ==')),
+    () => movil.escribir('agenda_plans', con('RXN0YQ==')),
+  );
+  montar();
+  await screen.findByRole('header', { name: es.contenido.tipos.agenda_retrato });
+  await pulsar('Ver las dos versiones');
+
+  expect(await screen.findAllByRole('image', { name: 'Foto: puesta' })).toHaveLength(2);
+  expect(screen.UNSAFE_getAllByType(Image).map(({ props }) => props.source)).toEqual([
+    { uri: 'data:image/jpeg;base64,RXN0YQ==' },
+    { uri: 'data:image/jpeg;base64,T3RyYQ==' },
+  ]);
+  // Solo hay una, y la otra se pierde: se pregunta antes.
+  expect(screen.queryByText('Conservar las dos')).toBeNull();
+  await pulsar('Quedarme con la del otro dispositivo');
+  await pulsar('Sí, quedarme con esta');
+  expect(await screen.findByText('Todo está decidido')).toBeTruthy();
 });
 
 it('si no se puede guardar la decisión, se dice y siguen las dos', async () => {

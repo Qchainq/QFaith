@@ -8,6 +8,7 @@ import {
   MI_INICIO_SUPUESTO,
   nombreDe,
   semanaPorPreparar,
+  SIN_RETRATO,
 } from '../../models/organizacion';
 import { ambitoDe } from '../../models/renglon';
 import { DOMINGO, horarioCon, JUEVES, LUNES, MARTES, SABADO, VIERNES } from './deEjemplo';
@@ -83,6 +84,22 @@ it('cada cosa tiene un nombre, y de cada una hay una sola', () => {
     nombreDe({ clase: 'dia', dia: MARTES, importantes: [], preparado: false, repasado: false }),
   ).toBe(`dia/${MARTES}`);
   expect(nombreDe(MI_INICIO_SUPUESTO)).toBe('inicio');
+  expect(nombreDe(SIN_RETRATO)).toBe('retrato');
+});
+
+it('una foto que no lo es, o que no cabe, no se enseña ni deja sin abrir nada', () => {
+  const conFoto = (foto: unknown) => esquemaOrganizacion.parse({ clase: 'retrato', foto });
+  expect(SIN_RETRATO).toEqual({ clase: 'retrato', foto: null });
+  expect(conFoto('/9j/4AAQSkZJRg==')).toEqual({ clase: 'retrato', foto: '/9j/4AAQSkZJRg==' });
+  for (const otra of [
+    '',
+    'https://ejemplo.invalid/a.jpg',
+    'data:image/png,x',
+    7,
+    'A'.repeat(120_001),
+  ]) {
+    expect(conFoto(otra)).toEqual(SIN_RETRATO);
+  }
 });
 
 describe('cómo acompaña Inicio', () => {

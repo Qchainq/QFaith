@@ -47,6 +47,7 @@ const acciones = {
   alAbrirCifra: jest.fn(),
   alAbrirMeta: jest.fn(),
   alMarcarMeta: jest.fn(),
+  alCuidar: jest.fn(),
   alPonerMeta: jest.fn(),
 };
 beforeEach(() => jest.clearAllMocks());
@@ -95,6 +96,7 @@ const ver = (de: Renglon, quien: { readonly id: string; readonly nombre: string 
 });
 const caminoCon = (...pasos: readonly Paso[]): CaminoDeHoy => ({
   pasos,
+  corre: false,
   minutos: 10,
   quedan: 10,
   empezado: false,
@@ -211,22 +213,35 @@ describe('cómo está el corazón', () => {
   });
 });
 
+/** Dónde sale cada texto, de arriba abajo. */
+const dondeSalen = (...textos: readonly string[]): readonly number[] => {
+  const todo = JSON.stringify(screen.toJSON());
+  return textos.map((texto) => todo.indexOf(`"${texto}"`));
+};
+const vanEnEseOrden = (...textos: readonly string[]): void => {
+  const donde = dondeSalen(...textos);
+  expect(donde.every((sitio) => sitio >= 0)).toBe(true);
+  expect([...donde].sort((a, b) => a - b)).toEqual(donde);
+};
+
 describe('el orden', () => {
   it('primero Dios, después el camino, el corazón, el día, la semana y, al final, lo demás', () => {
     renderizar(
       pantalla({ versiculo: VERSICULO, deHoy: [renglon({ hora: '09:50' })], metas: SIN_METAS }),
     );
-    const todo = JSON.stringify(screen.toJSON());
-    const donde = [
+    vanEnEseOrden(
       VERSICULO.texto,
       camino.titulo,
       pulso.pregunta,
       inicio.tuDia,
       es.semana.titulo,
       inicio.accesos.titulo,
-    ].map((texto) => todo.indexOf(`"${texto}"`));
-    expect(donde.every((sitio) => sitio >= 0)).toBe(true);
-    expect([...donde].sort((a, b) => a - b)).toEqual(donde);
+    );
+  });
+
+  it('a quien lidera le va antes lo que le espera hoy', () => {
+    renderizar(pantalla({ deHoy: [renglon({ hora: '09:50' })], experiencia: 'liderazgo' }));
+    vanEnEseOrden(camino.titulo, inicio.tuDia, pulso.pregunta, es.semana.titulo);
   });
 
   it('el versículo invita a reflexionar sobre él', () => {
@@ -255,9 +270,10 @@ describe('el camino de hoy', () => {
     rerender(pantalla({ porElegir: false, metas: SIN_METAS }));
     expect(screen.queryByText(miInicio.pregunta.titulo)).toBeNull();
     pulsar('Meta: Leer la Biblia');
-    expect(acciones.alPonerMeta).toHaveBeenLastCalledWith('leer');
+    expect(acciones.alCuidar).toHaveBeenLastCalledWith('leer');
+    expect(acciones.alPonerMeta).not.toHaveBeenCalled();
     pulsar(metas.invita.otra);
-    expect(acciones.alPonerMeta).toHaveBeenLastCalledWith();
+    expect(acciones.alPonerMeta).toHaveBeenCalledTimes(1);
   });
 
   it('dejarlo como está también es contestar: se guarda la que se le propone', () => {
@@ -398,9 +414,7 @@ describe('lo que se predica', () => {
   it('a quien lidera se le dice lo de esta semana, cuándo es y por dónde va', () => {
     renderizar(pantalla({ experiencia: 'liderazgo', predicaciones: [despues, domingo] }));
     const fila = screen.getByRole('button', { name: /El buen pastor/ });
-    expect(
-      screen.getByText(/Domingo, 19 de julio, 11:00.* · Por aquí vas: El estudio/),
-    ).toBeTruthy();
+    expect(screen.getByText('Domingo · Vas por: El estudio')).toBeTruthy();
     expect(screen.queryByText('La viña')).toBeNull();
     fireEvent.press(fila);
     expect(acciones.alAbrirDelDia).toHaveBeenCalledWith(

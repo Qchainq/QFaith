@@ -452,8 +452,27 @@ describe('contestar a quien lo pide', () => {
   const QUIERE_ENTRAR = 'Quiere entrar en Iglesia de prueba';
   const { solicitudes, mentorias } = textos;
 
+  it('en la portada es un renglón: quiénes esperan y, si es una persona, qué pide', async () => {
+    montar();
+    await screen.findByText(solicitudes.titulo);
+    expect(boton(solicitudes.titulo)?.props.accessibilityHint).toBe('Pablo y Ana');
+    expect(boton(solicitudes.titulo)?.props.accessibilityValue?.text).toBe('2');
+    expect(boton(solicitudes.aceptar)).toBeNull();
+
+    await pulsar(solicitudes.titulo);
+    fireEvent.press((await screen.findAllByRole('button', { name: solicitudes.aceptar }))[0]!);
+    await esperarQueSeVaya(() => screen.queryByText(QUIERE_ENTRAR));
+    await pulsar(comun.volver);
+    await waitFor(() =>
+      expect(boton(solicitudes.titulo)?.props.accessibilityHint).toBe(
+        `Ana · ${solicitudes.pide.acompanamiento}`,
+      ),
+    );
+  });
+
   it('se ve quién y qué, y cada respuesta es de una sola', async () => {
     montar();
+    await pulsar(solicitudes.titulo);
     expect(await screen.findByText(QUIERE_ENTRAR)).toBeTruthy();
     expect(screen.getByText(solicitudes.pide.acompanamiento)).toBeTruthy();
 
@@ -467,6 +486,8 @@ describe('contestar a quien lo pide', () => {
     await pulsar(solicitudes.noAceptar);
     await pulsar(solicitudes.noAceptarSi);
     await esperarQueSeVaya(() => screen.queryByText(solicitudes.titulo));
+    // Contestada la última, se está otra vez en la iglesia, sin nada que esperar.
+    expect(screen.getByRole('tab', { name: textos.partes.peticiones })).toBeTruthy();
 
     expect(iglesia.datos.membresias.find((una) => una.user_id === 'pablo')?.membership_status).toBe(
       'active',
@@ -476,6 +497,7 @@ describe('contestar a quien lo pide', () => {
 
   it('decir que no se pregunta antes: un dedo que se va no deja a nadie fuera', async () => {
     montar();
+    await pulsar(solicitudes.titulo);
     await screen.findByText(QUIERE_ENTRAR);
     fireEvent.press(screen.getAllByRole('button', { name: solicitudes.noAceptar })[0]!);
     expect(await screen.findByText(solicitudes.noAceptarQuePasa)).toBeTruthy();
@@ -493,9 +515,11 @@ describe('contestar a quien lo pide', () => {
   it('un acompañamiento aceptado pasa a verse en «Grupos», y se puede terminar', async () => {
     const alLlevarSuProceso = jest.fn();
     montar({}, {}, { alLlevarSuProceso });
+    await pulsar(solicitudes.titulo);
     await screen.findByText(solicitudes.pide.acompanamiento);
     fireEvent.press(screen.getAllByRole('button', { name: solicitudes.aceptar })[1]!);
     await esperarQueSeVaya(() => screen.queryByText(solicitudes.pide.acompanamiento));
+    await pulsar(comun.volver);
 
     await ver('grupos');
     expect(await screen.findByText(mentorias.comoMentor)).toBeTruthy();

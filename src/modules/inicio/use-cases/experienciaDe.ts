@@ -66,17 +66,12 @@ export function accesosDe({ experiencia, elegidos, hay, usa }: ParaLosAccesos): 
   return [...new Set([...suyos, ...propuestos])].slice(0, cuantos);
 }
 
-const PASOS_DE: Readonly<Record<Experiencia, readonly PasoElegible[]>> = {
-  espiritual: ['lee', 'ora', 'reflexiona'],
-  discipulado: PASOS_DEL_CAMINO,
-  liderazgo: PASOS_DEL_CAMINO,
-};
-
-/** Lo que quiere en «Tu camino de hoy»: lo que eligió, o lo de su experiencia. */
-export const pasosDe = (
-  experiencia: Experiencia,
-  elegidos: readonly PasoElegible[] | null,
-): readonly PasoElegible[] => elegidos ?? PASOS_DE[experiencia];
+/**
+ * Lo que quiere en «Tu camino de hoy»: lo que eligió o, si no, de todo. Cuál va antes cuando no
+ * cabe lo decide su experiencia, al preparar el camino.
+ */
+export const pasosDe = (elegidos: readonly PasoElegible[] | null): readonly PasoElegible[] =>
+  elegidos ?? PASOS_DEL_CAMINO;
 
 /** Lo pone si no está, o lo quita, en el orden en que se recorren. El último no se quita. */
 export function alternarPaso(

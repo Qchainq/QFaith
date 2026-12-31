@@ -86,7 +86,7 @@ export function useMiExperiencia(): MiExperiencia {
     const experiencia = experienciaDe(inicio.experiencia, usa);
     return {
       experiencia,
-      pasos: pasosDe(experiencia, inicio.pasos),
+      pasos: pasosDe(inicio.pasos),
       accesos: cargando ? [] : accesosDe({ experiencia, elegidos: inicio.accesos, hay, usa }),
     };
   }, [inicio, hay, cargando, cuantasPersonas, cuantasPredicaciones, leAcompanan]);

@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { useMetas } from '@modules/metas/hooks/useMetas';
 import type { MetaContada } from '@modules/metas/use-cases/avance';
 import { useQuienesEnInicio } from '@modules/personas/hooks/useQuienesEnInicio';
+import type { EnInicio } from '@modules/personas/use-cases/enInicio';
 import { usePlanesConRecorrido } from '@modules/planes/hooks/usePlanes';
 import { usePorDondeVan } from '@modules/planes/hooks/usePorDondeVan';
 import { diaDeClave } from '@modules/planes/models/plan';
@@ -38,6 +39,8 @@ export interface LoDeMiSemana {
   readonly paso: SiguientePaso;
 }
 
+const NADIE: readonly EnInicio[] = [];
+
 /** `null` mientras no se sabe lo bastante: si no, la pantalla iría dando saltos al llenarse. */
 export function useMiSemana(ahora: Date): LoDeMiSemana | null {
   const instante = ahora.toISOString();
@@ -46,7 +49,7 @@ export function useMiSemana(ahora: Date): LoDeMiSemana | null {
   const { metas, sinCargar } = useMetas(recientes, ahora);
   const deLaSemana = useReflexionDeLaSemana(hoy);
   const dePasajes = useReflexionesRecientes(hoy, DIAS_DE_LA_SEMANA);
-  const personas = useQuienesEnInicio({ hoy, hora: horaDe(instante) });
+  const personas = useQuienesEnInicio({ hoy, hora: horaDe(instante) }) ?? NADIE;
   const planes = usePlanesConRecorrido(hoy);
   const { porDondeVan } = usePorDondeVan(planes.datos);
 

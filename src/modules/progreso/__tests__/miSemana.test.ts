@@ -48,8 +48,8 @@ describe('las tres columnas', () => {
 
   it('antes lo que se ha elegido cuidar, y donde no llega, lo que se ha ido haciendo', () => {
     const caminar = contada({ id: 'caminar' });
-    expect(cuales([caminar], INDICADORES)).toEqual(['caminar', 'habitos', 'lectura']);
-    expect(cuales([], INDICADORES)).toEqual(['habitos', 'lectura', 'personas']);
+    expect(cuales([caminar], INDICADORES)).toEqual(['caminar', 'lectura', 'habitos']);
+    expect(cuales([], INDICADORES)).toEqual(['lectura', 'habitos', 'personas']);
     expect(cuales([], [])).toEqual([]);
   });
 
@@ -58,6 +58,37 @@ describe('las tres columnas', () => {
     const plan = contada({ id: 'plan', clase: 'plan' });
     expect(cuales([leer], INDICADORES)).toEqual(['leer', 'habitos', 'personas']);
     expect(cuales([leer, plan], INDICADORES)).toEqual(['leer', 'plan', 'habitos']);
+  });
+
+  describe('la oración y el diario tienen su sitio', () => {
+    const oracion = (cuantos: number) => ({ que: 'respondidas', cuantos }) as const;
+    const diario = (cuantos: number) => ({ que: 'diario', cuantos }) as const;
+
+    it('aunque haya de todo, uno de los dos sale: el que más se haya llevado', () => {
+      expect(cuales([], [...INDICADORES, oracion(1)])).toEqual([
+        'lectura',
+        'respondidas',
+        'habitos',
+      ]);
+      expect(cuales([], [...INDICADORES, diario(1)])).toEqual(['lectura', 'diario', 'habitos']);
+      expect(cuales([], [...INDICADORES, oracion(2), diario(3)])[1]).toBe('diario');
+      expect(cuales([], [...INDICADORES, oracion(2), diario(2)])[1]).toBe('respondidas');
+    });
+
+    it('y los dos, si sobra sitio', () => {
+      expect(cuales([], [oracion(1), diario(1)])).toEqual(['respondidas', 'diario']);
+    });
+
+    it('las metas siguen yendo antes, y el hueco que dejan es suyo', () => {
+      const leer = contada({ id: 'leer', clase: 'leer' });
+      const habito = contada({ id: 'habito', clase: 'habito' });
+      const escribir = contada({ id: 'escribir', clase: 'diario' });
+      const todo = [...INDICADORES, oracion(1), diario(4)];
+      expect(cuales([leer, habito], todo)).toEqual(['leer', 'habito', 'diario']);
+      // Lo que ya cuenta una meta no se dice dos veces.
+      expect(cuales([leer, escribir], todo)).toEqual(['leer', 'escribir', 'respondidas']);
+      expect(cuales([leer, habito, escribir], todo)).toEqual(['leer', 'habito', 'escribir']);
+    });
   });
 
   it('tres como mucho', () => {
@@ -149,6 +180,15 @@ describe('lo vivido, contado', () => {
     expect(loVivido(hechos('habitos', 0, 0, 0, 0, 0))).toEqual([{ parte: 'habitos', cuantos: 1 }]);
   });
 
+  it('de la oración, lo que se respondió, y si no, lo que se escribió', () => {
+    const escritas = hechos('peticiones', 0, 1);
+    expect(decir('es', escritas)).toBe('Estos días apuntaste 2 peticiones de oración.');
+    expect(decir('en', escritas)).toBe('These days you wrote down 2 prayer requests.');
+    expect(decir('es', escritas, hechos('oraciones', 0))).toBe(
+      'Estos días viste respondida una oración.',
+    );
+  });
+
   it('cuatro cosas como mucho; sin nada, no se dice nada', () => {
     const deTodo = [
       ...hechos('capitulos', 0),
@@ -160,8 +200,8 @@ describe('lo vivido, contado', () => {
     ];
     expect(loVivido(deTodo).map(({ parte }) => parte)).toEqual([
       'lectura',
+      'respondidas',
       'personas',
-      'habitos',
       'diario',
     ]);
     expect(decir('es')).toBeNull();

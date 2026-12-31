@@ -34,7 +34,7 @@ servidor. El servidor únicamente almacenará información cifrada.
 ### Datos que se cifran
 
 Diario espiritual. Peticiones. Memorial. Notas bíblicas. Objetivos.
-Reflexiones. Fotografías. Audios. Documentos. Archivos personales.
+Reflexiones. Fotografías, también la de perfil. Audios. Documentos. Archivos personales.
 
 ### Datos que NO se cifran
 

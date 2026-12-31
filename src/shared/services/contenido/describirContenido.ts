@@ -234,11 +234,11 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     internos: [],
   },
   agenda_plans: {
-    // No tiene nombre: es el horario, una semana, un día o Inicio, y eso dice cuál es.
-    queEs: ({ clase }) =>
-      clase === 'horario' || clase === 'semana' || clase === 'dia' || clase === 'inicio'
-        ? `agenda_${clase}`
-        : null,
+    // No tiene nombre: es el horario, una semana, un día, Inicio o la foto, y eso dice cuál es.
+    queEs: ({ clase }) => {
+      const { data } = z.enum(CLASES_DE_LO_ORGANIZADO).safeParse(clase);
+      return data === undefined ? null : `agenda_${data}`;
+    },
     identidad: 'dia',
     dentro: datosDeLoOrganizado,
     datos: {},
@@ -354,6 +354,8 @@ export type ValorVisible =
   | { readonly clase: 'veces'; readonly veces: readonly Omit<Vez, 'id'>[] }
   /** `MM-DD`. */
   | { readonly clase: 'cumple'; readonly cumple: string }
+  /** Un JPEG pequeño en base64. Con palabras no se sabe cuál es: hay que verla. */
+  | { readonly clase: 'foto'; readonly foto: string }
   | { readonly clase: 'vacio' };
 
 export interface Dato {
@@ -521,6 +523,9 @@ function datosDeUnPulso(contenido: Contenido): readonly Dato[] {
       });
 }
 
+/** Lo que hay de cómo se organiza alguien. Ver `agenda/models/organizacion.ts`. */
+const CLASES_DE_LO_ORGANIZADO = ['horario', 'semana', 'dia', 'inicio', 'retrato'] as const;
+
 function datosDeLoOrganizado(contenido: Contenido): readonly Dato[] {
   const unDia = esquemaDia.nullable().catch(null);
   const unaHora = esquemaHora.nullable().catch(null);
@@ -539,6 +544,10 @@ function datosDeLoOrganizado(contenido: Contenido): readonly Dato[] {
       .object({ dia: unDia, importantes: z.array(z.unknown()).catch([]) })
       .parse(contenido);
     return enumerar({ dia: dia(cual), importantes: literal(String(importantes.length)) });
+  }
+  if (contenido.clase === 'retrato') {
+    const { foto } = z.object({ foto: z.string().min(1).nullable().catch(null) }).parse(contenido);
+    return enumerar({ foto: foto === null ? VACIO : { clase: 'foto', foto } });
   }
   if (contenido.clase === 'inicio') {
     const { experiencia } = z

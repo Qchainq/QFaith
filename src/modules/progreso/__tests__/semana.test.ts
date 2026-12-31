@@ -37,12 +37,29 @@ describe('qué sale', () => {
   const sin = (...cuales: readonly CosaHecha[]) =>
     deTodo.filter(({ que }) => !cuales.includes(que));
 
-  it('tres como mucho, y siempre en el mismo orden', () => {
+  it('todo lo que hay, y siempre en el mismo orden', () => {
     expect(cuentas(deTodo)).toEqual([
       ['habitos', 2],
       ['lectura', 1],
       ['personas', 1],
+      ['tareas', 2],
+      ['respondidas', 1],
+      ['diario', 1],
     ]);
+  });
+
+  it('de la oración, las peticiones que se escribieron y las que se respondieron', () => {
+    const una = (que: CosaHecha, id: string, dia = HOY): Hecho => ({
+      que,
+      dia,
+      cuando: `${dia}T10:00:00.000Z`,
+      de: { tipo: 'prayers', id },
+    });
+    expect(cuentas([una('peticiones', 'a'), una('peticiones', 'b')])).toEqual([['respondidas', 2]]);
+    // Escrita y respondida estos mismos días es una. La respondida de hace meses, otra.
+    expect(
+      cuentas([una('peticiones', 'a', AYER), una('oraciones', 'a'), una('oraciones', 'antigua')]),
+    ).toEqual([['respondidas', 2]]);
   });
 
   it('lo que no hay no sale, y deja su sitio a lo siguiente', () => {

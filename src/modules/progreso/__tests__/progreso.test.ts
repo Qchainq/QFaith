@@ -178,6 +178,8 @@ describe('de dónde sale', () => {
     const esperado = {
       habitos: 2,
       lecturas: 1,
+      // Las dos que se escribieron. Cuántas veces se ha orado por ellas no lo sabe nadie.
+      peticiones: 2,
       oraciones: 1,
       memoriales: 1,
       diario: 1,

@@ -47,17 +47,28 @@ hoy?», y **no todo lo que existe sale en él**. De arriba abajo:
 1. **El encuentro con Dios** — Fecha, saludo, buscar y retrato, y una sola tarjeta de la Biblia: el
    versículo del día, con guardar, compartir y *Reflexionar sobre este versículo*.
 2. **Tu camino de hoy** — Lo principal. Hasta tres pasos (*Lee*, *Ora*, y *Reflexiona* o a quien se
-   acompaña), cuántos minutos son y «Comenzar». Sale de lo que cada quien ha elegido: su plan de
-   lectura, cómo está su corazón, con quién se ve hoy o lo que marcó como importante. Nada inventado.
-   Las metas también cuentan: con varios planes toca el que es su meta, a quien se ha propuesto
-   escribir no se le quita *Reflexiona*, y cada paso dice para qué meta suma, si de verdad suma.
-   Dentro, y sin estorbar, lo que quedó a medio escribir y, si aún no hay metas, «¿Qué te gustaría
-   cuidar?».
-3. **¿Cómo está tu corazón hoy?** — Paz, gratitud, ansiedad o más respuestas.
+   acompaña), cuántos minutos son y «Comenzar», a la vista sin deslizar. Sale de lo que cada quien ha
+   elegido: su plan de lectura, cómo está su corazón, con quién se ve hoy o lo que marcó como
+   importante. Nada inventado. De esos pasos, el que empieza en menos de una hora va el primero. Las
+   demás citas están en *Tu día en orden*.
+   Las metas también cuentan: la que hoy está por hacer propone su propio paso («Tu meta»), con
+   varios planes toca el que es su meta, y cada paso dice para qué meta suma, si de verdad suma. Por
+   una meta que ya llegó esta semana no se propone nada.
+   Al pie, y sin estorbar, lo que quedó a medio escribir y una sola pregunta cada vez: primero «¿En
+   qué quieres que te acompañe?» y después, si aún no hay metas, «¿Qué te gustaría cuidar?». Un toque
+   la guarda, y ya es parte del camino.
+3. **¿Cómo está tu corazón hoy?** — Paz, gratitud, ansiedad o más respuestas. Tocar una ya es
+   responder: se guarda y lleva a la lectura. Allí, «Cambiar mi respuesta» y «Contar algo más». Lo
+   que ya se hubiera contado hoy no se pierde.
 4. **Tu día en orden** — Lo próximo, lo que más importa y con quién se tiene algo. Sin nada, no sale.
    A quien lidera, además, lo que predica en los siete días que vienen y por dónde va.
 5. **Tu semana** — Hasta tres columnas, lo que queda por hacer hoy, y *Tu reflexión de la semana*.
-6. **Accesos** — Cuatro, y «Ver todos», que abre *Explorar*.
+   Van antes las metas elegidas. En el sitio que dejan, la lectura, la oración o el diario, y lo
+   demás. De la oración se cuentan las peticiones escritas y las respondidas, nunca cuánto se ora.
+6. **Accesos** — Cuatro, y «Ver todos», que abre *Explorar*. Los que encajan con para qué se quiere
+   Inicio, o los que cada quien elija: no se mira cuáles usa más.
+
+Lo que ya es un paso del camino no se repite más abajo.
 
 Lo que espera una decisión (cambios por decidir, personas que esperan respuesta, el permiso de los
 avisos) va en líneas finas bajo el camino.
@@ -80,8 +91,14 @@ comunidad · Mi organización.
 
 **Mi Inicio** — Para qué se quiere (*Mi vida espiritual*, *Mi crecimiento y discipulado* o *Mi vida
 de liderazgo*), qué pasos lleva el camino, con cuánta calma, los cuatro accesos y si salen las
-personas. Es la misma aplicación para todos: cambia lo que se propone primero. Se abre desde
-Explorar, desde el camino y desde el Perfil. Sin elegir, se propone la que encaja con lo que se usa.
+personas. Es la misma aplicación para todos: cambia el orden. Se abre desde Explorar, desde el camino
+y desde el Perfil. Sin elegir, se propone la que encaja con lo que se usa.
+
+| | Debajo del camino | Líneas en el día | Sin nada elegido, el camino acaba en |
+| --- | --- | --- | --- |
+| *Mi vida espiritual* | Corazón, día, semana | 2 | *Reflexiona* |
+| *Mi crecimiento y discipulado* | Corazón, día (primero las personas), semana | 3 | A quien toca ver |
+| *Mi vida de liderazgo* | Día, corazón, semana | 4 | Lo que hoy pide atención |
 
 **Tus metas** — Las que tienes en marcha, las que has dejado por ahora y las cumplidas · Nueva
 meta (qué, y cuánto) · Una meta (cómo va, sus días y por qué la quieres). Se abren desde Inicio,
@@ -156,8 +173,9 @@ apague · Traducciones · Lo que guardas · Últimas lecturas · Buscar
 
 ### 4. Oración
 
-Peticiones (activas, respondidas, archivadas) · Momento de orar · Petición · Nueva y
-editar · Anotar un avance · Compartir con mi iglesia
+Orar ahora: por las peticiones, una a una, o con una guía si aún no hay ninguna · Con una guía ·
+Peticiones (activas, respondidas, archivadas) · Petición · Nueva y editar · Anotar un avance ·
+Compartir con mi iglesia
 
 ### 5. Acompañante, desde Inicio
 
@@ -178,11 +196,11 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | **Hábitos** | Los de hoy · Nuevo y editar, con ideas para empezar · El mes de un hábito · Cómo fue un día |
 | **Memorial** | Recuerdos por fecha · Recuerdo · Nuevo y editar |
 | **Biblioteca de Vida** | Un día como hoy, los temas y lo último · Un tema, de lo último o desde el principio · De qué trata algo · Fechas: años y meses · Respuestas: lo pedido, cuánto pasó y qué vino · Pasajes · Un pasaje: su texto y dónde se citó. Cada texto abre lo que se escribió, en su sitio |
-| **Sermones** | Tus notas, lo que te propusiste y los de tu iglesia · Un sermón de tu iglesia · Nota (tema, frases, pasajes, propósitos) · Propósito · Avisar de un abuso |
+| **Sermones** | Escribir una nota y las que tienes; detrás, lo que te propusiste y el último de tu iglesia · Un sermón de tu iglesia · Nota (tema, frases, pasajes, propósitos) · Propósito · Avisar de un abuso |
 | **Planes** | Los tuyos, por descubrir y los que ya leíste, con dos puertas arriba · Crear mi plan: qué leer, en cuánto tiempo y así queda · Un plan por dentro: la lectura de hoy, esta semana y lo que llevas · Una lectura · Todas las lecturas · Ajustar el plan · Al terminarlo |
 | **Leer en grupo**, desde Planes y desde un grupo de la iglesia | Las lecturas de tu iglesia · Proponer una: qué, en cuánto tiempo y con quién · Tengo un código · Unirse, y qué verán las demás personas · Hoy el grupo lee: quién la ha leído, un ánimo y lo que se llevan · Quiénes participan · Contárselo al grupo · Lo que comparto · Preparar la reunión, que va a la Agenda · Semanas de descanso, título, invitar y terminarla, quien organiza · Lo leyeron juntos, al acabar · Lo que se dejó a medias, si ya no hay dónde enviarlo · Avisar de un abuso |
 | **Iglesia, sin estar en ninguna** | Dos puertas: Tengo un código · Crear el espacio de mi iglesia (nombre, ciudad y cómo te verán) · Invitar: el código, compartirlo y qué hacer después |
-| **Iglesia, dentro** | Peticiones, grupos y eventos · Un evento · Un grupo: cuándo se reúne y quién lo lleva · Sobre la iglesia: quién la administra, dónde está y salir · Cómo te ven · De quién no recibes, también sin iglesia · Avisar de un abuso |
+| **Iglesia, dentro** | Lo próximo; debajo, peticiones, grupos y eventos. Quien espera tu respuesta y «Organizar», en dos renglones · Un evento · Un grupo: cuándo se reúne y quién lo lleva · Sobre la iglesia: quién la administra, dónde está y salir · Cómo te ven · De quién no recibes, también sin iglesia · Avisar de un abuso |
 | **Iglesia, organizar** | Solicitudes · Personas: buscar, encargo y sacar · Grupos: crear, cambiar, quién está y cerrar · Eventos: crear, cambiar, quién viene, quién ha venido y cancelar · Sermones: borradores, publicados y retirados, y traer uno de mis predicaciones · Datos y código · Cerrar la iglesia |
 | **Cambios por decidir** | Lista · Las dos versiones |
 
@@ -190,6 +208,7 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 
 | Pantalla | Dentro |
 | --- | --- |
+| **Tu foto**, al tocar el retrato | Elegir una, hacer una o quitarla, en una hoja. Solo la ve su dueño |
 | **Editar perfil** | Nombre, idioma, país y año de nacimiento |
 | **Mi Inicio** | El mismo que se abre desde Inicio |
 | **Progreso** | 7 días, 30 días o todo |

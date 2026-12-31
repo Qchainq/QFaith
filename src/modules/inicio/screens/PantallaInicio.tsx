@@ -4,7 +4,7 @@
 //
 // No conoce la navegación: recibe las acciones. Así se puede montar y probar
 // sola, igual que las demás pantallas del proyecto.
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions } from 'react-native';
 
@@ -39,12 +39,15 @@ import { ElegirExperiencia } from '../components/ElegirExperiencia';
 import { TuDia } from '../components/TuDia';
 import type { Modulo } from '../models/modulos';
 import { horaDelCielo } from '../use-cases/horaDelCielo';
+import type { QueVaAntes } from '../use-cases/loQueCabe';
 import { loDeHoy } from '../use-cases/loSiguiente';
 import { proximaPredicacion } from '../use-cases/proximaPredicacion';
 
 export interface PropsPantallaInicio {
   /** `null` si no lo ha puesto o este teléfono todavía no lo tiene. */
   readonly nombre?: string | null;
+  /** La foto que se ha puesto. */
+  readonly foto?: string | null;
   /** Ya escrita como se lee: «domingo, 27 de diciembre». */
   readonly fecha: string;
   /** El día que es. */
@@ -136,42 +139,57 @@ export interface PropsPantallaInicio {
   readonly alAbrirMeta: (contada: MetaContada) => void;
   /** Pone lo de hoy en una de las que se apuntan a mano, o lo quita. */
   readonly alMarcarMeta: (contada: MetaContada) => void;
-  /** Con la sugerencia que se haya tocado, si se ha tocado una. */
-  readonly alPonerMeta: (clase?: ClaseDeMeta) => void;
+  /** Guarda la que se ha tocado de las que se proponen. */
+  readonly alCuidar: (clase: ClaseDeMeta) => void;
+  readonly alPonerMeta: () => void;
   /** Inyectable para que la prueba no dependa de la hora en que se ejecute. */
   readonly ahora?: Date;
 }
 
 /** Lo que lo primero se mete en el paisaje. */
-const MONTADO = 64;
+const MONTADO = 60;
 const MONTADO_JUSTO = 40;
 const ALTO_JUSTO = 600;
 
+type Seccion = 'corazon' | 'dia' | 'semana';
+
 /**
- * Cuántas cosas del día caben, por lo que cada quien lleva encima. A quien viene a cuidar su
- * relación con Dios se le dice lo próximo y poco más: el día entero está en la agenda.
+ * Lo que cambia con cada experiencia, por lo que cada quien lleva encima. A quien viene a cuidar
+ * su relación con Dios se le dice lo próximo y poco más. A quien acompaña a otros, antes las
+ * personas que las tareas. Quien lidera abre para saber qué le espera: su día va lo primero.
  */
-const DEL_DIA: Readonly<
-  Record<Experiencia, { readonly cosas: number; readonly personas: number }>
+const COMO_SE_ORDENA: Readonly<
+  Record<
+    Experiencia,
+    {
+      readonly secciones: readonly Seccion[];
+      /** Líneas de «Tu día en orden», entre todo. */
+      readonly caben: number;
+      readonly antes: QueVaAntes;
+    }
+  >
 > = {
-  espiritual: { cosas: 1, personas: 1 },
-  discipulado: { cosas: 3, personas: 2 },
-  liderazgo: { cosas: 3, personas: 3 },
+  espiritual: { secciones: ['corazon', 'dia', 'semana'], caben: 2, antes: 'agenda' },
+  discipulado: { secciones: ['corazon', 'dia', 'semana'], caben: 3, antes: 'personas' },
+  liderazgo: { secciones: ['dia', 'corazon', 'semana'], caben: 4, antes: 'agenda' },
 };
 
 /** Lo que el camino ya enseña, para no decirlo dos veces. */
 function loDelCamino(camino: CaminoDeHoy | undefined) {
   const claves = new Set<string>();
+  const metas = new Set<string>();
   const personas = new Set<string>();
   for (const paso of camino?.pasos ?? []) {
     if ('renglon' in paso) claves.add(claveDe(paso.renglon));
-    if (paso.que === 'acompana') personas.add(paso.persona.id);
+    if (paso.que === 'cuida' && paso.metaId !== null) metas.add(paso.metaId);
+    if ('persona' in paso && paso.persona !== null) personas.add(paso.persona.id);
   }
-  return { claves, personas };
+  return { claves, metas, personas };
 }
 
 export function PantallaInicio({
   nombre = null,
+  foto = null,
   fecha,
   hoy: dia,
   experiencia,
@@ -222,6 +240,7 @@ export function PantallaInicio({
   alAbrirCifra,
   alAbrirMeta,
   alMarcarMeta,
+  alCuidar,
   alPonerMeta,
   ahora = new Date(),
 }: PropsPantallaInicio) {
@@ -241,22 +260,21 @@ export function PantallaInicio({
   const montado = tumbado ? 0 : height < ALTO_JUSTO ? MONTADO_JUSTO : MONTADO;
 
   const yaSalen = loDelCamino(camino);
-  const caben = DEL_DIA[experiencia];
+  const { secciones, caben, antes } = COMO_SE_ORDENA[experiencia];
   const hoy =
     deHoy === null
       ? null
       : loDeHoy(deHoy, ahora, deAyer, {
           elegidas: importantes,
           yaEstan: yaSalen.claves,
-          cuantas: caben.cosas,
+          // Una más de las que caben: si es la única que falta, también sale.
+          cuantas: caben + 1,
         });
-  const lasDeHoy = personas
-    .filter(
-      ({ persona, dice }) =>
-        // Con quien se ve hoy ya está su cita, en la agenda o en el camino.
-        !yaSalen.personas.has(persona.id) && !(dice.que === 'seVen' && dice.dia === 'hoy'),
-    )
-    .slice(0, caben.personas);
+  const lasDeHoy = personas.filter(
+    ({ persona, dice }) =>
+      // Con quien se ve hoy ya está su cita, en la agenda o en el camino.
+      !yaSalen.personas.has(persona.id) && !(dice.que === 'seVen' && dice.dia === 'hoy'),
+  );
 
   // Una sola pregunta cada vez, y dentro del camino: primero para qué lo quiere; después, qué
   // le gustaría cuidar.
@@ -268,7 +286,7 @@ export function PantallaInicio({
         alDejarlo={() => alElegirExperiencia(experiencia)}
       />
     ) : porElegir === false && sinMetasAun ? (
-      <QueTeGustariaCuidar alElegir={alPonerMeta} alElegirOtra={() => alPonerMeta()} />
+      <QueTeGustariaCuidar alElegir={alCuidar} alElegirOtra={alPonerMeta} />
     ) : null;
   const algoPide =
     porDecidir > 0 ||
@@ -276,6 +294,53 @@ export function PantallaInicio({
     faltaPermiso ||
     aMedias.length > 0 ||
     invitacion !== null;
+
+  const porSecciones: Readonly<Record<Seccion, ReactNode>> = {
+    corazon: (
+      <ComoEstaTuCorazon
+        pulso={pulso}
+        despues={despues}
+        alResponder={(estado) => (estado === null ? alAbrirPulso() : alAbrirPulso(estado))}
+        alVer={() => alAbrirPulso()}
+      />
+    ),
+    dia: (
+      <>
+        {hoy === null ? null : (
+          <TuDia
+            hoy={hoy}
+            personas={lasDeHoy}
+            predica={experiencia === 'liderazgo' ? proximaPredicacion(predicaciones, dia) : null}
+            dia={dia}
+            caben={caben}
+            antes={antes}
+            alAbrir={alAbrirDelDia}
+            alMarcar={alMarcar}
+            alAbrirPersona={alAbrirPersona}
+            alVerAgenda={alVerAgenda}
+          />
+        )}
+        {algoPide ? null : ofrecimiento}
+      </>
+    ),
+    semana: (
+      <TuSemana
+        semana={semana}
+        metas={metas}
+        habitos={hoy === null || !conHabitos ? null : hoy.habitos}
+        hoy={dia}
+        enElCamino={yaSalen}
+        reflexion={reflexionDeLaSemana}
+        alMarcar={alMarcar}
+        alMarcarMeta={alMarcarMeta}
+        alAbrirMeta={alAbrirMeta}
+        alAbrirCifra={alAbrirCifra}
+        alVerSemana={alVerSemana}
+        alReflexionar={alReflexionarSobreLaSemana}
+        alPonerMeta={alPonerMeta}
+      />
+    ),
+  };
 
   return (
     <PantallaBase
@@ -290,6 +355,7 @@ export function PantallaInicio({
             fecha={fecha}
             frase={t(`inicio.frase.${momento}`)}
             nombre={nombre}
+            foto={foto}
             hora={hora}
             montado={montado}
             alBuscar={alBuscar}
@@ -298,7 +364,7 @@ export function PantallaInicio({
         ),
       }}
     >
-      <Desplazable separacion="lg">
+      <Desplazable separacion="ml">
         {versiculo === undefined ? (
           <SitioDelVersiculo />
         ) : versiculo === null ? null : (
@@ -343,42 +409,9 @@ export function PantallaInicio({
 
         {faltaPermiso ? <PermitirAvisos alPermitir={alPermitirAvisos} /> : null}
 
-        <ComoEstaTuCorazon
-          pulso={pulso}
-          despues={despues}
-          alResponder={(estado) => (estado === null ? alAbrirPulso() : alAbrirPulso(estado))}
-          alVer={() => alAbrirPulso()}
-        />
-
-        {hoy === null ? null : (
-          <TuDia
-            hoy={hoy}
-            personas={lasDeHoy}
-            predica={experiencia === 'liderazgo' ? proximaPredicacion(predicaciones, dia) : null}
-            dia={dia}
-            alAbrir={alAbrirDelDia}
-            alMarcar={alMarcar}
-            alAbrirPersona={alAbrirPersona}
-            alVerAgenda={alVerAgenda}
-          />
-        )}
-
-        {algoPide ? null : ofrecimiento}
-
-        <TuSemana
-          semana={semana}
-          metas={metas}
-          habitos={hoy === null || !conHabitos ? null : hoy.habitos}
-          hoy={dia}
-          reflexion={reflexionDeLaSemana}
-          alMarcar={alMarcar}
-          alMarcarMeta={alMarcarMeta}
-          alAbrirMeta={alAbrirMeta}
-          alAbrirCifra={alAbrirCifra}
-          alVerSemana={alVerSemana}
-          alReflexionar={alReflexionarSobreLaSemana}
-          alPonerMeta={() => alPonerMeta()}
-        />
+        {secciones.map((cual) => (
+          <Fragment key={cual}>{porSecciones[cual]}</Fragment>
+        ))}
 
         <Accesos accesos={accesos} alAbrir={alAbrir} alVerTodos={alExplorar} />
       </Desplazable>

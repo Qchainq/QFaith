@@ -2,6 +2,9 @@
 //
 // **Solo ve lo que se comparte** va bajo su nombre y siempre a la vista. Lo que no verá
 // nunca está dicho entero al unirse y en «Cómo te ven».
+//
+// Lo principal es lo próximo que hay, y debajo, lo que se comparte. Lo que espera respuesta y
+// lo de organizar son renglones: están a mano, pero no se viene a eso cada vez.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,7 +21,6 @@ import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import { Segmentos } from '@shared/components/Segmentos';
 import type { Sitio } from '@shared/components/sitio';
-import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
 import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { enumerar } from '@shared/i18n/enumerar';
@@ -33,7 +35,6 @@ import { EventosDeIglesia } from '../components/EventosDeIglesia';
 import { GruposDeIglesia, type PropsGruposDeIglesia } from '../components/GruposDeIglesia';
 import { OpcionesDeLoRecibido } from '../components/OpcionesDeLoRecibido';
 import { PeticionesRecibidas } from '../components/PeticionesRecibidas';
-import { SolicitudesPorContestar } from '../components/SolicitudesPorContestar';
 import { SuSituacion } from '../components/SuSituacion';
 import { TarjetaDeEvento, type PropsTarjetaDeEvento } from '../components/TarjetaDeEvento';
 import type { AccionSobreLoRecibido, Recibida, Recibidas, SinRecibir } from '../models/compartir';
@@ -43,6 +44,7 @@ import { LIBRE_JUNTO_AL_TEMPLO } from './medidas';
 import { PantallaAvisarDeAbuso } from './PantallaAvisarDeAbuso';
 import { PantallaComoTeVen } from './PantallaComoTeVen';
 import { PantallaSinRecibirDe } from './PantallaSinRecibirDe';
+import { PantallaSolicitudes } from './PantallaSolicitudes';
 
 export const PARTES = ['peticiones', 'grupos', 'eventos'] as const;
 export type Parte = (typeof PARTES)[number];
@@ -107,7 +109,7 @@ export interface PropsPantallaIglesia
 
 /** Lo que se abre desde aquí y tapa la pantalla, o sube desde abajo. */
 type Abierto =
-  | { readonly que: 'comoTeVen' | 'sinRecibir' | 'salir' }
+  | { readonly que: 'comoTeVen' | 'sinRecibir' | 'solicitudes' | 'salir' }
   | { readonly que: 'grupo'; readonly grupo: Grupo }
   | { readonly que: 'opciones' | 'avisar'; readonly peticion: Recibida };
 
@@ -152,6 +154,8 @@ export function PantallaIglesia({
   const [abierto, setAbierto] = useState<Abierto | null>(null);
   const cerrar = (): void => setAbierto(null);
   const comun = { trabajando, fallo, alCerrar: cerrar };
+  // Contestada la última, no queda a qué volver ahí dentro.
+  if (abierto?.que === 'solicitudes' && solicitudes.length === 0) cerrar();
 
   // Se cierran cuando ya está hecho: si falla, lo escrito sigue ahí.
   if (abierto?.que === 'comoTeVen') {
@@ -193,6 +197,20 @@ export function PantallaIglesia({
     );
   }
 
+  if (abierto?.que === 'solicitudes') {
+    return (
+      <PantallaSolicitudes
+        nombre={iglesia.nombre}
+        solicitudes={solicitudes}
+        sinCargar={sinCargar}
+        fallo={fallo}
+        trabajando={trabajando}
+        alHacer={alHacer}
+        alVolver={cerrar}
+      />
+    );
+  }
+
   const dentro = membresia.estado === 'active';
   const salir = (): void => alHacer({ hacer: 'salir', membresiaId: membresia.id }, cerrar);
   const [siguiente, ...despues] = dentro ? eventos : [];
@@ -210,6 +228,20 @@ export function PantallaIglesia({
               nombres: enumerar(quienes.slice(0, MAXIMO_DE_NOMBRES), i18n.language),
             })
         : t('iglesia.sobre.sinNadie');
+
+  const [primera, ...lasDemas] = solicitudes;
+  const quienEspera =
+    primera !== undefined && lasDemas.length === 0
+      ? [
+          primera.nombre ?? t('iglesia.sinNombre'),
+          t(`iglesia.solicitudes.pide.${primera.clase}`, { donde: primera.donde }),
+        ].join(' · ')
+      : enumerar(
+          solicitudes
+            .slice(0, MAXIMO_DE_NOMBRES)
+            .map(({ nombre }) => nombre ?? t('iglesia.sinNombre')),
+          i18n.language,
+        );
 
   const menu: AccionDeMenu[] = [
     ...(dentro
@@ -313,21 +345,36 @@ export function PantallaIglesia({
             avisoDe={avisoDe}
           />
         )}
-        {alOrganizar === undefined ? null : (
-          <TarjetaDestacada
-            titulo={t('iglesia.organizar.titulo')}
-            detalle={t(
-              soloSusGrupos ? 'iglesia.organizar.detalleDeGrupo' : 'iglesia.organizar.detalle',
-            )}
-            alPulsar={alOrganizar}
-          />
-        )}
         {recienDentro ? <Aviso clase="hecho" texto={t('iglesia.yaDentro')} /> : null}
         {dentro ? null : (
           <SuSituacion membresia={membresia} trabajando={trabajando} alRetirar={salir} />
         )}
 
-        <SolicitudesPorContestar solicitudes={solicitudes} {...acciones} />
+        {solicitudes.length === 0 && alOrganizar === undefined ? null : (
+          <GrupoFilas>
+            {solicitudes.length === 0 ? null : (
+              <Fila
+                icono="hecho"
+                tinte="oliva"
+                titulo={t('iglesia.solicitudes.titulo')}
+                detalle={quienEspera}
+                {...(solicitudes.length === 1 ? {} : { valor: String(solicitudes.length) })}
+                alPulsar={() => setAbierto({ que: 'solicitudes' })}
+              />
+            )}
+            {alOrganizar === undefined ? null : (
+              <Fila
+                icono="organizar"
+                tinte="azul"
+                titulo={t('iglesia.organizar.titulo')}
+                detalle={t(
+                  soloSusGrupos ? 'iglesia.organizar.detalleDeGrupo' : 'iglesia.organizar.detalle',
+                )}
+                alPulsar={alOrganizar}
+              />
+            )}
+          </GrupoFilas>
+        )}
 
         {sinCargar === null ? null : (
           <Seccion titulo={t('iglesia.sinTraer')}>

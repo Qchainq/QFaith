@@ -12,10 +12,11 @@ import { AvisoPulsable } from '@shared/components/AvisoPulsable';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
-import { Monograma } from '@shared/components/Monograma';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import type { SituacionDeAcceso } from '@shared/services/suscripcion/estadoDeAcceso';
 
+import { RetratoPulsable } from '../components/RetratoPulsable';
+import type { Retrato } from '../hooks/useHojaDelRetrato';
 import { diasHastaElBorrado, type Perfil, type SolicitudEliminacion } from '../models/perfil';
 
 export type DestinoDelPerfil =
@@ -33,6 +34,8 @@ export interface PropsPantallaPerfil {
   /** `null` si este teléfono todavía no ha podido recibirlo. */
   readonly perfil: Perfil | null;
   readonly correo: string;
+  /** Su foto y la hoja donde se cambia. Es de este teléfono y no espera a que llegue el perfil. */
+  readonly retrato: Retrato;
   readonly eliminacionPendiente: SolicitudEliminacion | null;
   /** Cuántos cambios esperan a que elija. Sin ninguno, no hay aviso. */
   readonly porDecidir?: number;
@@ -61,6 +64,7 @@ export interface PropsPantallaPerfil {
 export function PantallaPerfil({
   perfil,
   correo,
+  retrato,
   eliminacionPendiente,
   porDecidir = 0,
   cargando = false,
@@ -86,7 +90,14 @@ export function PantallaPerfil({
       // El correo va en claro y siempre lo estuvo: es la identidad de la cuenta, no
       // contenido espiritual (Documento 5).
       descripcion={correo}
-      junto={<Monograma nombre={perfil?.nombre ?? correo} tamano="grande" enBlanco enOrbita />}
+      junto={
+        <RetratoPulsable
+          nombre={perfil?.nombre ?? correo}
+          foto={retrato.foto}
+          alTocar={retrato.alTocar}
+        />
+      }
+      encima={retrato.encima}
       // Ya lo lleva el retrato.
       sinArco
       bajoLaDescripcion={

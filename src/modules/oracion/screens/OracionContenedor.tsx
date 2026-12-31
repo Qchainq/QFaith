@@ -41,7 +41,9 @@ import {
   type EstadoPeticion,
   type Peticion,
 } from '../models/peticion';
+import { useOracionDeHoy } from '../hooks/useOracionDeHoy';
 import { MomentoDeOrar, type PropsMomentoDeOrar } from './MomentoDeOrar';
+import { OrarConGuia } from './OrarConGuia';
 import { PantallaAvance } from './PantallaAvance';
 import { PantallaListaOracion } from './PantallaListaOracion';
 import { PantallaPeticion } from './PantallaPeticion';
@@ -52,6 +54,8 @@ type Vista =
   | { readonly nombre: 'ver'; readonly id: string }
   /** Por las que se ora esta vez: siguen siendo esas aunque una se dé por respondida. */
   | { readonly nombre: 'orar'; readonly ids: readonly string[]; readonly va: number }
+  /** Sin peticiones, o dejándolas para luego: la oración que se propone hoy. */
+  | { readonly nombre: 'conGuia' }
   | {
       readonly nombre: 'escribir';
       readonly clave: string;
@@ -104,6 +108,7 @@ export function OracionContenedor({
   const consulta = usePeticiones();
   const enMemorial = useCuantosDePeticiones();
   const conocidos = useNombresConocidos();
+  const oracionDeHoy = useOracionDeHoy();
   const { mios } = useLosAcompanamientos();
   const buscar = useBuscarPeticion();
   const guardar = useGuardarPeticion();
@@ -114,7 +119,8 @@ export function OracionContenedor({
 
   // La pestaña sigue montada, y puede haber otra petición abierta. Si solo se estaba
   // leyendo, se cambia por la que se pide.
-  const abierto = vista !== undefined && vista.nombre !== 'ver' && vista.nombre !== 'orar';
+  const seLee = vista?.nombre === 'ver' || vista?.nombre === 'orar' || vista?.nombre === 'conGuia';
+  const abierto = vista !== undefined && !seLee;
   usePorSeguir(porSeguir, (_clave, pedido) => setAbiertas(vistasDe(pedido)), {
     abierto,
     sinGuardar,
@@ -132,10 +138,7 @@ export function OracionContenedor({
     return (
       <PantallaListaOracion
         estado={estado}
-        alVerEstado={(otro) => {
-          sitio.current = 0;
-          setEstado(otro);
-        }}
+        alVerEstado={setEstado}
         sitio={sitio}
         enMemorial={enMemorial.data ?? 0}
         alVerMemorial={alVerMemorial}
@@ -144,10 +147,14 @@ export function OracionContenedor({
         alOrar={(peticiones) =>
           abrir({ nombre: 'orar', ids: peticiones.map(({ id }) => id), va: 0 })
         }
+        oracionDeHoy={oracionDeHoy}
+        alOrarConGuia={() => abrir({ nombre: 'conGuia' })}
         alBuscar={alBuscar}
       />
     );
   }
+
+  if (vista.nombre === 'conGuia') return <OrarConGuia oracion={oracionDeHoy} alCerrar={volver} />;
 
   if (vista.nombre === 'compartir') {
     return (

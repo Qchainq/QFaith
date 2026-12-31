@@ -10,9 +10,11 @@ import { useOrganizado } from '@modules/agenda/hooks/useOrganizar';
 import type { ContenidoMiInicio, Experiencia } from '@modules/agenda/models/organizacion';
 import type { Renglon } from '@modules/agenda/models/renglon';
 import { pasosDe } from '@modules/inicio/use-cases/experienciaDe';
+import type { LecturaDeMetas } from '@modules/metas/hooks/useMetas';
 import { useMetasGuardadas } from '@modules/metas/hooks/useMetasGuardadas';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
 import { useSalenEnInicio } from '@modules/personas/hooks/useSalenEnInicio';
+import type { EnInicio } from '@modules/personas/use-cases/enInicio';
 import type { LecturaDeHoyPorAbrir } from '@modules/planes/hooks/useLecturaDeHoy';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
@@ -21,7 +23,7 @@ import { useReflexionesRecientes } from '@modules/reflexion/hooks/useReflexiones
 import { horaDe } from '@shared/i18n/horas';
 
 import type { CaminoDeHoy } from '../models/camino';
-import { prepararCamino } from '../use-cases/prepararCamino';
+import { conQuienYaSeEstuvo, prepararCamino } from '../use-cases/prepararCamino';
 import { quienesHoy } from '../use-cases/quienesHoy';
 import { useAndado } from './useAndar';
 
@@ -37,6 +39,10 @@ export interface ParaElCamino {
   /** Lo que ha respondido hoy al corazón. */
   readonly estado: EstadoPulso | null;
   readonly experiencia: Experiencia;
+  /** Lo de `useMetas`: por la que esta semana ya llegó no se propone nada. */
+  readonly deMetas: LecturaDeMetas;
+  /** Lo de `useQuienesEnInicio`: si a alguien le toca, el camino puede empezar por acercarse. */
+  readonly enInicio: readonly EnInicio[] | undefined;
   readonly inicio: Pick<ContenidoMiInicio, 'pasos' | 'ritmo'>;
 }
 
@@ -53,6 +59,8 @@ export function useCaminoDeHoy({
   lectura: { porSaber, porDondeVan },
   estado,
   experiencia,
+  deMetas,
+  enInicio,
   inicio: { pasos, ritmo },
 }: ParaElCamino): CaminoDeHoy | undefined {
   const { i18n } = useTranslation();
@@ -70,6 +78,8 @@ export function useCaminoDeHoy({
 
   const porLlegar =
     porSaber ||
+    enInicio === undefined ||
+    (deMetas.metas === null && deMetas.sinCargar === null) ||
     organizado.cargando ||
     // De cuántas personas y predicaciones haya depende lo que se le propone.
     [apuntes, personas, predicaciones, pulso, guardadas].some(({ isPending }) => isPending);
@@ -79,10 +89,28 @@ export function useCaminoDeHoy({
   const todos = apuntes.data?.apuntes ?? NADA;
   const suyas = personas.data?.todos ?? NADA;
   const metas = guardadas.data?.todos ?? NADA;
+  const enMarcha = deMetas.metas?.enMarcha ?? NADA;
+  const llevan = useMemo(
+    () =>
+      new Map(
+        enMarcha
+          .filter(({ pasoSuDia }) => !pasoSuDia)
+          .map(({ meta, avance }) => [meta.id, avance] as const),
+      ),
+    [enMarcha],
+  );
   const quienes = useMemo(
     () => quienesHoy(deHoy ?? NADA, todos, suyas, idioma),
     [deHoy, todos, suyas, idioma],
   );
+
+  const leToca = useMemo(() => {
+    const ya = andado === undefined ? null : conQuienYaSeEstuvo(andado);
+    const suya =
+      suyas.find(({ id }) => id === ya) ??
+      enInicio?.find(({ dice }) => dice.que === 'escribirle')?.persona;
+    return suya === undefined ? null : { id: suya.id, nombre: suya.nombre };
+  }, [andado, suyas, enInicio]);
 
   return useMemo(
     () =>
@@ -91,15 +119,18 @@ export function useCaminoDeHoy({
         : prepararCamino({
             hoy,
             hora,
-            pasos: pasosDe(experiencia, pasos),
+            pasos: pasosDe(pasos),
             ritmo,
+            experiencia,
             deHoy: deHoy ?? NADA,
             importantes,
             porDondeVan,
             estado,
             acompanado: estado !== null && despues !== null,
             quienes,
+            leToca,
             metas,
+            llevan,
             // Mientras no se sepa, no se dice de quién se trata.
             seNombran: salen === true,
             reflexionado,
@@ -119,7 +150,9 @@ export function useCaminoDeHoy({
       estado,
       despues,
       quienes,
+      leToca,
       metas,
+      llevan,
       salen,
       reflexionado,
     ],

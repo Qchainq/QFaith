@@ -290,6 +290,17 @@ describe('de una cosa en una', () => {
     // Y se apunta en el día en que se respondió.
     await waitFor(async () => expect(await guardado()).toBe('igual'));
     expect(await repositorio.deLaFecha(MANANA)).toBeNull();
+    // Se acaba, pero no es el rato de hoy.
+    await pulsar(ahora.terminar);
+    expect(alTerminar.mock.calls).toEqual([[null]]);
+  });
+
+  it('dejarlo a medias no es terminarlo', async () => {
+    await abrir('ansioso');
+    await seguir();
+    await pulsar(es.comun.cerrar);
+    expect(alVolver).toHaveBeenCalledTimes(1);
+    expect(alTerminar).not.toHaveBeenCalled();
   });
 });
 
@@ -379,7 +390,8 @@ describe('¿cómo estás ahora?', () => {
     await abrir('ansioso');
     await hastaElFinal();
     await pulsar(ahora.saltar);
-    expect(alTerminar).toHaveBeenCalledTimes(1);
+    // Quien prefiere no decirlo también ha tenido ese rato: se avisa de con qué respuesta.
+    expect(alTerminar.mock.calls).toEqual([['ansioso']]);
     expect(await guardado()).toBeNull();
   });
 
@@ -396,7 +408,7 @@ describe('¿cómo estás ahora?', () => {
     await pulsar(recorrido.enElDiario);
     expect(alEscribir).toHaveBeenCalled();
     await pulsar(ahora.terminar);
-    expect(alTerminar).toHaveBeenCalledTimes(1);
+    expect(alTerminar.mock.calls).toEqual([['ansioso']]);
   });
 
   it('si pesa, una persona antes que otro pasaje', async () => {

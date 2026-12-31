@@ -280,6 +280,8 @@ export const PANTALLAS = [
         alLeerDelPlan={nada}
         alLeer={nada}
         alAbrirPersona={nada}
+        alAbrirPersonas={nada}
+        alAbrirMeta={nada}
         alAbrirDelDia={nada}
         alAbrirEntrada={nada}
       />

@@ -64,7 +64,8 @@ const BANDERA: Readonly<Partial<Record<NonNullable<Renglon['prioridad']>, Nombre
   importante: 'dorado',
 };
 
-function RenglonDeAgenda({
+/** Una suelta, para ponerla en una tarjeta con otras cosas. */
+export function RenglonDeAgenda({
   renglon,
   conHoras,
   alAbrir,

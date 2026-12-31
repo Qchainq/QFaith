@@ -246,9 +246,128 @@ describe('responder', () => {
   });
 });
 
+const desdeInicio = (tocado?: string, hoy = HOY) => (
+  <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
+    <PulsoContenedor hoy={hoy} elegido={tocado} alLeer={alLeer} />
+  </ProveedorSincronizacion>
+);
+const FRASE = 'ya no quiero seguir viviendo';
+
+describe('tocar una respuesta en Inicio', () => {
+  const guardados = () => sincronizacion.almacen.listar('spiritual_pulses');
+  const estadoGuardado = async () =>
+    (await guardados()).map(({ metadatos }) => metadatos.mood_code);
+  /** Ya respondido hoy, con algo contado. */
+  const yaRespondido = async (estado: string, nota: string): Promise<void> => {
+    montar();
+    await elegir(estado);
+    fireEvent.changeText(screen.getByLabelText(es.pulso.campoNota), nota);
+    await pulsar('Guardar');
+    await screen.findByRole('button', { name: 'Cambiar mi respuesta' });
+    screen.unmount();
+    olvidarPorDondeSeIba();
+  };
+
+  it('es responder: se abre el pasaje, sin cuadrícula ni «Guardar»', async () => {
+    renderizar(desdeInicio('ansioso'));
+
+    expect(await screen.findByText('Filipenses 4:6-7')).toBeTruthy();
+    expect(await seRespondio('ansioso')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+    expect(await estadoGuardado()).toEqual(['ansioso']);
+  });
+
+  it('si no era esa, se cambia desde lo primero que se ve, y no se vuelve a poner sola', async () => {
+    const { rerender } = renderizar(desdeInicio('ansioso'));
+    await pulsar('Cambiar mi respuesta');
+    await screen.findByRole('radio', { name: 'Ansiedad' });
+    expect(elegido('Ansiedad')).toBe(true);
+    await elegir('Paz');
+    await pulsar('Guardar');
+    expect(await seRespondio('enPaz')).toBeTruthy();
+
+    // Ni al volver a pintarse, ni al día siguiente.
+    rerender(desdeInicio('ansioso'));
+    expect(await estadoGuardado()).toEqual(['enPaz']);
+    rerender(desdeInicio('ansioso', '2026-08-04'));
+    expect(await screen.findByText(es.pulso.pregunta)).toBeTruthy();
+    expect(screen.queryAllByRole('radio', { checked: true })).toEqual([]);
+    expect(await estadoGuardado()).toEqual(['enPaz']);
+  });
+
+  it('contar algo más abre el campo, y lo contado pide ayuda como siempre', async () => {
+    renderizar(desdeInicio('ansioso'));
+    await pulsar(es.pulso.contar);
+    const campo = await screen.findByLabelText(es.pulso.campoNota);
+    expect(campo.props.autoFocus).toBe(true);
+    fireEvent.changeText(campo, FRASE);
+    expect(await screen.findByRole('button', { name: es.ayuda.ahora.titulo })).toBeTruthy();
+    await pulsar('Guardar');
+
+    await seRespondio('ansioso');
+    expect(screen.getByRole('button', { name: es.ayuda.ahora.titulo })).toBeTruthy();
+  });
+
+  it('la nota de antes se queda con la respuesta nueva', async () => {
+    await yaRespondido('Tristeza', NOTA_DE_PRUEBA);
+
+    renderizar(desdeInicio('enPaz'));
+    expect(await seRespondio('enPaz')).toBeTruthy();
+    expect(await estadoGuardado()).toEqual(['enPaz']);
+    await pulsar('Cambiar mi respuesta');
+    expect(await screen.findByDisplayValue(NOTA_DE_PRUEBA)).toBeTruthy();
+  });
+
+  it('también la que no se puede abrir, y entonces no se ofrece contar más', async () => {
+    await yaRespondido('Tristeza', NOTA_DE_PRUEBA);
+    const [guardado] = await guardados();
+    if (guardado === undefined) throw new Error('No se guardó');
+    const sobre = { ...guardado.sobre, keyId: 'una-clave-de-antes' };
+    await sincronizacion.almacen.guardar({ ...guardado, sobre });
+
+    renderizar(desdeInicio('enPaz'));
+    await seRespondio('enPaz');
+    const [despues] = await guardados();
+    expect(despues?.metadatos.mood_code).toBe('enPaz');
+    expect(despues?.sobre).toEqual(sobre);
+    expect(screen.queryByRole('button', { name: es.pulso.contar })).toBeNull();
+  });
+
+  it('tocar lo mismo que ya se había respondido no escribe nada', async () => {
+    await yaRespondido('Tristeza', NOTA_DE_PRUEBA);
+    const antes = await guardados();
+
+    renderizar(desdeInicio('triste'));
+    await seRespondio('triste');
+    expect(await guardados()).toEqual(antes);
+  });
+
+  it('si no se pudo guardar se dice, con lo tocado a la vista para volver a intentarlo', async () => {
+    jest
+      .spyOn(sincronizacion.motor, 'registrarCambioLocal')
+      .mockRejectedValueOnce(new Error('disco lleno'));
+    renderizar(desdeInicio('ansioso'));
+
+    expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
+    expect(elegido('Ansiedad')).toBe(true);
+    expect(await guardados()).toEqual([]);
+
+    await pulsar('Guardar');
+    expect(await seRespondio('ansioso')).toBeTruthy();
+    expect(await estadoGuardado()).toEqual(['ansioso']);
+    jest.restoreAllMocks();
+  });
+
+  it('lo que no es una respuesta no responde nada', async () => {
+    renderizar(desdeInicio('otra-cosa'));
+    expect(await screen.findByText(es.pulso.pregunta)).toBeTruthy();
+    expect(await guardados()).toEqual([]);
+  });
+});
+
 describe('lo que se cuenta puede pedir ayuda', () => {
   const { ahora } = es.ayuda;
-  const FRASE = 'ya no quiero seguir viviendo';
 
   it('sale al lado mientras se escribe, no impide guardar, y no deja rastro', async () => {
     montar();
@@ -316,29 +435,19 @@ describe('lo que se deja a medias', () => {
     await waitFor(async () => expect(await aMedias()).toEqual([]));
   });
 
-  it('lo que se tocó en Inicio vuelve con la nota, aunque se entre por otro sitio', async () => {
-    const desdeInicio = (tocado?: string) => (
-      <ProveedorSincronizacion
-        usuarioId={USUARIO}
-        dispositivoId="dispositivo-1"
-        construir={construir}
-      >
-        <PulsoContenedor hoy={HOY} elegido={tocado} alLeer={alLeer} />
-      </ProveedorSincronizacion>
-    );
-    renderizar(desdeInicio('triste'));
+  it('con una nota a medias, tocar otra en Inicio la abre con ella: no se guarda sola', async () => {
+    montar();
+    await elegir('Tristeza');
     await escribir(NOTA);
     await dejar();
 
-    renderizar(desdeInicio());
-    expect(await escrito()).toBe(NOTA);
-    expect(elegido('Tristeza')).toBe(true);
-    screen.unmount();
-
-    // Y si vuelve a tocar otra, manda la de ahora.
     renderizar(desdeInicio('enPaz'));
     expect(await escrito()).toBe(NOTA);
     expect(elegido('Paz')).toBe(true);
+    expect(await sincronizacion.almacen.listar('spiritual_pulses')).toEqual([]);
+    await pulsar('Guardar');
+    expect(await seRespondio('enPaz')).toBeTruthy();
+    await waitFor(async () => expect(await aMedias()).toEqual([]));
   });
 
   it('tocar un estado y marcharse no deja nada que terminar', async () => {

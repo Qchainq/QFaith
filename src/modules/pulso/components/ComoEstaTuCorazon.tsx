@@ -1,5 +1,5 @@
-// La pregunta del día, en Inicio. Tocar una respuesta no la guarda: la lleva puesta a la
-// pantalla donde se puede contar algo más, o cambiar de idea.
+// La pregunta del día, en Inicio. Tocar una respuesta es responder: se abre ya lo que se preparó
+// para ella, y desde ahí se puede cambiar o contar algo más. «Más» lleva a las nueve.
 //
 // Ya respondida, es la puerta para seguir con lo que se preparó. De cómo se está después solo
 // se dice que ese rato ya se ha tenido: Inicio se abre con alguien al lado.

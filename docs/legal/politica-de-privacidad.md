@@ -234,7 +234,7 @@ qué países y con qué garantías.]
 
 | Permiso | Para qué |
 | --- | --- |
-| Cámara y fotos | Añadir una foto a lo que escribes. Antes de guardarla se le quitan datos como el lugar |
+| Cámara y fotos | Añadir una foto a lo que escribes o a tu perfil. Antes de guardarla se le quitan datos como el lugar |
 | Micrófono | Grabar una nota de voz |
 | Notificaciones y alarmas | Avisarte a la hora que elijas. Con el teléfono bloqueado no se ve nada de lo que has escrito |
 | Rostro o huella | Abrir la aplicación |

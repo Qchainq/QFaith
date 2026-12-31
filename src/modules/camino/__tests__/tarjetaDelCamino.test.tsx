@@ -28,8 +28,7 @@ const boton = (name: string | RegExp) => screen.getByRole('button', { name });
 it('dice qué hay, cuánto lleva, y se empieza por donde se quiera', () => {
   const { alComenzar, alPersonalizar } = montar(caminoDe({ ritmo: 'breve' }));
   expect(screen.getByRole('header', { name: es.camino.titulo })).toBeTruthy();
-  expect(screen.getByText('Dedica 4 minutos a estar con Dios.')).toBeTruthy();
-  expect(screen.getByText('3 pasos · 4 min')).toBeTruthy();
+  expect(screen.getByText('3 pasos · 4 minutos con Dios')).toBeTruthy();
   expect(boton(/^Lee\. .+ · 1 min$/)).toBeTruthy();
   expect(boton(`Reflexiona. ${es.camino.detalle.estePasaje}`)).toBeTruthy();
 
@@ -43,8 +42,7 @@ it('dice qué hay, cuánto lleva, y se empieza por donde se quiera', () => {
 
 it('a medio camino marca lo hecho y dice lo que queda, sin reñir', () => {
   montar(caminoDe({ ritmo: 'breve', andado: alPasar(sinAndar(HOY), 'lee') }));
-  expect(screen.getByText('2 pasos · 3 min')).toBeTruthy();
-  expect(screen.getByText(es.camino.frase.empezado)).toBeTruthy();
+  expect(screen.getByText('Te quedan 2 pasos · 3 minutos con Dios')).toBeTruthy();
   expect(boton(/^Lee\. /).props.accessibilityValue).toEqual({ text: es.camino.hecho });
   expect(boton(/^Ora\. /).props.accessibilityValue?.text).toBeUndefined();
   expect(boton(es.camino.seguir)).toBeTruthy();
@@ -70,7 +68,7 @@ it('lo del plan dice qué toca o, a medias, por dónde se va', () => {
   const deHoy = [lectura('p1:3', 'Génesis 3–4')];
   montar(caminoDe({ deHoy, porDondeVan: new Map([['p1:3', vaPor(3)]]) }));
   expect(boton('Lee. Génesis 3–4 · 7 min')).toBeTruthy();
-  expect(boton(/^Reflexiona\. Escribe qué significa para tu día .+\d/)).toBeTruthy();
+  expect(boton(/^Reflexiona\. Escribe sobre .+\d/)).toBeTruthy();
   screen.unmount();
   const aMedias = new Map([['p1:3', vaPor(4, { aMedias: true, minutos: 3 })]]);
   montar(caminoDe({ deHoy, porDondeVan: aMedias }));
@@ -79,19 +77,18 @@ it('lo del plan dice qué toca o, a medias, por dónde se va', () => {
 
 it('sin saber cuánto lleva no se inventa', () => {
   montar(caminoDe({ deHoy: [lectura('p1:3', 'La paciencia')] }));
-  expect(screen.getByText(es.camino.frase.sinMinutos)).toBeTruthy();
-  expect(screen.getByText('3 pasos')).toBeTruthy();
+  expect(screen.getByText(`3 pasos · ${es.camino.frase.sinMinutos}`)).toBeTruthy();
 });
 
 it('dice para qué meta cuenta un paso, hasta que está hecho', () => {
   const metas = [metaDePrueba({ clase: 'diario', titulo: '' })];
   const suya = `Para tu meta: ${es.metas.clases.diario}`;
   montar(caminoDe({ metas }));
-  expect(screen.getAllByText(/^Para tu meta/)).toHaveLength(1);
+  expect(screen.getAllByText(es.camino.tuMeta)).toHaveLength(1);
   expect(boton(`Reflexiona. ${es.camino.detalle.estePasaje}. ${suya}`)).toBeTruthy();
   screen.unmount();
   montar(caminoDe({ metas, reflexionado: true }));
-  expect(screen.queryByText(suya)).toBeNull();
+  expect(screen.queryByText(es.camino.tuMeta)).toBeNull();
 });
 
 describe('con alguien hoy', () => {
@@ -107,7 +104,7 @@ describe('con alguien hoy', () => {
   it('dice con quién y a qué hora', () => {
     montar(con(true));
     expect(boton('Acompaña. Hoy te ves con Marta Ruiz · 17:00')).toBeTruthy();
-    expect(screen.getByText(es.camino.frase.soloAtender)).toBeTruthy();
+    expect(screen.getByText(`1 paso · ${es.camino.frase.soloAtender}`)).toBeTruthy();
   });
 
   it('si quitó a las personas de Inicio, ni quién es ni cómo se llama la cita', () => {
@@ -166,7 +163,6 @@ it('en inglés', async () => {
   await usarIdioma('en');
   montar(caminoDe({ ritmo: 'breve' }));
   expect(screen.getByRole('header', { name: en.camino.titulo })).toBeTruthy();
-  expect(screen.getByText('Take 4 minutes to be with God.')).toBeTruthy();
-  expect(screen.getByText('3 steps · 4 min')).toBeTruthy();
+  expect(screen.getByText('3 steps · 4 minutes with God')).toBeTruthy();
   expect(boton(en.camino.comenzar)).toBeTruthy();
 });

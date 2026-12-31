@@ -405,9 +405,23 @@ describe('cómo se organiza el tiempo', () => {
     }
     // Uno que traiga una versión más nueva sigue diciendo de qué va.
     expect(claveDeQueEs(contar({ clase: 'mes' }))).toBe('contenido.tipos.agenda_plans');
-    ['agenda_horario', 'agenda_semana', 'agenda_dia', 'agenda_inicio', 'agenda_plans'].forEach(
-      (que) => expect(es.contenido.tipos).toHaveProperty(que),
-    );
+    [
+      'agenda_horario',
+      'agenda_semana',
+      'agenda_dia',
+      'agenda_inicio',
+      'agenda_retrato',
+      'agenda_plans',
+    ].forEach((que) => expect(es.contenido.tipos).toHaveProperty(que));
+  });
+
+  it('de la foto, la foto: no sale escrita en letras', () => {
+    const retrato = { clase: 'retrato', foto: 'VW5hIGNhcmE=' };
+    expect(claveDeQueEs(contar(retrato))).toBe('contenido.tipos.agenda_retrato');
+    expect(datosDe(retrato)).toEqual({ foto: { clase: 'foto', foto: retrato.foto } });
+    const { titulo, texto, lista } = contar(retrato);
+    expect([titulo, texto, lista]).toEqual(['', '', []]);
+    expect(datosDe({ clase: 'retrato', foto: null })).toEqual({ foto: { clase: 'vacio' } });
   });
 
   it('de Inicio, para qué se quiere', () => {

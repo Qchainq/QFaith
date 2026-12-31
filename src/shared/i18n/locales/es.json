@@ -153,7 +153,8 @@
       "manana": "Una nueva oportunidad para crecer, servir y vivir con propósito.",
       "tarde": "Todavía hay día para lo que de verdad importa.",
       "noche": "Un buen momento para dar gracias y descansar."
-    }
+    },
+    "vasPor": "Vas por: {{parada}}"
   },
   "busqueda": {
     "titulo": "Buscar",
@@ -607,7 +608,9 @@
       "active": "Activa",
       "answered": "Respondida",
       "archived": "Archivada"
-    }
+    },
+    "conGuia": "Con una guía",
+    "tuyas": "Tus peticiones"
   },
   "habitos": {
     "hechoHoy": "Hecho hoy",
@@ -724,7 +727,7 @@
     },
     "invita": {
       "titulo": "¿Qué te gustaría cuidar?",
-      "detalle": "Elige algo pequeño. Aquí verás cómo va, y solo lo ves tú.",
+      "detalle": "Será parte de tu camino. Solo lo ves tú.",
       "elegir": "Meta: {{nombre}}",
       "otra": "Otra cosa"
     },
@@ -2097,6 +2100,17 @@
     },
     "copia": {
       "titulo": "Copia y datos"
+    },
+    "retrato": {
+      "titulo": "Tu foto",
+      "poner": "Poner una foto",
+      "cambiar": "Cambiar tu foto",
+      "elegir": "Elegir una foto",
+      "hacer": "Hacer una foto",
+      "quitar": "Quitarla",
+      "guardando": "Guardando tu foto…",
+      "soloTu": "Cifrada: solo la ves tú. Ni tu iglesia ni nadie más.",
+      "error": "No hemos podido cambiar tu foto. Prueba de nuevo."
     }
   },
   "progreso": {
@@ -2134,7 +2148,9 @@
       "propositos_one": "{{count}} propósito cumplido",
       "propositos_other": "{{count}} propósitos cumplidos",
       "metas_one": "{{count}} vez en tus metas",
-      "metas_other": "{{count}} veces en tus metas"
+      "metas_other": "{{count}} veces en tus metas",
+      "peticiones_one": "{{count}} petición de oración escrita",
+      "peticiones_other": "{{count}} peticiones de oración escritas"
     },
     "dias_one": "{{count}} día",
     "dias_other": "{{count}} días",
@@ -2175,7 +2191,9 @@
       "propositos_one": "{{count}} propósito",
       "propositos_other": "{{count}} propósitos",
       "metas_one": "{{count}} vez en tus metas",
-      "metas_other": "{{count}} veces en tus metas"
+      "metas_other": "{{count}} veces en tus metas",
+      "peticiones_one": "{{count}} petición",
+      "peticiones_other": "{{count}} peticiones"
     },
     "semana": {
       "habitos_one": "{{count}} hábito marcado",
@@ -2186,8 +2204,8 @@
       "personas_other": "{{count}} encuentros",
       "tareas_one": "{{count}} tarea",
       "tareas_other": "{{count}} tareas",
-      "respondidas_one": "{{count}} respondida",
-      "respondidas_other": "{{count}} respondidas",
+      "respondidas_one": "{{count}} petición de oración",
+      "respondidas_other": "{{count}} peticiones de oración",
       "diario_one": "{{count}} en tu diario",
       "diario_other": "{{count}} en tu diario",
       "cifra": "{{cuanto}} en los últimos siete días",
@@ -2774,7 +2792,6 @@
     },
     "buscar": "Buscar en lo que has escrito",
     "nota": "Nota de sermón",
-    "unaNota": "Nota",
     "verTodas": "Ver las {{count}} notas",
     "deUnSermon": "{{titulo}} · {{fecha}}",
     "tomarNota": "Tomar nota",
@@ -2819,7 +2836,9 @@
         "titulo": "Publica el primer sermón",
         "texto": "Con el título basta. Si se grabó, pon el enlace y cada quien podrá volver a oírlo."
       }
-    }
+    },
+    "verLosDemas_one": "Ver otro sermón",
+    "verLosDemas_other": "Ver los otros {{count}} sermones"
   },
   "notificaciones": {
     "errores": {
@@ -3098,7 +3117,8 @@
       "igual": "Sigue todo aquí. Vuelve a lo que te ayude, o déjalo descansar.",
       "pesa": "No tienes que llevarlo a solas. Lo demás puede esperar.",
       "oracion": "Unas palabras, y luego las tuyas"
-    }
+    },
+    "contar": "Contar algo más"
   },
   "archivos": {
     "titulo": "Fotos y archivos",
@@ -4031,7 +4051,8 @@
       "acompanamiento_vinculo": "Lo que compartes con una persona",
       "acompanamiento_atencion": "Persona a la que cuidar más",
       "acompanamiento_mio": "Mi proceso",
-      "agenda_inicio": "Mi Inicio"
+      "agenda_inicio": "Mi Inicio",
+      "agenda_retrato": "Tu foto de perfil"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -4138,7 +4159,8 @@
       "despedida": "Lo que le dices al terminar",
       "miNombre": "Con qué nombre te ve",
       "experiencia": "Para qué te ayuda Inicio",
-      "despues": "Cómo estabas después"
+      "despues": "Cómo estabas después",
+      "foto": "Foto"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -4153,7 +4175,8 @@
     "pasoHecho": "{{texto}} (hecho)",
     "conDetalle": "{{que}} ({{detalle}})",
     "minutos": "{{count}} min",
-    "minutosYSegundos": "{{tiempo}} min"
+    "minutosYSegundos": "{{tiempo}} min",
+    "fotoPuesta": "puesta"
   },
   "porDecidir": {
     "titulo": "Cambios por decidir",
@@ -7303,24 +7326,27 @@
       "espiritual": {
         "nombre": "Mi vida espiritual",
         "breve": "Fortalecer tu relación con Dios",
-        "paraQuien": "Para fortalecer tu relación con Dios y formar buenos hábitos."
+        "paraQuien": "Para fortalecer tu relación con Dios y formar buenos hábitos.",
+        "corto": "Mi vida espiritual"
       },
       "discipulado": {
         "nombre": "Mi crecimiento y discipulado",
         "breve": "Crecer y acompañar a otros",
-        "paraQuien": "Para quien está creciendo y acompaña a otras personas."
+        "paraQuien": "Para quien está creciendo y acompaña a otras personas.",
+        "corto": "Discipulado"
       },
       "liderazgo": {
         "nombre": "Mi vida de liderazgo",
         "breve": "Servir y organizar tu ministerio",
-        "paraQuien": "Para líderes, mentores y pastores que organizan lo que lleva su ministerio."
+        "paraQuien": "Para líderes, mentores y pastores que organizan lo que lleva su ministerio.",
+        "corto": "Liderazgo"
       }
     },
     "titulo": "Mi Inicio",
     "descripcion": "Que te acompañe a tu manera. Se guarda al tocarlo.",
     "pregunta": {
       "titulo": "¿En qué quieres que te acompañe?",
-      "detalle": "Inicio se ordena según lo que elijas. Puedes cambiarlo cuando quieras en tu Perfil, en «Mi Inicio».",
+      "detalle": "Inicio se ordena según lo que elijas.",
       "dejarlo": "Dejarlo como está"
     },
     "experiencia": {
@@ -7345,7 +7371,7 @@
       },
       "atiende": {
         "nombre": "Atender",
-        "detalle": "A quien ves hoy, o lo más importante del día"
+        "detalle": "A quien ves hoy, lo más importante del día o una de tus metas"
       },
       "reflexiona": {
         "nombre": "Reflexionar",
@@ -7412,7 +7438,7 @@
     },
     "paraQue": {
       "biblia": "Léela, subráyala y anota lo que descubras",
-      "oracion": "Por quién y por qué oras, y lo que ya tuvo respuesta",
+      "oracion": "Un rato con Dios, y por quién y por qué oras",
       "planes": "Leer la Biblia un poco cada día, a tu ritmo",
       "pulso": "Di cómo está tu corazón y encuentra compañía",
       "memorial": "Lo que Dios ha hecho en tu vida, para no olvidarlo",
@@ -7427,7 +7453,7 @@
       "predicaciones": "Del pasaje al púlpito, paso a paso",
       "iglesia": "Tus grupos, los eventos y las peticiones que comparten",
       "sermones": "Anota lo que escuchas y llévalo a la práctica",
-      "agenda": "Tus citas, tus reuniones y lo que trae cada día",
+      "agenda": "Tus citas y lo que trae cada día",
       "semana": "Decide con calma qué va primero",
       "tareas": "Lo que tienes por hacer, con fecha o sin ella",
       "horario": "Con qué horas cuentas, y cuándo descansas"
@@ -7494,8 +7520,6 @@
   },
   "semana": {
     "titulo": "Tu semana",
-    "verDetalle": "Ver detalle",
-    "verDetalleNombre": "Ver el detalle de tu semana",
     "que": {
       "habitos_one": "hábito marcado",
       "habitos_other": "hábitos marcados",
@@ -7505,12 +7529,12 @@
       "personas_other": "encuentros",
       "tareas_one": "tarea hecha",
       "tareas_other": "tareas hechas",
-      "respondidas_one": "oración respondida",
-      "respondidas_other": "oraciones respondidas",
+      "respondidas_one": "petición de oración",
+      "respondidas_other": "peticiones de oración",
       "diario_one": "vez en tu diario",
       "diario_other": "veces en tu diario"
     },
-    "vacia": "Aquí irás viendo cómo crece lo que cuidas: lo que lees, con quién te ves, lo que vas aprendiendo.",
+    "vacia": "Aquí verás crecer lo que cuidas: lo que lees, con quién te ves, lo que aprendes.",
     "elegirQueCuidar": "Elegir algo que cuidar",
     "porMarcar": {
       "titulo": "Para marcar hoy",
@@ -7521,12 +7545,12 @@
     "reflexion": {
       "titulo": "Tu reflexión de la semana",
       "pregunta": "¿Qué has aprendido durante estos días?",
-      "detalle": "Puedes revisar tus avances y escribir una reflexión.",
       "escrita": "Ya la escribiste",
-      "volver": "Puedes volver a ella cuando quieras.",
       "escribir": "Escribir mi reflexión",
       "cambiar": "Seguir escribiendo",
-      "paraQue": "Unas líneas bastan. Escribirlo ayuda a que se quede."
+      "paraQue": "Unas líneas bastan. Escribirlo ayuda a que se quede.",
+      "detalle": "Puedes revisar tus avances y escribir una reflexión.",
+      "volver": "Puedes volver a ella cuando quieras."
     },
     "verMiSemana": "Ver mi semana",
     "vivido": {
@@ -7552,7 +7576,9 @@
         "memoriales_one": "guardaste un recuerdo",
         "memoriales_other": "guardaste {{count}} recuerdos",
         "metas_one": "diste un paso en tus metas",
-        "metas_other": "diste pasos en tus metas {{count}} días"
+        "metas_other": "diste pasos en tus metas {{count}} días",
+        "peticiones_one": "apuntaste una petición de oración",
+        "peticiones_other": "apuntaste {{count}} peticiones de oración"
       }
     },
     "cultivas": {
@@ -7625,17 +7651,15 @@
     "titulo": "Tu camino de hoy",
     "llegando": "Preparando tu camino de hoy",
     "frase": {
-      "minutos_one": "Dedica {{count}} minuto a estar con Dios.",
-      "minutos_other": "Dedica {{count}} minutos a estar con Dios.",
-      "sinMinutos": "Cultiva tu interior: dedica hoy un momento a tu relación con Dios.",
-      "soloAtender": "Hoy alguien, o algo, te espera. Puedes empezar pidiendo por ello.",
-      "empezado": "Puedes seguir donde lo dejaste, o quedarte aquí por hoy.",
+      "sinMinutos": "Cultiva tu interior",
+      "soloAtender": "Empieza pidiendo por ello",
       "acabado": "Ya lo has recorrido. Que te acompañe en lo que queda del día.",
       "suficiente": "Por hoy es suficiente. Lo que dejaste sigue aquí, por si te apetece.",
-      "vacio": "Hoy no hay nada señalado. Puedes añadir un rato para leer, orar o reflexionar."
+      "vacio": "Hoy no hay nada señalado. Puedes añadir un rato para leer, orar o reflexionar.",
+      "corre": "Lo primero está al caer",
+      "minutos_one": "{{count}} minuto con Dios",
+      "minutos_other": "{{count}} minutos con Dios"
     },
-    "cuantos_one": "{{count}} paso",
-    "cuantos_other": "{{count}} pasos",
     "comenzar": "Comenzar mi camino",
     "seguir": "Seguir mi camino",
     "personalizar": "Personalizar",
@@ -7648,14 +7672,18 @@
       "ora": "Ora",
       "reflexiona": "Reflexiona",
       "acompana": "Acompaña",
-      "atiende": "Atiende"
+      "atiende": "Atiende",
+      "cuida": "Cuida"
     },
     "detalle": {
       "sigueEn": "Sigue en {{capitulo}}",
-      "estePasaje": "Escribe qué significa este pasaje para tu día",
-      "unPasaje": "Escribe qué significa para tu día {{cita}}",
+      "estePasaje": "Escribe qué significa para tu día",
+      "unPasaje": "Escribe sobre {{cita}}",
       "con": "Hoy te ves con {{nombre}}",
-      "conAlguien": "Hoy te ves con alguien"
+      "conAlguien": "Hoy te ves con alguien",
+      "acercate": "Escribe o llama a {{nombre}}",
+      "acercateAAlguien": "Escribe o llama a alguien",
+      "unRato": "Un rato para «{{nombre}}»"
     },
     "recorrido": {
       "paso": "Paso {{numero}} de {{total}}",
@@ -7669,7 +7697,9 @@
       "enLaBiblia": "Abrirlo en la Biblia",
       "yaEsta": "Ya está hecho",
       "abrir": "Abrirlo",
-      "suFicha": "Ver su ficha"
+      "suFicha": "Ver su ficha",
+      "misPersonas": "Ver a quién acompaño",
+      "miMeta": "Abrir mi meta"
     },
     "acompana": {
       "titulo": "Hoy te ves con {{nombre}}",
@@ -7879,6 +7909,23 @@
         }
       }
     },
-    "paraTuMeta": "Para tu meta: {{nombre}}"
+    "paraTuMeta": "Para tu meta: {{nombre}}",
+    "tuMeta": "Tu meta",
+    "cuida": {
+      "persona": {
+        "titulo": "Hoy puedes acercarte a {{nombre}}",
+        "texto": "Pide primero por {{nombre}}. Después, un mensaje o una llamada bastan."
+      },
+      "alguien": {
+        "titulo": "¿A quién quieres acercarte hoy?",
+        "texto": "Deja que venga un nombre, y pide por esa persona. Después, un mensaje o una llamada bastan."
+      },
+      "meta": "Es algo que elegiste cuidar. Dedícale hoy un rato, aunque sea pequeño.",
+      "porque": "Para qué lo quieres: {{porque}}"
+    },
+    "cuantos_one": "{{count}} paso",
+    "cuantos_other": "{{count}} pasos",
+    "quedan_one": "Te queda {{count}} paso",
+    "quedan_other": "Te quedan {{count}} pasos"
   }
 }

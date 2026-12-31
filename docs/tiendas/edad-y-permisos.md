@@ -67,7 +67,7 @@ y sin ellos lo demás funciona. Es lo que dice el apartado 8 de la política.
 
 | Permiso | Qué lee la persona | Para qué |
 | --- | --- | --- |
-| Cámara | «Agenda de Líder guarda, cifradas, las fotos que hagas desde aquí.» | Añadir una foto a lo que se escribe |
+| Cámara | «Agenda de Líder guarda, cifradas, las fotos que hagas desde aquí.» | Añadir una foto a lo que se escribe o al perfil |
 | Fotos | «Agenda de Líder guarda, cifradas, las fotos que elijas.» | Lo mismo, con una que ya se tiene. Se elige en la ventana del teléfono y solo llega esa |
 | Micrófono | «Agenda de Líder guarda, cifradas, las notas de voz que grabes desde aquí.» | Grabar una nota de voz |
 | Face ID | «Agenda de Líder usa Face ID para desbloquear tu contenido privado.» | Abrir la aplicación y el Arca |

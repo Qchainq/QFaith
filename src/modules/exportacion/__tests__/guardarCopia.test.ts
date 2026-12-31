@@ -108,6 +108,51 @@ it('con archivos, cada uno va al lado y su ficha dice cuál es', async () => {
   ).toEqual(['1-carta.pdf', '2-agenda-de-lider-foto-2026-08-01.jpg', '3-carta.pdf']);
 });
 
+it('la foto de perfil va al lado y no escrita en letras en medio del texto', async () => {
+  const { escrito, selector } = disco();
+  const foto = Buffer.from('una cara cualquiera').toString('base64');
+  const suelta = (contenido: object): RegistroExportado => ({
+    ...ficha('1', ''),
+    contenido,
+    datos: {},
+  });
+  const sinFotos = copiaCon([]);
+  const conRetrato = (retrato: string | null): Exportacion => ({
+    ...sinFotos,
+    modulos: [
+      ...sinFotos.modulos,
+      {
+        tipo: 'agenda_plans',
+        registros: [suelta({ clase: 'horario' }), suelta({ clase: 'retrato', foto: retrato })],
+        ilegibles: 0,
+      },
+    ],
+  });
+
+  await expect(guardarCopia({ selector, abrirArchivo }, conRetrato(foto))).resolves.toEqual({
+    resultado: 'guardado',
+    sinIncluir: 0,
+  });
+
+  const carpeta = 'agenda-de-lider-2026-08-05';
+  expect([...escrito.keys()]).toEqual([
+    `${carpeta}/foto-de-perfil.jpg`,
+    `${carpeta}/agenda-de-lider-2026-08-05.json`,
+  ]);
+  expect(escrito.get(`${carpeta}/foto-de-perfil.jpg`)).toBe(`bytes:${'u'.charCodeAt(0)}`);
+  const json = escrito.get(`${carpeta}/agenda-de-lider-2026-08-05.json`) ?? '';
+  expect(json).not.toContain(foto);
+  expect((JSON.parse(json) as Exportacion).modulos.at(-1)?.registros).toMatchObject([
+    { contenido: { clase: 'horario' } },
+    { contenido: { clase: 'retrato' }, archivo: 'foto-de-perfil.jpg' },
+  ]);
+
+  // Quien la quitó no tiene ninguna que llevarse, y le basta un solo documento.
+  const otro = disco();
+  await guardarCopia({ selector: otro.selector, abrirArchivo }, conRetrato(null));
+  expect([...otro.escrito.keys()]).toEqual(['agenda-de-lider-2026-08-05.json']);
+});
+
 it('se abren de uno en uno: todos a la vez no caben en un teléfono', async () => {
   let abiertos = 0;
   let aLaVez = 0;

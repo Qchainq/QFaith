@@ -697,7 +697,8 @@ describe('cada formulario guarda también lo que no es texto', () => {
     );
     /** Sin decir de cuál, la suelta. */
     const escribirSobre = async (sermon?: string): Promise<void> => {
-      await screen.findByText('Sobre el pan');
+      await screen.findByText('Sobre la espera');
+      if (sermon === 'Sobre el pan') await pulsar(sermones.verLosDemas_one);
       const cual = sermon === undefined ? 0 : ['Sobre la espera', 'Sobre el pan'].indexOf(sermon);
       const botones = screen.getAllByRole('button', {
         name: sermon === undefined ? sermones.nuevaNota : sermones.tomarNota,

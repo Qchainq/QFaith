@@ -23,6 +23,7 @@ export interface PropsRecorridoContenedor extends HaciaFuera {
   /** El día, si no es hoy. */
   readonly otroDia: string | null;
   readonly alCambiar: () => void;
+  readonly alContar: () => void;
   /** Ya no se está solo mirando lo que se respondió: se está en ello. */
   readonly alAndar: () => void;
   /** Se ha acabado. Sin decirlo, a la pantalla de antes. */
@@ -34,6 +35,7 @@ export function RecorridoContenedor({
   pulso,
   otroDia,
   alCambiar,
+  alContar,
   alAndar,
   alTerminar,
   alAbrirMiProceso,
@@ -96,6 +98,7 @@ export function RecorridoContenedor({
       necesitaAyuda={necesitaAyuda}
       fallo={falloDeLoUltimo([anotar, 'errores.guardar']) ?? compartir.error ?? favorito.fallo}
       alCambiar={alCambiar}
+      alContar={pulso.ilegible ? undefined : alContar}
       alCerrar={volver}
       alTerminar={alTerminar ?? volver}
     />

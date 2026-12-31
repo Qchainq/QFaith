@@ -8,7 +8,7 @@ import type { Meta } from '@modules/metas/models/meta';
 import type { EstadoPulso } from '@modules/pulso/models/pulso';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
-import type { MomentoDeOracion, TemaDeOracion } from './oracion';
+import type { MomentoDeOracion, TemaDeOracion } from '@modules/oracion/models/guiada';
 
 /** Más de tres ya es una lista de tareas. */
 export const MAXIMO_DE_PASOS = 3;
@@ -93,11 +93,27 @@ export interface Atiende extends Comun {
   readonly renglon: Renglon;
 }
 
+/**
+ * Algo que eligió cuidar y para lo que hoy no hay nada en la agenda: una de sus metas, o alguien a
+ * quien le toca según cada cuánto quiso verse.
+ */
+export interface Cuida extends Comun {
+  readonly que: 'cuida';
+  /** De qué meta es, si es de alguna. */
+  readonly metaId: string | null;
+  /** A quién acercarse, si le toca a alguien. */
+  readonly persona: AQuien | null;
+  /** Para qué la quiere, con sus palabras. No sale en la tarjeta. */
+  readonly porque: string;
+}
+
 export type Lee = LeeDelPlan | LeeUnPasaje;
-export type Paso = Lee | Ora | Reflexiona | Acompana | Atiende;
+export type Paso = Lee | Ora | Reflexiona | Acompana | Atiende | Cuida;
 
 export interface CaminoDeHoy {
   readonly pasos: readonly Paso[];
+  /** El primero está al caer, y por eso va antes que estar con Dios. */
+  readonly corre: boolean;
   /** Lo que lleva entero, contando solo lo que es estar con Dios. Cero, si no se sabe. */
   readonly minutos: number;
   /** Lo que lleva lo que falta. */
@@ -106,6 +122,10 @@ export interface CaminoDeHoy {
   /** Se llegó al final, haciéndolos todos o dejando alguno. No se vuelve a pedir hoy. */
   readonly acabado: boolean;
 }
+
+/** Quien responde al corazón después de haber leído tiene otra lectura y otra oración. */
+export const claveDeComoEsta = (que: 'lee' | 'ora', estado: EstadoPulso | null): string =>
+  estado === null ? que : `${que}:${estado}`;
 
 export const minutosDelPaso = (paso: Paso): number => ('minutos' in paso ? paso.minutos : 0);
 

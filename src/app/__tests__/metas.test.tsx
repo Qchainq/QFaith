@@ -121,13 +121,13 @@ it('se pone con el «+», se marca y se cambia sin perder lo que llevaba', async
 });
 
 it('la que se pone se nota en el camino de hoy', async () => {
-  const suya = `Para tu meta: ${metas.clases.diario}`;
-  expect(screen.queryByText(suya)).toBeNull();
+  const suya = new RegExp(`Para tu meta: ${metas.clases.diario}$`);
+  expect(screen.queryByRole('button', { name: suya })).toBeNull();
   await crear('meta');
   await pulsar(new RegExp(`^${metas.clases.diario}`));
   await pulsar(alEscribir.guardar);
   await estaEn('inicio');
-  await dice(suya);
+  expect(await screen.findByRole('button', { name: suya })).toBeTruthy();
 });
 
 it('se deja por ahora, se retoma, y atrás va por donde se vino', async () => {

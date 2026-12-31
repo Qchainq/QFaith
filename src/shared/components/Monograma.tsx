@@ -1,5 +1,7 @@
-// La inicial de la persona, a falta de una foto que no se le ha pedido.
-import { View } from 'react-native';
+// La foto de la persona, o su inicial mientras no ponga ninguna. No se le pide: se pone desde el
+// Perfil, y solo la ve ella. De los demás se enseña siempre la inicial.
+import { useState } from 'react';
+import { Image, View } from 'react-native';
 
 import { Icono } from '@shared/components/Icono';
 import { Texto } from '@shared/components/Texto';
@@ -11,6 +13,8 @@ const LADOS = { normal: 44, grande: 68 } as const;
 export interface PropsMonograma {
   /** Sin saberlo, una silueta. */
   readonly nombre: string | null;
+  /** Un JPEG cuadrado en base64: lo que da `useRetrato`. Sin ella, la inicial. */
+  readonly foto?: string | null | undefined;
   readonly tamano?: keyof typeof LADOS;
   readonly tinte?: NombreTinte;
   /** Sobre un paisaje: en blanco, que es lo que se ve sobre cualquiera. */
@@ -27,18 +31,21 @@ const EN_DIAGONAL = 1 - Math.SQRT1_2;
 
 export function Monograma({
   nombre,
+  foto = null,
   tamano = 'normal',
   tinte = 'azul',
   enBlanco = false,
   enOrbita = false,
 }: PropsMonograma) {
   const { colores, escena, radios, tono } = useTema();
+  // Si el teléfono no puede pintarla, la inicial dice más que un círculo vacío.
+  const [noSeVe, setNoSeVe] = useState<string | null>(null);
   const { fondo, color } = colores.tintes[tinte];
   // Por punto de código: cortar por posición partiría en dos algunas letras.
   const inicial = [...(nombre ?? '').trim()][0]?.toLocaleUpperCase() ?? null;
   const tinta = enBlanco ? escena.sobreBlanco : color;
   const lado = LADOS[tamano];
-  const inicialEnSuCirculo = (
+  const enSuCirculo = (
     <View
       // Adorno: el nombre entero está al lado.
       accessibilityElementsHidden
@@ -53,7 +60,13 @@ export function Monograma({
         justifyContent: 'center',
       }}
     >
-      {inicial === null ? (
+      {foto !== null && foto !== noSeVe ? (
+        <Image
+          source={{ uri: `data:image/jpeg;base64,${foto}` }}
+          onError={() => setNoSeVe(foto)}
+          style={{ width: lado, height: lado, borderRadius: radios.completo }}
+        />
+      ) : inicial === null ? (
         <Icono nombre="perfil" color={tinta} tamano={lado * 0.45} />
       ) : (
         <Texto
@@ -67,7 +80,7 @@ export function Monograma({
       )}
     </View>
   );
-  if (!enOrbita) return inicialEnSuCirculo;
+  if (!enOrbita) return enSuCirculo;
 
   const { linea, punto } = colores.tonos[tono];
   const fuera = lado + ORBITA * 2;
@@ -83,7 +96,7 @@ export function Monograma({
         borderColor: linea,
       }}
     >
-      {inicialEnSuCirculo}
+      {enSuCirculo}
       <View
         style={{
           position: 'absolute',

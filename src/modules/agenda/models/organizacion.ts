@@ -1,11 +1,13 @@
 // Cómo organiza alguien su tiempo: con qué horas cuenta, la semana que preparó, lo que más le
-// importa de un día y cómo quiere que Inicio le acompañe.
+// importa de un día y cómo quiere que Inicio le acompañe. Y su foto, que no es de su tiempo pero
+// se guarda igual: cifrada, y una sola.
 //
 // **Va cifrado entero.** A qué hora se levanta alguien, qué noche guarda para su familia y qué
 // día descansa cuentan su vida tanto como sus citas (migración 0046).
 //
-// De cada cosa hay una sola: un horario, un Inicio, una semana de cada lunes, un día de cada fecha. Por
-// eso su identificador sale de lo que es, y dos teléfonos sin conexión hablan de lo mismo.
+// De cada cosa hay una sola: un horario, un Inicio, una foto, una semana de cada lunes, un día de
+// cada fecha. Por eso su identificador sale de lo que es, y dos teléfonos sin conexión hablan de lo
+// mismo.
 import { z } from 'zod';
 
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
@@ -135,11 +137,37 @@ export type ContenidoMiInicio = Readonly<z.infer<typeof esquemaMiInicio>>;
 /** El que vale mientras nadie diga otra cosa. */
 export const MI_INICIO_SUPUESTO: ContenidoMiInicio = esquemaMiInicio.parse({ clase: 'inicio' });
 
+/** Una de 256 puntos pesa la cuarta parte. Más que esto no la ha hecho esta aplicación. */
+const LETRAS_DE_UNA_FOTO = 120_000;
+
+/** Un JPEG cuadrado y pequeño, en base64 y sin nada delante: lo que pinta `Monograma`. */
+export const esquemaFoto = z
+  .string()
+  .max(LETRAS_DE_UNA_FOTO)
+  .regex(/^[A-Za-z0-9+/]+={0,2}$/);
+
+/**
+ * La foto que se pone alguien, para verse al entrar.
+ *
+ * **Solo la ve esa persona.** `profiles.avatar_path` existe y no se usa: apuntaría a un archivo que
+ * el servidor puede abrir, y una cara dice quién es alguien mejor que su nombre. Por eso va aquí
+ * dentro, y no la reciben ni la iglesia, ni quien acompaña, ni aquellos a quienes se acompaña.
+ */
+export const esquemaRetrato = z.object({
+  clase: z.literal('retrato'),
+  /** `null`: no ha puesto ninguna, o la quitó. */
+  foto: esquemaFoto.nullable().catch(null),
+});
+export type ContenidoRetrato = Readonly<z.infer<typeof esquemaRetrato>>;
+
+export const SIN_RETRATO: ContenidoRetrato = esquemaRetrato.parse({ clase: 'retrato' });
+
 export const esquemaOrganizacion = z.discriminatedUnion('clase', [
   esquemaHorario,
   esquemaSemana,
   esquemaDiaPreparado,
   esquemaMiInicio,
+  esquemaRetrato,
 ]);
 export type ContenidoOrganizacion = z.infer<typeof esquemaOrganizacion>;
 export type Organizacion = Readonly<Guardado<ContenidoOrganizacion>>;
@@ -155,6 +183,8 @@ export const nombreDe = (contenido: ContenidoOrganizacion): string => {
       return `dia/${contenido.dia}`;
     case 'inicio':
       return 'inicio';
+    case 'retrato':
+      return 'retrato';
   }
 };
 

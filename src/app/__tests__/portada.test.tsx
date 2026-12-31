@@ -20,7 +20,7 @@ import { renderizar } from '@shared/testing/renderizar';
 import { Arranque } from '../Arranque';
 import { crear, enInicio, escribir, pulsar } from './laAppEntera';
 
-const { comun, diario, metas, miInicio, progreso, pulso, semana } = es;
+const { camino, comun, diario, metas, miInicio, progreso, pulso, semana } = es;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
 jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
@@ -89,11 +89,9 @@ it('la primera vez pregunta para qué la quiere, y después qué cuidar: una cos
   // Sin nada hecho no hay cifras que enseñar.
   expect(screen.getByText(semana.vacia)).toBeTruthy();
   await pulsar('Meta: Leer la Biblia');
-  expect(await screen.findByText('Leer la Biblia 4 días por semana')).toBeTruthy();
-  await pulsar(metas.escribir.guardar);
 
-  // Guardada, se vuelve a la portada, y ya está en ella sin que falte nada.
-  await enInicio();
+  // Un toque basta: sin salir de la portada ya es parte del camino, y sin que falte nada.
+  expect(await screen.findByText(camino.tuMeta)).toBeTruthy();
   await waitFor(() => expect(screen.queryByText(metas.invita.titulo)).toBeNull());
   await pulsar(/^Leer la Biblia 4 días por semana/);
   await volverAInicio();
@@ -108,8 +106,8 @@ describe('decir cómo se está', () => {
       pulso.recorrido.cual.replace('{{cual}}', String(cual)).replace('{{de}}', '6'),
     );
   beforeEach(async () => {
+    // Sin cuadrícula ni «Guardar»: tocarlo es responder.
     await pulsar(pulso.estados.ansioso);
-    await pulsar(pulso.guardar);
     await parte(1);
   });
 
@@ -158,7 +156,7 @@ it('lo que se hace se cuenta en la semana, y desde ella se llega a todo y se vue
   // Desde el «+», al guardar se vuelve a donde se estaba.
   await enInicio();
 
-  await pulsar(semana.verDetalleNombre);
+  await pulsar(semana.verMiSemana);
   expect(await titulo(progreso.titulo)).toBeTruthy();
   await volverAInicio();
 

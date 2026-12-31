@@ -34,6 +34,12 @@ function vaciar(carpetas: readonly string[]): void {
 /** Todo lo que quedara de la vez anterior. Nunca lanza. */
 export const borrarTemporales = (): void => vaciar([...DE_FOTOS, ...DE_AUDIO]);
 
+/**
+ * Solo las fotos. Nunca lanza. Quien recorta una deja más de una copia, y de las de en medio no
+ * dice dónde están.
+ */
+export const borrarTemporalesDeFotos = (): void => vaciar(DE_FOTOS);
+
 /** Solo lo grabado y lo escuchado. Nunca lanza. */
 export const borrarTemporalesDeAudio = (): void => vaciar(DE_AUDIO);
 

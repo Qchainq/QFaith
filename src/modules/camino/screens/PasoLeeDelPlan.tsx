@@ -7,7 +7,7 @@ import { Texto } from '@shared/components/Texto';
 import { tituloDeCapitulo, type Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { DeNoche, Frase, type EnElRecorrido } from '../components/DeNoche';
+import { DeNoche, Frase, type EnElRecorrido } from '@shared/components/DeNoche';
 import type { LeeDelPlan } from '../models/camino';
 
 export interface PropsPasoLeeDelPlan extends EnElRecorrido {

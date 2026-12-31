@@ -17,20 +17,17 @@ import { ElegirExperiencia } from '../components/ElegirExperiencia';
 const { pregunta, experiencias } = es.miInicio;
 beforeEach(() => usarIdioma('es'));
 
-it('se elige de un toque, y dice dónde se cambia después', () => {
+it('se elige de un toque, y en voz alta se dice entera', () => {
   const alElegir = jest.fn();
-  renderizar(<ElegirExperiencia alElegir={alElegir} />);
+  renderizar(<ElegirExperiencia alElegir={alElegir} alDejarlo={jest.fn()} />);
   expect(screen.getByRole('header', { name: pregunta.titulo })).toBeTruthy();
   expect(screen.getByText(pregunta.detalle)).toBeTruthy();
   for (const una of EXPERIENCIAS) {
-    const { nombre, breve } = experiencias[una];
-    const boton = screen.getByRole('button', { name: nombre });
-    expect(boton.props.accessibilityHint).toBe(breve);
-    fireEvent.press(boton);
+    const { corto, nombre, breve } = experiencias[una];
+    expect(screen.getByText(corto)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: `${nombre}. ${breve}` }));
   }
   expect(alElegir.mock.calls).toEqual(EXPERIENCIAS.map((una) => [una]));
-  // Sin nada que hacer con ello, no se ofrece dejarlo.
-  expect(screen.queryByRole('button', { name: pregunta.dejarlo })).toBeNull();
 });
 
 it('se puede no elegir', () => {
@@ -48,6 +45,6 @@ it('se puede no elegir', () => {
 
 it('en inglés', async () => {
   await usarIdioma('en');
-  renderizar(<ElegirExperiencia alElegir={jest.fn()} />);
-  expect(screen.getByText(en.miInicio.experiencias.discipulado.breve)).toBeTruthy();
+  renderizar(<ElegirExperiencia alElegir={jest.fn()} alDejarlo={jest.fn()} />);
+  expect(screen.getByText(en.miInicio.experiencias.discipulado.corto)).toBeTruthy();
 });

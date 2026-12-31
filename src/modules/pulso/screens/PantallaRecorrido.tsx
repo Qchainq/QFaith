@@ -14,7 +14,6 @@ import { Boton } from '@shared/components/Boton';
 import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { NotaPrivada } from '@shared/components/NotaPrivada';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Pareja } from '@shared/components/Pareja';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import { medidaDe } from '@shared/theme/dimensiones';
@@ -22,6 +21,7 @@ import { ProveedorTono, useTema } from '@shared/theme/ProveedorTema';
 
 import { TONO_DE } from '../components/aspecto';
 import { CabeceraDelAnimo } from '../components/CabeceraDelAnimo';
+import { CambiarOContar } from '../components/recorrido/CambiarOContar';
 import { MarcoDelPaso, PorDondeSeVa } from '../components/recorrido/MarcoDelPaso';
 import { OracionGuiada } from '../components/recorrido/OracionGuiada';
 import { PorSiQuieresHablar } from '../components/recorrido/ParaNoEstarASolas';
@@ -64,6 +64,8 @@ export interface PropsPantallaRecorrido extends HaciaFuera {
   readonly necesitaAyuda: boolean;
   readonly fallo: string | null;
   readonly alCambiar: () => void;
+  /** Contar algo de cómo se está. `undefined` si la nota no se puede abrir aquí. */
+  readonly alContar?: (() => void) | undefined;
   /** Dejarlo a medias. `null` si no hay a dónde salir. */
   readonly alCerrar: (() => void) | null;
   /** Ya está. */
@@ -92,6 +94,7 @@ function Dentro({
   necesitaAyuda,
   fallo,
   alCambiar,
+  alContar,
   alCerrar,
   alTerminar,
   alLeer,
@@ -135,6 +138,7 @@ function Dentro({
           conAlguien={necesitaAyuda || despues === 'pesa'}
           alAbrir={(paso) => alIr({ en: paso, suelto: true })}
           alCambiar={alCambiar}
+          alContar={alContar}
           alHablar={alHablar}
           alAbrirMiProceso={alAbrirMiProceso}
         />
@@ -220,26 +224,20 @@ function Dentro({
       {antesQueNada}
       {en === 'lectura' ? (
         <>
+          {/* Lo primero: quien tocó una sin querer no tiene que buscar cómo cambiarla. */}
+          {suelto ? null : <CambiarOContar alCambiar={alCambiar} alContar={alContar} />}
           <PasoLectura referencia={acompanamiento.lectura} alLeer={alLeer} />
           {acompanamiento.sugerirHablarConAlguien && !necesitaAyuda ? (
             <PorSiQuieresHablar alHablar={alHablar} />
           ) : null}
           {suelto ? null : (
             <View style={{ gap: espaciado.sm }}>
-              <Pareja>
-                <Boton
-                  variante="texto"
-                  compacto
-                  etiqueta={t('pulso.recorrido.todoJunto')}
-                  onPress={() => alIr(TODO)}
-                />
-                <Boton
-                  variante="texto"
-                  compacto
-                  etiqueta={t('pulso.cambiar')}
-                  onPress={alCambiar}
-                />
-              </Pareja>
+              <Boton
+                variante="texto"
+                compacto
+                etiqueta={t('pulso.recorrido.todoJunto')}
+                onPress={() => alIr(TODO)}
+              />
               <NotaPrivada texto={t('pulso.noEsDiagnostico')} />
             </View>
           )}

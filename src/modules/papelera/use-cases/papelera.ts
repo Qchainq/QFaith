@@ -72,7 +72,10 @@ export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
   teachings: { clase: 'si' },
   user_reading_plans: { clase: 'conHijos', hijos: 'reading_progress', campo: 'user_plan_id' },
 
-  agenda_plans: { clase: 'no', motivo: 'El horario y las semanas se cambian, no se borran.' },
+  agenda_plans: {
+    clase: 'no',
+    motivo: 'El horario, las semanas y la foto se cambian, no se borran.',
+  },
   ai_messages: { clase: 'no', motivo: 'Vuelve con su conversación.' },
   reading_progress: { clase: 'no', motivo: 'Vuelve con su plan.' },
   prayer_updates: { clase: 'no', motivo: 'No hay dónde borrar uno suelto.' },

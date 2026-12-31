@@ -25,8 +25,8 @@ const RENGLONES = 4;
 /** Uno largo va en una letra algo menor: así cabe entero y deja ver lo que tiene debajo. */
 const LARGO = 100;
 const LETRA = {
-  corto: { fontSize: 18.5, lineHeight: 26 },
-  largo: { fontSize: 16.5, lineHeight: 23 },
+  corto: { fontSize: 18, lineHeight: 24 },
+  largo: { fontSize: 16, lineHeight: 21.5 },
 } as const;
 
 /** Lo que se salen los botones, para que su dibujo quede a la altura del borde de lo escrito. */
@@ -42,8 +42,8 @@ function Tarjeta({ children }: { readonly children: ReactNode }) {
     <Superficie
       separacion="xs"
       estilo={{
-        paddingTop: espaciado.md,
-        paddingBottom: espaciado.xs,
+        paddingTop: espaciado.md - 2,
+        paddingBottom: 0,
         boxShadow: colores.sombraFlotante,
       }}
     >

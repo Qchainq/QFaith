@@ -93,10 +93,10 @@ describe('la experiencia', () => {
     await pulsar(conDetalle(espiritual), 'radio');
     expect(elegida(espiritual)).toBe(true);
     expect(screen.getByText(miInicio.experiencia.nada)).toBeTruthy();
-    // Los accesos y los pasos, que no había tocado, son ya los de esta.
+    // Los accesos, que no había tocado, son ya los de esta. Los pasos son los de todos.
     await waitFor(() => expect(puesto(es.memorial.titulo)).toBe(true));
     expect(puesto(es.personas.titulo)).toBe(false);
-    expect(paso('atiende').props.value).toBe(false);
+    expect(paso('atiende').props.value).toBe(true);
     await waitFor(async () =>
       expect(await guardado()).toMatchObject({
         experiencia: 'espiritual',
@@ -125,6 +125,7 @@ describe('su camino', () => {
     await montar();
     expect(screen.queryByText(miInicio.camino.alMenosUno)).toBeNull();
     await mover(paso('lee'), false);
+    await mover(paso('atiende'), false);
     await mover(paso('reflexiona'), false);
     expect(paso('ora').props.value).toBe(true);
     expect(screen.getByText(miInicio.camino.alMenosUno)).toBeTruthy();
@@ -188,7 +189,7 @@ describe('lo que se toca seguido', () => {
     expect(puesto(es.planes.titulo)).toBe(false);
     await waitFor(async () =>
       expect(await guardado()).toMatchObject({
-        pasos: ['ora', 'reflexiona'],
+        pasos: ['ora', 'atiende', 'reflexiona'],
         accesos: ['diario', 'habitos', 'memorial'],
       }),
     );

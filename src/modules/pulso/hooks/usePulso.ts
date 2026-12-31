@@ -61,7 +61,9 @@ export function useGuardarPulso() {
 
   return useMutation({
     mutationFn: (borrador: DesdeFormulario<BorradorPulso>) => repositorio.guardar(borrador),
-    onSuccess: () => {
+    onSuccess: (guardado) => {
+      // Enseguida: lo que se preparó no espera a que se vuelva a leer lo que se acaba de escribir.
+      cliente.setQueryData(clavesConsulta.hoy(usuarioId, guardado.fecha), guardado);
       void cliente.invalidateQueries({ queryKey: ['pulso', usuarioId] });
     },
   });

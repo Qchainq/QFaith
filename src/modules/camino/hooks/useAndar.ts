@@ -1,11 +1,13 @@
 // Por dónde se ha pasado hoy, y apuntarlo.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
+import type { EstadoPulso } from '@modules/pulso/models/pulso';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import { alAcabar, alPasar, alSaltar, sinAndar, type Andado } from '../models/andado';
+import { claveDeComoEsta } from '../models/camino';
 import { crearRepositorioAndado } from '../repositories/repositorioAndado';
 
 const claveDeConsulta = (usuarioId: string, hoy: string) => ['camino', usuarioId, hoy] as const;
@@ -71,5 +73,20 @@ export function useAndar(hoy: string): Andar {
       acabar: () => mutate(alAcabar),
     }),
     [mutate],
+  );
+}
+
+/**
+ * Quien ha recorrido lo que se le preparó al decir cómo está ya ha leído y ha orado: en el camino
+ * de hoy, esa lectura y esa oración constan, haya dicho o no cómo se siente después.
+ */
+export function useAlAcompanar(hoy: string): (estado: EstadoPulso) => void {
+  const { pasar } = useAndar(hoy);
+  return useCallback(
+    (estado) => {
+      pasar(claveDeComoEsta('lee', estado));
+      pasar(claveDeComoEsta('ora', estado));
+    },
+    [pasar],
   );
 }

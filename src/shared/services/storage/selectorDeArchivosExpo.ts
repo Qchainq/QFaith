@@ -5,18 +5,26 @@ import {
   launchCameraAsync,
   launchImageLibraryAsync,
   requestCameraPermissionsAsync,
+  type ImagePickerOptions,
   type ImagePickerResult,
 } from 'expo-image-picker';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
 
-import type { ArchivoElegido, QueSePuedeElegir, SelectorDeArchivos } from './selectorDeArchivos';
-import { borrarCopia, borrarTemporales } from './temporales';
+import type {
+  ArchivoElegido,
+  DeDondeElRetrato,
+  QueSePuedeElegir,
+  SelectorDeArchivos,
+} from './selectorDeArchivos';
+import { borrarCopia, borrarTemporales, borrarTemporalesDeFotos } from './temporales';
 
 /** Lado mayor. Se lee una carta fotografiada, y ocupa una décima parte del original. */
 const LADO_FOTO = 2048;
 const LADO_MINIATURA = 240;
 const FOTOS_POR_VEZ = 10;
+/** Se ve en un círculo de 68 puntos como mucho, y hay pantallas con tres píxeles por punto. */
+const LADO_RETRATO = 256;
 
 const rechazo = (codigo: string, clave: string): ErrorApp =>
   new ErrorApp({
@@ -25,6 +33,14 @@ const rechazo = (codigo: string, clave: string): ErrorApp =>
     claveMensaje: `errores.archivos.${clave}`,
     puedeReintentarse: false,
   });
+
+/** Lanza sin permiso, y no la abre. */
+async function abrirCamara(opciones: ImagePickerOptions): Promise<ImagePickerResult> {
+  if (!(await requestCameraPermissionsAsync()).granted) {
+    throw rechazo('SIN_PERMISO_DE_CAMARA', 'sinCamara');
+  }
+  return launchCameraAsync(opciones);
+}
 
 async function aTamano(foto: ImageRef, lado: number): Promise<ImageRef> {
   if (Math.max(foto.width, foto.height) <= lado) return foto;
@@ -126,9 +142,58 @@ export const selectorDeArchivosExpo: SelectorDeArchivos = {
       await entregarFotos(elegidas, alTener);
       return;
     }
-    if (!(await requestCameraPermissionsAsync()).granted) {
-      throw rechazo('SIN_PERMISO_DE_CAMARA', 'sinCamara');
-    }
-    await entregarFotos(await launchCameraAsync({ mediaTypes: ['images'] }), alTener);
+    await entregarFotos(await abrirCamara({ mediaTypes: ['images'] }), alTener);
   },
 };
+
+/** El cuadrado de en medio. La persona ya ha encuadrado; esto es por si el sistema no la dejó. */
+async function cuadrada(foto: ImageRef): Promise<ImageRef> {
+  const { width, height } = foto;
+  if (width === height) return foto;
+  const lado = Math.min(width, height);
+  return ImageManipulator.manipulate(foto)
+    .crop({
+      originX: Math.floor((width - lado) / 2),
+      originY: Math.floor((height - lado) / 2),
+      width: lado,
+      height: lado,
+    })
+    .renderAsync();
+}
+
+/**
+ * Una foto para el retrato de la persona, que la encuadra ella: un JPEG cuadrado de 256 puntos
+ * como mucho, en base64 y sin lo que la cámara escribió dentro. `null` si se cierra sin elegir.
+ *
+ * Como en `elegir`, no queda ninguna copia en claro, se elija, se cancele o falle.
+ */
+export async function elegirRetrato(deDonde: DeDondeElRetrato): Promise<string | null> {
+  borrarTemporales();
+  const opciones: ImagePickerOptions = {
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect: [1, 1],
+    shape: 'oval',
+  };
+  try {
+    const { assets } =
+      deDonde === 'camara' ? await abrirCamara(opciones) : await launchImageLibraryAsync(opciones);
+    const elegida = assets?.[0];
+    if (elegida === undefined) return null;
+    try {
+      const entera = await ImageManipulator.manipulate(elegida.uri).renderAsync();
+      const { base64 } = await (
+        await aTamano(await cuadrada(entera), LADO_RETRATO)
+      ).saveAsync({ compress: 0.8, format: SaveFormat.JPEG, base64: true });
+      if (base64 === undefined || base64 === '') throw rechazo('FOTO_ILEGIBLE', 'fotoIlegible');
+      return base64;
+    } catch {
+      // Sin la causa: lleva dentro la ruta (invariante 2).
+      throw rechazo('FOTO_ILEGIBLE', 'fotoIlegible');
+    } finally {
+      borrarCopia(elegida.uri);
+    }
+  } finally {
+    borrarTemporalesDeFotos();
+  }
+}

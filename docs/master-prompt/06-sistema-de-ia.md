@@ -67,6 +67,9 @@ Cada día preguntará: **¿Cómo está tu corazón hoy?**
 Opciones: en paz · agradecido · ansioso · triste · cansado · tentado ·
 confundido · necesito dirección · alejado de Dios.
 
+Tocar una ya es responder: se guarda y se abre lo preparado, sin otro paso en
+medio. La explicación es voluntaria y se puede añadir desde ahí.
+
 Según la respuesta, la IA preparará: lectura, reflexión, oración, acción
 práctica y versículo para memorizar.
 

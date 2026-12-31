@@ -12,8 +12,11 @@ import type { Renglon } from '@modules/agenda/models/renglon';
 import { loSiguiente, reunirDias } from '@modules/agenda/use-cases/reunirDias';
 import { loQueMasImporta } from '@modules/agenda/use-cases/ver/elDia';
 import { useMiExperiencia } from '@modules/inicio/hooks/useMiExperiencia';
+import { useMetas } from '@modules/metas/hooks/useMetas';
 import { usePeticiones } from '@modules/oracion/hooks/useOracion';
+import { useQuienesEnInicio } from '@modules/personas/hooks/useQuienesEnInicio';
 import { useLecturaDeHoy } from '@modules/planes/hooks/useLecturaDeHoy';
+import { useHechosRecientes } from '@modules/progreso/hooks/useHechosRecientes';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy } from '@modules/pulso/models/pulso';
 import { ReflexionContenedor } from '@modules/reflexion/screens/ReflexionContenedor';
@@ -21,7 +24,7 @@ import { horaDe } from '@shared/i18n/horas';
 import type { Referencia } from '@shared/services/contenido/referencia';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import { DeNoche, Frase, type EnElRecorrido } from '../components/DeNoche';
+import { DeNoche, Frase, type EnElRecorrido } from '@shared/components/DeNoche';
 import { useAndar } from '../hooks/useAndar';
 import { useCaminoDeHoy } from '../hooks/useCaminoDeHoy';
 import { estaPendiente, porCualSeSigue, type CaminoDeHoy } from '../models/camino';
@@ -29,6 +32,7 @@ import { pasosAlDia } from '../use-cases/pasosAlDia';
 import { peticionesDeHoy } from '../use-cases/peticionesDeHoy';
 import { FinalDelCamino } from './FinalDelCamino';
 import { PasoAtiende } from './PasoAtiende';
+import { PasoCuida } from './PasoCuida';
 import { PasoLeeDelPlan } from './PasoLeeDelPlan';
 import { PasoLeePasaje } from './PasoLeePasaje';
 import { PasoOra } from './PasoOra';
@@ -40,6 +44,9 @@ interface HaciaFuera {
   /** Abre un pasaje en la Biblia. */
   readonly alLeer: (pasaje: Referencia) => void;
   readonly alAbrirPersona: (id: string) => void;
+  /** Todas a las que acompaña. */
+  readonly alAbrirPersonas: () => void;
+  readonly alAbrirMeta: (id: string) => void;
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   /** Una reflexión ya escrita, en el diario. */
   readonly alAbrirEntrada: (id: string) => void;
@@ -78,9 +85,13 @@ export function CaminoContenedor({
   const lectura = useLecturaDeHoy(hoy);
   const pulso = usePulsoDeHoy(hoy);
   const { experiencia, inicio } = useMiExperiencia();
+  const deMetas = useMetas(useHechosRecientes(ahora), ahora);
+  const enInicio = useQuienesEnInicio({ hoy, hora: horaDe(ahora.toISOString()) });
   const camino = useCaminoDeHoy({
     hoy,
     ahora,
+    deMetas,
+    enInicio,
     // Igual que en Inicio: el paso que se tocó allí tiene que ser el mismo aquí.
     deHoy: cargando || sinCargar !== null ? null : deHoy,
     importantes,
@@ -215,6 +226,17 @@ function Recorrido({ camino, desde, hoy, deHoy, siguiente, ...haciaFuera }: Prop
           paso={paso}
           alAbrirPersona={haciaFuera.alAbrirPersona}
           alAbrirDelDia={haciaFuera.alAbrirDelDia}
+        />
+      );
+    case 'cuida':
+      return (
+        <PasoCuida
+          key={paso.clave}
+          {...comun}
+          paso={paso}
+          alAbrirPersona={haciaFuera.alAbrirPersona}
+          alAbrirPersonas={haciaFuera.alAbrirPersonas}
+          alAbrirMeta={haciaFuera.alAbrirMeta}
         />
       );
   }

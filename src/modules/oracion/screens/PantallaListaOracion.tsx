@@ -1,5 +1,5 @@
-// Las peticiones: por lo que se está orando, lo que ya tuvo respuesta y lo que se guardó
-// aparte. Pantalla pura: recibe datos y devuelve acciones.
+// Donde se viene a orar. Lo primero es eso, haya algo apuntado o no; después, las peticiones: por
+// lo que se está orando, lo que ya tuvo respuesta y lo que se guardó aparte.
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -8,8 +8,11 @@ import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { Lista } from '@shared/components/Lista';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Seccion } from '@shared/components/Seccion';
 import { Segmentos } from '@shared/components/Segmentos';
 import type { Sitio } from '@shared/components/sitio';
 import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
@@ -17,6 +20,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import { TarjetaDePeticiones } from '../components/TarjetaDePeticiones';
 import { usePeticiones } from '../hooks/useOracion';
+import type { OracionDeHoy } from '../hooks/useOracionDeHoy';
 import { ESTADOS_PETICION, type EstadoPeticion, type Peticion } from '../models/peticion';
 
 /** Las que caben en una tarjeta. Con más, otra: pintarlas todas de una vez se notaría. */
@@ -34,6 +38,9 @@ export interface PropsPantallaListaOracion {
   readonly alAbrir: (peticion: Peticion) => void;
   /** Empieza a orar por ellas, una a una. */
   readonly alOrar: (peticiones: readonly Peticion[]) => void;
+  /** La que se propone hoy a quien ora con una guía. */
+  readonly oracionDeHoy: OracionDeHoy;
+  readonly alOrarConGuia: () => void;
   /** Lleva a la búsqueda. */
   readonly alBuscar?: (() => void) | undefined;
 }
@@ -47,6 +54,8 @@ export function PantallaListaOracion({
   alCrear,
   alAbrir,
   alOrar,
+  oracionDeHoy,
+  alOrarConGuia,
   alBuscar,
 }: PropsPantallaListaOracion) {
   const { t } = useTranslation();
@@ -70,64 +79,91 @@ export function PantallaListaOracion({
   const tarjetas = Array.from({ length: Math.ceil(peticiones.length / EN_UNA_TARJETA) }, (_, i) =>
     peticiones.slice(i * EN_UNA_TARJETA, (i + 1) * EN_UNA_TARJETA),
   );
-  const conOrar = estado === 'active' && peticiones.length > 0;
+  // Por las activas, se esté mirando lo que se esté mirando.
+  const activas = todas.filter((peticion) => peticion.estado === 'active');
+  const conGuia = t(`camino.oracion.${oracionDeHoy.tema}.detalle`);
   // Sin ninguna no hay pestañas: se estuviera donde se estuviera, es empezar.
-  const vacia = todas.length === 0 ? 'active' : estado;
+  const sinNinguna = todas.length === 0;
+  const vacia = sinNinguna ? 'active' : estado;
 
   return (
     <PantallaBase
       titulo={t('oracion.titulo')}
+      descripcion={t('explorar.paraQue.oracion')}
       // Sin ninguna escrita no hay nada que buscar ni que separar.
       botones={
-        todas.length === 0 || alBuscar === undefined
+        sinNinguna || alBuscar === undefined
           ? []
           : [{ icono: 'buscar', etiqueta: t('oracion.buscar'), alPulsar: alBuscar }]
       }
-      bajoElTitulo={
-        todas.length === 0 ? null : (
-          <Segmentos
-            nombre={t('oracion.cuales.titulo')}
-            opciones={ESTADOS_PETICION.map((valor) => ({
-              valor,
-              etiqueta: t(`oracion.cuales.${valor}`),
-            }))}
-            valor={estado}
-            alElegir={alVerEstado}
-          />
-        )
-      }
     >
       <Lista
-        // Otras que ver es otra lista, que empieza por arriba.
-        key={estado}
         data={tarjetas}
         sitio={sitio}
         keyExtractor={([primera]) => primera?.id ?? ''}
         alPrincipio={
-          ilegibles === 0 && !conOrar ? null : (
-            <View style={{ gap: espaciado.md }}>
-              {ilegibles === 0 ? null : (
-                <Aviso texto={t('oracion.ilegibles', { count: ilegibles })} />
-              )}
-              {conOrar ? (
+          <View style={{ gap: espaciado.md }}>
+            {ilegibles === 0 ? null : (
+              <Aviso texto={t('oracion.ilegibles', { count: ilegibles })} />
+            )}
+            {activas.length === 0 ? (
+              <TarjetaDestacada
+                titulo={t('oracion.orarAhora')}
+                detalle={conGuia}
+                alPulsar={alOrarConGuia}
+              />
+            ) : (
+              <>
                 <TarjetaDestacada
                   titulo={t('oracion.orarAhora')}
-                  detalle={t('oracion.unaAUna', { count: peticiones.length })}
-                  alPulsar={() => alOrar(peticiones)}
+                  detalle={t('oracion.unaAUna', { count: activas.length })}
+                  alPulsar={() => alOrar(activas)}
                 />
-              ) : null}
-            </View>
-          )
+                <GrupoFilas>
+                  <Fila
+                    icono="oracion"
+                    tinte="arcilla"
+                    titulo={t('oracion.conGuia')}
+                    detalle={conGuia}
+                    alPulsar={alOrarConGuia}
+                  />
+                </GrupoFilas>
+              </>
+            )}
+            {sinNinguna ? null : (
+              <View style={{ marginTop: espaciado.sm }}>
+                <Seccion
+                  titulo={t('oracion.tuyas')}
+                  accion={{ etiqueta: t('oracion.nueva'), icono: 'anadir', alPulsar: alCrear }}
+                >
+                  <Segmentos
+                    nombre={t('oracion.cuales.titulo')}
+                    opciones={ESTADOS_PETICION.map((valor) => ({
+                      valor,
+                      etiqueta: t(`oracion.cuales.${valor}`),
+                    }))}
+                    valor={estado}
+                    alElegir={alVerEstado}
+                  />
+                </Seccion>
+              </View>
+            )}
+          </View>
         }
         ListEmptyComponent={
           <EstadoVacio
             loTuyo
             icono={vacia === 'answered' ? 'memorial' : 'oracion'}
             tinte={vacia === 'answered' ? 'dorado' : 'arcilla'}
-            mensaje={t(todas.length === 0 ? 'oracion.sinPeticiones' : `oracion.vacias.${estado}`)}
+            mensaje={t(sinNinguna ? 'oracion.sinPeticiones' : `oracion.vacias.${estado}`)}
           >
-            {vacia === 'active' ? (
-              <Boton icono="anadir" etiqueta={t('oracion.nueva')} onPress={alCrear} />
+            {sinNinguna ? (
+              <Boton
+                variante="secundario"
+                icono="anadir"
+                etiqueta={t('oracion.nueva')}
+                onPress={alCrear}
+              />
             ) : null}
           </EstadoVacio>
         }

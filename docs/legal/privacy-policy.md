@@ -230,7 +230,7 @@ countries and with which safeguards.]
 
 | Permission | What for |
 | --- | --- |
-| Camera and photos | Adding a photo to what you write. Data such as the location is removed before saving it |
+| Camera and photos | Adding a photo to what you write or to your profile. Data such as the location is removed before saving it |
 | Microphone | Recording a voice note |
 | Notifications and alarms | Reminding you at the time you choose. With the phone locked, nothing you have written is shown |
 | Face or fingerprint | Opening the app |

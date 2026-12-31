@@ -1,13 +1,16 @@
 // Dejar la copia en la carpeta que elija la persona, con sus fotos y sus archivos.
 //
-// Sin archivos es un solo JSON. Con ellos es una carpeta: el JSON dentro, y al lado
-// cada archivo con su nombre. Meterlos en el JSON daría uno que no abre nadie.
+// Sin archivos ni foto de perfil es un solo JSON. Con ellos es una carpeta: el JSON dentro, y al
+// lado cada archivo con su nombre. Meterlos en el JSON daría uno que no abre nadie.
 //
 // Se abren y se escriben **de uno en uno**: todos a la vez no caben en la memoria de un
 // teléfono. El JSON va el último, porque dice qué archivos van y cuáles no se han podido
 // traer.
+import { esquemaRetrato } from '@modules/agenda/models/organizacion';
+import { TIPO_ORGANIZACION } from '@modules/agenda/repositories/repositorioOrganizacion';
 import { esTipoAdmitido } from '@modules/archivos/models/archivo';
 import { nombreDeCopia } from '@modules/archivos/models/copia';
+import { desdeBase64 } from '@shared/services/crypto/codificacion';
 import {
   borrarSiDeja,
   enUnaCarpeta,
@@ -26,6 +29,7 @@ import {
 import { comoTexto } from './exportarContenido';
 
 const MODULO = 'private_media';
+const FOTO_DE_PERFIL = 'foto-de-perfil.jpg';
 
 export interface CopiaGuardada {
   readonly resultado: ResultadoGuardar;
@@ -40,6 +44,16 @@ export interface DependenciasGuardarCopia {
 
 const archivosDe = ({ modulos }: Exportacion): readonly RegistroExportado[] =>
   modulos.find(({ tipo }) => tipo === MODULO)?.registros ?? [];
+
+/** La suya, si tiene. No va aparte como las demás, sino dentro de su registro. */
+const fotoDe = ({ contenido }: RegistroExportado): string | null =>
+  esquemaRetrato.safeParse(contenido).data?.foto ?? null;
+
+const fotoDePerfilDe = ({ modulos }: Exportacion): string | null =>
+  modulos
+    .find(({ tipo }) => tipo === TIPO_ORGANIZACION)
+    ?.registros.map(fotoDe)
+    .find((foto) => foto !== null) ?? null;
 
 /** El número delante: dos fotos del mismo día se llamarían igual. */
 function nombreDe(registro: RegistroExportado, posicion: number, total: number): string {
@@ -60,13 +74,14 @@ export async function guardarCopia(
 ): Promise<CopiaGuardada> {
   const { generadaEn } = exportacion;
   const archivos = archivosDe(exportacion);
+  const fotoDePerfil = fotoDePerfilDe(exportacion);
   const elJson = (cual: Exportacion) => ({
     nombre: (intento: number) => nombreDeArchivo(generadaEn, intento),
     contenido: comoTexto(cual),
   });
 
   const sinIncluir = await enUnaCarpeta(selector, async (elegida) => {
-    if (archivos.length === 0) {
+    if (archivos.length === 0 && fotoDePerfil === null) {
       escribirEn(elegida, elJson(exportacion));
       return 0;
     }
@@ -75,6 +90,13 @@ export async function guardarCopia(
       elegida.crearCarpeta(nombreDeCarpeta(generadaEn, intento)),
     );
     try {
+      if (fotoDePerfil !== null) {
+        escribirEn(carpeta, {
+          nombre: () => FOTO_DE_PERFIL,
+          contenido: desdeBase64(fotoDePerfil),
+          tipo: 'image/jpeg',
+        });
+      }
       const donde = new Map<string, string>();
       for (const [posicion, registro] of archivos.entries()) {
         const nombre = nombreDe(registro, posicion, archivos.length);
@@ -102,21 +124,22 @@ export async function guardarCopia(
     : { resultado: 'guardado', sinIncluir };
 }
 
-/** Cada ficha dice qué archivo de la carpeta es el suyo, o que no está. */
+/**
+ * Cada ficha dice qué archivo de la carpeta es el suyo, o que no está. La foto de perfil ya está al
+ * lado: escrita en letras, en medio del texto, solo estorbaría.
+ */
 const conSusArchivos = (
   exportacion: Exportacion,
   donde: ReadonlyMap<string, string>,
 ): Exportacion => ({
   ...exportacion,
-  modulos: exportacion.modulos.map((modulo) =>
-    modulo.tipo === MODULO
-      ? {
-          ...modulo,
-          registros: modulo.registros.map((registro) => ({
-            ...registro,
-            archivo: donde.get(registro.id) ?? null,
-          })),
-        }
-      : modulo,
-  ),
+  modulos: exportacion.modulos.map((modulo) => ({
+    ...modulo,
+    registros: modulo.registros.map((registro) => {
+      if (modulo.tipo === MODULO) return { ...registro, archivo: donde.get(registro.id) ?? null };
+      return modulo.tipo === TIPO_ORGANIZACION && fotoDe(registro) !== null
+        ? { ...registro, contenido: { clase: 'retrato' }, archivo: FOTO_DE_PERFIL }
+        : registro;
+    }),
+  })),
 });

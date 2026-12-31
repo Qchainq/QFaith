@@ -1,9 +1,9 @@
 // «Tu semana» en Inicio: lo que se cuida, lo que queda por marcar y la pregunta de la semana.
 import { NavigationContext, type NavigationProp } from '@react-navigation/native';
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { useWindowDimensions } from 'react-native';
 
-import type { Renglon } from '@modules/agenda/models/renglon';
+import { claveDe, type Renglon } from '@modules/agenda/models/renglon';
 import { HOY, loQueHay, marcasDe, metaDePrueba } from '@modules/metas/__tests__/metaDePrueba';
 import type { Meta } from '@modules/metas/models/meta';
 import { contarMeta, type MetaContada } from '@modules/metas/use-cases/avance';
@@ -105,11 +105,10 @@ describe('las columnas', () => {
     expect(screen.queryByRole('progressbar', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('«Ver detalle» y «Ver mi semana» llevan a ella', () => {
+  it('«Ver mi semana» lleva a ella, y sale una sola vez', () => {
     renderizar(elemento());
-    fireEvent.press(boton(semana.verDetalleNombre));
     fireEvent.press(boton(semana.verMiSemana));
-    expect(acciones.alVerSemana).toHaveBeenCalledTimes(2);
+    expect(acciones.alVerSemana).toHaveBeenCalledTimes(1);
   });
 
   it('sin metas pero con cosas hechas, se puede elegir algo que cuidar', () => {
@@ -192,13 +191,31 @@ describe('lo que queda por marcar hoy', () => {
     expect(acciones.alMarcar).not.toHaveBeenCalled();
   });
 
-  it('con muchos salen tres, y los demás a un toque', () => {
-    renderizar(
-      elemento({ habitos: ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].map((n) => habito(n)) }),
-    );
+  it('con muchos salen dos, y los demás a un toque', () => {
+    const todos = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].map((n) => habito(n));
+    const { rerender } = renderizar(elemento({ habitos: todos.slice(0, 3) }));
+    // Decir que queda uno ocupa lo mismo que enseñarlo.
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
-    fireEvent.press(boton('Ver 2 más'));
+    rerender(elemento({ habitos: todos }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    fireEvent.press(boton('Ver 3 más'));
     expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+  });
+
+  it('lo que hoy es un paso del camino no se pide otra vez, ni se dice que ya está', () => {
+    const orar = habito('Orar');
+    const caminar = contada({});
+    const enElCamino = { claves: new Set([claveDe(orar)]), metas: new Set([caminar.meta.id]) };
+    const habitos = [orar, habito('Leer un salmo')];
+    const { rerender } = renderizar(elemento({ habitos, metas: conMetas(caminar), enElCamino }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(casilla('Leer un salmo')).toBeTruthy();
+    rerender(elemento({ habitos: [orar, habito('Leer un salmo', true)], enElCamino }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByText(semana.porMarcar.yaEsta)).toBeNull();
+    // Dado por hecho en el camino, sí.
+    rerender(elemento({ habitos: [habito('Orar', true)], enElCamino }));
+    expect(screen.getByText(semana.porMarcar.yaEsta)).toBeTruthy();
   });
 
   it('si hoy no tocaba ninguno, o no se sabe, no se dice nada', () => {
@@ -223,7 +240,7 @@ describe('la reflexión de la semana', () => {
     renderizar(elemento({ reflexion: 'hecha' }));
     expect(screen.queryByText(semana.reflexion.pregunta)).toBeNull();
     const suya = boton(`${semana.reflexion.titulo}. ${semana.reflexion.escrita}`);
-    expect(within(suya).getByText(semana.reflexion.volver)).toBeTruthy();
+    expect(suya.props.accessibilityHint).toBe(semana.reflexion.volver);
     fireEvent.press(suya);
     expect(acciones.alReflexionar).toHaveBeenCalled();
   });
@@ -253,6 +270,6 @@ describe('se lee y se toca bien', () => {
     renderizar(llena());
     expect(screen.getByText(en.semana.titulo)).toBeTruthy();
     expect(screen.getByText(en.semana.reflexion.pregunta)).toBeTruthy();
-    expect(boton('5 habit check-ins in the last seven days')).toBeTruthy();
+    expect(boton('1 day of reading in the last seven days')).toBeTruthy();
   });
 });

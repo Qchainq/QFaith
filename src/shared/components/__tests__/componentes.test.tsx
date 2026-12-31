@@ -7,6 +7,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import {
   AccessibilityInfo,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -838,6 +839,24 @@ describe('Monograma', () => {
 
   it('sin nombre no rompe', () => {
     expect(() => renderizar(<Monograma nombre="" />)).not.toThrow();
+  });
+
+  it('con foto se ve la foto, y si el teléfono no puede pintarla, la inicial', () => {
+    const inicial = () => screen.queryByText('A', { includeHiddenElements: true });
+    const { rerender } = renderizar(<Monograma nombre="ana" foto="VW5h" />);
+    const foto = screen.UNSAFE_getByType(Image);
+    expect(foto.props.source).toEqual({ uri: 'data:image/jpeg;base64,VW5h' });
+    expect(inicial()).toBeNull();
+
+    act(() => foto.props.onError());
+    expect(screen.UNSAFE_queryByType(Image)).toBeNull();
+    expect(inicial()).toBeTruthy();
+
+    // La siguiente se intenta otra vez.
+    rerender(<Monograma nombre="ana" foto="T3RyYQ==" />);
+    expect(screen.UNSAFE_getByType(Image)).toBeTruthy();
+    rerender(<Monograma nombre="ana" foto={null} />);
+    expect(inicial()).toBeTruthy();
   });
 });
 

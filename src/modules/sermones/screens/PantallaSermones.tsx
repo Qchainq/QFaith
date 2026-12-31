@@ -2,6 +2,9 @@
 //
 // Quién puede leer las notas va arriba y siempre a la vista: es lo que permite escribir con
 // libertad durante una predicación, y quien no lo sepa no lo hará.
+//
+// Se viene a tomar nota de lo que se escucha. Lo que uno se propuso y lo que publica su iglesia
+// van detrás, y mientras no hay nada de ello apenas ocupan.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -18,6 +21,8 @@ import { HojaInferior } from '@shared/components/HojaInferior';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
+import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
+import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { diaDe, diaDeLaSemanaLegible, fechaBreve } from '@shared/i18n/fechas';
 import type { Referencia } from '@shared/services/contenido/referencia';
@@ -63,6 +68,8 @@ export interface PropsPantallaSermones {
 }
 
 const DE_UNA_VEZ = 5;
+/** De lo que publica la iglesia, el último. Los demás, si se piden. */
+const SERMONES_DE_UNA_VEZ = 1;
 
 export function PantallaSermones({
   sermones,
@@ -92,6 +99,7 @@ export function PantallaSermones({
   const cuandoEs = useCuandoEs();
   const [conAnteriores, setConAnteriores] = useState(false);
   const [cuantas, setCuantas] = useState(DE_UNA_VEZ);
+  const [cuantosSermones, setCuantosSermones] = useState(SERMONES_DE_UNA_VEZ);
   /** Del que se han abierto las opciones. */
   const [conOpciones, setConOpciones] = useState<Sermon | null>(null);
 
@@ -141,6 +149,8 @@ export function PantallaSermones({
     );
   };
   const propuesto = [...acciones, ...recientes];
+  const sinProponerse = sinAcciones === null && propuesto.length === 0 && anteriores.length === 0;
+  const porVer = sermones.length - cuantosSermones;
 
   return (
     <PantallaBase
@@ -173,15 +183,13 @@ export function PantallaSermones({
       <Desplazable separacion="lg" sitio={sitio}>
         {ilegibles > 0 ? <Aviso texto={t('sermones.ilegibles', { count: ilegibles })} /> : null}
 
-        <Seccion
-          titulo={t('sermones.notasPropias')}
-          accion={{
-            icono: 'anadir',
-            etiqueta: t('sermones.unaNota'),
-            nombre: t('sermones.nuevaNota'),
-            alPulsar: () => alEscribirNota(null),
-          }}
-        >
+        <TarjetaDestacada
+          titulo={t('sermones.nuevaNota')}
+          detalle={t('explorar.paraQue.sermones')}
+          alPulsar={() => alEscribirNota(null)}
+        />
+
+        <Seccion titulo={t('sermones.notasPropias')}>
           {notas.length === 0 ? (
             <CajaPunteada texto={t('sermones.sinNotas')} />
           ) : (
@@ -197,46 +205,57 @@ export function PantallaSermones({
           )}
         </Seccion>
 
-        <Seccion
-          titulo={t('sermones.acciones.titulo')}
-          accion={{
-            icono: 'anadir',
-            etiqueta: t('sermones.acciones.uno'),
-            nombre: t('sermones.acciones.nueva'),
-            alPulsar: alNuevaAccion,
-          }}
-        >
-          {sinAcciones !== null ? (
-            <AvisoDeCarga carga={sinAcciones} />
-          ) : propuesto.length === 0 ? (
-            <CajaPunteada texto={t('sermones.acciones.sinAcciones')} />
-          ) : (
-            <GrupoFilas>{propuesto.map(casillaDe)}</GrupoFilas>
-          )}
-          {anteriores.length === 0 ? null : (
-            <View style={{ gap: espaciado.sm }}>
-              <Boton
-                variante="texto"
-                compacto
-                etiqueta={
-                  conAnteriores
-                    ? t('sermones.acciones.ocultarHechas')
-                    : t('sermones.acciones.verHechas', { count: anteriores.length })
-                }
-                onPress={() => setConAnteriores(!conAnteriores)}
-              />
-              {conAnteriores ? <GrupoFilas>{anteriores.map(casillaDe)}</GrupoFilas> : null}
-            </View>
-          )}
-        </Seccion>
+        {sinProponerse ? (
+          <GrupoFilas>
+            <Fila
+              icono="hecho"
+              tinte="oliva"
+              titulo={t('sermones.acciones.nueva')}
+              detalle={t('sermones.acciones.sinAcciones')}
+              alPulsar={alNuevaAccion}
+            />
+          </GrupoFilas>
+        ) : (
+          <Seccion
+            titulo={t('sermones.acciones.titulo')}
+            accion={{
+              icono: 'anadir',
+              etiqueta: t('sermones.acciones.uno'),
+              nombre: t('sermones.acciones.nueva'),
+              alPulsar: alNuevaAccion,
+            }}
+          >
+            {sinAcciones !== null ? (
+              <AvisoDeCarga carga={sinAcciones} />
+            ) : propuesto.length === 0 ? null : (
+              <GrupoFilas>{propuesto.map(casillaDe)}</GrupoFilas>
+            )}
+            {anteriores.length === 0 ? null : (
+              <View style={{ gap: espaciado.sm }}>
+                <Boton
+                  variante="texto"
+                  compacto
+                  etiqueta={
+                    conAnteriores
+                      ? t('sermones.acciones.ocultarHechas')
+                      : t('sermones.acciones.verHechas', { count: anteriores.length })
+                  }
+                  onPress={() => setConAnteriores(!conAnteriores)}
+                />
+                {conAnteriores ? <GrupoFilas>{anteriores.map(casillaDe)}</GrupoFilas> : null}
+              </View>
+            )}
+          </Seccion>
+        )}
 
-        <Seccion titulo={t('sermones.deTuIglesia')}>
-          {sinSermones !== null ? (
+        {sinSermones === null && sermones.length === 0 ? (
+          <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
+            {t('sermones.sinSermones')}
+          </Texto>
+        ) : (
+          <Seccion titulo={t('sermones.deTuIglesia')}>
             <AvisoDeCarga carga={sinSermones} />
-          ) : sermones.length === 0 ? (
-            <CajaPunteada texto={t('sermones.sinSermones')} />
-          ) : (
-            sermones.map((uno) => (
+            {(sinSermones === null ? sermones.slice(0, cuantosSermones) : []).map((uno) => (
               <TarjetaDeSermon
                 key={uno.sermon.id}
                 {...uno}
@@ -248,9 +267,17 @@ export function PantallaSermones({
                 alAbrirNota={alAbrirNota}
                 alAbrirOpciones={() => setConOpciones(uno.sermon)}
               />
-            ))
-          )}
-        </Seccion>
+            ))}
+            {sinSermones !== null || porVer <= 0 ? null : (
+              <Boton
+                variante="texto"
+                compacto
+                etiqueta={t('sermones.verLosDemas', { count: porVer })}
+                onPress={() => setCuantosSermones(sermones.length)}
+              />
+            )}
+          </Seccion>
+        )}
       </Desplazable>
     </PantallaBase>
   );

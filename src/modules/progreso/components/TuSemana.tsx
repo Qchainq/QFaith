@@ -34,6 +34,11 @@ export interface PropsTuSemana {
   /** Los de hoy, hechos o no. `null` si no se saben. */
   readonly habitos: readonly Renglon[] | null;
   readonly hoy: string;
+  /** Lo que hoy es un paso del camino: por las claves de la agenda, y por las metas. */
+  readonly enElCamino?: {
+    readonly claves: ReadonlySet<string>;
+    readonly metas: ReadonlySet<string>;
+  };
   /** Si ya está la de estos días. `null` mientras no se sabe. */
   readonly reflexion: 'hecha' | 'porHacer' | null;
   readonly alMarcar: (habito: Renglon) => void;
@@ -45,11 +50,14 @@ export interface PropsTuSemana {
   readonly alPonerMeta: () => void;
 }
 
+const NADA_EN_EL_CAMINO = { claves: new Set<string>(), metas: new Set<string>() };
+
 export function TuSemana({
   semana,
   metas,
   habitos,
   hoy,
+  enElCamino = NADA_EN_EL_CAMINO,
   reflexion,
   alMarcar,
   alMarcarMeta,
@@ -64,8 +72,15 @@ export function TuSemana({
   const { marcadas, anotar } = useMarcadasAqui();
 
   const columnas = columnasDeLaSemana(metas?.enInicio ?? [], semana?.indicadores ?? []);
-  const lista = porMarcarHoy(habitos ?? [], metas?.enInicio ?? [], { hoy, marcadas });
-  const tocaba = habitos !== null && habitos.length > 0;
+  const todo = porMarcarHoy(habitos ?? [], metas?.enInicio ?? [], { hoy, marcadas });
+  // Lo que ya es un paso del camino no se pide otra vez aquí abajo.
+  const lista = todo.filter((uno) =>
+    uno.de === 'habito'
+      ? !enElCamino.claves.has(uno.clave)
+      : !enElCamino.metas.has(uno.contada.meta.id),
+  );
+  // Con algo por hacer en el camino, no se dice que lo de hoy ya está.
+  const tocaba = habitos !== null && habitos.length > 0 && todo.length === lista.length;
   const hayColumnas = columnas.length > 0;
 
   const marcar = (cual: PorMarcar): void => {
@@ -80,8 +95,7 @@ export function TuSemana({
       {...(hayColumnas
         ? {
             accion: {
-              etiqueta: t('semana.verDetalle'),
-              nombre: t('semana.verDetalleNombre'),
+              etiqueta: t('semana.verMiSemana'),
               alPulsar: alVerSemana,
             },
           }
@@ -112,18 +126,7 @@ export function TuSemana({
           </View>
         )}
         {lista.length === 0 && !tocaba ? null : <LoPorMarcar lista={lista} alMarcar={marcar} />}
-        <View style={{ gap: espaciado.md }}>
-          <LaReflexion escrita={reflexion === 'hecha'} alAbrir={alReflexionar} />
-          {hayColumnas ? (
-            <Boton
-              compacto
-              variante="secundario"
-              color="oliva"
-              etiqueta={t('semana.verMiSemana')}
-              onPress={alVerSemana}
-            />
-          ) : null}
-        </View>
+        <LaReflexion escrita={reflexion === 'hecha'} alAbrir={alReflexionar} />
       </PorPartes>
     </Seccion>
   );
@@ -133,7 +136,7 @@ export function TuSemana({
 function PorPartes({ children }: { readonly children: ReactNode }) {
   const { colores } = useTema();
   return (
-    <Superficie relleno="md" separacion="md">
+    <Superficie relleno="md" separacion="sm">
       {Children.toArray(children).map((parte, cual) => (
         <Fragment key={cual}>
           {cual === 0 ? null : (
@@ -186,19 +189,14 @@ function LaReflexion({
       estiloInterior={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: espaciado.sm + espaciado.xs,
+        gap: espaciado.sm,
       }}
     >
-      <Emblema icono="reflexion" tinte="azul" tamano="mediano" />
-      <View style={{ flex: 1, gap: 2 }}>
+      <Emblema icono="reflexion" tinte="azul" tamano="pequeno" />
+      <View style={{ flex: 1 }}>
+        <Texto nivel="etiqueta">{t('semana.reflexion.titulo')}</Texto>
         <Texto nivel="pie" tono="secundario">
-          {t('semana.reflexion.titulo')}
-        </Texto>
-        <Texto nivel="subtitulo" serif>
           {titulo}
-        </Texto>
-        <Texto nivel="nota" tono="secundario">
-          {detalle}
         </Texto>
       </View>
       <Icono nombre="seguir" color={colores.textoTenue} tamano={20} />

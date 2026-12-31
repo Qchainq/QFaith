@@ -13,6 +13,7 @@ export const ASPECTO: Readonly<
   planes: { icono: 'planes', tinte: 'oliva' },
   encuentros: { icono: 'persona', tinte: 'arcilla' },
   tareas: { icono: 'tarea', tinte: 'azul' },
+  peticiones: { icono: 'oracion', tinte: 'arcilla' },
   oraciones: { icono: 'oracion', tinte: 'arcilla' },
   memoriales: { icono: 'memorial', tinte: 'dorado' },
   diario: { icono: 'diario', tinte: 'azul' },

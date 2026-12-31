@@ -11,7 +11,7 @@ import { acompanamientoDe } from '@modules/pulso/models/pulso';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { DeNoche, Frase, type EnElRecorrido } from '../components/DeNoche';
+import { DeNoche, Frase, type EnElRecorrido } from '@shared/components/DeNoche';
 import type { Ora } from '../models/camino';
 
 export interface PropsPasoOra extends EnElRecorrido {

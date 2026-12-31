@@ -451,7 +451,7 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
     expect(screen.queryByRole('button', { name: es.semana.verMiSemana })).toBeNull();
   });
 
-  it('dejada la pregunta, se ofrece qué cuidar, y se abre con lo que se ha elegido', async () => {
+  it('dejada la pregunta, se ofrece qué cuidar, y tocarlo basta: ya está en su camino', async () => {
     const { alAbrirMetas } = abrir();
     // Las dos a la vez serían un cuestionario.
     await screen.findByText(es.miInicio.pregunta.titulo);
@@ -460,10 +460,25 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
 
     expect(await screen.findByText(es.metas.invita.titulo)).toBeTruthy();
     expect(screen.queryByText(es.miInicio.pregunta.titulo)).toBeNull();
-    pulsar('Meta: Escribir en el diario');
-    expect(alAbrirMetas).toHaveBeenLastCalledWith('nueva:diario');
     pulsar(es.metas.invita.otra);
     expect(alAbrirMetas).toHaveBeenLastCalledWith('nuevo');
+    expect(screen.queryByText(es.camino.tuMeta)).toBeNull();
+
+    pulsar('Meta: Escribir en el diario');
+    expect(await screen.findByText(es.camino.tuMeta)).toBeTruthy();
+    expect(screen.queryByText(es.metas.invita.titulo)).toBeNull();
+    // No hay ningún formulario por medio, y se puede ajustar cuando se quiera.
+    expect(alAbrirMetas).toHaveBeenCalledTimes(1);
+  });
+
+  it('si no se puede guardar lo que se eligió cuidar, se dice', async () => {
+    abrir();
+    fireEvent.press(await screen.findByRole('button', { name: es.miInicio.pregunta.dejarlo }));
+    await screen.findByText(es.metas.invita.titulo);
+    jest.spyOn(sincronizacion.almacen, 'guardar').mockRejectedValue(new Error('no cabe'));
+    pulsar('Meta: Leer la Biblia');
+    expect(await screen.findByText(es.errores.cambio)).toBeTruthy();
+    expect(screen.getByText(es.metas.invita.titulo)).toBeTruthy();
   });
 
   it('lo hecho sube a la meta, y cada cosa lleva a lo suyo', async () => {
@@ -518,7 +533,24 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
     expect(alIrA).toHaveBeenCalledWith('Biblia');
   });
 
+  /** Con ello en el camino, la meta se atiende allí. */
+  const sinNadaQueAtender = () =>
+    crearRepositorioOrganizacion({
+      ...sincronizacion,
+      clave: () => claveDeDominio('agenda'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).cambiar(MI_INICIO_SUPUESTO, (mio) => ({ ...mio, pasos: ['lee', 'ora', 'reflexiona'] }));
+
+  it('la meta que hoy es un paso del camino no se pide otra vez más abajo', async () => {
+    await poner({ clase: 'propia', titulo: 'Caminar', cuanto: 3 });
+    abrir();
+    expect(await screen.findByRole('button', { name: /«Caminar»/ })).toBeTruthy();
+    expect(await screen.findByText('3 por semana')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
   it('el «Hoy sí» se guarda, se ve en la columna, y con otro toque se quita', async () => {
+    await sinNadaQueAtender();
     await poner({ clase: 'propia', titulo: 'Caminar', cuanto: 3 });
     abrir();
     const casilla = () => screen.getByRole('checkbox', { name: 'Hoy sí: Caminar' });
@@ -537,6 +569,7 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
   });
 
   it('acompañar a alguien se cuenta por las citas, y también a mano', async () => {
+    await sinNadaQueAtender();
     await apuntar({ titulo: 'Café', fecha: '2026-12-27', hora: '10:00', personas: ['Rosa'] });
     await poner({ clase: 'personas', cuanto: 3 });
     abrir();

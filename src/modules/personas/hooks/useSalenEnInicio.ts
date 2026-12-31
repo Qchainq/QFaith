@@ -11,6 +11,8 @@ import { crearRepositorioEnInicio } from '../repositories/repositorioEnInicio';
 export interface SalenEnInicio {
   /** `null` mientras no se sabe: enseñarlas a quien las quitó sería peor que esperar. */
   readonly salen: boolean | null;
+  /** Todavía se está mirando. Si no se pudo, ya no: no salen, y se sigue sin saber. */
+  readonly porSaber: boolean;
   readonly cambiar: (salen: boolean) => void;
   /** Clave de i18n del último cambio, si no se pudo. */
   readonly fallo: string | null;
@@ -30,7 +32,7 @@ export function useSalenEnInicio(): SalenEnInicio {
       }),
     [almacen, usuarioId],
   );
-  const { data } = useQuery({ queryKey, queryFn: repositorio.salen });
+  const { data, isPending } = useQuery({ queryKey, queryFn: repositorio.salen });
   const cambio = useMutation({
     mutationFn: repositorio.cambiar,
     onSettled: () => cliente.invalidateQueries({ queryKey }),
@@ -38,6 +40,7 @@ export function useSalenEnInicio(): SalenEnInicio {
   return {
     // Con el toque, sin esperar a que se guarde. Si no se pudiera guardar, vuelve a como estaba.
     salen: cambio.isPending ? cambio.variables : (data ?? null),
+    porSaber: isPending,
     cambiar: cambio.mutate,
     fallo: cambio.isError ? mensajeDeFallo(cambio.error, 'errores.cambio') : null,
   };

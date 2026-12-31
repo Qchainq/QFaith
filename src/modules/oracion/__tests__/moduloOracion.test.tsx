@@ -12,8 +12,11 @@ import {
   type Sincronizacion,
 } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { crearAlmacenEnMemoria } from '@shared/database/almacenEnMemoria';
+import { crearRepositorioPulso } from '@modules/pulso/repositories/repositorioPulso';
 import {
   bloquear,
+  claveDeDominio,
+  clavesDerivadas,
   inicializarCuenta,
   olvidarDispositivo,
 } from '@shared/services/keys/servicioClaves';
@@ -178,8 +181,8 @@ describe('la lista', () => {
 
     pestana(oracion.cuales.answered);
     expect(boton('Por Luis')?.props.accessibilityValue.text).toBe('Respondida el 5 de septiembre');
-    // De las respondidas no se ora «una a una».
-    expect(boton(new RegExp(`^${oracion.orarAhora}`))).toBeNull();
+    // Orar se puede siempre, y es por las activas.
+    expect(boton(oracion.orarAhora)?.props.accessibilityHint).toBe(oracion.unaAUna_one);
     pestana(oracion.cuales.archived);
     expect(boton('Por la casa')).toBeTruthy();
 
@@ -194,7 +197,8 @@ describe('la lista', () => {
     expect(screen.getByText(oracion.vacias.answered)).toBeTruthy();
     pestana(oracion.cuales.archived);
     expect(screen.getByText(oracion.vacias.archived)).toBeTruthy();
-    expect(boton(oracion.nueva)).toBeNull();
+    // Escribir otra se ofrece una vez, con el título, y no otra vez en el hueco.
+    expect(screen.getAllByRole('button', { name: oracion.nueva })).toHaveLength(1);
   });
 
   it('al eliminar la última desde «Archivadas», se puede escribir otra', async () => {
@@ -215,6 +219,77 @@ describe('la lista', () => {
     pestana(oracion.cuales.answered);
     await escribirPeticion('Por Luis');
     expect(boton('Por el viaje')).toBeTruthy();
+  });
+});
+
+describe('orar sin nada apuntado', () => {
+  // El 5 de septiembre es sábado.
+  const deHoy = es.camino.oracion.perdonar;
+  const { amen, seguir } = oracion.momento;
+  const recorrer = async (): Promise<readonly (string | undefined)[]> => {
+    const visto: (string | undefined)[] = [];
+    for (;;) {
+      visto.push(screen.getAllByRole('header').at(-1)?.props.children);
+      if (boton(amen) !== null) return visto;
+      await pulsar(seguir);
+    }
+  };
+
+  it('«Orar ahora» está sin ninguna petición, y va de lo que toca hoy', async () => {
+    montar();
+    const orar = await screen.findByRole('button', { name: oracion.orarAhora });
+    expect(orar.props.accessibilityHint).toBe(deHoy.detalle);
+    // Y va antes que escribir ninguna.
+    const nombres = screen.getAllByRole('button').map(({ props }) => props.accessibilityLabel);
+    expect(nombres.indexOf(oracion.orarAhora)).toBeLessThan(nombres.indexOf(oracion.nueva));
+
+    await pulsar(oracion.orarAhora);
+    const { pausa, mira, habla, quedate, sigue } = deHoy;
+    expect(await recorrer()).toEqual(
+      [pausa, mira, habla, quedate, sigue].map(({ titulo }) => titulo),
+    );
+    await pulsar(amen);
+    expect(await enLaLista()).toBeTruthy();
+    // No queda escrito que se haya orado.
+    expect(await guardadas()).toEqual([]);
+  });
+
+  it('se vuelve a lo de antes, y se cierra cuando se quiera', async () => {
+    montar();
+    await pulsar(oracion.orarAhora);
+    await pulsar(seguir);
+    await pulsar(es.camino.recorrido.volver);
+    expect(screen.getByRole('header', { name: deHoy.pausa.titulo })).toBeTruthy();
+    await pulsar(es.comun.cerrar);
+    expect(await enLaLista()).toBeTruthy();
+  });
+
+  it('quien ha dicho cómo está su corazón ora desde ahí, con palabras por si no las encuentra', async () => {
+    await crearRepositorioPulso({
+      motor: sincronizacion.motor,
+      almacen: sincronizacion.almacen,
+      usuarioId: USUARIO,
+      clavePulso: () => claveDeDominio('pulso'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).guardar({ fecha: '2026-09-05', estado: 'triste' });
+    montar();
+    await waitFor(() =>
+      expect(boton(oracion.orarAhora)?.props.accessibilityHint).toBe(
+        es.camino.oracion.comoEstas.detalle,
+      ),
+    );
+    await pulsar(oracion.orarAhora);
+    await pulsar(seguir);
+    await pulsar(seguir);
+    expect(screen.getByText(es.pulso.acompanamiento.triste.oracion)).toBeTruthy();
+  });
+
+  it('con peticiones, son lo primero, y la guía sigue a mano', async () => {
+    montar();
+    await escribirPeticion('Por el viaje');
+    expect(boton(oracion.orarAhora)?.props.accessibilityHint).toBe(oracion.unaAUna_one);
+    await pulsar(oracion.conGuia);
+    expect(await screen.findByRole('header', { name: deHoy.pausa.titulo })).toBeTruthy();
   });
 });
 

@@ -9,6 +9,7 @@
 // sus citas ve la agenda de siempre.
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useWindowDimensions } from 'react-native';
 
 import { Aviso } from '@shared/components/Aviso';
 import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
@@ -29,6 +30,7 @@ import type { CargaFallida } from '@shared/errores/fallos';
 import { EL_PRIMER_DIA, mesDe, moverDia, type Mes } from '@shared/i18n/calendario';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import type { Ambito } from '@shared/services/contenido/agenda';
+import { esLetraGrande } from '@shared/theme/dimensiones';
 import type { NombreTinte } from '@shared/theme/tokens';
 
 import { useTituloDelDia } from '../components/aspecto';
@@ -107,6 +109,7 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
   const { alCambiarVista, alBuscar, alAbrirPersonas, alAbrirPredicaciones, sitio } = props;
   const { recienQuitado = null, loQueToca = null, alOrganizar, loQueSeVe, hoy } = props;
   const { t } = useTranslation();
+  const apretada = esLetraGrande(useWindowDimensions().fontScale);
   const [hoja, setHoja] = useState<'choques' | 'deQue' | null>(null);
   const [conPartes, setConPartes] = useState(false);
   const cerrar = (): void => setHoja(null);
@@ -179,6 +182,8 @@ export function PantallaAgenda(props: PropsPantallaAgenda) {
   return (
     <PantallaBase
       titulo={t('agenda.titulo')}
+      // Con la letra grande se llevaría medio teléfono, y el día se queda sin sitio.
+      {...(apretada ? {} : { descripcion: t('explorar.paraQue.agenda') })}
       fallo={fallo}
       botones={botones}
       bajoElTitulo={

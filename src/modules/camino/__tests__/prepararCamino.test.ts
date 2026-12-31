@@ -9,8 +9,8 @@ import { moverDia } from '@shared/i18n/calendario';
 
 import { alAcabar, alPasar, alSaltar, sinAndar } from '../models/andado';
 import { MAXIMO_DE_PASOS, porCualSeSigue, type CaminoDeHoy } from '../models/camino';
-import { TEMAS_DE_ORACION } from '../models/oracion';
-import { minutosDelPasaje } from '../use-cases/prepararCamino';
+import { TEMAS_DE_ORACION } from '@modules/oracion/models/guiada';
+import { conQuienYaSeEstuvo, minutosDelPasaje } from '../use-cases/prepararCamino';
 import { quienesHoy } from '../use-cases/quienesHoy';
 import { caminoDe, HOY, lectura, renglon, vaPor } from './hoyDePrueba';
 
@@ -44,6 +44,7 @@ describe('cuántos y en qué orden', () => {
   it('quien solo quiere atender y hoy no tiene nada no tiene pasos, y no consta acabado', () => {
     expect(caminoDe({ pasos: ['atiende'] })).toEqual({
       pasos: [],
+      corre: false,
       minutos: 0,
       quedan: 0,
       empezado: false,
@@ -386,5 +387,144 @@ describe('lo que se ha puesto como meta', () => {
     expect(metaDe(caminoDe({ metas, ritmo: 'conCalma' }), 'lee')).toBeUndefined();
     const hoyAcaba = [{ ...leer, hasta: HOY }];
     expect(metaDe(caminoDe({ metas: hoyAcaba, ritmo: 'conCalma' }), 'lee')).toBe('leer');
+  });
+});
+
+describe('lo que una meta pone en el camino', () => {
+  const luis = { id: 'p-luis', nombre: 'Luis' };
+  const conLuis = metaDePrueba({ id: 'conLuis', clase: 'personas', titulo: '' });
+  const caminar = metaDePrueba({
+    id: 'caminar',
+    clase: 'propia',
+    titulo: 'Caminar',
+    porque: 'Paz',
+  });
+  const llevan = (...ids: readonly string[]) =>
+    new Map(ids.map((id) => [id, { hoy: false, llego: false }]));
+
+  it('acercarse a quien le toca, y dedicarle un rato a lo que escribió', () => {
+    const dePersonas = caminoDe({ metas: [conLuis], llevan: llevan('conLuis'), leToca: luis });
+    expect(elDe(dePersonas, 'cuida')).toMatchObject({
+      metaId: 'conLuis',
+      persona: luis,
+      meta: { clase: 'personas' },
+    });
+    const propia = caminoDe({ metas: [caminar], llevan: llevan('caminar') });
+    expect(elDe(propia, 'cuida')).toMatchObject({ persona: null, porque: 'Paz' });
+    expect(queSon(propia)).toEqual(['lee', 'ora', 'cuida']);
+  });
+
+  it('con varias, cada día empieza por una', () => {
+    const metas = [caminar, { ...caminar, id: 'agua', titulo: 'Beber agua' }];
+    const cual = (dias: number) => {
+      const hoy = moverDia(HOY, dias);
+      const dia = { hoy, metas, llevan: llevan('caminar', 'agua'), andado: sinAndar(hoy) };
+      return elDe(caminoDe(dia), 'cuida')?.clave;
+    };
+    expect(new Set([cual(0), cual(1)]).size).toBe(2);
+    expect(cual(2)).toBe(cual(0));
+  });
+
+  it('su hábito de hoy, o el paso de su predicación, por delante de lo demás', () => {
+    const habito = renglon('habito', 'Ayunar', { hecho: false, deCadaDia: true });
+    const suya = metaDePrueba({
+      id: 'ayunar',
+      clase: 'habito',
+      titulo: 'Ayunar',
+      de: { tipo: 'habits', id: 'Ayunar' },
+    });
+    const reunion = renglon('iglesia', 'Reunión', { hora: '19:00' });
+    const camino = caminoDe({ deHoy: [habito, reunion], metas: [suya], llevan: llevan('ayunar') });
+    expect(elDe(camino, 'atiende')).toMatchObject({
+      renglon: { titulo: 'Ayunar' },
+      meta: { titulo: 'Ayunar' },
+    });
+    // El día que no toca no se pide.
+    expect(queSon(caminoDe({ metas: [suya], llevan: llevan('ayunar') }))).toEqual([
+      'lee',
+      'ora',
+      'reflexiona',
+    ]);
+  });
+
+  it('por la que esta semana ya llegó no se pide más, y la de hoy se ve hecha', () => {
+    const con = (lleva: { hoy: boolean; llego: boolean }) =>
+      caminoDe({ metas: [caminar], llevan: new Map([['caminar', lleva]]) });
+    expect(elDe(con({ hoy: false, llego: true }), 'cuida')).toBeUndefined();
+    expect(elDe(con({ hoy: true, llego: true }), 'cuida')).toMatchObject({ hecho: true });
+  });
+
+  it('sin saber cómo va, o quien no quiere nada que atender, no se propone', () => {
+    expect(elDe(caminoDe({ metas: [caminar] }), 'cuida')).toBeUndefined();
+    const soloConDios = { pasos: ['lee', 'ora', 'reflexiona'] as const, leToca: luis };
+    const camino = caminoDe({ ...soloConDios, metas: [conLuis], llevan: llevan('conLuis') });
+    expect(queSon(camino)).toEqual(['lee', 'ora', 'reflexiona']);
+  });
+
+  it('quien ya se ve hoy con alguien no tiene que buscar a otro', () => {
+    const deHoy = [renglon('cita', 'Café', { hora: '17:00' })];
+    const quienes = conQuien(deHoy, cita('Café', ['Marta']));
+    const metas = { metas: [conLuis], llevan: llevan('conLuis'), leToca: luis };
+    expect(queSon(caminoDe({ deHoy, quienes, ...metas }))).toEqual(['lee', 'ora', 'acompana']);
+  });
+
+  it('al pasar por esa persona se queda ahí, aunque ya le toque a otra', () => {
+    const clave = elDe(caminoDe({ leToca: luis }), 'cuida')?.clave ?? '';
+    const andado = alPasar(sinAndar(HOY), clave);
+    expect(conQuienYaSeEstuvo(andado)).toBe(luis.id);
+    expect(conQuienYaSeEstuvo(sinAndar(HOY))).toBeNull();
+    expect(elDe(caminoDe({ leToca: luis, andado }), 'cuida')).toMatchObject({ hecho: true });
+  });
+});
+
+describe('para qué le ayuda Inicio', () => {
+  const luis = { id: 'p-luis', nombre: 'Luis' };
+  const reunion = renglon('iglesia', 'Reunión de líderes', { hora: '19:00' });
+  const ultimo = (experiencia: 'espiritual' | 'discipulado' | 'liderazgo') =>
+    caminoDe({ experiencia, deHoy: [reunion], leToca: luis }).pasos.at(-1)?.que;
+
+  it('con el mismo día, a cada quien le va delante lo suyo', () => {
+    expect(ultimo('espiritual')).toBe('reflexiona');
+    expect(ultimo('discipulado')).toBe('cuida');
+    expect(ultimo('liderazgo')).toBe('atiende');
+  });
+
+  it('lo que se eligió para hoy va siempre, sea cual sea', () => {
+    for (const experiencia of ['espiritual', 'discipulado', 'liderazgo'] as const) {
+      const camino = caminoDe({
+        experiencia,
+        deHoy: [reunion],
+        importantes: [reunion],
+        leToca: luis,
+      });
+      expect(queSon(camino)).toEqual(['lee', 'ora', 'atiende']);
+    }
+  });
+});
+
+describe('lo que está al caer', () => {
+  const reunion = renglon('iglesia', 'Discipulado', { hora: '09:50' });
+
+  it('a menos de una hora va lo primero, y se dice', () => {
+    const camino = caminoDe({ deHoy: [reunion], hora: '09:00' });
+    expect(queSon(camino)).toEqual(['atiende', 'lee', 'ora']);
+    expect(camino.corre).toBe(true);
+    expect(porCualSeSigue(camino.pasos)).toBe(0);
+  });
+
+  it('antes de esa hora, y cuando ya ha empezado, cada cosa en su sitio', () => {
+    for (const hora of ['08:49', '09:51']) {
+      const deHoy = [{ ...reunion, horaFin: '11:00' }];
+      const camino = caminoDe({ deHoy, hora });
+      expect(queSon(camino)).toEqual(['lee', 'ora', 'atiende']);
+      expect(camino.corre).toBe(false);
+    }
+  });
+
+  it('la hora de un hábito es la de su aviso, y no mete prisa', () => {
+    const habito = renglon('habito', 'Ayunar', { hecho: false, hora: '09:10', deCadaDia: true });
+    const camino = caminoDe({ deHoy: [habito], importantes: [habito], hora: '09:00' });
+    expect(queSon(camino)).toEqual(['lee', 'ora', 'atiende']);
+    expect(camino.corre).toBe(false);
   });
 });

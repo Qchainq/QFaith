@@ -153,7 +153,8 @@
       "manana": "A new opportunity to grow, serve and live with purpose.",
       "tarde": "There’s still time today for what truly matters.",
       "noche": "A good moment to give thanks and rest."
-    }
+    },
+    "vasPor": "You’re at: {{parada}}"
   },
   "busqueda": {
     "titulo": "Search",
@@ -607,7 +608,9 @@
       "active": "Active",
       "answered": "Answered",
       "archived": "Archived"
-    }
+    },
+    "conGuia": "With a guide",
+    "tuyas": "Your requests"
   },
   "habitos": {
     "hechoHoy": "Done today",
@@ -724,7 +727,7 @@
     },
     "invita": {
       "titulo": "What would you like to care for?",
-      "detalle": "Pick something small. You’ll see how it’s going here, and only you see it.",
+      "detalle": "It becomes part of your path. Only you see it.",
       "elegir": "Goal: {{nombre}}",
       "otra": "Something else"
     },
@@ -2097,6 +2100,17 @@
     },
     "copia": {
       "titulo": "Backup and data"
+    },
+    "retrato": {
+      "titulo": "Your photo",
+      "poner": "Add a photo",
+      "cambiar": "Change your photo",
+      "elegir": "Choose a photo",
+      "hacer": "Take a photo",
+      "quitar": "Remove it",
+      "guardando": "Saving your photo…",
+      "soloTu": "Encrypted: only you can see it. Not even your church.",
+      "error": "We couldn’t change your photo. Try again."
     }
   },
   "progreso": {
@@ -2134,7 +2148,9 @@
       "propositos_one": "{{count}} intention carried out",
       "propositos_other": "{{count}} intentions carried out",
       "metas_one": "{{count}} time on your goals",
-      "metas_other": "{{count}} times on your goals"
+      "metas_other": "{{count}} times on your goals",
+      "peticiones_one": "{{count}} prayer request written",
+      "peticiones_other": "{{count}} prayer requests written"
     },
     "dias_one": "{{count}} day",
     "dias_other": "{{count}} days",
@@ -2175,7 +2191,9 @@
       "propositos_one": "{{count}} intention",
       "propositos_other": "{{count}} intentions",
       "metas_one": "{{count}} time on your goals",
-      "metas_other": "{{count}} times on your goals"
+      "metas_other": "{{count}} times on your goals",
+      "peticiones_one": "{{count}} request",
+      "peticiones_other": "{{count}} requests"
     },
     "semana": {
       "habitos_one": "{{count}} habit check-in",
@@ -2186,8 +2204,8 @@
       "personas_other": "{{count}} get-togethers",
       "tareas_one": "{{count}} task",
       "tareas_other": "{{count}} tasks",
-      "respondidas_one": "{{count}} answered",
-      "respondidas_other": "{{count}} answered",
+      "respondidas_one": "{{count}} prayer request",
+      "respondidas_other": "{{count}} prayer requests",
       "diario_one": "{{count}} in your journal",
       "diario_other": "{{count}} in your journal",
       "cifra": "{{cuanto}} in the last seven days",
@@ -2774,7 +2792,6 @@
     },
     "buscar": "Search what you have written",
     "nota": "Sermon note",
-    "unaNota": "Note",
     "verTodas": "See all {{count}} notes",
     "deUnSermon": "{{titulo}} · {{fecha}}",
     "tomarNota": "Take a note",
@@ -2819,7 +2836,9 @@
         "titulo": "Publish the first sermon",
         "texto": "A title is enough. If it was recorded, add the link and everyone can listen again."
       }
-    }
+    },
+    "verLosDemas_one": "See one more sermon",
+    "verLosDemas_other": "See the other {{count}} sermons"
   },
   "notificaciones": {
     "errores": {
@@ -3035,7 +3054,7 @@
     "noEsDiagnostico": "Your church can’t see it, and it isn’t a diagnosis.",
     "hablar": "Talk to someone",
     "tarjeta": {
-      "linea": "Tap whatever comes closest, and we’ll go on from there.",
+      "linea": "Tap what’s closest, and we’ll go on from there.",
       "seguir": "Pick up where you left off, no hurry",
       "cerrado": "You’ve taken this time. You can come back"
     },
@@ -3098,7 +3117,8 @@
       "igual": "It’s all still here. Go back to whatever helps, or let it rest.",
       "pesa": "You don’t have to carry it alone. The rest can wait.",
       "oracion": "A few words, and then your own"
-    }
+    },
+    "contar": "Say a bit more"
   },
   "archivos": {
     "titulo": "Photos and files",
@@ -4031,7 +4051,8 @@
       "acompanamiento_vinculo": "What you share with someone",
       "acompanamiento_atencion": "Someone to look after more",
       "acompanamiento_mio": "My journey",
-      "agenda_inicio": "My Home"
+      "agenda_inicio": "My Home",
+      "agenda_retrato": "Your profile photo"
     },
     "campos": {
       "entry_type": "Type",
@@ -4138,7 +4159,8 @@
       "despedida": "What you tell them at the end",
       "miNombre": "The name they see you by",
       "experiencia": "What Home helps you with",
-      "despues": "How you were afterwards"
+      "despues": "How you were afterwards",
+      "foto": "Photo"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -4153,7 +4175,8 @@
     "pasoHecho": "{{texto}} (done)",
     "conDetalle": "{{que}} ({{detalle}})",
     "minutos": "{{count}} min",
-    "minutosYSegundos": "{{tiempo}} min"
+    "minutosYSegundos": "{{tiempo}} min",
+    "fotoPuesta": "added"
   },
   "porDecidir": {
     "titulo": "Changes to review",
@@ -7303,24 +7326,27 @@
       "espiritual": {
         "nombre": "My spiritual life",
         "breve": "Strengthen your relationship with God",
-        "paraQuien": "To strengthen your relationship with God and build good habits."
+        "paraQuien": "To strengthen your relationship with God and build good habits.",
+        "corto": "My spiritual life"
       },
       "discipulado": {
         "nombre": "My growth and discipleship",
         "breve": "Grow, and walk with others",
-        "paraQuien": "For those who are growing and walking alongside other people."
+        "paraQuien": "For those who are growing and walking alongside other people.",
+        "corto": "Discipleship"
       },
       "liderazgo": {
         "nombre": "My life as a leader",
         "breve": "Serve, and organize your ministry",
-        "paraQuien": "For leaders, mentors and pastors who organize what their ministry involves."
+        "paraQuien": "For leaders, mentors and pastors who organize what their ministry involves.",
+        "corto": "Leadership"
       }
     },
     "titulo": "My Home",
     "descripcion": "Let it walk with you your way. Saved as you tap.",
     "pregunta": {
       "titulo": "What would you like help with?",
-      "detalle": "Home is arranged around what you choose. You can change it anytime in your Profile, under “My Home”.",
+      "detalle": "Home follows what you choose.",
       "dejarlo": "Leave it as it is"
     },
     "experiencia": {
@@ -7345,7 +7371,7 @@
       },
       "atiende": {
         "nombre": "Care",
-        "detalle": "Whoever you’re meeting today, or what matters most"
+        "detalle": "Whoever you’re meeting today, what matters most, or one of your goals"
       },
       "reflexiona": {
         "nombre": "Reflect",
@@ -7412,7 +7438,7 @@
     },
     "paraQue": {
       "biblia": "Read it, highlight it and note what you discover",
-      "oracion": "Who and what you pray for, and what has been answered",
+      "oracion": "Time with God, and who and what you pray for",
       "planes": "Read the Bible a little each day, at your pace",
       "pulso": "Say how your heart is, and find company",
       "memorial": "What God has done in your life, so you remember it",
@@ -7427,7 +7453,7 @@
       "predicaciones": "From the passage to the pulpit, step by step",
       "iglesia": "Your groups, the events and the requests you share",
       "sermones": "Note what you hear and put it into practice",
-      "agenda": "Your appointments, your meetings and what each day brings",
+      "agenda": "Your appointments and what each day brings",
       "semana": "Decide calmly what comes first",
       "tareas": "What you have to do, with or without a date",
       "horario": "The hours you count on, and when you rest"
@@ -7494,8 +7520,6 @@
   },
   "semana": {
     "titulo": "Your week",
-    "verDetalle": "See details",
-    "verDetalleNombre": "See the details of your week",
     "que": {
       "habitos_one": "habit check-in",
       "habitos_other": "habit check-ins",
@@ -7505,12 +7529,12 @@
       "personas_other": "get-togethers",
       "tareas_one": "task done",
       "tareas_other": "tasks done",
-      "respondidas_one": "answered prayer",
-      "respondidas_other": "answered prayers",
+      "respondidas_one": "prayer request",
+      "respondidas_other": "prayer requests",
       "diario_one": "time in your journal",
       "diario_other": "times in your journal"
     },
-    "vacia": "Here you’ll see how what you care for grows: what you read, who you spend time with, what you’re learning.",
+    "vacia": "Here you’ll see what you care for grow: what you read, who you see, what you learn.",
     "elegirQueCuidar": "Choose something to care for",
     "porMarcar": {
       "titulo": "To check off today",
@@ -7521,12 +7545,12 @@
     "reflexion": {
       "titulo": "Your reflection for the week",
       "pregunta": "What have you learned these days?",
-      "detalle": "You can look back at how it’s going and write a reflection.",
       "escrita": "You’ve already written it",
-      "volver": "You can come back to it whenever you like.",
       "escribir": "Write my reflection",
       "cambiar": "Keep writing",
-      "paraQue": "A few lines are enough. Writing it down helps it stay with you."
+      "paraQue": "A few lines are enough. Writing it down helps it stay with you.",
+      "detalle": "You can look back at how it’s going and write a reflection.",
+      "volver": "You can come back to it whenever you like."
     },
     "verMiSemana": "See my week",
     "vivido": {
@@ -7552,7 +7576,9 @@
         "memoriales_one": "saved a memory",
         "memoriales_other": "saved {{count}} memories",
         "metas_one": "took a step in your goals",
-        "metas_other": "took steps in your goals on {{count}} days"
+        "metas_other": "took steps in your goals on {{count}} days",
+        "peticiones_one": "wrote down a prayer request",
+        "peticiones_other": "wrote down {{count}} prayer requests"
       }
     },
     "cultivas": {
@@ -7625,17 +7651,15 @@
     "titulo": "Your path today",
     "llegando": "Getting your path ready",
     "frase": {
-      "minutos_one": "Take {{count}} minute to be with God.",
-      "minutos_other": "Take {{count}} minutes to be with God.",
-      "sinMinutos": "Tend to your inner life: take a moment today for your relationship with God.",
-      "soloAtender": "Someone, or something, is waiting for you today. You can start by praying about it.",
-      "empezado": "You can pick up where you left off, or stop here for today.",
+      "sinMinutos": "Tend to your inner life",
+      "soloAtender": "Start by praying about it",
       "acabado": "You’ve walked it. May it stay with you for the rest of the day.",
       "suficiente": "That’s enough for today. What you left is still here if you feel like it.",
-      "vacio": "Nothing is set for today. You can add some time to read, pray or reflect."
+      "vacio": "Nothing is set for today. You can add some time to read, pray or reflect.",
+      "corre": "The first is coming up",
+      "minutos_one": "{{count}} minute with God",
+      "minutos_other": "{{count}} minutes with God"
     },
-    "cuantos_one": "{{count}} step",
-    "cuantos_other": "{{count}} steps",
     "comenzar": "Start my path",
     "seguir": "Continue my path",
     "personalizar": "Customize",
@@ -7648,14 +7672,18 @@
       "ora": "Pray",
       "reflexiona": "Reflect",
       "acompana": "Walk with someone",
-      "atiende": "Give your attention"
+      "atiende": "Give your attention",
+      "cuida": "Care for it"
     },
     "detalle": {
       "sigueEn": "Continue in {{capitulo}}",
-      "estePasaje": "Write what this passage means for your day",
-      "unPasaje": "Write what {{cita}} means for your day",
+      "estePasaje": "Write what it means for your day",
+      "unPasaje": "Write about {{cita}}",
       "con": "You’re seeing {{nombre}} today",
-      "conAlguien": "You’re seeing someone today"
+      "conAlguien": "You’re seeing someone today",
+      "acercate": "Write to or call {{nombre}}",
+      "acercateAAlguien": "Write to or call someone",
+      "unRato": "Some time for “{{nombre}}”"
     },
     "recorrido": {
       "paso": "Step {{numero}} of {{total}}",
@@ -7669,7 +7697,9 @@
       "enLaBiblia": "Open it in the Bible",
       "yaEsta": "It’s done",
       "abrir": "Open it",
-      "suFicha": "See their page"
+      "suFicha": "See their page",
+      "misPersonas": "See who I’m walking with",
+      "miMeta": "Open my goal"
     },
     "acompana": {
       "titulo": "You’re seeing {{nombre}} today",
@@ -7879,6 +7909,23 @@
         }
       }
     },
-    "paraTuMeta": "For your goal: {{nombre}}"
+    "paraTuMeta": "For your goal: {{nombre}}",
+    "tuMeta": "Your goal",
+    "cuida": {
+      "persona": {
+        "titulo": "You could reach out to {{nombre}} today",
+        "texto": "Pray for {{nombre}} first. Then a message or a call is enough."
+      },
+      "alguien": {
+        "titulo": "Who would you like to reach out to today?",
+        "texto": "Let a name come to mind, and pray for that person. Then a message or a call is enough."
+      },
+      "meta": "It’s something you chose to care for. Give it some time today, even if it’s just a little.",
+      "porque": "Why you want it: {{porque}}"
+    },
+    "cuantos_one": "{{count}} step",
+    "cuantos_other": "{{count}} steps",
+    "quedan_one": "{{count}} step to go",
+    "quedan_other": "{{count}} steps to go"
   }
 }

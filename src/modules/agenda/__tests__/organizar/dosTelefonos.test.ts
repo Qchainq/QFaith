@@ -10,6 +10,7 @@ import {
   esquemaOrganizacion,
   HORARIO_SUPUESTO,
   MI_INICIO_SUPUESTO,
+  SIN_RETRATO,
   type ContenidoDiaPreparado,
   type ContenidoHorario,
   type ContenidoMiInicio,
@@ -165,6 +166,55 @@ it('Inicio cambiado en los dos se junta sin preguntar: son ajustes, y no hay nad
   expect(alli).toEqual(aqui);
   expect(aqui).toMatchObject({ ritmo: 'breve', accesos: ['diario'] });
   expect(['liderazgo', 'discipulado']).toContain(aqui?.clase === 'inicio' && aqui.experiencia);
+});
+
+describe('la foto', () => {
+  const poner = (aparato: Aparato, foto: string | null) =>
+    repo(aparato).cambiar(SIN_RETRATO, (antes) => ({ ...antes, foto }));
+  const enLosDos = async () =>
+    (await enCadaUno(SIN_RETRATO)).map((uno) => uno.clase === 'retrato' && uno.foto);
+
+  it('puesta o quitada en uno, en el otro también', async () => {
+    await poner(telefono, 'Primera');
+    await igualar();
+    expect(await enLosDos()).toEqual(['Primera', 'Primera']);
+    await poner(tableta, null);
+    await igualar();
+    expect(await enLosDos()).toEqual([null, null]);
+    expect(await porDecidir()).toEqual([0, 0]);
+  });
+
+  it('la misma puesta en los dos antes de verse no es una pregunta', async () => {
+    await Promise.all([poner(telefono, 'Primera'), poner(tableta, 'Primera')]);
+    await igualar();
+    expect(await porDecidir()).toEqual([0, 0]);
+    expect(await enLosDos()).toEqual(['Primera', 'Primera']);
+  });
+
+  it('quitada en uno y cambiada en el otro, se queda la que hay', async () => {
+    await poner(telefono, 'Primera');
+    await igualar();
+    await poner(telefono, null);
+    await poner(tableta, 'Segunda');
+    await igualar();
+    expect(await porDecidir()).toEqual([0, 0]);
+    expect(await enLosDos()).toEqual(['Segunda', 'Segunda']);
+  });
+
+  it.each([
+    ['cambiada', 'Primera'],
+    ['puesta por primera vez', null],
+  ])('%s en los dos con dos distintas, ninguna se pierde: decide la persona', async (_, antes) => {
+    if (antes !== null) {
+      await poner(telefono, antes);
+      await igualar();
+    }
+    await poner(telefono, 'Segunda');
+    await poner(tableta, 'Tercera');
+    await igualar();
+    expect((await porDecidir()).some((cuantos) => cuantos > 0)).toBe(true);
+    expect((await enLosDos()).every((foto) => foto === 'Segunda' || foto === 'Tercera')).toBe(true);
+  });
 });
 
 it('dos cosas distintas no se juntan', () => {

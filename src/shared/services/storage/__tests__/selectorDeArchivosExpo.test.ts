@@ -4,7 +4,7 @@
 // selectores del sistema dejan una copia dentro de la aplicación. Y el revés: en
 // Android, lo que devuelve el de documentos es el original de la persona.
 import type { ArchivoElegido, DeDonde } from '../selectorDeArchivos';
-import { selectorDeArchivosExpo } from '../selectorDeArchivosExpo';
+import { elegirRetrato, selectorDeArchivosExpo } from '../selectorDeArchivosExpo';
 
 interface MockFoto {
   readonly width: number;
@@ -19,6 +19,8 @@ const mockTelefono = {
   elegidas: null as readonly string[] | null,
   documento: null as { uri: string; name: string; type: string; size: number } | null,
   opciones: undefined as unknown,
+  /** Desde dónde se recortó la última. */
+  recorte: null as Record<string, number | undefined> | null,
 };
 
 jest.mock('expo-file-system', () => {
@@ -95,6 +97,11 @@ jest.mock('expo-image-manipulator', () => {
             };
             return contexto;
           },
+          crop: ({ originX, originY, width, height }: MockFoto & Record<string, number>) => {
+            mockTelefono.recorte = { originX, originY };
+            medidas = { width, height };
+            return contexto;
+          },
           renderAsync: async () => {
             if (medidas === undefined) throw new Error(`no se puede leer ${String(fuente)}`);
             return imagen(medidas);
@@ -145,6 +152,7 @@ beforeEach(() => {
     elegidas: null,
     documento: null,
     opciones: undefined,
+    recorte: null,
   });
 });
 
@@ -306,5 +314,61 @@ describe('documentos', () => {
 
   it('cerrar sin elegir no entrega nada', async () => {
     await expect(elegir('documento')).resolves.toEqual([]);
+  });
+});
+
+describe('el retrato', () => {
+  it.each(['fotos', 'camara'] as const)(
+    'de %s sale una sola, cuadrada y pequeña, y no queda ninguna copia',
+    async (deDonde) => {
+      conFotos(['yo.jpg', { width: 3000, height: 3000 }]);
+      // Quien recorta deja otra que nadie nombra.
+      mockTelefono.disco.set(`${COPIA}sin-recortar.jpg`, 1);
+
+      expect(await elegirRetrato(deDonde)).toBe('mini-256');
+
+      // La encuadra ella: es su cara.
+      expect(mockTelefono.opciones).toMatchObject({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+      });
+      expect(mockTelefono.opciones).not.toHaveProperty('allowsMultipleSelection');
+      expect(mockTelefono.recorte).toBeNull();
+      expect(enElDisco()).toEqual([]);
+    },
+  );
+
+  it('si el sistema la entrega sin recortar, se queda lo de en medio', async () => {
+    conFotos(['yo.jpg', { width: 400, height: 1000 }]);
+    expect(await elegirRetrato('fotos')).toBe('mini-256');
+    expect(mockTelefono.recorte).toEqual({ originX: 0, originY: 300 });
+  });
+
+  it('una pequeña no se estira', async () => {
+    conFotos(['yo.jpg', { width: 90, height: 90 }]);
+    expect(await elegirRetrato('fotos')).toBe('mini-90');
+  });
+
+  it('cerrar sin elegir no es ninguna foto, ni un fallo', async () => {
+    expect(await elegirRetrato('fotos')).toBeNull();
+    expect(await elegirRetrato('camara')).toBeNull();
+  });
+
+  it('sin permiso para la cámara se explica, y no se abre', async () => {
+    mockTelefono.permiso = false;
+    await expect(elegirRetrato('camara')).rejects.toMatchObject({
+      claveMensaje: 'errores.archivos.sinCamara',
+    });
+    expect(mockTelefono.opciones).toBeUndefined();
+  });
+
+  it('una que no se puede abrir se dice sin la ruta, y tampoco se queda', async () => {
+    conFotos(['rota.jpg', { width: 1, height: 1 }]);
+    mockTelefono.fotos.clear();
+    const causa: unknown = await elegirRetrato('fotos').catch((error: unknown) => error);
+    expect(causa).toMatchObject({ claveMensaje: 'errores.archivos.fotoIlegible' });
+    expect((causa as Error).cause).toBeUndefined();
+    expect(enElDisco()).toEqual([]);
   });
 });

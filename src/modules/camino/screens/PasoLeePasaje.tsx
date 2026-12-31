@@ -15,7 +15,7 @@ import { diaDe } from '@shared/i18n/fechas';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
 import { citaDe } from '../components/dichoDelPaso';
-import type { EnElRecorrido } from '../components/DeNoche';
+import type { EnElRecorrido } from '@shared/components/DeNoche';
 import type { LeeUnPasaje } from '../models/camino';
 
 export interface PropsPasoLeePasaje extends EnElRecorrido {

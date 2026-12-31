@@ -11,7 +11,7 @@ import {
   type Referencia,
 } from '@shared/services/contenido/referencia';
 
-import type { LeeDelPlan, Paso } from '../models/camino';
+import type { Cuida, LeeDelPlan, Paso } from '../models/camino';
 
 export interface DichoDelPaso {
   readonly icono: NombreIcono;
@@ -49,6 +49,16 @@ const loDelPlan = (t: TFunction, { titulo, pasaje, aMedias }: LeeDelPlan): strin
     ? t('camino.detalle.sigueEn', { capitulo: tituloDeCapitulo(t, pasaje) })
     : titulo;
 
+/** Cuidar a alguien se dice acompañar, sea por una meta o porque le toca. */
+export const esDeAlguien = ({ persona, meta }: Cuida): boolean =>
+  persona !== null || meta?.clase === 'personas';
+
+function queCuida(t: TFunction, paso: Cuida): string {
+  if (paso.persona !== null) return t('camino.detalle.acercate', { nombre: paso.persona.nombre });
+  if (paso.meta === undefined || esDeAlguien(paso)) return t('camino.detalle.acercateAAlguien');
+  return t('camino.detalle.unRato', { nombre: nombreDeMeta(t, paso.meta) });
+}
+
 function detalleDe(t: TFunction, paso: Paso, legible: (hora: string) => string): string {
   const aQueHora = (hora: string | null): string | null => (hora === null ? null : legible(hora));
   switch (paso.que) {
@@ -72,6 +82,8 @@ function detalleDe(t: TFunction, paso: Paso, legible: (hora: string) => string):
       );
     case 'atiende':
       return juntar(paso.renglon.titulo, aQueHora(paso.renglon.hora));
+    case 'cuida':
+      return queCuida(t, paso);
   }
 }
 
@@ -87,8 +99,14 @@ function iconoDe(paso: Paso): NombreIcono {
       return 'persona';
     case 'atiende':
       return ICONO_DE_LO_QUE_SE_ATIENDE[paso.renglon.de] ?? 'calendario';
+    case 'cuida':
+      return esDeAlguien(paso) ? 'persona' : 'metas';
   }
 }
+
+/** «Lee». */
+export const verboDe = (t: TFunction, paso: Paso): string =>
+  t(`camino.pasos.${paso.que === 'cuida' && esDeAlguien(paso) ? 'acompana' : paso.que}`);
 
 export const dichoDelPaso = (
   t: TFunction,
@@ -97,7 +115,7 @@ export const dichoDelPaso = (
   legible: (hora: string) => string,
 ): DichoDelPaso => ({
   icono: iconoDe(paso),
-  verbo: t(`camino.pasos.${paso.que}`),
+  verbo: verboDe(t, paso),
   detalle: detalleDe(t, paso, legible),
   paraQue:
     paso.meta === undefined || paso.hecho

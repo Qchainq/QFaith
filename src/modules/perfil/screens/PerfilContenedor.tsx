@@ -42,6 +42,7 @@ import {
   useRevocarDispositivo,
   useSolicitarEliminacion,
 } from '../hooks/usePerfil';
+import { useHojaDelRetrato } from '../hooks/useHojaDelRetrato';
 import { usePropsDeAjustes } from '../hooks/usePropsDeAjustes';
 import { AvisosContenedor } from './AvisosContenedor';
 import { BloqueoContenedor } from './BloqueoContenedor';
@@ -106,6 +107,7 @@ export function PerfilContenedor({
   const semana = useLoHecho('semana', ahora ?? reloj);
   const suscripcion = useSuscripcionActual(pagos);
   const enPapelera = useCuantoEnPapelera();
+  const retrato = useHojaDelRetrato();
 
   const perfil = usePerfil(repositorio);
   const ajustes = usePropsDeAjustes(repositorio);
@@ -259,6 +261,7 @@ export function PerfilContenedor({
     <PantallaPerfil
       perfil={perfil.data ?? null}
       correo={correo}
+      retrato={retrato}
       eliminacionPendiente={pendiente.data ?? null}
       porDecidir={porDecidir}
       cargando={perfil.isPending}

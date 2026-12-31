@@ -14,7 +14,8 @@ import type { AccionDeIglesia } from '../use-cases/gestionIglesia';
 
 export interface PropsPantallaSolicitudes {
   readonly nombre: string;
-  readonly codigo: string;
+  /** Con el que se entra. Solo lo sabe quien la organiza. */
+  readonly codigo?: string;
   readonly solicitudes: readonly Solicitud[];
   readonly sinCargar: CargaFallida | null;
   readonly fallo: string | null;
@@ -57,7 +58,7 @@ export function PantallaSolicitudes({
               titulo={t('iglesia.organizar.sinSolicitudes.titulo')}
               mensaje={t('iglesia.organizar.sinSolicitudes.texto')}
             />
-            <CodigoDeIglesia nombre={nombre} codigo={codigo} />
+            {codigo === undefined ? null : <CodigoDeIglesia nombre={nombre} codigo={codigo} />}
           </>
         )}
       </Desplazable>

@@ -139,6 +139,11 @@ describe('cada clase de valor se lee en palabras', () => {
     expect(jornadas(null, null)).toBe('Horas con las que cuentas: Sin poner');
   });
 
+  it('de una foto, solo que está puesta: cuál es hay que verlo', () => {
+    expect(dato('foto', { clase: 'foto', foto: 'VW5hIGNhcmE=' })).toBe('Foto: puesta');
+    expect(dato('foto', { clase: 'vacio' })).toBe('Foto: Sin poner');
+  });
+
   it('de muchos días sueltos, los últimos y cuántos más hay', () => {
     const dias = Array.from({ length: 7 }, (_, i) => `2026-07-0${i + 1}`);
     const seLee = dato('category_code', { clase: 'fechas', dias });

@@ -11,7 +11,10 @@ import {
   type Hecho,
 } from './progreso';
 
-/** En el orden en que se eligen. */
+/**
+ * `respondidas` son las peticiones de oración de estos días: las que se dieron por respondidas y
+ * también las que se escribieron. Lo que se cuenta es lo escrito, y nunca cuánto se ora.
+ */
 export const COSAS_DE_LA_SEMANA = [
   'habitos',
   'lectura',
@@ -21,8 +24,6 @@ export const COSAS_DE_LA_SEMANA = [
   'diario',
 ] as const;
 export type CosaDeLaSemana = (typeof COSAS_DE_LA_SEMANA)[number];
-
-export const INDICADORES_COMO_MUCHO = 3;
 
 export interface Indicador {
   readonly que: CosaDeLaSemana;
@@ -36,7 +37,7 @@ export interface DiaDeLaSemana {
 }
 
 export interface Semana {
-  /** Tres como mucho. Vacío si aún no hay nada que contar. */
+  /** Todo lo que hay. Cuáles se ven lo dice `columnasDeLaSemana`. Vacío si no hay nada. */
   readonly indicadores: readonly Indicador[];
   /** Siete, con hoy al final. */
   readonly dias: readonly DiaDeLaSemana[];
@@ -49,6 +50,10 @@ export interface Semana {
 export function contarLaSemana(hechos: readonly Hecho[], hoy: string): Semana {
   const deEstos = entreDias(hechos, desdeCuando('semana', hoy), hoy);
   const de = (...cuales: readonly CosaHecha[]) => deEstos.filter(({ que }) => cuales.includes(que));
+  // La que se escribió y se respondió estos mismos días es una, y no dos.
+  const peticiones = new Set(
+    de('peticiones', 'oraciones').map((hecho) => hecho.de?.id ?? hecho.cuando),
+  );
 
   const veces: Readonly<Record<CosaDeLaSemana, number>> = {
     habitos: de('habitos').length,
@@ -56,15 +61,16 @@ export function contarLaSemana(hechos: readonly Hecho[], hoy: string): Semana {
     personas: de('encuentros').length,
     // Lo que alguien se propuso en un sermón también está en sus tareas.
     tareas: de('tareas', 'propositos').length,
-    respondidas: de('oraciones').length,
+    respondidas: peticiones.size,
     diario: de('diario').length,
   };
 
   const conAlgo = diasConAlgo(deEstos);
   return {
-    indicadores: COSAS_DE_LA_SEMANA.filter((que) => veces[que] > 0)
-      .slice(0, INDICADORES_COMO_MUCHO)
-      .map((que) => ({ que, cuantos: veces[que] })),
+    indicadores: COSAS_DE_LA_SEMANA.filter((que) => veces[que] > 0).map((que) => ({
+      que,
+      cuantos: veces[que],
+    })),
     dias: diasDelPeriodo('semana', hoy).map((dia) => ({ dia, conAlgo: conAlgo.has(dia) })),
   };
 }

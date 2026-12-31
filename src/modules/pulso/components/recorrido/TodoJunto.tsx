@@ -3,7 +3,6 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
@@ -16,6 +15,7 @@ import type { NombreTinte } from '@shared/theme/tokens';
 
 import { acompanamientoDe, type Despues, type EstadoPulso } from '../../models/pulso';
 import type { PasoDelPulso } from '../../models/recorrido';
+import { CambiarOContar } from './CambiarOContar';
 import { ParaNoEstarASolas, PorSiQuieresHablar } from './ParaNoEstarASolas';
 
 const ASPECTO: Readonly<
@@ -37,6 +37,7 @@ export interface PropsTodoJunto {
   readonly conAlguien: boolean;
   readonly alAbrir: (paso: PasoDelPulso) => void;
   readonly alCambiar: () => void;
+  readonly alContar?: (() => void) | undefined;
   readonly alHablar: () => void;
   readonly alAbrirMiProceso?: (() => void) | undefined;
 }
@@ -48,6 +49,7 @@ export function TodoJunto({
   conAlguien,
   alAbrir,
   alCambiar,
+  alContar,
   alHablar,
   alAbrirMiProceso,
 }: PropsTodoJunto) {
@@ -83,7 +85,7 @@ export function TodoJunto({
         ))}
       </GrupoFilas>
       <View style={{ gap: espaciado.xs }}>
-        <Boton variante="texto" color="azul" etiqueta={t('pulso.cambiar')} onPress={alCambiar} />
+        <CambiarOContar alCambiar={alCambiar} alContar={alContar} />
         <NotaPrivada texto={t('pulso.noEsDiagnostico')} />
       </View>
     </Desplazable>

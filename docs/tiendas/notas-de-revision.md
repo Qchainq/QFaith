@@ -53,7 +53,7 @@ They can share a prayer request or a short thought about a group Bible reading, 
 - Filtering: text is checked on the phone before it is shared, for insults, slurs and threats, in English and Spanish. What a church publishes, and the names people use, cannot be posted with them. In a prayer or thought, which are end-to-end encrypted and go only to people of one's own church, the writer is warned first. To try it: use any swear word as the name of a church group.
 
 PERMISSIONS
-Asked only when needed; the app works without them. Camera and photos: add a picture to an entry. Microphone: record a voice note. Notifications: reminders the person sets, scheduled on the device, with no private text on the lock screen. Face ID: open the app.
+Asked only when needed; the app works without them. Camera and photos: add a picture to an entry or to the profile. Microphone: record a voice note. Notifications: reminders the person sets, scheduled on the device, with no private text on the lock screen. Face ID: open the app.
 
 BIBLE TEXT
 Reina-Valera 1909, in the public domain.

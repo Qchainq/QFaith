@@ -61,21 +61,27 @@ function Senal({
   );
 }
 
-/** Lo que une el paso con lo que esa persona quiso cuidar. */
-function ParaTuMeta({ texto }: { readonly texto: string }) {
-  const { escena, espaciado } = useTema();
+/**
+ * Junto al verbo, que es de una meta suya. De cuál se dice en voz alta y al recorrerlo: escrito
+ * aquí, cada paso llevaría un renglón más.
+ */
+function TuMeta() {
+  const { t } = useTranslation();
+  const { escena, espaciado, radios } = useTema();
   return (
     <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: espaciado.xs + 2,
-        marginTop: espaciado.xs / 2,
+        gap: espaciado.xs,
+        paddingHorizontal: espaciado.sm,
+        borderRadius: radios.completo,
+        backgroundColor: escena.cristal,
       }}
     >
-      <Icono nombre="metas" color={escena.camino.dia} tamano={14} />
-      <Texto nivel="pie" style={{ flexShrink: 1, color: escena.sobre }}>
-        {texto}
+      <Icono nombre="metas" color={escena.camino.dia} tamano={12} />
+      <Texto nivel="pie" style={{ color: escena.sobre }}>
+        {t('camino.tuMeta')}
       </Texto>
     </View>
   );
@@ -85,7 +91,7 @@ export function PasosDelCamino({ pasos, alAbrir }: PropsPasosDelCamino) {
   const { t } = useTranslation();
   const { escena, espaciado } = useTema();
   const legible = useHoraLegible();
-  const aire = espaciado.sm - 1;
+  const aire = espaciado.xs + 1;
   return (
     <View>
       {pasos.map((paso, i) => {
@@ -120,13 +126,22 @@ export function PasosDelCamino({ pasos, alAbrir }: PropsPasosDelCamino) {
             >
               <Senal icono={icono} hecho={paso.hecho} lado={SENAL} />
               <View style={{ flex: 1, minHeight: SENAL, justifyContent: 'center' }}>
-                <Texto nivel="boton" style={{ color: escena.sobre }}>
-                  {verbo}
-                </Texto>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    columnGap: espaciado.sm,
+                  }}
+                >
+                  <Texto nivel="boton" style={{ color: escena.sobre }}>
+                    {verbo}
+                  </Texto>
+                  {paraQue === null ? null : <TuMeta />}
+                </View>
                 <Texto nivel="nota" style={{ color: escena.sobre }}>
                   {detalle}
                 </Texto>
-                {paraQue === null ? null : <ParaTuMeta texto={paraQue} />}
               </View>
             </Pulsable>
           </View>
@@ -172,7 +187,7 @@ export function PasosRecorridos({ pasos, alAbrir }: PropsPasosDelCamino) {
 /** Mientras se prepara, el mismo sitio: al llegar no se mueve lo de debajo. */
 export function SitioDeLosPasos({ cuantos }: { readonly cuantos: number }) {
   const { escena, espaciado, radios } = useTema();
-  const aire = espaciado.sm - 1;
+  const aire = espaciado.xs + 1;
   return (
     <View {...CALLADO}>
       {Array.from({ length: cuantos }, (_, i) => (

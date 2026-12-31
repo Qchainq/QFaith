@@ -1,33 +1,34 @@
-// Las personas, en Inicio: pocas, y con una razón que se pueda leer con cualquiera al lado.
+// Una persona, en Inicio, con una razón que se pueda leer con cualquiera al lado. Va en «Tu día
+// en orden», con lo demás del día.
 import { useTranslation } from 'react-i18next';
 
-import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 
 import type { EnInicio, LoQueSeDiceEnInicio } from '../use-cases/enInicio';
 import { ES_LA_UNA } from './aspecto';
 import { FilaDePersona } from './FilaDePersona';
 
-export interface PropsPersonasEnInicio {
-  readonly quienes: readonly EnInicio[];
+export interface PropsPersonaEnInicio {
+  readonly quien: EnInicio;
   readonly alAbrir: (id: string) => void;
 }
 
-export function PersonasEnInicio({ quienes, alAbrir }: PropsPersonasEnInicio) {
+export function PersonaEnInicio({
+  quien: {
+    persona: { id, nombre },
+    dice,
+  },
+  alAbrir,
+}: PropsPersonaEnInicio) {
   const { t } = useTranslation();
   const decir = useLoQueSeDiceEnInicio();
   return (
-    <GrupoFilas>
-      {quienes.map(({ persona: { id, nombre }, dice }) => (
-        <FilaDePersona
-          key={id}
-          nombre={nombre}
-          nombreParaLeer={t('inicio.personas.abrir', { nombre })}
-          linea={decir(dice)}
-          alAbrir={() => alAbrir(id)}
-        />
-      ))}
-    </GrupoFilas>
+    <FilaDePersona
+      nombre={nombre}
+      nombreParaLeer={t('inicio.personas.abrir', { nombre })}
+      linea={decir(dice)}
+      alAbrir={() => alAbrir(id)}
+    />
   );
 }
 

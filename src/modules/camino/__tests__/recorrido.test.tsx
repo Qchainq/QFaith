@@ -19,6 +19,9 @@ import {
   USUARIO,
 } from '@modules/biblia/__tests__/pestanaBiblia';
 import { fuera } from '@modules/biblia/__tests__/servidorDeBiblias';
+import { formularioDe } from '@modules/metas/models/meta';
+import { crearRepositorioMetas } from '@modules/metas/repositories/repositorioMetas';
+import { guardarMeta } from '@modules/metas/use-cases/gestionMetas';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
 import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
@@ -57,7 +60,7 @@ const enUnTelefono = (width: number, height: number, fontScale: number): void =>
 // Lo que eligió en «Personalizar». Se prueba en su sitio; aquí solo importa lo que sale de ello.
 let mockInicio: ContenidoMiInicio;
 jest.mock('@modules/inicio/hooks/useMiExperiencia', () => ({
-  useMiExperiencia: () => ({ experiencia: 'personal', inicio: mockInicio }),
+  useMiExperiencia: () => ({ experiencia: 'espiritual', inicio: mockInicio }),
 }));
 
 // Un lunes: se lee Juan 3, que la Biblia de mentira tiene, y se ora para agradecer.
@@ -72,6 +75,8 @@ const acciones = {
   alLeerDelPlan: jest.fn(),
   alLeer: jest.fn(),
   alAbrirPersona: jest.fn(),
+  alAbrirPersonas: jest.fn(),
+  alAbrirMeta: jest.fn(),
   alAbrirDelDia: jest.fn(),
   alAbrirEntrada: jest.fn(),
 };
@@ -387,6 +392,46 @@ describe('atender', () => {
     expect(boton(saltar)).toBeNull();
     await pulsar(seguir);
     expect(await titulo(final.acabado)).toBeOnTheScreen();
+  });
+});
+
+describe('cuidar lo que eligió', () => {
+  const metas = () =>
+    crearRepositorioMetas({
+      ...cuenta.sincronizacion,
+      clave: () => claveDeDominio('habito'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  const poner = (cambio: Parameters<typeof formularioDe>[0]) =>
+    guardarMeta(metas(), formularioDe(cambio), HOY);
+  beforeEach(() => {
+    mockInicio = { ...mockInicio, pasos: ['atiende'] };
+  });
+
+  it('su meta, con para qué la quiso, y se da por hecha ahí mismo', async () => {
+    const { id } = await poner({ clase: 'propia', titulo: 'Caminar', porque: 'Tener paz' });
+    montar();
+    expect(await titulo('Caminar')).toBeOnTheScreen();
+    expect(
+      screen.getByText(es.camino.cuida.porque.replace('{{porque}}', 'Tener paz')),
+    ).toBeOnTheScreen();
+    await pulsar(recorrido.miMeta);
+    expect(acciones.alAbrirMeta).toHaveBeenCalledWith(id);
+
+    await pulsar(recorrido.yaEsta);
+    await waitFor(() => expect(boton(recorrido.yaEsta)).toBeNull());
+    const { todos } = await metas().leer();
+    expect(todos[0]?.marcas).toHaveLength(1);
+    await pulsar(seguir);
+    expect(await titulo(final.acabado)).toBeOnTheScreen();
+  });
+
+  it('acercarse a alguien, sin decir a quién si no se sabe, lleva a sus personas', async () => {
+    await poner({ clase: 'personas', titulo: '' });
+    montar();
+    expect(await titulo(es.camino.cuida.alguien.titulo)).toBeOnTheScreen();
+    await pulsar(recorrido.misPersonas);
+    expect(acciones.alAbrirPersonas).toHaveBeenCalledTimes(1);
   });
 });
 

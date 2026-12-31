@@ -21,7 +21,7 @@ export interface PropsLoPorMarcar {
 }
 
 /** Con más, Inicio vuelve a ser una lista de pendientes. */
-const CABEN = 3;
+const CABEN = 2;
 const CIRCULO = 26;
 
 export function LoPorMarcar({ lista, alMarcar }: PropsLoPorMarcar) {
@@ -38,7 +38,8 @@ export function LoPorMarcar({ lista, alMarcar }: PropsLoPorMarcar) {
       </View>
     );
   }
-  const seVen = enteras ? lista : lista.slice(0, CABEN);
+  // Decir que queda una ocupa lo mismo que enseñarla.
+  const seVen = enteras || lista.length === CABEN + 1 ? lista : lista.slice(0, CABEN);
   const otras = lista.length - seVen.length;
   return (
     // Cada línea ya trae su aire.

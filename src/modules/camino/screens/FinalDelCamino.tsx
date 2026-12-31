@@ -14,7 +14,8 @@ import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
-import { DeNoche, Frase, type EnElRecorrido } from '../components/DeNoche';
+import { DeNoche, Frase, type EnElRecorrido } from '@shared/components/DeNoche';
+import { verboDe } from '../components/dichoDelPaso';
 import type { Paso } from '../models/camino';
 
 export interface PropsFinalDelCamino extends Pick<EnElRecorrido, 'alAtras' | 'alCerrar'> {
@@ -52,7 +53,7 @@ export function FinalDelCamino({
           ? []
           : [
               {
-                etiqueta: t('camino.final.queda', { paso: t(`camino.pasos.${queda.paso.que}`) }),
+                etiqueta: t('camino.final.queda', { paso: verboDe(t, queda.paso) }),
                 alPulsar: queda.alIr,
               },
             ]

@@ -61,6 +61,7 @@ const conAlgo: PropsHerramienta = {
     semanas: new Map(),
     dias: new Map(),
     inicio: MI_INICIO_SUPUESTO,
+    retrato: null,
     ilegibles: 0,
     cargando: false,
     sinCargar: null,

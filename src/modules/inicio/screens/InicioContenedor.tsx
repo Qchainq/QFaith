@@ -28,8 +28,8 @@ import {
 } from '@modules/notificaciones/hooks/useRecordatorios';
 import { useCuantasEsperan } from '@modules/iglesia/hooks/useIglesia';
 import { useHoySi } from '@modules/metas/hooks/useHoySi';
-import { useMetas } from '@modules/metas/hooks/useMetas';
-import { claveDeSugerida } from '@modules/metas/models/clave';
+import { useGuardarMeta, useMetas } from '@modules/metas/hooks/useMetas';
+import { SUGERENCIAS } from '@modules/metas/models/meta';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
 import { useQuienesEnInicio } from '@modules/personas/hooks/useQuienesEnInicio';
 import { useLecturaDeHoy } from '@modules/planes/hooks/useLecturaDeHoy';
@@ -42,7 +42,7 @@ import {
   useSeHaReflexionadoHoy,
 } from '@modules/reflexion/hooks/useReflexiones';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
-import { useIntento } from '@shared/errores/fallos';
+import { falloDeLoUltimo, useIntento } from '@shared/errores/fallos';
 import { moverDia } from '@shared/i18n/calendario';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
@@ -117,6 +117,7 @@ export function InicioContenedor({
   const semana = useTuSemana(recientes, ahora);
   const deMetas = useMetas(recientes, ahora);
   const { alternar: alMarcarMeta, ...delHoySi } = useHoySi();
+  const cuidar = useGuardarMeta();
   const compartir = useIntento();
   const mio = useMiExperiencia();
   const personas = useQuienesEnInicio({ hoy, hora: horaDe(ahora.toISOString()) });
@@ -152,6 +153,8 @@ export function InicioContenedor({
     importantes,
     lectura,
     estado: pulso.data?.estado ?? null,
+    deMetas,
+    enInicio: personas,
     experiencia: mio.experiencia,
     inicio: mio.inicio,
   });
@@ -178,6 +181,7 @@ export function InicioContenedor({
   return (
     <PantallaInicio
       nombre={perfil.data?.nombre ?? null}
+      foto={organizado.retrato}
       fecha={diaDeLaSemanaLegible(hoy, i18n.language)}
       pulso={pulso.data?.estado ?? null}
       despues={pulso.data?.despues ?? null}
@@ -196,7 +200,7 @@ export function InicioContenedor({
       reflexionDeLaSemana={
         reflexion === undefined ? null : reflexion === null ? 'porHacer' : 'hecha'
       }
-      personas={personas}
+      personas={personas ?? []}
       predicaciones={hay.predicaciones ?? []}
       accesos={mio.accesos}
       reflexionado={reflexionado}
@@ -223,7 +227,14 @@ export function InicioContenedor({
           />
         )
       }
-      fallo={delMarcar.fallo ?? delHoySi.fallo ?? favorito.fallo ?? mio.fallo ?? compartir.error}
+      fallo={
+        delMarcar.fallo ??
+        delHoySi.fallo ??
+        favorito.fallo ??
+        falloDeLoUltimo([cuidar, 'errores.cambio']) ??
+        mio.fallo ??
+        compartir.error
+      }
       ahora={ahora}
       alMarcar={marcar}
       alAbrirPerfil={yendose(acciones.alAbrirPerfil)}
@@ -249,9 +260,11 @@ export function InicioContenedor({
       alAbrirCifra={yendose(abrirLoDe)}
       alAbrirMeta={({ meta }) => alAbrirMetas(meta.id)}
       alMarcarMeta={(contada) => alMarcarMeta(contada, hoy)}
-      alPonerMeta={(clase) =>
-        alAbrirMetas(clase === undefined ? CLAVE_NUEVO : claveDeSugerida(clase))
-      }
+      alCuidar={(clase) => {
+        const sugerida = SUGERENCIAS.find((una) => una.clase === clase);
+        if (sugerida !== undefined) cuidar.mutate({ ...sugerida, marca: null });
+      }}
+      alPonerMeta={() => alAbrirMetas(CLAVE_NUEVO)}
       alGuardarVersiculo={favorito.alternar}
       alCompartirVersiculo={() => {
         if (versiculo === null || versiculo === undefined) return;

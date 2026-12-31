@@ -1,4 +1,5 @@
-// Quiénes salen hoy en Inicio. Ninguna, si se quitaron o si todavía no se sabe bien.
+// Quiénes salen hoy en Inicio. Ninguna, si se quitaron o si no se ha podido leer algo suyo, y
+// `undefined` mientras se lee: el camino de hoy puede empezar por una de ellas.
 import { useMemo } from 'react';
 
 import { moverDia } from '@shared/i18n/calendario';
@@ -10,14 +11,15 @@ import { useLoSuyo } from './useLoSuyo';
 import { useSalenEnInicio } from './useSalenEnInicio';
 import { useSusAcompanamientos } from './useSusAcompanamientos';
 
-export function useQuienesEnInicio({ hoy, hora }: Momento): readonly EnInicio[] {
-  const { salen } = useSalenEnInicio();
+export function useQuienesEnInicio({ hoy, hora }: Momento): readonly EnInicio[] | undefined {
+  const { salen, porSaber } = useSalenEnInicio();
   const { personas, reparto, cargando, sinCargar, faltaAlgo } = useLoSuyo();
   const { suyos, cargando: sinSaber } = useSusAcompanamientos();
   // Sin haber abierto las citas se propondría escribir a quien se ve esta tarde.
-  const seSabe =
-    salen === true && !cargando && !sinSaber && sinCargar === null && faltaAlgo === null;
+  const porLlegar = porSaber || (salen === true && (cargando || sinSaber));
+  const seSabe = salen === true && sinCargar === null && faltaAlgo === null;
   return useMemo(() => {
+    if (porLlegar) return undefined;
     if (!seSabe) return [];
     const momento = { hoy, hora };
     return quienesEnInicio(
@@ -27,5 +29,5 @@ export function useQuienesEnInicio({ hoy, hora }: Momento): readonly EnInicio[] 
       }),
       hoy,
     );
-  }, [seSabe, personas, reparto, suyos, hoy, hora]);
+  }, [porLlegar, seSabe, personas, reparto, suyos, hoy, hora]);
 }

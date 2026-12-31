@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { Monograma } from '@shared/components/Monograma';
 import { Texto, type PropsTexto } from '@shared/components/Texto';
 import type { Descripcion } from '@shared/services/contenido/describirContenido';
 import { compararTextos } from '@shared/services/contenido/diferencias';
@@ -66,13 +67,26 @@ export function VersionDescrita({ version, otra, sinTitulo }: PropsVersionDescri
           {textoDelDato(t, i18n.language, identidad)}
         </Texto>
       )}
-      {datosDistintos.map((dato) => (
-        <Texto key={dato.campo} nivel="nota">
-          <Texto nivel="nota" style={{ backgroundColor: colores.subrayados.amarillo }}>
-            {textoDelDato(t, i18n.language, dato)}
+      {datosDistintos.map((dato) =>
+        dato.valor.clase === 'foto' ? (
+          // «Foto: puesta» se leería igual en las dos: para elegir hay que verlas.
+          <View
+            key={dato.campo}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={textoDelDato(t, i18n.language, dato)}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            <Monograma nombre={null} foto={dato.valor.foto} tamano="grande" />
+          </View>
+        ) : (
+          <Texto key={dato.campo} nivel="nota">
+            <Texto nivel="nota" style={{ backgroundColor: colores.subrayados.amarillo }}>
+              {textoDelDato(t, i18n.language, dato)}
+            </Texto>
           </Texto>
-        </Texto>
-      ))}
+        ),
+      )}
     </View>
   );
 }

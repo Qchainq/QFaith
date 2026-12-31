@@ -11,8 +11,10 @@ import { generarUuidConClave } from '@shared/services/crypto/aleatoriedad';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
 import {
+  esquemaFoto,
   HORARIO_SUPUESTO,
   MI_INICIO_SUPUESTO,
+  SIN_RETRATO,
   type ContenidoDiaPreparado,
   type ContenidoHorario,
   type ContenidoMiInicio,
@@ -61,6 +63,8 @@ export interface Organizado {
   readonly dias: ReadonlyMap<string, ContenidoDiaPreparado>;
   /** Cómo quiere que le acompañe Inicio, o lo que vale mientras no lo diga. */
   readonly inicio: ContenidoMiInicio;
+  /** Su foto, en base64. `null` si no tiene, o mientras se abre. */
+  readonly retrato: string | null;
   readonly ilegibles: number;
   readonly cargando: boolean;
   readonly sinCargar: CargaFallida | null;
@@ -85,9 +89,11 @@ export function useOrganizado(): Organizado {
     const dias = new Map<string, ContenidoDiaPreparado>();
     let horario: ContenidoHorario | null = null;
     let inicio: ContenidoMiInicio = MI_INICIO_SUPUESTO;
+    let retrato: string | null = null;
     for (const uno of todos) {
       if (uno.clase === 'horario') horario = uno;
       else if (uno.clase === 'inicio') inicio = uno;
+      else if (uno.clase === 'retrato') retrato = uno.foto;
       else if (uno.clase === 'semana') semanas.set(uno.lunes, uno);
       else dias.set(uno.dia, uno);
     }
@@ -97,6 +103,7 @@ export function useOrganizado(): Organizado {
       semanas,
       dias,
       inicio,
+      retrato,
     };
   }, [todos]);
   return {
@@ -134,6 +141,22 @@ export function useCambiarMiInicio() {
     mutationFn: (cambio: SinClase<ContenidoMiInicio>) =>
       repositorio.cambiar(MI_INICIO_SUPUESTO, (suyo) => ({ ...suyo, ...cambio })),
     onSuccess: refrescar,
+  });
+}
+
+/** Pone una foto, o la quita con `null`. La de antes no se guarda en ningún sitio. */
+export function useGuardarRetrato() {
+  const repositorio = useRepositorioOrganizacion();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: async (foto: string | null) =>
+      repositorio.cambiar(SIN_RETRATO, (suyo) => ({
+        ...suyo,
+        // Una que no valga se leería como ninguna, y se llevaría por delante la que hay.
+        foto: foto === null ? null : esquemaFoto.parse(foto),
+      })),
+    onSuccess: refrescar,
+    gcTime: 0,
   });
 }
 

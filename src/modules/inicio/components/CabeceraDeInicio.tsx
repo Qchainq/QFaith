@@ -25,8 +25,8 @@ const ALTO_JUSTO = 600;
 /** Más estrecha, el día no cabe en un renglón al lado de los botones. */
 const ANCHO_JUSTO = 360;
 const MEDIDAS = {
-  normal: { cumbres: 66, cielo: 150, astro: 22 },
-  justa: { cumbres: 48, cielo: 124, astro: 18 },
+  normal: { cumbres: 50, cielo: 132, astro: 20 },
+  justa: { cumbres: 42, cielo: 118, astro: 17 },
 } as const;
 /** Lo que asoma el sol por encima de lo más alto de las cumbres, en partes de sí mismo. */
 const ASOMA: Readonly<Record<HoraDelCielo, number>> = {
@@ -44,6 +44,8 @@ export interface PropsCabeceraDeInicio {
   readonly fecha: string;
   readonly frase: string;
   readonly nombre: string | null;
+  /** La suya, si la ha puesto. Sin ella, su inicial. */
+  readonly foto: string | null;
   readonly hora: HoraDelCielo;
   /** Cuánto se mete lo primero en el paisaje. */
   readonly montado: number;
@@ -56,6 +58,7 @@ export function CabeceraDeInicio({
   fecha,
   frase,
   nombre,
+  foto,
   hora,
   montado,
   alBuscar,
@@ -115,14 +118,14 @@ export function CabeceraDeInicio({
             <Icono nombre="buscar" color={escena.sobre} tamano={19} />
           </Pulsable>
           <Pulsable onPress={alAbrirPerfil} accessibilityLabel={t('inicio.abrirPerfil')}>
-            <Monograma nombre={nombre} enBlanco />
+            <Monograma nombre={nombre} foto={foto} enBlanco />
           </Pulsable>
         </View>
         <Texto
           nivel="tituloPrincipal"
           serif
           accessibilityRole="header"
-          style={{ marginTop: justa ? 2 : 8, color: escena.sobre }}
+          style={{ marginTop: justa ? 0 : 4, color: escena.sobre }}
         >
           {saludo}
         </Texto>

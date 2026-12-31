@@ -35,6 +35,7 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
 }));
 
 const { personas, accesos, tuDia } = es.inicio;
+const { detalle, pasos } = es.camino;
 const sinIglesia = { misIglesias: async () => [], misMembresias: async () => [] } as never;
 const nada = () => undefined;
 const HOY = '2026-12-29';
@@ -151,6 +152,20 @@ describe('de quien se lleva algo delicado', () => {
     ['se ora por ella', async () => void (await todo.ponerPeticion('Está enfermo'))],
   ])('si %s, solo sale una frase que vale para cualquiera', async (_, poner) => {
     await poner(await todo.ponerPersona('Marta'));
+    await abrirInicio();
+    // Es a quien le toca, y por eso está en el camino: no se dice otra vez más abajo.
+    const acercate = `${pasos.acompana}. ${detalle.acercate.replace('{{nombre}}', 'Marta')}`;
+    expect(await screen.findByRole('button', { name: acercate })).toBeTruthy();
+    expect(boton(fila('Marta'))).toBeNull();
+    expect(loQueSeLee()).not.toMatch(NADA_DE_ESTO);
+  });
+
+  it('si no cabe en el camino se le dice en el día, y con la misma frase', async () => {
+    const id = await todo.ponerPersona('Marta');
+    await todo.participa(id, { hablar: { id: 'h', dia: HOY } });
+    await todo.ponerPersona('Teo');
+    // Con quien ya se ve hoy ocupa el sitio.
+    await todo.ponerApunte({ titulo: 'Café', personas: ['Teo'], fecha: HOY, hora: '23:00' });
     await abrirInicio();
     expect(loQueDice('Marta')).toBe(personas.escribirle);
     expect(loQueSeLee()).not.toMatch(NADA_DE_ESTO);

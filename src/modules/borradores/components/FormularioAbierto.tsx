@@ -53,6 +53,8 @@ export interface PropsFormularioAbierto<V, R> {
   readonly titulo: string;
   /** La de la pantalla que se va a abrir: la misma mientras tanto, para que no salte. */
   readonly forma?: FormaDePantalla;
+  /** Lo que se ve mientras se abre, si lo que viene no es un formulario. */
+  readonly mientras?: ReactNode;
   readonly alVolver?: () => void;
   /** Al abrirse y cada vez que cambia si hay algo sin guardar. */
   readonly alTocar?: (sinGuardar: boolean) => void;
@@ -78,7 +80,7 @@ const laMisma = (clave: string): string => clave;
 export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
   const { tipo, clave, esquema, registro, buscar, idDe = laMisma } = props;
   const { titulo, siFalla, siNoEsta } = props;
-  const { alVolver, forma = 'formulario' } = props;
+  const { alVolver, mientras, forma = 'formulario' } = props;
   const repositorio = useRepositorioBorradores();
   const { almacen, usuarioId } = useSincronizacion();
 
@@ -106,7 +108,9 @@ export function FormularioAbierto<V, R>(props: PropsFormularioAbierto<V, R>) {
     return <PantallaConError titulo={titulo} carga={sinCargar} {...salida} />;
   }
   // Son milésimas: un indicador de carga solo parpadearía.
-  if (lectura.data === undefined) return <PantallaBase titulo={titulo} forma={forma} {...salida} />;
+  if (lectura.data === undefined) {
+    return mientras ?? <PantallaBase titulo={titulo} forma={forma} {...salida} />;
+  }
 
   const { registro: encontrado, borrador } = lectura.data;
   const hayAlgo = encontrado !== undefined || borrador.contenido !== null || borrador.ilegible;

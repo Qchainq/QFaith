@@ -94,11 +94,9 @@ describe('los accesos', () => {
 });
 
 describe('los pasos del camino', () => {
-  it('sin elegir, los de su experiencia; si no, los suyos', () => {
-    expect(pasosDe('espiritual', null)).toEqual(['lee', 'ora', 'reflexiona']);
-    expect(pasosDe('discipulado', null)).toEqual([...PASOS_DEL_CAMINO]);
-    expect(pasosDe('liderazgo', null)).toEqual([...PASOS_DEL_CAMINO]);
-    expect(pasosDe('liderazgo', ['ora'])).toEqual(['ora']);
+  it('sin elegir, de todo; si no, los suyos', () => {
+    expect(pasosDe(null)).toEqual([...PASOS_DEL_CAMINO]);
+    expect(pasosDe(['ora'])).toEqual(['ora']);
   });
 
   it('se ponen en el orden en que se recorren, y el último no se quita', () => {

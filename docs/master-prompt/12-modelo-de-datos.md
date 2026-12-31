@@ -106,6 +106,9 @@ deleted_at           TIMESTAMPTZ NULL
 completa si no es necesaria. El correo se obtendrá desde Auth. El perfil no
 contendrá información espiritual privada.
 
+`avatar_path` **no se usa**: apuntaría a un archivo que el servidor puede abrir. La foto de perfil
+va cifrada en `agenda_plans` (61).
+
 **Índices:** `account_status`, `created_at`
 
 Cada persona escribe su perfil, pero no `account_status` ni las fechas (migración
@@ -1393,15 +1396,20 @@ miniatura y 4 KB lo demás (0045).
 
 Cómo organiza alguien su tiempo (0046): con qué horas cuenta cada día y cuál descansa, las semanas
 que ha preparado, lo que más le importa de un día y cómo quiere que le acompañe Inicio (para qué lo
-quiere, los pasos de su camino, su ritmo y sus accesos). Los mismos campos que `encounters`, y ninguno
-suelto.
+quiere, los pasos de su camino, su ritmo y sus accesos). Y su foto de perfil. Los mismos campos que
+`encounters`, y ninguno suelto.
 
 **Reglas:**
 
-- **Una tabla para las cuatro cosas, y cuál es cada fila va cifrado.** Una columna con la clase
+- **Una tabla para las cinco cosas, y cuál es cada fila va cifrado.** Una columna con la clase
   diría quién prepara su semana y quién no; otra con el día, cuáles.
 - Lo de Inicio va aquí y no en `user_settings`, que va en claro: diría quién lidera a otros y quién no.
   Al juntar dos teléfonos no se pregunta: son ajustes, y no hay nada escrito que perder.
+- La foto de perfil es un JPEG cuadrado de 256 puntos como mucho, sin lo que la cámara escribió
+  dentro. **Solo la ve su dueño**: ni su iglesia, ni quien le acompaña, ni a quienes acompaña. Está
+  aquí porque ya va cifrada entera y hay una sola, sin necesitar otra tabla. Si se pone una distinta
+  en cada teléfono, se pregunta enseñando las dos; si en uno se quitó, se queda la que hay. En la
+  copia que alguien se lleva va como un archivo aparte.
 - El identificador sale de un código con clave, como el de `encounters`: dos teléfonos sin conexión
   hablan de la misma semana, y sin la clave no se sabe de cuál.
 - Las citas y las tareas que salen de preparar la semana son de `agenda_items`. Aquí no se copian.

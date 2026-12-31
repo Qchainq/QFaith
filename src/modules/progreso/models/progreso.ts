@@ -19,6 +19,9 @@ export const COSAS_HECHAS = [
   /** Ratos con alguien: las citas que ya pasaron, y los apuntados a mano en una meta. */
   'encuentros',
   'tareas',
+  /** Las que se han escrito. Cuánto se ora no se mide, ni aquí ni en ningún sitio. */
+  'peticiones',
+  /** Las que se dieron por respondidas. */
   'oraciones',
   'memoriales',
   'diario',

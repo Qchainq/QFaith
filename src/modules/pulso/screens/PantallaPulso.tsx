@@ -11,6 +11,7 @@
 //     mejor a peor.
 //   · **No hay racha ni historial de estados en portada.** Ver «llevas cuatro
 //     días triste» no ayuda a nadie a estar mejor.
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -30,6 +31,7 @@ import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { esLetraGrande } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { Entrando } from '../components/recorrido/Entrando';
 import { RejillaDeAnimos } from '../components/RejillaDeAnimos';
 import type { EstadoPulso, FormularioPulso, Pulso } from '../models/pulso';
 
@@ -41,8 +43,13 @@ export interface PropsPantallaPulso {
   readonly cargando?: boolean;
   /** Dónde queda a salvo lo que se escribe mientras no se guarda. */
   readonly aMedias?: AMedias<FormularioPulso>;
-  /** Lo que ya venía tocado de Inicio. Aún no está guardado. */
+  /**
+   * Lo que se acaba de tocar en Inicio: se guarda sin pedir nada más. Aquí solo se ve si había
+   * una nota a medias, que hay que decidir qué hacer con ella, o si no se pudo guardar.
+   */
   readonly elegido?: EstadoPulso | null;
+  /** Se viene a contar algo: se empieza en el campo. */
+  readonly aContar?: boolean;
   readonly alResponder: (estado: EstadoPulso, nota: string) => Promise<void>;
   /** Se ha empezado a responder. */
   readonly alEmpezar: () => void;
@@ -71,6 +78,7 @@ export function PantallaPulso({ cargando = false, ...props }: PropsPantallaPulso
 function EditorPulso({
   pulso,
   elegido: tocado = null,
+  aContar = false,
   otroDia = null,
   aMedias,
   alEmpezar,
@@ -115,6 +123,19 @@ function EditorPulso({
       await alResponder(elegido, sinCampo ? '' : nota);
       if (!sinCampo) await descartar();
     }, 'errores.guardar');
+
+  const [deUnToque, setDeUnToque] = useState(
+    tocado !== null && aMedias?.contenido === null && !aMedias.ilegible,
+  );
+  const yaFue = useRef(false);
+  useEffect(() => {
+    if (!deUnToque || yaFue.current || tocado === null) return;
+    yaFue.current = true;
+    void guardar(tocado).then((guardado) => {
+      if (!guardado) setDeUnToque(false);
+    });
+  });
+  if (deUnToque && tocado !== null) return <Entrando estado={tocado} />;
 
   return (
     <PantallaBase
@@ -171,6 +192,7 @@ function EditorPulso({
         ) : (
           <CampoTexto
             enPildora="editar"
+            autoFocus={aContar}
             etiqueta={t('pulso.campoNota')}
             placeholder={t('pulso.campoNota')}
             value={nota}

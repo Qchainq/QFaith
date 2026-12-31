@@ -64,7 +64,6 @@ import { PredicacionesContenedor } from '@modules/predicaciones/screens/Predicac
 import type { CosaHecha } from '@modules/progreso/models/progreso';
 import { LoVividoEstosDias } from '@modules/progreso/components/LoVividoEstosDias';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
-import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { claveDeReflexion, leerClaveDeReflexion } from '@modules/reflexion/models/clave';
 import { ReflexionContenedor } from '@modules/reflexion/screens/ReflexionContenedor';
 import { claveDeAccion } from '@modules/sermones/models/sermon';
@@ -92,6 +91,7 @@ import type { DeQueEsLaReflexion } from '@shared/services/contenido/reflexionGua
 import { BarraDePestanas } from './BarraDePestanas';
 import type { Creable } from './MenuCrear';
 import { PestanaBiblia } from './PestanaBiblia';
+import { PulsoConCamino } from './PulsoConCamino';
 import { RescateDePantalla } from './Rescate';
 
 const Pestanas = createBottomTabNavigator<PestanasParamList>();
@@ -123,6 +123,7 @@ const DONDE_SE_HACE = {
   planes: 'Planes',
   encuentros: 'Personas',
   tareas: 'Agenda',
+  peticiones: 'Oracion',
   oraciones: 'Oracion',
   memoriales: 'Memorial',
   diario: 'Diario',
@@ -668,6 +669,8 @@ function NavegacionInicio({
             alLeerDelPlan={(clave, capitulo) => leerDelPlan(navigation, clave, capitulo)}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
             alAbrirPersona={(id) => abrirPersona(navigation, id)}
+            alAbrirPersonas={() => abrirModulo(navigation, 'personas')}
+            alAbrirMeta={(id) => abrirMeta(navigation, id)}
             alAbrirDelDia={(renglon) => {
               const pestanas = pestanasDe(navigation);
               if (pestanas !== undefined) abrirDelDia(pestanas.navigate, renglon, false);
@@ -891,7 +894,7 @@ function NavegacionInicio({
       </PilaInicio.Screen>
       <PilaInicio.Screen name="Pulso" options={{ title: t('pulso.titulo'), headerShown: false }}>
         {({ route, navigation }) => (
-          <PulsoContenedor
+          <PulsoConCamino
             {...route.params}
             alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
             alApuntarPaso={(tarea) => apuntarTarea(navigation, tarea)}

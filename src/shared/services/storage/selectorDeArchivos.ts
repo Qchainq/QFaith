@@ -6,6 +6,9 @@
 
 export type DeDonde = 'fotos' | 'camara' | 'documento';
 
+/** Para verse uno mismo no se elige un documento. */
+export type DeDondeElRetrato = Exclude<DeDonde, 'documento'>;
+
 export interface ArchivoElegido {
   readonly tipo: string;
   /** Vacío en las fotos: `IMG_0412` no le dice nada a nadie. */

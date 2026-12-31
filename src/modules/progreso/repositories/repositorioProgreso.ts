@@ -55,6 +55,7 @@ const FUENTES: Readonly<Record<CosaConFecha, Fuente>> = {
       typeof metadatos.verse_number === 'number' ? undefined : creadoEn,
   },
   planes: { tipo: TIPO_INSCRIPCION, cuando: ({ metadatos }) => metadatos.completed_at },
+  peticiones: { tipo: TIPO_PETICION, cuando: ({ creadoEn }) => creadoEn },
   oraciones: { tipo: TIPO_PETICION, cuando: ({ metadatos }) => metadatos.answered_at },
   // El día en que se guardó. Lo que se recuerda puede ser de hace años.
   memoriales: { tipo: TIPO_MEMORIAL, cuando: ({ creadoEn }) => creadoEn },
@@ -82,10 +83,12 @@ function cualEs({ metadatos }: RegistroLocal): Pick<Hecho, 'capitulo'> {
 const tocadoDesde = (desde: string | null): { readonly desde?: string } =>
   desde === null ? {} : { desde: moverDia(desde, -1) };
 
+type LeerTipo = (tipo: TipoContenido) => Promise<readonly RegistroLocal[]>;
+
 export function crearRepositorioProgreso(almacen: AlmacenLocal) {
-  async function deCada(que: CosaConFecha, desde: string | null): Promise<readonly Hecho[]> {
+  async function deCada(que: CosaConFecha, leer: LeerTipo): Promise<readonly Hecho[]> {
     const { tipo, cuando, parteDe } = FUENTES[que];
-    const registros = await almacen.listar(tipo, tocadoDesde(desde));
+    const registros = await leer(tipo);
     const vigentes =
       parteDe === undefined || registros.length === 0
         ? null
@@ -109,8 +112,15 @@ export function crearRepositorioProgreso(almacen: AlmacenLocal) {
   return {
     /** Lo hecho desde ese día, y quizá algo de antes. Con `null`, todo. */
     async hechos(desde: string | null): Promise<readonly Hecho[]> {
+      const leidos = new Map<TipoContenido, ReturnType<LeerTipo>>();
+      // De una petición se cuentan dos cosas, y se lee una vez.
+      const leer: LeerTipo = (tipo) => {
+        const suyos = leidos.get(tipo) ?? almacen.listar(tipo, tocadoDesde(desde));
+        leidos.set(tipo, suyos);
+        return suyos;
+      };
       // Todas a la vez: Inicio espera a la última para enseñar la semana y las metas.
-      return (await Promise.all(COSAS_CON_FECHA.map((que) => deCada(que, desde)))).flat();
+      return (await Promise.all(COSAS_CON_FECHA.map((que) => deCada(que, leer)))).flat();
     },
 
     /** Cómo se llama, o `null` si no lo tiene, no se puede abrir o es del Arca. */

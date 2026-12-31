@@ -1,7 +1,8 @@
 // Lo vivido estos días, contado como lo contaría una persona: «Leíste la Biblia 4 días, estuviste
 // dos veces con alguien y escribiste en tu diario».
 //
-// De la oración solo se dice lo que se dio por respondido. Cuánto se ora no se mide.
+// De la oración se dice lo que se dio por respondido o, si no lo hubo, lo que se escribió. Cuánto
+// se ora no se mide.
 import type { TFunction } from 'i18next';
 
 import { enumerar } from '@shared/i18n/enumerar';
@@ -17,10 +18,11 @@ const SE_DICEN = 4;
  */
 const PARTES = [
   { parte: 'lectura', de: ['lecturas', 'capitulos'], enDias: true },
-  { parte: 'personas', de: ['encuentros'], enDias: false },
-  { parte: 'habitos', de: ['habitos'], enDias: true },
-  { parte: 'diario', de: ['diario'], enDias: false },
   { parte: 'respondidas', de: ['oraciones'], enDias: false },
+  { parte: 'peticiones', de: ['peticiones'], enDias: false },
+  { parte: 'personas', de: ['encuentros'], enDias: false },
+  { parte: 'diario', de: ['diario'], enDias: false },
+  { parte: 'habitos', de: ['habitos'], enDias: true },
   { parte: 'planes', de: ['planes'], enDias: false },
   { parte: 'sermones', de: ['sermones'], enDias: false },
   // Lo que alguien se propuso en un sermón también está en sus tareas.
@@ -43,6 +45,7 @@ export interface Vivido {
 /** `hechos` son ya los de estos días. */
 export const loVivido = (hechos: readonly Hecho[]): readonly Vivido[] =>
   PARTES.flatMap(({ parte, de, enDias }) => {
+    if (parte === 'peticiones' && hechos.some(({ que }) => que === 'oraciones')) return [];
     const suyos = hechos.filter(({ que }) => (de as readonly CosaHecha[]).includes(que));
     const cuantos = enDias ? diasConAlgo(suyos).size : suyos.length;
     return cuantos === 0 ? [] : [{ parte, cuantos }];

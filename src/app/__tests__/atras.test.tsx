@@ -133,7 +133,7 @@ describe.each([
 
   it('una pantalla de la pila que es ella misma un formulario también pregunta', async () => {
     await entrar();
-    await pulsar(pulso.estados.enPaz);
+    await pulsar(pulso.masRespuestas);
     await escribir(new RegExp(pulso.campoNota), 'Ha sido un día largo');
 
     await volver();

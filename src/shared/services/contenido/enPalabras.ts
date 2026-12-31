@@ -161,6 +161,8 @@ function valorLegible(t: TFunction, idioma: string, valor: ValorVisible): string
         .join(' · ');
     case 'cumple':
       return cumpleLegible(valor.cumple, idioma);
+    case 'foto':
+      return t('contenido.fotoPuesta');
     case 'clave':
       return t(valor.clave, { defaultValue: valor.siFalta });
   }

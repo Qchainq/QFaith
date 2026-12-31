@@ -7,7 +7,7 @@ import { Texto } from '@shared/components/Texto';
 import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { DeNoche, Frase, type EnElRecorrido } from '../components/DeNoche';
+import { DeNoche, Frase, type EnElRecorrido } from '@shared/components/DeNoche';
 import type { Acompana, Atiende } from '../models/camino';
 
 export interface PropsPasoAtiende extends EnElRecorrido {

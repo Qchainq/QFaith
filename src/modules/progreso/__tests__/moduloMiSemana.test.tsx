@@ -289,7 +289,7 @@ it('en inglés, y con nombre todo lo que se toca', async () => {
   expect(await screen.findByText(en.semana.paso.titulo)).toBeTruthy();
   await waitFor(() => expect(screen.getByText('Una línea mía.')).toBeTruthy());
   expect(
-    screen.getByText('These days you took care of your habits 2 days and wrote in your journal.'),
+    screen.getByText('These days you wrote in your journal and took care of your habits 2 days.'),
   ).toBeTruthy();
   expect(screen.getByText(en.semana.crece.sigue.habitos)).toBeTruthy();
   const interactivos = interactivosDe(raiz);

@@ -166,6 +166,19 @@ const anotar = async (texto: string, tema = ''): Promise<void> => {
   await enLaLista();
 };
 
+/** Las partes de la lista, en el orden en que se ven. */
+const titulos = (): readonly string[] => {
+  const partes: readonly string[] = [
+    sermones.notasPropias,
+    sermones.acciones.titulo,
+    sermones.deTuIglesia,
+  ];
+  return screen
+    .getAllByRole('header')
+    .map(({ props }) => props.children as string)
+    .filter((titulo) => partes.includes(titulo));
+};
+
 describe('la promesa del módulo', () => {
   it('dice que la nota es privada antes de que nadie escriba, y al escribirla', async () => {
     montar();
@@ -179,16 +192,27 @@ describe('la promesa del módulo', () => {
     montar({ sermones: async () => [] });
     expect(await screen.findByText(sermones.sinSermones)).toBeTruthy();
     expect(screen.getByText(sermones.sinNotas)).toBeTruthy();
-    expect(screen.getByText(sermones.acciones.sinAcciones)).toBeTruthy();
-    const titulos = [sermones.notasPropias, sermones.acciones.titulo, sermones.deTuIglesia];
-    expect(
-      screen
-        .getAllByRole('header')
-        .map(({ props }) => props.children as string)
-        .filter((titulo) => titulos.includes(titulo)),
-    ).toEqual(titulos);
+    // Una sola cosa principal, y para qué es: lo demás, sin nada, no se lleva ni un título.
+    expect(boton(sermones.nuevaNota)?.props.accessibilityHint).toBe(es.explorar.paraQue.sermones);
+    expect(boton(sermones.acciones.nueva)?.props.accessibilityHint).toBe(
+      sermones.acciones.sinAcciones,
+    );
+    expect(titulos()).toEqual([sermones.notasPropias]);
     await pulsar(sermones.buscar);
     expect(alBuscar).toHaveBeenCalled();
+  });
+
+  it('y con algo de cada cosa, las notas van antes que lo propuesto y que lo de la iglesia', async () => {
+    montar();
+    await pulsar(sermones.acciones.nueva);
+    await poner(sermones.acciones.campoTexto, 'Llamar a mi hermana');
+    await guardar();
+    await screen.findByText('Llamar a mi hermana');
+    expect(titulos()).toEqual([
+      sermones.notasPropias,
+      sermones.acciones.titulo,
+      sermones.deTuIglesia,
+    ]);
   });
 });
 
@@ -252,8 +276,12 @@ describe('con más de una iglesia', () => {
 
   it('están los de todas, y cada uno dice de cuál es', async () => {
     montar(conDos());
-    await screen.findByText('Sobre el perdón');
-    expect(screen.getByText('Sobre la espera')).toBeTruthy();
+    // El último, a la vista; los de antes, si se piden.
+    await screen.findByText('Sobre la espera');
+    expect(screen.queryByText('Sobre el perdón')).toBeNull();
+    await pulsar(sermones.verLosDemas_one);
+    expect(screen.getByText('Sobre el perdón')).toBeTruthy();
+    expect(boton(sermones.verLosDemas_one)).toBeNull();
     expect(screen.getByText(/^Pablo · .* · La del barrio$/)).toBeTruthy();
     expect(screen.getByText(/^Pablo · .* · Iglesia de prueba$/)).toBeTruthy();
   });
@@ -271,8 +299,9 @@ describe('con más de una iglesia', () => {
     await screen.findByText(/^No pudimos abrir esta parte/);
     sinRed = false;
     await pulsar(es.comun.reintentar);
-    expect(await screen.findByText('Sobre el perdón')).toBeTruthy();
-    expect(screen.getByText('Sobre la espera')).toBeTruthy();
+    expect(await screen.findByText('Sobre la espera')).toBeTruthy();
+    await pulsar(sermones.verLosDemas_one);
+    expect(screen.getByText('Sobre el perdón')).toBeTruthy();
   });
 });
 

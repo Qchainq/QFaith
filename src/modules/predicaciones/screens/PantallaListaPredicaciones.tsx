@@ -120,6 +120,7 @@ export function PantallaListaPredicaciones({
   return (
     <PantallaBase
       titulo={t('predicaciones.titulo')}
+      descripcion={t('explorar.paraQue.predicaciones')}
       // Preparar otra está en el «+» de la barra. Sin ninguna no hay nada que buscar.
       botones={
         vacia || alBuscar === undefined
