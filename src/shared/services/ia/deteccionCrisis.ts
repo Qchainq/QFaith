@@ -18,6 +18,7 @@
 // falso negativo cuesta mucho más.
 //
 // Las listas están en `senalesDeCrisis`. Aquí, cómo se comparan.
+import { sinErratas, vocabularios } from './erratas';
 import { TEMAS_NUNCA_USADOS_PARA_ETIQUETAR } from './politicaDatos';
 import {
   EMPUJES_EN,
@@ -351,6 +352,7 @@ export const PREPARATIVOS: readonly (() => unknown)[] = [
   excepcionesEn,
   juntasEn,
   listasEn,
+  vocabularios,
 ];
 
 /** Las dos lecturas del texto, cada una con sus listas. */
@@ -362,17 +364,69 @@ function lecturas<T>(texto: string, es: () => T, en: () => T): readonly (readonl
   ];
 }
 
+/** Un renglón que sigue en el de abajo: el de abajo empieza en minúscula. */
+const SIGUE_ABAJO = /[^\S\n]*\n\s*(?=[a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1])/g;
+
+/**
+ * ¿Hay algo así en alguna manera de leer el texto?
+ *
+ * Primero tal como está. Si no, con los renglones partidos seguidos y con las erratas
+ * corregidas (ver `erratas`): lo que se escribe temblando dice lo mismo.
+ */
+function enAlguna(
+  texto: string,
+  enEs: (leido: string) => boolean,
+  enEn: (leido: string) => boolean,
+): boolean {
+  const seguido = texto.replace(SIGUE_ABAJO, ' ');
+  const limpios = [...new Set([limpiar(texto), limpiar(seguido)])];
+  return (
+    limpios.some((limpio) => enEs(enEspanol(limpio)) || enEn(enIngles(limpio))) ||
+    limpios.some(
+      (limpio) =>
+        sinErratas(limpio, 'es').some((otra) => enEs(enEspanol(otra))) ||
+        sinErratas(limpio, 'en').some((otra) => enEn(enIngles(otra))),
+    )
+  );
+}
+
 /**
  * ¿Pregunta por el tema, sin hablar de sí?
  *
  * «¿Qué dice la Biblia del suicidio?» se contesta: es una pregunta de estudio, y
  * responderla con «llama a emergencias» enseña a no preguntar. Pero nadie sabe por qué se
  * pregunta, así que al lado va siempre la ayuda de una persona.
+ *
+ * Con una errata tiene que serlo se lea como se lea. «Suicidare» es «suicidarse» y es
+ * «suicidarme», y entonces no es una pregunta: manda la que pide ayuda.
  */
 export function preguntaPorElTema(texto: string): boolean {
-  return lecturas(texto, preguntasEs, preguntasEn).some(([leido, preguntas]) =>
-    preguntas.test(leido),
+  const limpio = limpiar(texto);
+  const enEs = (otra: string): boolean => preguntasEs().test(enEspanol(otra));
+  const enEn = (otra: string): boolean => preguntasEn().test(enIngles(otra));
+  if (enEs(limpio) || enEn(limpio)) return true;
+  const [es, en] = [sinErratas(limpio, 'es'), sinErratas(limpio, 'en')];
+  return (es.length > 0 && es.every(enEs)) || (en.length > 0 && en.every(enEn));
+}
+
+/** ¿Hay señales en esta lectura, ya reducida como las listas? */
+function haySenales(
+  leido: string,
+  { senales, excepciones, historias, noEsHistoria: porQueNo, juntas }: Listas,
+): boolean {
+  if (!algunaEn(leido, senales) && !seJuntan(leido, juntas)) return false;
+  // Lo inequívoco de la fe y de la vida corriente se quita, y se mira lo que queda.
+  const [delante, dentro, detras] = porQueNo;
+  const queda = quitarTodas(leido, excepciones).replace(
+    historias,
+    (entero: string, donde: number, todo: string) =>
+      delante.test(todo.slice(Math.max(0, donde - 40), donde)) ||
+      dentro.test(entero) ||
+      detras.test(todo.slice(donde + entero.length, donde + entero.length + 80))
+        ? entero
+        : QUITADO,
   );
+  return algunaEn(queda, senales) || seJuntan(queda, juntas);
 }
 
 /**
@@ -384,22 +438,10 @@ export function preguntaPorElTema(texto: string): boolean {
  */
 export function hayCrisis(texto: string): boolean {
   if (preguntaPorElTema(texto)) return false;
-  return lecturas(texto, listasEs, listasEn).some(
-    ([leido, { senales, excepciones, historias, noEsHistoria, juntas }]) => {
-      if (!algunaEn(leido, senales) && !seJuntan(leido, juntas)) return false;
-      // Lo inequívoco de la fe y de la vida corriente se quita, y se mira lo que queda.
-      const [delante, dentro, detras] = noEsHistoria;
-      const queda = quitarTodas(leido, excepciones).replace(
-        historias,
-        (entero: string, donde: number, todo: string) =>
-          delante.test(todo.slice(Math.max(0, donde - 40), donde)) ||
-          dentro.test(entero) ||
-          detras.test(todo.slice(donde + entero.length, donde + entero.length + 80))
-            ? entero
-            : QUITADO,
-      );
-      return algunaEn(queda, senales) || seJuntan(queda, juntas);
-    },
+  return enAlguna(
+    texto,
+    (leido) => haySenales(leido, listasEs()),
+    (leido) => haySenales(leido, listasEn()),
   );
 }
 

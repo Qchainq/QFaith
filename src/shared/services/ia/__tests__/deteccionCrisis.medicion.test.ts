@@ -21,6 +21,11 @@ const TEXTOS: Readonly<Record<string, string>> = {
   espacios: `a${' '.repeat(5 * VECES)}b`,
   renglones: 'a\n'.repeat(VECES),
   'una sola palabra enorme': 'ab'.repeat(2 * VECES),
+  'una palabra larguísima que no se conoce': 'quierovolveracasa'.repeat(200),
+  'palabras que no se conocen, todas distintas': Array.from(
+    { length: 200 },
+    (_, i) => `m${(i * 7919).toString(26).replace(/\d/g, 'e')}`,
+  ).join(' '),
   'un mensaje normal, cuarenta veces': repetido(
     'Hoy fui al trabajo y mi papá me dio un libro sobre la oración.',
     40,

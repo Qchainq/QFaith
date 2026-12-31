@@ -19,6 +19,7 @@
     "test:integracion": "jest --config jest.integracion.config.js",
     "medir": "jest --config jest.rendimiento.config.js",
     "ia:evaluar": "jest --config jest.evaluacion.config.js",
+    "ia:palabras": "ESCRIBIR=1 jest palabrasDeLasListas",
     "empaquetar": "expo export --platform all --output-dir dist-ci",
     "iphone": "node scripts/preparar-iphone.mjs",
     "iphone:instalar": "node scripts/instalar-iphone.mjs",

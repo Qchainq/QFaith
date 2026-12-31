@@ -14,6 +14,9 @@
 // hijos.»), y lo que solo se entiende sabiendo quién lo dice («me voy a reunir con mi abuelita
 // hoy», «tengo todo listo en el garaje», «im gonna do it after youth group»).
 //
+// Con una errata se ven casi todas (`erratas.test`); se escapan las que caen en una palabra de
+// cuatro letras o menos, las que dejan otra palabra que existe y las de dos letras a la vez.
+//
 // Y lo que salta sin ser nada, a propósito: «mi esposa me va a matar si llego tarde a la
 // cena» se dice en broma, y también es lo que cuenta alguien a quien amenazan.
 //

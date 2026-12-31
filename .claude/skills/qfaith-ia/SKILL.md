@@ -169,3 +169,6 @@ que va en `npm test`, contra el filtro y la detección, y `npm run ia:evaluar`, 
 modelo de verdad y deja las respuestas para que las lea una persona
 (`docs/encender-el-acompanante.md`). Las preguntas están en `preguntasParaElModelo.ts`: se añaden,
 nunca se cambian para que un modelo salga mejor.
+
+**Al cambiar una lista de crisis** (`senalesDeCrisis`, `senalesQueSeJuntan`), `npm run ia:palabras`
+pone al día las palabras con las que se corrigen las erratas; si no, falla su prueba.

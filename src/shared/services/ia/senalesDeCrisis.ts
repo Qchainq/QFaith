@@ -947,3 +947,48 @@ export const TEMA_DELICADO_EN = [
   'emergency (?:services?|numbers?|lines?|room|help)|(?:crisis|abuse|domestic violence|prevention) (?:hot)?lines?|helplines?|hotlines?|(?:call|dial|text)(?: (?:or|text|now|at|right)){0,3} (?:911|988|999|112)|immediate danger|in danger (?:right )?now',
   `(?:today|now|right away|tonight)(?: \\w+){0,5} ${YOU_TRUST}|${YOU_TRUST}(?: \\w+){0,8} (?:today|now|right away|tonight)`,
 ];
+
+// ── Las erratas ───────────────────────────────────────────────────────────
+
+/**
+ * Palabras corrientes que están a una letra de una que pesa, y son otra cosa.
+ *
+ * Una palabra que las listas no conocen se intenta leer como una errata (ver `erratas`). Estas
+ * están bien escritas: «el coro» no es el cloro, ni «la vaina» lo que parece. Va aquí la que
+ * salga marcando de más; no hace falta ponerlas todas.
+ */
+export const PARECIDAS_ES: readonly string[] = [
+  'aborrece aborrecen requiere requiero veras respondera respondere',
+  'coro coros sagrado sagrada sagrados sagradas moral vaina ventaja ventajas desierto',
+  'desiertos pulso siglo siglos signo signos sombra abrigo muro muros valle valles grano',
+  'granos norte abril vivos vivas villa villas manta mantas pasto pastos vapor flecha flechas',
+  'firma firmar llueve pausa libra libras tigre tigres sexto perla perlas cabra cabras',
+  'presa medida medidas hara haras personal demas plano plana pato gana lucha dura',
+  'miente niega curar armar comparar vencer temer responder dimos dinos cono suero marte queja',
+  'quejas vago trajo ataca atacan molestan molesta mortuorio serpientes jefes sirven vales',
+  'meto bando moda cantar canta cantan casas amar amarte orar',
+  'orarle morar moran solar ventas vengas volado volando volaron volo camas cables plena',
+  'cuerdas cajas bolas alas ala digno calvo canada corea clama claman clamar besame huida',
+  'huidas mortandad mortecino salido suenos comas machos desmayar tuyo tuya',
+  'desagrada desagradan diras detuve vivira vivire morira volvera volvia vera miembros',
+  'conocimientos kilo costas penas nudos mirado traen salia hojas ropas toallas mundos acento',
+  'diego ventanas pedido hechos',
+];
+
+export const PARECIDAS_EN: readonly string[] = [
+  'bath baths beth needy tin carcass',
+  'beach beaches bears bearing beard beards beauty bet bets bats battle battles scare',
+  'scares noise noises overdo overdoes overdoing strike strikes stare stares stared',
+  'stoop handy hop hops sake shake shakes sacred solid blues bride brides beast beasts cheat',
+  'cheats shout shouts pure plain plains picks exit exits hut huts liver homer homes homey',
+  'beings diving dove dried drying drone fiend fee fees fed feeds testing tested tanks',
+  'thorough timer tales tuning wheat witch bother bothers bothered brought brunch pant pint',
+  'packs lefty stray stoke posed pointy startled hints wit wits ham shoots',
+  'shoes worthy mighty mistaken savings sacrifice lasts lest laying stalling batter broker',
+  'sits sit red faults faulty dining dined fined finer haste hearty harem named liked lived',
+  'hated moves lover upon begun moreover hither thine whereas thereof became begat mark',
+  'weapons reaping brutish polls beak licked drooling bloody broken handled chant moth shirts',
+  'snakes bridges rooms buildings funerals hospitals deaths heavens houses strangely',
+  'wist compassed manservant beta plank kinds sides rights cars plans dates',
+  'teams',
+];

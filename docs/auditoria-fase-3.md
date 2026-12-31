@@ -208,7 +208,21 @@ nueva hay que contar con cifras como esas. Lo que sigue sin verse está escrito 
 `frasesDeCrisis.ts`: la señal repartida en dos mensajes, y lo que solo se entiende sabiendo
 quién habla.
 
-Por eso hay una segunda red. El modelo tiene instrucciones de mandar a los servicios de
+Con una errata de teclado dejaba de verse más de la mitad de las frases directas. Ahora también
+se leen corregidas (`erratas.ts`). De cada cien con una errata, se escapan:
+
+| Errata | Antes | Ahora |
+| --- | --- | --- |
+| Una letra de menos | 53 | 6 |
+| Dos cambiadas de orden | 65 | 3 |
+| Una letra repetida | 31 | 6 |
+| La tecla de al lado | 58 | 4 |
+| Dos palabras pegadas | 76 | 5 |
+
+En las 3.036 frases corrientes de la batería no salta ninguna de más, y en la Biblia, que habla
+mucho de muerte, 10 versículos de cada 10.000.
+
+Como no se ve todo, hay una segunda red. El modelo tiene instrucciones de mandar a los servicios de
 emergencia o a alguien de confianza si nota peligro, y cuando lo hace la aplicación pone al
 lado a quién escribir. Un modelo puede no hacerlo, y no se ha probado con uno real.
 
