@@ -6,14 +6,17 @@
 // fallara un día, lo único que queda es ruido cifrado sin la clave que lo
 // abría, y al día siguiente se vuelve a intentar.
 //
-// Solo atiende a quien trae la clave de servicio. No hace falta ninguna
-// variable de entorno: las dos las pone Supabase.
+// Solo atiende a quien trae la clave de servicio, y lo comprueba ella: el
+// filtro de la plataforma («Verify JWT») solo entiende las claves antiguas, así
+// que se publica con él apagado. No hace falta ninguna variable de entorno: las
+// pone Supabase.
 //
 // Deno, no Node: este archivo se ejecuta en el entorno de Supabase.
 // @ts-nocheck — el proyecto compila con la configuración de React Native, que
 // no conoce los tipos globales de Deno.
 /* eslint-disable */
 import { borrarArchivosSinCuenta } from '../_shared/archivosSinCuenta.ts';
+import { clavesDeServicio, traeClaveDeServicio } from '../_shared/clavesDeServicio.ts';
 
 function respuesta(cuerpo: unknown, estado: number): Response {
   return new Response(JSON.stringify(cuerpo), {
@@ -26,10 +29,14 @@ Deno.serve(async (peticion: Request) => {
   if (peticion.method !== 'POST') return respuesta({ error: 'metodo_no_permitido' }, 405);
 
   const url = Deno.env.get('SUPABASE_URL');
-  const claveServicio = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const claves = clavesDeServicio({
+    deSiempre: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+    nuevas: Deno.env.get('SUPABASE_SECRET_KEYS'),
+  });
+  const [claveServicio] = claves;
   if (!url || !claveServicio) return respuesta({ error: 'sin_configurar' }, 503);
 
-  if (peticion.headers.get('Authorization') !== `Bearer ${claveServicio}`) {
+  if (!traeClaveDeServicio(peticion.headers, claves)) {
     return respuesta({ error: 'sin_permiso' }, 403);
   }
 

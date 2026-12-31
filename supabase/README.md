@@ -279,13 +279,12 @@ select status, return_message, start_time from cron.job_run_details
 ```
 
 **Los archivos necesitan un paso a mano, una sola vez.** Supabase no deja
-borrarlos de Storage con SQL, así que lo hace la función Edge `limpieza`:
+borrarlos de Storage con SQL, así que lo hace la función Edge `limpieza`, que
+llama una tarea programada: [`docs/poner-la-limpieza.md`](../docs/poner-la-limpieza.md).
 
-1. `npx supabase functions deploy limpieza`
-2. En el panel: *Integrations → Cron → Create job*, tipo *Supabase Edge
-   Function*, función `limpieza`, método POST, cada día a las `47 3 * * *`, con
-   la cabecera de autorización de la clave de servicio (*Add auth header with
-   service key*).
+Vale la clave de servicio de siempre, en `Authorization`, y también las
+secretas nuevas, en `apikey`. Se publica sin el filtro de la plataforma, que las
+nuevas no las entiende: `npx supabase functions deploy limpieza --no-verify-jwt`.
 
 Mientras no se haga, de una cuenta eliminada quedarían sus archivos cifrados
 sin la clave que los abre: las fotos, audios y documentos que se adjuntan al
@@ -469,7 +468,7 @@ día**: hasta entonces no había dónde recuperarlo. La primera purga llega un m
 después.
 
 Los archivos de las fichas purgadas los borra la misma función `limpieza` de
-arriba; si ya estaba desplegada, no hay que volver a desplegarla.
+arriba; si ya estaba desplegada, no hay que volver a desplegarla por esto.
 
 ## Al añadir una tabla
 

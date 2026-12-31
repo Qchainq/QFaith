@@ -300,7 +300,7 @@ solicitud se registraba y **nadie la ejecutaba**. Ahora un trabajo diario borra
 las cuentas vencidas, y el teléfono, cuando el servidor se lo confirma, borra
 su copia y sus claves. **Falta desplegar la función `limpieza`**, que es la que borra
 los archivos de Storage
-([cómo](../supabase/README.md#eliminación-de-cuentas)).
+([cómo](poner-la-limpieza.md)).
 
 El plazo lo pone el servidor: treinta días, con opción de cancelar mientras
 duren. La pantalla dice la

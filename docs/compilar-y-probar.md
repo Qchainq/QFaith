@@ -268,6 +268,8 @@ El perfil está preparado, pero **todavía no**: antes hace falta lo siguiente.
   seguidos](https://support.google.com/googleplay/android-developer/answer/14151465).
 - **La política de privacidad y los términos**, y la declaración sobre el cifrado, con
   un profesional.
+- **La limpieza de archivos**, que borra los de las cuentas eliminadas:
+  [cómo se pone](poner-la-limpieza.md).
 - **Los avisos desde el servidor**, si se quieren en la primera versión: necesitan las
   claves de Apple y de Google, que se ponen con `eas credentials`.
 
