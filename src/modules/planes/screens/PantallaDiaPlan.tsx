@@ -13,7 +13,6 @@ import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
-import { BotonDeSalida } from '@shared/components/BotonDeSalida';
 import { Desplazable } from '@shared/components/Desplazable';
 import { CampoTexto } from '@shared/components/CampoTexto';
 import { ErrorDePantalla } from '@shared/components/ErrorDePantalla';
@@ -27,6 +26,7 @@ import { useIntento } from '@shared/errores/fallos';
 import { tituloDeCapitulo, type Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { AlPieDelDia } from '../components/AlPieDelDia';
 import { PasajesDelDia } from '../components/PasajesDelDia';
 import { minutosDeLectura, tiempoEnFrase } from '../models/lectura';
 import {
@@ -286,65 +286,14 @@ export function PantallaDiaPlan({
           </>
         )}
 
-        {alSeguirDesdeAqui === null ? null : (
-          <View style={{ gap: tema.espaciado.sm }}>
-            <Boton
-              variante="secundario"
-              icono="bandera"
-              etiqueta={t('planes.propio.lectura.seguirAqui')}
-              deshabilitado={enMarcha}
-              onPress={cambiando(alSeguirDesdeAqui)}
-            />
-            <Texto nivel="nota" tono="secundario">
-              {t('planes.propio.lectura.seguirAquiDetalle')}
-            </Texto>
-          </View>
-        )}
-
-        {yaLeido && dia !== null ? (
-          <Boton
-            variante="texto"
-            etiqueta={t('planes.propio.lectura.quitarMarca')}
-            deshabilitado={enMarcha}
-            onPress={cambiando(alDesmarcar)}
-          />
-        ) : null}
-
-        {alAnterior === null && alSiguiente === null ? null : (
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              gap: tema.espaciado.sm,
-            }}
-          >
-            {alAnterior === null ? (
-              <View />
-            ) : (
-              <BotonDeSalida
-                variante="secundario"
-                compacto
-                icono="volver"
-                etiqueta={t(
-                  lectura === undefined ? 'planes.diaAnterior' : 'planes.propio.lectura.anterior',
-                )}
-                onPress={alAnterior}
-              />
-            )}
-            {alSiguiente === null ? null : (
-              <BotonDeSalida
-                variante="secundario"
-                compacto
-                iconoFinal="seguir"
-                etiqueta={t(
-                  lectura === undefined ? 'planes.diaSiguiente' : 'planes.propio.lectura.siguiente',
-                )}
-                onPress={alSiguiente}
-              />
-            )}
-          </View>
-        )}
+        <AlPieDelDia
+          porLecturas={lectura !== undefined}
+          ocupado={enMarcha}
+          alSeguirDesdeAqui={alSeguirDesdeAqui === null ? null : cambiando(alSeguirDesdeAqui)}
+          alDesmarcar={yaLeido && dia !== null ? cambiando(alDesmarcar) : null}
+          alAnterior={alAnterior}
+          alSiguiente={alSiguiente}
+        />
       </Desplazable>
     </PantallaBase>
   );

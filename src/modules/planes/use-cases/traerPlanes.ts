@@ -4,6 +4,7 @@
 // wifi en casa tiene que poder leerlo en el metro (Documento 7).
 import { configuracion } from '@shared/constants/configuracion';
 
+import { guiaDe } from '../contenido/planesDeLaCasa';
 import { estaViva, type Inscripcion } from '../models/plan';
 import type { RepositorioCatalogoPlanes } from '../repositories/repositorioCatalogoPlanes';
 import type {
@@ -17,6 +18,13 @@ export interface ParametrosTraerPlanes {
   readonly guardados: RepositorioPlanesGuardados;
   readonly ahora?: () => Date;
 }
+
+/**
+ * Uno a medida no está en ningún catálogo: va entero en su inscripción. Y los de la casa los
+ * lleva la aplicación.
+ */
+export const hayQueBajarlo = (inscripcion: Inscripcion): boolean =>
+  !inscripcion.esPropio && guiaDe(inscripcion) === null;
 
 /** Un reloj que se ha atrasado daría copias del futuro, que no caducarían nunca. */
 function haCaducado({ descargadoEn }: PlanGuardado, ahora: Date): boolean {
@@ -36,8 +44,7 @@ function haCaducado({ descargadoEn }: PlanGuardado, ahora: Date): boolean {
  */
 export async function traerPlanes(parametros: ParametrosTraerPlanes): Promise<void> {
   const { catalogo, guardados } = parametros;
-  // Uno a medida no está en ningún catálogo: va entero en su inscripción.
-  const inscripciones = parametros.inscripciones.filter(({ esPropio }) => !esPropio);
+  const inscripciones = parametros.inscripciones.filter(hayQueBajarlo);
   const ahora = (parametros.ahora ?? (() => new Date()))();
 
   const tengo = await guardados.listar();

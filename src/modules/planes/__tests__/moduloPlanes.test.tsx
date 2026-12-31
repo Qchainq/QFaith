@@ -168,10 +168,21 @@ const releer = async (numero: number) => {
   await pulsar(`Paso ${numero}`);
 };
 
+/** Desde su ficha. Se abre el primer día; de ahí se vuelve al plan, y a la lista. */
+const empezar = async (titulo = PLAN.title) => {
+  await pulsar(titulo);
+  await pulsar(planes.empezar);
+  await screen.findByText(/^Día 1( de \d+)?$/);
+  await volver();
+  await screen.findByText(planes.propio.plan.todas);
+  await volver();
+  await screen.findByText(planes.encontrar.titulo);
+};
+
 describe('al cerrar un día', () => {
   it('la lista de planes está donde se dejó', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await screen.findByText(leerElDia(1));
     bajarHasta(500);
 
@@ -195,60 +206,59 @@ describe('descubrir y empezar', () => {
     act(() => anotarPorTraer(null));
   });
 
-  it('el catálogo se enseña con su duración', async () => {
-    montar();
-
-    expect(await screen.findByText('Siete días sobre la ansiedad')).toBeTruthy();
-    expect(await screen.findByText('7 días')).toBeTruthy();
-  });
-
-  it('de uno por empezar se enseñan los primeros días, y ninguno se abre todavía', async () => {
-    montar();
-    expect(await screen.findByLabelText('Día 1, Paso 1, Mateo 6 y Mateo 6:25-34')).toBeTruthy();
-    expect(screen.queryByLabelText(/^Día 7,/)).toBeNull();
-    // El camino de arriba es solo un dibujo.
-    expect(screen.queryByRole('button', { name: /^Día/ })).toBeNull();
-  });
-
-  it('mientras se piden no se dice que no haya', async () => {
+  it('los de la casa están siempre; los de otros se añaden cuando llegan', async () => {
     mockPeticion.mockImplementation(() => new Promise(() => undefined));
     montar();
 
-    await screen.findByRole('header', { name: planes.titulo });
+    expect(await screen.findByText(planes.encontrar.titulo)).toBeTruthy();
+    expect(screen.getByText(planes.colecciones.transformacion.titulo)).toBeTruthy();
+    // Ni se espera a la red ni se habla de ella: no falta nada.
     await unRato();
-    expect(screen.getByText('Cargando…')).toBeTruthy();
-    expect(screen.queryByText(/Todavía no hay planes disponibles/)).toBeNull();
+    expect(screen.queryByText('Cargando…')).toBeNull();
+    expect(screen.queryByText(planes.descubrir.deOtros)).toBeNull();
   });
 
-  it('si no hay ninguno, se dice', async () => {
-    mockPeticion.mockImplementation(async () => ({ estado: 200, filas: [], codigo: null }));
+  it('uno publicado se enseña con su duración, y con quien lo publica', async () => {
     montar();
 
-    expect(await screen.findByText(/Todavía no hay planes disponibles/)).toBeTruthy();
+    expect(await screen.findByText(PLAN.title)).toBeTruthy();
+    expect(screen.getByText(planes.descubrir.deOtros)).toBeTruthy();
+    expect(screen.getByText('7 días')).toBeTruthy();
   });
 
-  it('quien ya los sigue todos no lee que no hay ninguno', async () => {
+  it('en su ficha se ven los primeros días, y ninguno se abre todavía', async () => {
     montar();
+    await pulsar(PLAN.title);
+    expect(await screen.findByLabelText('Día 1, Paso 1, Mateo 6 y Mateo 6:25-34')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Día/ })).toBeNull();
+    await volver();
+    expect(await screen.findByText(planes.encontrar.titulo)).toBeTruthy();
+  });
+
+  it('al empezar se abre el primer día, y en la lista queda arriba y como seguido', async () => {
+    montar();
+    await pulsar(PLAN.title);
     await pulsar(planes.empezar);
-
-    expect(await screen.findByText(planes.todosSeguidos)).toBeTruthy();
-    expect(screen.queryByText(/Todavía no hay planes disponibles/)).toBeNull();
-  });
-
-  it('empezar lo pone arriba y lo saca de las novedades', async () => {
-    montar();
-    await pulsar(planes.empezar);
+    expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
+    await volver();
+    expect(await screen.findByText(planes.propio.plan.todas)).toBeTruthy();
+    await volver();
 
     expect(await screen.findByText(/Día 1 de 7/)).toBeTruthy();
-    // Un plan que ya sigues no se te vuelve a ofrecer como novedad.
-    await esperarQueSeVaya(() => screen.queryByText(planes.empezar));
+    expect(screen.getByText(`${planes.descubrir.sigue} · 7 días`)).toBeTruthy();
+    // Su ficha ya no ofrece empezarlo: lleva a donde se va.
+    await act(
+      async () => void fireEvent.press(await screen.findByRole('button', { name: PLAN.title })),
+    );
+    expect(await screen.findByText(planes.seguirConElDia.replace('{{dia}}', '1'))).toBeTruthy();
+    expect(screen.queryByText(planes.empezar)).toBeNull();
   });
 });
 
 describe('leer un día', () => {
   it('enseña el pasaje, el texto y las preguntas', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
 
     expect(await screen.findByText('Mateo 6')).toBeTruthy();
@@ -259,7 +269,7 @@ describe('leer un día', () => {
 
   it('sus pasajes se pueden leer en la Biblia, sin perder lo escrito', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     fireEvent.changeText(await screen.findByLabelText(CAMPO), 'A medias');
     await pulsar('Mateo 6:25-34');
@@ -275,7 +285,7 @@ describe('leer un día', () => {
   it('dice que la reflexión es opcional', async () => {
     // Una caja de texto sin más se lee como deber.
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
 
     await screen.findByLabelText(CAMPO);
@@ -285,7 +295,7 @@ describe('leer un día', () => {
 
   it('marcarlo leído avanza un día, y el camino lleva a los que ya se leyeron', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     await marcarlo();
 
@@ -301,7 +311,7 @@ describe('leer un día', () => {
 
   it('la reflexión de un día no se queda escrita en el siguiente', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     fireEvent.changeText(await screen.findByLabelText(CAMPO), REFLEXION);
 
@@ -321,7 +331,7 @@ describe('leer un día', () => {
       codigo: null,
     }));
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     fireEvent.changeText(await screen.findByLabelText(CAMPO), REFLEXION);
     await marcarlo();
@@ -340,7 +350,7 @@ describe('leer un día', () => {
 
   it('salir con la reflexión a medias pregunta antes', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     fireEvent.changeText(await screen.findByLabelText(CAMPO), REFLEXION);
 
@@ -351,7 +361,7 @@ describe('leer un día', () => {
 
   it('la reflexión no llega en claro al servidor', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
 
     const campo = await screen.findByDisplayValue('');
@@ -405,7 +415,7 @@ function textoVisible(): string {
 describe('lo que la pantalla nunca dice', () => {
   it('no habla de rachas, de días perdidos ni de porcentajes', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     await marcarlo();
     await screen.findByText(leerElDia(2));
@@ -421,11 +431,17 @@ describe('lo que la pantalla nunca dice', () => {
 
   it('no urge a nadie a ponerse al día', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
 
     const texto = textoVisible();
     expect(texto.length).toBeGreaterThan(50);
-    for (const prohibido of ['al día', 'no pierdas', 'sigue así', 'te queda']) {
+    for (const prohibido of [
+      'ponte al día',
+      'ponerte al día',
+      'no pierdas',
+      'sigue así',
+      'te queda',
+    ]) {
       expect(texto).not.toContain(prohibido);
     }
   });
@@ -436,7 +452,7 @@ describe('dejar un plan a un lado', () => {
     // Que cueste encontrarlos empuja a seguir por inercia, y eso es lo
     // contrario de acompañar.
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
 
     expect(await screen.findByText('Pausar')).toBeTruthy();
     expect(await screen.findByText(planes.abandonar)).toBeTruthy();
@@ -444,7 +460,7 @@ describe('dejar un plan a un lado', () => {
 
   it('dejarlo no reprocha nada y se puede retomar', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await pulsar(planes.abandonar);
 
     // El vocabulario no lo trata como un fracaso, y el plan sigue esperando.
@@ -456,7 +472,7 @@ describe('dejar un plan a un lado', () => {
 
   it('seguir leyéndolo ya es retomarlo', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await pulsar('Pausar');
     await screen.findByText(planes.parado.paused);
     await act(async () => void fireEvent.press(await parada(1, 'ahora')));
@@ -468,7 +484,7 @@ describe('dejar un plan a un lado', () => {
 
   it('retomarlo lo devuelve al día donde estaba', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     await marcarlo();
     await pulsar('Pausar');
@@ -482,7 +498,7 @@ describe('dejar un plan a un lado', () => {
 
   it('uno que se dejó se puede empezar de nuevo, y lo escrito antes sigue ahí', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     fireEvent.changeText(await screen.findByLabelText(CAMPO), REFLEXION);
     await marcarlo();
@@ -505,7 +521,7 @@ describe('dejar un plan a un lado', () => {
 
   it('de uno que se dejó sin leer nada basta con retomarlo', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await pulsar(planes.abandonar);
 
     expect(await screen.findByText('Retomar')).toBeTruthy();
@@ -514,7 +530,7 @@ describe('dejar un plan a un lado', () => {
 
   it('un plan pausado no ofrece pausarlo otra vez', async () => {
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await pulsar('Pausar');
 
     await esperarQueSeVaya(() => screen.queryByText('Pausar'));
@@ -531,11 +547,11 @@ describe('un plan terminado', () => {
       codigo: null,
     }));
   const terminarlo = async () => {
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     fireEvent.changeText(await screen.findByLabelText(CAMPO), REFLEXION);
     await marcarlo();
-    await screen.findByText(/^Lo terminaste/);
+    await screen.findByText(/^Lo terminaste · .* leídos?$/);
   };
   const campo = () => screen.getByLabelText(CAMPO).props.value as string;
 
@@ -740,7 +756,7 @@ describe('un plan que cambia mientras se lee', () => {
     expect(await screen.findByText(es.errores.guardar)).toBeTruthy();
     guardar.mockRestore();
     await pulsar(planes.terminarElPlan);
-    expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
+    expect(await screen.findByText(planes.propio.fin.mensaje)).toBeTruthy();
   });
 });
 
@@ -1160,7 +1176,7 @@ describe('lo que se deja a medias', () => {
     await sinNadaAMedias();
     await esperarQueSeVaya(() => screen.queryByText(REFLEXION));
     await volver();
-    expect(await screen.findByText(planes.empezar)).toBeTruthy();
+    expect(await screen.findByText(planes.encontrar.titulo)).toBeTruthy();
   });
 
   it('en un día que ya no se abre se ve lo de a medias, sin poder pisar lo otro', async () => {
@@ -1198,19 +1214,20 @@ describe('sin conexión', () => {
   /** Lo empieza con red y no vuelve a abrir la pantalla hasta perderla. */
   const empezarYSalir = async () => {
     const { unmount } = montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await screen.findByText(leerElDia(1));
     await waitFor(async () => expect(await descargas()).toHaveLength(1));
     unmount();
   };
   const descargas = () => sincronizacion.almacen.listarDescargas('reading_plans');
 
-  it('no se dice que no haya planes en tu idioma', async () => {
+  it('están todos los de la casa, y no se dice que falle nada', async () => {
     caida();
     montar();
 
-    expect(await screen.findByText(/^No pudimos abrir esta parte/)).toBeTruthy();
-    expect(screen.queryByText(/Todavía no hay planes disponibles/)).toBeNull();
+    expect(await screen.findByText(planes.colecciones.transformacion.titulo)).toBeTruthy();
+    await unRato();
+    expect(screen.queryByText(/^No pudimos abrir esta parte/)).toBeNull();
   });
 
   it('un plan empezado se lee entero, con su título, sin haber abierto ningún día', async () => {
@@ -1297,23 +1314,25 @@ describe('sin conexión', () => {
       codigo: null,
     }));
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
     await marcarlo();
     await abrirElDia(2);
     expect(await screen.findByText('Texto del día 2.')).toBeTruthy();
     await marcarlo();
 
-    expect(await screen.findByText(/^Lo terminaste/)).toBeTruthy();
+    expect(await screen.findByText(/^Lo terminaste · .* leídos?$/)).toBeTruthy();
   });
 
   it('si no llegó a bajar, se dice, y se baja al volver la red', async () => {
     const { unmount } = montar();
-    await screen.findByText(planes.empezar);
+    await pulsar(PLAN.title);
+    await screen.findByLabelText(/^Día 1, Paso 1/);
     const conRed = mockPeticion.getMockImplementation();
     caida();
     await pulsar(planes.empezar);
-    await screen.findByText(leerElDia(1));
+    // Empezado queda, aunque no haya llegado nada que leer.
+    await screen.findByText(/^No pudimos abrir esta parte/);
     unmount();
     montar();
 
@@ -1333,13 +1352,16 @@ describe('sin conexión', () => {
 
   it('mientras está bajando no se da por perdido', async () => {
     montar();
-    await screen.findByText(planes.empezar);
+    await pulsar(PLAN.title);
+    await screen.findByLabelText(/^Día 1, Paso 1/);
     mockPeticion.mockImplementation(() => new Promise(() => undefined));
     await pulsar(planes.empezar);
+    await screen.findByText('Cargando…');
+    await volver();
 
     // El título ya se conocía por el catálogo.
     expect(await screen.findByText(leerElDia(1))).toBeTruthy();
-    expect(screen.getByText(PLAN.title)).toBeTruthy();
+    expect(screen.getAllByText(PLAN.title).length).toBeGreaterThan(0);
     screen.unmount();
     montar();
     expect(await screen.findByText(leerElDia(1))).toBeTruthy();
@@ -1358,7 +1380,7 @@ describe('sin conexión', () => {
       codigo: null,
     }));
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await abrirElDia(1);
 
     expect(await screen.findByText(planes.sinMasDias)).toBeTruthy();
@@ -1392,10 +1414,9 @@ describe('sin conexión', () => {
       codigo: null,
     }));
     montar();
-    await pulsar(planes.empezar);
+    await empezar();
     await waitFor(async () => expect(await descargas()).toHaveLength(1));
-    await pulsar(otro.title);
-    await pulsar(planes.empezar);
+    await empezar(otro.title);
 
     await waitFor(async () => expect(await descargas()).toHaveLength(2));
   });

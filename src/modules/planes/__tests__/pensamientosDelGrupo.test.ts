@@ -9,7 +9,7 @@ import {
   verLoDeUnaLectura,
 } from '../use-cases/pensamientosDelGrupo';
 import { crearGente, HOY, type Gente, type Telefono } from './grupoDePrueba';
-import { planPropioDePrueba } from './planesDePrueba';
+import { planPropioDePrueba, RUT_Y_JUDAS } from './planesDePrueba';
 
 const ID = '33333333-0000-4000-8000-000000000001';
 const FRASE = 'Rut se quedó cuando podía irse.';
@@ -44,12 +44,20 @@ async function unirse(quien: Telefono): Promise<void> {
     hoy: HOY,
   });
 }
+const NADA = { hanLeido: [], pensamientos: [], ilegibles: 0, hanCumplido: [] };
 const enviar = (quien: Telefono, texto = FRASE, numero = 1) =>
   enviarPensamiento(quien.fuentes, { lecturaId: ID, numero, texto, usuarioId: quien.yo });
 const ver = (quien: Telefono, numero = 1) =>
   verLoDeUnaLectura(
     quien.fuentes,
-    { id: ID, iglesiaId: 'iglesia-1' },
+    {
+      id: ID,
+      iglesiaId: 'iglesia-1',
+      lecturas: [...RUT_Y_JUDAS],
+      dias: [1, 2, 3, 4, 5, 6, 7],
+      guia: null,
+      objetivos: [],
+    },
     numero,
     quien.yo,
     quien.miPar,
@@ -87,7 +95,7 @@ it('una copia puesta en otra lectura no se abre: se cuenta, y las demás se ven'
     copias.length,
     ...copias.map((una) => (una.de === 'luis' ? { ...una, numero: 2 } : una)),
   );
-  expect(await ver(ana, 2)).toEqual({ hanLeido: [], pensamientos: [], ilegibles: 1 });
+  expect(await ver(ana, 2)).toEqual({ ...NADA, ilegibles: 1 });
   expect((await ver(ana, 1)).pensamientos).toHaveLength(1);
 });
 
@@ -147,7 +155,7 @@ describe('Lo que se hace con ello', () => {
       { usuarioId: 'luis', nombre: 'Luis', soyYo: false, animo: 'amen' },
     ]);
     await hacer(ana, { hacer: 'dejarDeRecibir', personaId: 'luis' });
-    expect(await ver(ana)).toEqual({ hanLeido: [], pensamientos: [], ilegibles: 0 });
+    expect(await ver(ana)).toEqual(NADA);
   });
 
   it('se avisa de un abuso, también por el nombre de la lectura', async () => {

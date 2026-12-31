@@ -1,43 +1,44 @@
 // Planes de lectura. Pantalla pura.
 //
-// Arriba, las dos puertas: hacerse un plan y leer en grupo. Después lo que se sigue, lo que se
-// puede empezar y lo que ya se leyó. El camino de arriba es el del primero de ellos.
+// Arriba, lo que se sigue. Después, cómo encontrar otro: con tres preguntas, por el tiempo que se
+// tiene o por lo que se está viviendo; hacérselo a medida y leer en grupo. Al final, lo que ya se
+// leyó. El camino de arriba es el del primero de los que se siguen.
 //
 // Se cuenta lo leído, nunca lo que falta: «4 días leídos» dice cuánto se ha recorrido;
 // «26 días pendientes» compara con un ideal (invariante 12).
 import { useTranslation } from 'react-i18next';
 
-import { AvisoDeCarga } from '@shared/components/AvisoDeCarga';
 import { AvisoPorTraer } from '@shared/components/AvisoPorTraer';
 import { Desplazable } from '@shared/components/Desplazable';
 import { ALTO_DE_SENDERO } from '@shared/components/dibujos/Sendero';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
-import { Texto } from '@shared/components/Texto';
-import type { CargaFallida } from '@shared/errores/fallos';
+import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { CatalogoDePlanes } from '../components/CatalogoDePlanes';
 import { CaminoDelPlan, type PropsCaminoDelPlan } from '../components/CaminoDelPlan';
+import { DescubrirPlanes, ElegirPorTiempo } from '../components/descubrir/DescubrirPlanes';
+import type { YaConocido } from '../components/descubrir/FilasDePlanes';
 import { PuertasDePlanes } from '../components/PuertasDePlanes';
 import {
   TarjetaDePlan,
   type AccionDePlan,
   type InscripcionConPlan,
 } from '../components/TarjetaDePlan';
-import { estaViva, type DiaPlan, type Plan } from '../models/plan';
+import type { PlanDeLaCasa } from '../contenido/planesDeLaCasa';
+import type { Coleccion, MinutosDeUnDia } from '../models/guia';
+import { estaViva, SITIOS_DEL_CAMINO, type Plan } from '../models/plan';
 
 export interface PropsPantallaPlanes {
   readonly mios: readonly InscripcionConPlan[];
-  /** `null` mientras se está pidiendo, que no es lo mismo que vacío. */
-  readonly catalogo: readonly Plan[] | null;
-  /** Los primeros días de los que se pueden empezar, por plan. */
-  readonly primerosDias?: ReadonlyMap<string, readonly DiaPlan[]>;
+  readonly deLaCasa: readonly PlanDeLaCasa[];
+  /** Los que publican otros. Llegan por la red: sin ella no están, y no falta nada. */
+  readonly deOtros?: readonly Plan[];
+  /** Los que ya se siguen o se terminaron, por `Plan.id`. */
+  readonly conocidos?: ReadonlyMap<string, YaConocido>;
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
-  /** El catálogo se pide por la red; los planes propios están en el teléfono. */
-  readonly sinCatalogo?: CargaFallida | null;
   /** Aún están llegando planes de los que se siguen. */
   readonly bajando?: boolean;
   readonly cargando?: boolean;
@@ -49,7 +50,13 @@ export interface PropsPantallaPlanes {
   readonly grupos?: ReadonlyMap<string, string>;
   readonly alCrear: () => void;
   readonly alLeerEnGrupo: () => void;
-  readonly alEmpezar: (planId: string) => void;
+  /** «Encuentra el tuyo». */
+  readonly alEncontrar: () => void;
+  readonly alElegirTiempo: (minutos: MinutosDeUnDia) => void;
+  readonly alAbrirColeccion: (coleccion: Coleccion) => void;
+  readonly alVerTodos: () => void;
+  /** La ficha de uno, antes de empezarlo. */
+  readonly alAbrirPlan: (planId: string) => void;
   readonly alRepetir: (inscripcionId: string) => void;
   /** Lee la que toca de un plan, por donde se vaya. */
   readonly alLeer: (inscripcionId: string, dia: number) => void;
@@ -59,15 +66,15 @@ export interface PropsPantallaPlanes {
   readonly alCambiarEstado: (inscripcionId: string, accion: AccionDePlan) => void;
 }
 
-const NINGUNO: ReadonlyMap<string, readonly DiaPlan[]> = new Map();
+const NINGUNO: ReadonlyMap<string, YaConocido> = new Map();
 const SIN_GRUPOS: ReadonlyMap<string, string> = new Map();
 
 export function PantallaPlanes({
   mios,
-  catalogo,
-  primerosDias = NINGUNO,
+  deLaCasa,
+  deOtros = [],
+  conocidos = NINGUNO,
   fallo = null,
-  sinCatalogo = null,
   bajando = false,
   cargando = false,
   empezando = false,
@@ -76,7 +83,11 @@ export function PantallaPlanes({
   grupos = SIN_GRUPOS,
   alCrear,
   alLeerEnGrupo,
-  alEmpezar,
+  alEncontrar,
+  alElegirTiempo,
+  alAbrirColeccion,
+  alVerTodos,
+  alAbrirPlan,
   alRepetir,
   alLeer,
   alAbrir,
@@ -86,9 +97,6 @@ export function PantallaPlanes({
   const { t } = useTranslation();
   const { escena } = useTema();
 
-  // Los que ya se siguen no vuelven a ofrecerse como novedad.
-  const seguidos = new Set(mios.map((entrada) => entrada.inscripcion.planId));
-  const porDescubrir = (catalogo ?? []).filter((plan) => !seguidos.has(plan.id));
   // Uno en pausa no se va con los terminados: se puede retomar.
   const terminados = mios.filter(({ inscripcion }) => inscripcion.estado === 'completed');
   // De una vuelta que se dejó y se empezó otra vez solo queda lo leído.
@@ -113,10 +121,9 @@ export function PantallaPlanes({
       };
     }
     if (seguido !== undefined) return null;
-    const [nuevo] = porDescubrir;
-    if (nuevo !== undefined) return { total: nuevo.dias, vaPor: 1 };
     // Todo leído: el camino, andado entero.
     const [ultimo] = terminados;
+    if (mios.length === 0) return { total: SITIOS_DEL_CAMINO, vaPor: 1 };
     if (ultimo === undefined || ultimo.plan === null || dejados.length > 0) return null;
     return {
       total: ultimo.plan.dias,
@@ -159,39 +166,26 @@ export function PantallaPlanes({
     );
   };
 
-  const nuevos =
-    sinCatalogo !== null ? (
-      <AvisoDeCarga carga={sinCatalogo} />
-    ) : catalogo === null ? (
-      <Texto nivel="nota" tono="secundario">
-        {t('comun.cargando')}
-      </Texto>
-    ) : porDescubrir.length > 0 ? (
-      <CatalogoDePlanes
-        planes={porDescubrir}
-        primerosDias={primerosDias}
-        conElPrimeroAbierto={mios.length === 0}
-        empezando={empezando}
-        alEmpezar={alEmpezar}
-      />
-    ) : (
-      // Sin catálogo no falta nada: arriba está cómo hacerse uno.
-      <Texto nivel="nota" tono="secundario">
-        {t(mios.length === 0 ? 'planes.sinCatalogo' : 'planes.todosSeguidos')}
-      </Texto>
-    );
-
   return (
     <PantallaBase titulo={t('planes.titulo')} fallo={fallo} dibujo={dibujo}>
       <Desplazable separacion="lg" sitio={sitio}>
         {mios.length === 0 ? <AvisoPorTraer /> : null}
-        <PuertasDePlanes alCrear={alCrear} alLeerEnGrupo={alLeerEnGrupo} />
         {sinTerminar.map(tarjeta)}
-        {/* Los ya escritos, que no se confundan con los que uno sigue o se hace. */}
-        <Texto nivel="tituloSecundario" serif accessibilityRole="header">
-          {t('planes.descubrir')}
-        </Texto>
-        {nuevos}
+        <TarjetaDestacada
+          titulo={t('planes.encontrar.titulo')}
+          detalle={t('planes.encontrar.puerta')}
+          alPulsar={alEncontrar}
+        />
+        <ElegirPorTiempo alElegir={alElegirTiempo} />
+        <PuertasDePlanes alCrear={alCrear} alLeerEnGrupo={alLeerEnGrupo} />
+        <DescubrirPlanes
+          deLaCasa={deLaCasa}
+          deOtros={deOtros}
+          conocidos={conocidos}
+          alAbrirColeccion={alAbrirColeccion}
+          alVerTodos={alVerTodos}
+          alAbrirPlan={alAbrirPlan}
+        />
         {paraReleer.length === 0 ? null : (
           <Seccion titulo={t('planes.terminados')}>{paraReleer.map(tarjeta)}</Seccion>
         )}

@@ -32,6 +32,9 @@ else
 --   select version from public.schema_migrations order by version;"
 fi
 
+# Entre qué va cada migración en el archivo de las pendientes.
+ETIQUETA='$migracion$'
+
 ARCHIVOS=()
 ANTERIOR=""
 for archivo in supabase/migrations/*.sql; do
@@ -79,7 +82,21 @@ ULTIMA="$(basename "${ARCHIVOS[${#ARCHIVOS[@]} - 1]}" .sql)"
     printf '\n-- ───────────────────────────────────────────────────────────\n'
     printf -- '-- %s\n' "$(basename "$archivo")"
     printf -- '-- ───────────────────────────────────────────────────────────\n\n'
+    if [[ -z "$ANTERIOR" ]]; then
+      cat "$archivo"
+      continue
+    fi
+    # Quien pegó la entrega anterior tiene ya alguna de estas, y no todas. Cada una se mira y se
+    # salta si está: si no, pararía en su primera tabla con un error que parece una avería.
+    if grep -qF "$ETIQUETA" "$archivo"; then
+      echo "✗ $archivo lleva $ETIQUETA dentro, y con eso se cortaría a la mitad" >&2
+      exit 1
+    fi
+    printf 'do $poner$\nbegin\n'
+    printf "  if exists (select 1 from public.schema_migrations where version = '%s') then return; end if;\n" "$(basename "$archivo" .sql)"
+    printf '  execute %s\n' "$ETIQUETA"
     cat "$archivo"
+    printf '\n%s;\nend $poner$;\n' "$ETIQUETA"
   done
 
   # Registro de lo aplicado. Va al final para que, si algo falla antes, la

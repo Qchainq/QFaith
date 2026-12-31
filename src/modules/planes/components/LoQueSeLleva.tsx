@@ -19,9 +19,11 @@ export interface PropsLoQueSeLleva {
   readonly lecturas: number;
   /** `null` en los del catálogo, donde un día puede ser solo unos versículos. */
   readonly lleva: LoQueLlevas | null;
+  /** En uno guiado se cuentan días, y las acciones que se hicieron. */
+  readonly hechas?: number | undefined;
 }
 
-export function LoQueSeLleva({ lecturas, lleva }: PropsLoQueSeLleva) {
+export function LoQueSeLleva({ lecturas, lleva, hechas }: PropsLoQueSeLleva) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
   const libros = lleva?.libros ?? [];
@@ -33,7 +35,16 @@ export function LoQueSeLleva({ lecturas, lleva }: PropsLoQueSeLleva) {
           <Texto nivel="boton">
             {[
               // Con un capítulo suelto y ninguna lectura entera, un «0 lecturas» sobraría.
-              ...(lecturas === 0 ? [] : [t('planes.propio.plan.lecturas', { count: lecturas })]),
+              ...(lecturas === 0
+                ? []
+                : [
+                    t(hechas === undefined ? 'planes.propio.plan.lecturas' : 'planes.duracion', {
+                      count: lecturas,
+                    }),
+                  ]),
+              ...(hechas === undefined || hechas === 0
+                ? []
+                : [t('planes.guiado.practica.hechas', { count: hechas })]),
               ...(lleva === null
                 ? []
                 : [t('planes.propio.crear.capitulos', { count: lleva.capitulos })]),

@@ -85,6 +85,13 @@ marcados, por ejemplo. Quedan fuera de la huella con la que se comparan dos vers
 conoce el contenido le dice al motor cómo juntarlas (`juntarSobre`), para que no se pierda lo que
 se marcó en cada teléfono.
 
+**Y no hay nada que elegir si en una de las dos no se escribió nada.** Marcar un capítulo crea el
+registro de ese día en blanco. Si en otro teléfono, o en la misma pantalla que ya estaba abierta, se
+escribe la nota de ese día sin haber visto el registro, las dos versiones no tienen de dónde partir en
+común. Quien conoce el contenido dice cuál está en blanco (`sinNadaEscrito`), y el motor la toma como
+punto de partida: queda lo escrito y también lo marcado. Con algo escrito en las dos, o si alguna está
+borrada, se pregunta como siempre.
+
 **Nunca sobrescribir información silenciosamente.** Tampoco al decidir: si mientras se elige
 llega otra versión, se enseña y se vuelve a preguntar.
 

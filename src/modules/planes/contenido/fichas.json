@@ -1,0 +1,1562 @@
+[
+  {
+    "numero": 1,
+    "clave": "ansiedad",
+    "dias": 7,
+    "coleccion": "dificiles",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [25, 14, 19],
+    "es": {
+      "titulo": "Cuando aprieta la ansiedad",
+      "descripcion": "Una semana con gente de la Biblia que también lo pasó mal. Acompaña, pero no sustituye a nadie: si te está costando mucho, cuéntaselo a alguien de confianza o a un profesional."
+    },
+    "en": {
+      "titulo": "When anxiety weighs on you",
+      "descripcion": "A week with people in the Bible who had a hard time too. It can keep you company, but it doesn’t replace anyone: if things are really hard, tell someone you trust or a professional."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "No llevarlo a solas",
+          "objetivo": "Decirle a una persona de confianza cómo estoy, aunque sea con una sola frase."
+        },
+        "en": {
+          "titulo": "Not carrying it alone",
+          "objetivo": "Tell one person I trust how I’m doing, even if it’s just one sentence."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 2,
+    "clave": "perdonar",
+    "dias": 7,
+    "coleccion": "dificiles",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [22, 23, 19],
+    "es": {
+      "titulo": "Aprender a perdonar",
+      "descripcion": "Siete lecturas sobre perdonar y recibir perdón, para ir a tu ritmo. Perdonar no es olvidar ni volver a donde te hacen daño: si alguien te lo está haciendo, busca a una persona de confianza o a un profesional."
+    },
+    "en": {
+      "titulo": "Learning to forgive",
+      "descripcion": "Seven readings on forgiving and being forgiven, to take at your own pace. Forgiving isn’t forgetting, and it isn’t going back to where you get hurt: if someone is hurting you, reach out to a person you trust or a professional."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "A mi ritmo",
+          "objetivo": "Contarle a Dios, o a alguien de confianza, una herida que sigo llevando, sin prisa por cerrarla."
+        },
+        "en": {
+          "titulo": "At my own pace",
+          "objetivo": "Tell God, or someone I trust, about one hurt I still carry, with no rush to close it."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 3,
+    "clave": "matrimonio",
+    "dias": 7,
+    "coleccion": "familia",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["matrimonio"],
+    "luego": [33, 36, 19],
+    "es": {
+      "titulo": "Dos que caminan juntos",
+      "descripcion": "Una semana sobre el matrimonio, para leer a solas o en pareja: el primer encuentro, el cariño, el enojo, el trabajo compartido. Si en casa hay miedo o maltrato, lo primero es pedir ayuda."
+    },
+    "en": {
+      "titulo": "Two walking together",
+      "descripcion": "A week on marriage, to read by yourself or as a couple: the first meeting, tenderness, anger, shared work. If there is fear or abuse at home, asking for help comes first."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Cuidar lo de cada día",
+          "objetivo": "Buscar tres ratos esta semana para hablar sin pantallas, aunque sean cortos."
+        },
+        "en": {
+          "titulo": "Tending the everyday",
+          "objetivo": "Find three times this week to talk without screens, even if they’re short."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 4,
+    "clave": "familias",
+    "dias": 7,
+    "coleccion": "familia",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["familia"],
+    "luego": [36, 2, 23],
+    "es": {
+      "titulo": "Familias de verdad",
+      "descripcion": "Siete escenas de familias de la Biblia, ninguna sin problemas: hermanos que no se hablan, una madre sola, unos padres que buscan a su hijo, una abuela que deja huella."
+    },
+    "en": {
+      "titulo": "Real families",
+      "descripcion": "Seven scenes from families in the Bible, none of them free of trouble: brothers who don’t speak, a mother on her own, parents searching for their son, a grandmother who leaves her mark."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "La gente de mi casa",
+          "objetivo": "Acercarme con un gesto a alguien de mi familia, o a quien ha sido familia para mí."
+        },
+        "en": {
+          "titulo": "My own people",
+          "objetivo": "Reach out with one small gesture to a relative, or to someone who has been family to me."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 5,
+    "clave": "servir",
+    "dias": 7,
+    "coleccion": "ministerio",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [6, 7, 22],
+    "es": {
+      "titulo": "Manos que sirven",
+      "descripcion": "Siete escenas de servicio sin aplausos: una toalla, un techo abierto, un puñado de harina, unas túnicas cosidas a mano. Y, para terminar, un rato para sentarse."
+    },
+    "en": {
+      "titulo": "Hands that serve",
+      "descripcion": "Seven scenes of service with no applause: a towel, a hole in a roof, a handful of flour, clothes sewn by hand. And, to finish, a moment to sit down."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Manos a la obra",
+          "objetivo": "Hacer tres favores esta semana sin contárselos a nadie."
+        },
+        "en": {
+          "titulo": "Rolling up my sleeves",
+          "objetivo": "Do three favors this week without telling anyone."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 6,
+    "clave": "evangelismo",
+    "dias": 7,
+    "coleccion": "ministerio",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [13, 5, 14],
+    "es": {
+      "titulo": "Contar lo que has visto",
+      "descripcion": "Siete encuentros en los que alguien habla de Jesús a otra persona: junto a un pozo, en un carro, en una plaza. Con preguntas, con respeto y sin forzar a nadie."
+    },
+    "en": {
+      "titulo": "Telling what you’ve seen",
+      "descripcion": "Seven encounters in which someone tells another person about Jesus: by a well, in a chariot, in a public square. With questions, with respect and without pushing anyone."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Hablar con naturalidad",
+          "objetivo": "Tener una conversación tranquila sobre la fe con alguien que tenga ganas de tenerla."
+        },
+        "en": {
+          "titulo": "Talking naturally",
+          "objetivo": "Have one unhurried conversation about faith with someone who is open to it."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 7,
+    "clave": "liderazgo",
+    "dias": 7,
+    "coleccion": "lideres",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["lideres"],
+    "luego": [18, 38, 37],
+    "es": {
+      "titulo": "Gente que guio a otros",
+      "descripcion": "Siete personas a las que les tocó ir delante, y casi ninguna se veía capaz: Moisés pone excusas, Gedeón se esconde, Pedro viene de fallar."
+    },
+    "en": {
+      "titulo": "People who led the way",
+      "descripcion": "Seven people who ended up going first, and hardly any of them felt up to it: Moses makes excuses, Gideon hides, Peter has just failed."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Ir delante y al lado",
+          "objetivo": "Dedicarle media hora en persona a alguien de mi equipo, sin hablar de tareas."
+        },
+        "en": {
+          "titulo": "Out front and alongside",
+          "objetivo": "Spend half an hour in person with someone on my team, without talking about tasks."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 8,
+    "clave": "jovenes",
+    "dias": 7,
+    "coleccion": "etapas",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["jovenes"],
+    "luego": [27, 9, 19],
+    "es": {
+      "titulo": "Jóvenes en la Biblia",
+      "descripcion": "Siete historias con alguien joven en el centro: un chico que oye su nombre de noche, una muchacha con la pista que nadie tenía, un muchacho con cinco panes."
+    },
+    "en": {
+      "titulo": "Young people in the Bible",
+      "descripcion": "Seven stories with someone young at the center: a boy who hears his name in the night, a girl with the clue no one else had, a kid with five loaves of bread."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Con la edad que tengo",
+          "objetivo": "Hacer algo bueno con lo que ya sé o ya tengo, y contárselo a alguien."
+        },
+        "en": {
+          "titulo": "At the age I am",
+          "objetivo": "Do something good with what I already know or have, and tell someone about it."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 9,
+    "clave": "sabiduria",
+    "dias": 7,
+    "coleccion": "biblia",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [15, 23, 26],
+    "es": {
+      "titulo": "Pedir sabiduría",
+      "descripcion": "Siete lecturas para quien tiene que decidir algo: un rey joven, dos madres, unos mineros que buscan bajo tierra, un sabio al que nadie recuerda."
+    },
+    "en": {
+      "titulo": "Asking for wisdom",
+      "descripcion": "Seven readings for anyone with a decision to make: a young king, two mothers, miners digging underground, a wise man no one remembers."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Antes de decidir",
+          "objetivo": "Escribir una decisión que tengo pendiente y pedirle opinión a dos personas."
+        },
+        "en": {
+          "titulo": "Before I decide",
+          "objetivo": "Write down one decision I’m facing and ask two people what they think."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 10,
+    "clave": "fe-con-preguntas",
+    "dias": 7,
+    "coleccion": "dificiles",
+    "nivel": "intermedio",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [21, 13, 11],
+    "es": {
+      "titulo": "Fe con preguntas",
+      "descripcion": "Siete lecturas sobre gente que confió sin tenerlo todo claro: Abram sale sin saber a dónde, un padre cree a medias, Tomás quiere ver con sus ojos."
+    },
+    "en": {
+      "titulo": "Faith with questions",
+      "descripcion": "Seven readings about people who trusted without having it all figured out: Abram leaves without knowing where to, a father half believes, Thomas wants to see for himself."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Confiar y preguntar",
+          "objetivo": "Decir en voz alta una duda, a Dios o a alguien de confianza."
+        },
+        "en": {
+          "titulo": "Trusting and asking",
+          "objetivo": "Say one doubt out loud, to God or to someone I trust."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 11,
+    "clave": "esperanza",
+    "dias": 7,
+    "coleccion": "dificiles",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [14, 22, 25],
+    "es": {
+      "titulo": "Esperanza en días grises",
+      "descripcion": "Siete pasajes escritos en medio de lo difícil: una ciudad en ruinas, una carta a gente desterrada, dos amigos que vuelven tristes a casa."
+    },
+    "en": {
+      "titulo": "Hope on gray days",
+      "descripcion": "Seven passages written in the middle of hard times: a city in ruins, a letter to people in exile, two friends walking home sad."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Un día y luego otro",
+          "objetivo": "Pasar un rato con alguien que me haga bien, aunque el día sea gris."
+        },
+        "en": {
+          "titulo": "One day, then another",
+          "objetivo": "Spend some time with someone who does me good, even if the day is gray."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 12,
+    "clave": "empezar-la-biblia",
+    "dias": 14,
+    "coleccion": "biblia",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["todos", "nuevos"],
+    "luego": [13, 14, 19],
+    "es": {
+      "titulo": "Para empezar a leer la Biblia",
+      "descripcion": "Catorce lecturas cortas para hacerte una idea de lo que hay dentro: relatos, poemas, profetas, evangelios y cartas. No hace falta saber nada antes."
+    },
+    "en": {
+      "titulo": "Starting to read the Bible",
+      "descripcion": "Fourteen short readings to get a feel for what’s inside: stories, poems, prophets, gospels and letters. You don’t need to know anything beforehand."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "De la creación a Nazaret",
+          "objetivo": "Contarle a alguien, con mis palabras, una de las historias de esta semana."
+        },
+        "en": {
+          "titulo": "From creation to Nazareth",
+          "objetivo": "Tell someone, in my own words, one of the stories from this week."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Jesús y los primeros cristianos",
+          "objetivo": "Leer uno de estos pasajes en voz alta con otra persona y hablar de él diez minutos."
+        },
+        "en": {
+          "titulo": "Jesus and the first Christians",
+          "objetivo": "Read one of these passages out loud with someone else and talk about it for ten minutes."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 13,
+    "clave": "marcos",
+    "dias": 16,
+    "coleccion": "biblia",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["todos", "nuevos"],
+    "luego": [14, 19, 42],
+    "es": {
+      "titulo": "El Evangelio de Marcos",
+      "descripcion": "El evangelio más corto, de principio a fin, capítulo a capítulo. Va deprisa, está lleno de gente y pregunta una y otra vez quién es Jesús."
+    },
+    "en": {
+      "titulo": "The Gospel of Mark",
+      "descripcion": "The shortest gospel, from beginning to end, one chapter at a time. It moves fast, it’s full of people, and it keeps asking who Jesus is."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Marcos 1 a 7, junto al lago",
+          "objetivo": "Elegir a una persona de estos capítulos y contarle a alguien qué le pasó con Jesús."
+        },
+        "en": {
+          "titulo": "Mark 1–7, around the lake",
+          "objetivo": "Choose one person from these chapters and tell someone what happened between them and Jesus."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Marcos 8 a 16, hasta Jerusalén",
+          "objetivo": "Leer Marcos 15 y 16 de un tirón y en voz alta, a solas o repartiendo las voces."
+        },
+        "en": {
+          "titulo": "Mark 8–16, on to Jerusalem",
+          "objetivo": "Read Mark 15 and 16 out loud in one sitting, alone or sharing out the parts."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 14,
+    "clave": "un-salmo-al-dia",
+    "dias": 30,
+    "coleccion": "biblia",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [19, 15, 22],
+    "es": {
+      "titulo": "Un salmo cada día",
+      "descripcion": "Treinta salmos para todos los ánimos: los hay de alegría, de rabia, de miedo y de gratitud. Para leerlos despacio y tomar prestadas sus palabras cuando no te salgan las tuyas."
+    },
+    "en": {
+      "titulo": "A psalm a day",
+      "descripcion": "Thirty psalms for every mood: some are joyful, some angry, some afraid, some thankful. Read them slowly, and borrow their words when yours run out."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Salmos 1 a 22: raíces y preguntas",
+          "objetivo": "Elegir una frase de estos salmos y tenerla a la vista en casa toda la semana."
+        },
+        "en": {
+          "titulo": "Psalms 1–22: roots and questions",
+          "objetivo": "Choose a line from one of these psalms and keep it in sight at home all week."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Salmos 23 a 46: pastor y refugio",
+          "objetivo": "Leer tres de estos salmos en voz alta, a solas o por turnos con alguien."
+        },
+        "en": {
+          "titulo": "Psalms 23–46: shepherd and refuge",
+          "objetivo": "Read three of these psalms out loud, alone or taking turns with someone."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Salmos 51 a 84: sed y camino",
+          "objetivo": "Orar uno de estos salmos con otra persona, cara a cara o por teléfono."
+        },
+        "en": {
+          "titulo": "Psalms 51–84: thirst and the road",
+          "objetivo": "Pray one of these psalms with someone else, face to face or over the phone."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Salmos 90 a 150: contar y cantar",
+          "objetivo": "Escribir un salmo propio, de cuatro líneas, y leérselo a alguien."
+        },
+        "en": {
+          "titulo": "Psalms 90–150: count and sing",
+          "objetivo": "Write a psalm of my own, four lines long, and read it to someone."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 15,
+    "clave": "proverbios",
+    "dias": 31,
+    "coleccion": "biblia",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["todos"],
+    "luego": [23, 26, 9],
+    "es": {
+      "titulo": "Proverbios, un capítulo al día",
+      "descripcion": "Treinta y un capítulos de frases para la vida diaria: el dinero, los amigos, el enojo, el trabajo. Basta con quedarse con una frase al día."
+    },
+    "en": {
+      "titulo": "Proverbs, a chapter a day",
+      "descripcion": "Thirty-one chapters of sayings for everyday life: money, friends, anger, work. Keeping one line a day is plenty."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Un padre habla a su hijo",
+          "objetivo": "Quedarme con una frase de cada capítulo y decir las siete en voz alta al terminar, a solas o en grupo."
+        },
+        "en": {
+          "titulo": "A father talks to his son",
+          "objetivo": "Keep one line from each chapter and say all seven out loud at the end, alone or with others."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Dos casas y muchas frases",
+          "objetivo": "Sentar a mi mesa, o a la del grupo, a alguien que no suele venir."
+        },
+        "en": {
+          "titulo": "Two houses and many sayings",
+          "objetivo": "Have someone who doesn’t usually come over sit at my table, or at the group’s."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Paciencia, amigos y escucha",
+          "objetivo": "En los momentos tensos, escuchar hasta el final antes de contestar, y apuntar las veces que salió bien."
+        },
+        "en": {
+          "titulo": "Patience, friends and listening",
+          "objetivo": "In tense moments, listen to the end before answering, and write down the times it worked."
+        }
+      },
+      {
+        "es": {
+          "titulo": "De los sabios a una madre",
+          "objetivo": "Hacer algo concreto, a solas o en grupo, por alguien a quien hoy casi nadie escucha o defiende."
+        },
+        "en": {
+          "titulo": "From the wise to a mother",
+          "objetivo": "Do something specific, alone or as a group, for someone hardly anyone listens to or defends."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 16,
+    "clave": "pascua",
+    "dias": 8,
+    "coleccion": "fechas",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["todos"],
+    "luego": [13, 21, 19],
+    "es": {
+      "titulo": "La semana de la Pascua",
+      "descripcion": "Ocho lecturas, del Domingo de Ramos al Domingo de Resurrección, para vivir esos días despacio. Sirve en Semana Santa y en cualquier otro momento del año."
+    },
+    "en": {
+      "titulo": "Easter week",
+      "descripcion": "Eight readings, from Palm Sunday to Easter Sunday, to go through those days slowly. Good for Holy Week, and for any other time of the year."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "De los mantos al sepulcro vacío",
+          "objetivo": "Contarle cada noche a alguien la escena del día y terminar el último día comiendo en compañía."
+        },
+        "en": {
+          "titulo": "From cloaks to an empty tomb",
+          "objetivo": "Tell someone the day’s scene each night, and finish the last day by sharing a meal."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 17,
+    "clave": "navidad",
+    "dias": 24,
+    "coleccion": "fechas",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos", "familia"],
+    "luego": [21, 13, 22],
+    "es": {
+      "titulo": "Camino a la Navidad",
+      "descripcion": "Veinticuatro lecturas para diciembre: primero los que esperaron durante siglos, después dos familias y, al final, una noche en Belén."
+    },
+    "en": {
+      "titulo": "The road to Christmas",
+      "descripcion": "Twenty-four readings for December: first the people who waited for centuries, then two families and, at the end, a night in Bethlehem."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Una espera de siglos",
+          "objetivo": "Encender una vela cada noche de lectura y nombrar a alguien que espera algo, a solas o en familia."
+        },
+        "en": {
+          "titulo": "Centuries of waiting",
+          "objetivo": "Light a candle each reading night and name someone who is waiting for something, alone or as a family."
+        }
+      },
+      {
+        "es": {
+          "titulo": "De los profetas a María",
+          "objetivo": "Llenar en casa o con el grupo una bolsa de comida o de ropa, y llevársela a quien la necesite."
+        },
+        "en": {
+          "titulo": "From the prophets to Mary",
+          "objetivo": "Fill a bag with food or clothes, at home or with the group, and take it to someone who needs it."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Dos nacimientos y una luz",
+          "objetivo": "Leer en voz alta una noche el nacimiento de Jesús, con la familia, el grupo o alguien al teléfono."
+        },
+        "en": {
+          "titulo": "Two births and one light",
+          "objetivo": "Read the birth of Jesus out loud one night, with family, the group or someone on the phone."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 18,
+    "clave": "servir-a-quienes-diriges",
+    "dias": 14,
+    "coleccion": "lideres",
+    "nivel": "intermedio",
+    "minutos": 10,
+    "para": ["lideres"],
+    "luego": [38, 37, 41],
+    "es": {
+      "titulo": "Servir a quienes diriges",
+      "descripcion": "Catorce lecturas para quien tiene gente a su cargo en una iglesia, un grupo, un equipo o una casa: escuchar, repartir la carga, dejarse corregir, descansar y dejar sitio."
+    },
+    "en": {
+      "titulo": "Serving those you lead",
+      "descripcion": "Fourteen readings for anyone responsible for others in a church, a group, a team or a home: listening, sharing the load, taking correction, resting and making room."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Conocer, repartir y escuchar",
+          "objetivo": "Hablar uno a uno con tres personas del grupo y preguntar cómo están, sin tratar ningún pendiente."
+        },
+        "en": {
+          "titulo": "Knowing, sharing, listening",
+          "objetivo": "Talk one on one with three people from the group and ask how they are, with no business to discuss."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Cuidar, corregir y dejar sitio",
+          "objetivo": "Pasar una tarea mía a otra persona y estar a su lado la primera vez que la haga."
+        },
+        "en": {
+          "titulo": "Caring, correcting, making room",
+          "objetivo": "Hand one of my tasks to someone else and be at their side the first time they do it."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 19,
+    "clave": "vida-de-oracion",
+    "dias": 21,
+    "coleccion": "transformacion",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["todos", "nuevos"],
+    "luego": [14, 22, 25],
+    "es": {
+      "titulo": "Una vida de oración",
+      "descripcion": "Tres semanas para que orar deje de ser algo pendiente y pase a ser una conversación de cada día. Cada día se lee, se piensa, se ora y se hace algo pequeño."
+    },
+    "en": {
+      "titulo": "A life of prayer",
+      "descripcion": "Three weeks for prayer to stop being one more thing to do and become an everyday conversation. Each day you read, reflect, pray and do one small thing."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Aprender a hablar con Dios",
+          "objetivo": "Orar un rato cada día de lectura, aunque sean dos minutos."
+        },
+        "en": {
+          "titulo": "Learning to talk with God",
+          "objetivo": "Pray for a little while each reading day, even if it’s two minutes."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Orar con la vida que tengo",
+          "objetivo": "Encontrar un lugar y un momento que me sirvan para orar."
+        },
+        "en": {
+          "titulo": "Praying with the life I have",
+          "objetivo": "Find a place and a time to pray that work for me."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Que se quede conmigo",
+          "objetivo": "Escribir mi propia manera de orar y probarla tres días."
+        },
+        "en": {
+          "titulo": "Making it last",
+          "objetivo": "Write down my own way of praying and try it for three days."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 20,
+    "clave": "primeros-pasos",
+    "dias": 21,
+    "coleccion": "primeros",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["nuevos"],
+    "luego": [21, 19, 13],
+    "es": {
+      "titulo": "Primeros pasos con Jesús",
+      "descripcion": "Tres semanas para quien acaba de creer o vuelve después de mucho tiempo: quién es Jesús, qué te ha pasado y cómo se vive esto un martes cualquiera. Sin prisa y sin dar nada por sabido."
+    },
+    "en": {
+      "titulo": "First steps with Jesus",
+      "descripcion": "Three weeks for anyone who has just believed or is coming back after a long time: who Jesus is, what has happened to you, and what it looks like on an ordinary Tuesday. No rush, and nothing assumed."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Lo que ha pasado conmigo",
+          "objetivo": "Escribir mi historia en cinco líneas y leérsela a una persona de confianza."
+        },
+        "en": {
+          "titulo": "What has happened to me",
+          "objetivo": "Write my story in five lines and read it to someone I trust."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Cómo se vive esto",
+          "objetivo": "Apuntar mis preguntas y hacerle al menos una a alguien de una iglesia."
+        },
+        "en": {
+          "titulo": "Living it out",
+          "objetivo": "Write down my questions and ask someone from a church at least one of them."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Aprender a caminar",
+          "objetivo": "Verme con una amistad de antes y echarle una mano a alguien de mi iglesia o de mi barrio."
+        },
+        "en": {
+          "titulo": "Learning to walk",
+          "objetivo": "Get together with an old friend and lend a hand to someone in my church or neighborhood."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 21,
+    "clave": "quien-es-jesus",
+    "dias": 7,
+    "coleccion": "primeros",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["nuevos", "todos"],
+    "luego": [20, 13, 19],
+    "es": {
+      "titulo": "¿Quién es Jesús?",
+      "descripcion": "Siete encuentros con Jesús sacados de los Evangelios: un rico subido a un árbol, un maestro que va de noche, una mujer a la que todos juzgan. No hace falta creer nada para empezar."
+    },
+    "en": {
+      "titulo": "Who is Jesus?",
+      "descripcion": "Seven encounters with Jesus from the Gospels: a rich man up a tree, a teacher who comes at night, a woman everyone has already judged. You don’t need to believe anything to begin."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Siete encuentros",
+          "objetivo": "Contarle a una persona, en una frase, quién creo hoy que es Jesús o qué duda me queda."
+        },
+        "en": {
+          "titulo": "Seven encounters",
+          "objetivo": "Tell one person, in a sentence, who I think Jesus is today or what I still wonder about him."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 22,
+    "clave": "corazon-agradecido",
+    "dias": 14,
+    "coleccion": "transformacion",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [19, 14, 23],
+    "es": {
+      "titulo": "Un corazón agradecido",
+      "descripcion": "Dos semanas para ir de la queja a dar gracias, sin fingir que no duele lo que duele. Con una viuda que vuelve a casa con amargura y dos presos que cantan a medianoche."
+    },
+    "en": {
+      "titulo": "A grateful heart",
+      "descripcion": "Two weeks to move from complaining to giving thanks, without pretending that what hurts doesn’t hurt. With a widow who comes home bitter and two prisoners who sing at midnight."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Ver lo que ya está",
+          "objetivo": "Apuntar cada día de lectura una cosa buena y concreta, aunque sea muy pequeña."
+        },
+        "en": {
+          "titulo": "Seeing what’s already here",
+          "objetivo": "Write down one good, specific thing each reading day, even a very small one."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Dar gracias cuando cuesta",
+          "objetivo": "Darles las gracias a tres personas, en persona, por teléfono o por carta."
+        },
+        "en": {
+          "titulo": "Giving thanks when it’s hard",
+          "objetivo": "Thank three people, in person, by phone or by letter."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 23,
+    "clave": "lo-que-digo",
+    "dias": 14,
+    "coleccion": "transformacion",
+    "nivel": "intermedio",
+    "minutos": 10,
+    "para": ["todos"],
+    "luego": [2, 15, 22],
+    "es": {
+      "titulo": "Lo que digo",
+      "descripcion": "Dos semanas para mirar de cerca las palabras de cada día: las del enfado, las que cuento de otros, las que faltan en casa. Cada día se lee, se piensa, se ora y se prueba otra manera de decir las cosas."
+    },
+    "en": {
+      "titulo": "What I say",
+      "descripcion": "Two weeks for a closer look at everyday words: the angry ones, the ones about other people, the ones missing at home. Each day you read, reflect, pray and try another way of saying things."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Oír lo que digo",
+          "objetivo": "Elegir una manera de hablar que quiero cambiar y pedirle a alguien que me ayude a notarla."
+        },
+        "en": {
+          "titulo": "Hearing what I say",
+          "objetivo": "Pick one way of talking I want to change, and ask someone to help me notice it."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Palabras que hacen bien",
+          "objetivo": "Darles ánimo a tres personas, con palabras pensadas para cada una."
+        },
+        "en": {
+          "titulo": "Words that do good",
+          "objetivo": "Encourage three people, with words chosen for each one."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 24,
+    "clave": "volver-a-empezar",
+    "dias": 21,
+    "coleccion": "transformacion",
+    "nivel": "intermedio",
+    "minutos": 15,
+    "para": ["todos"],
+    "luego": [19, 25, 13],
+    "es": {
+      "titulo": "Volver a empezar",
+      "descripcion": "Tres semanas para soltar un hábito que puede contigo, con sinceridad y sin condena. Un plan de lectura no sustituye la ayuda de alguien de confianza o de un profesional: camina mejor a su lado."
+    },
+    "en": {
+      "titulo": "Starting over",
+      "descripcion": "Three weeks for letting go of a habit that has a hold on you, honestly and without condemnation. A reading plan doesn’t replace help from someone you trust or a professional: it works best alongside it."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Mirar con sinceridad",
+          "objetivo": "Ponerle nombre a lo que quiero dejar y contárselo a una persona de confianza."
+        },
+        "en": {
+          "titulo": "Taking an honest look",
+          "objetivo": "Put a name to what I want to leave behind, and tell one person I trust."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Lo que hay debajo",
+          "objetivo": "Reconocer mi rato más difícil del día y tener preparada otra cosa para ese momento."
+        },
+        "en": {
+          "titulo": "What lies underneath",
+          "objetivo": "Spot the hardest part of my day and have something else ready for it."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Levantarse y ensanchar",
+          "objetivo": "Escribir a quién llamaré si vuelvo a caer, y empezar algo bueno con otras personas."
+        },
+        "en": {
+          "titulo": "Getting up, living wider",
+          "objetivo": "Write down who I’ll call if I fall again, and start something good with other people."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 25,
+    "clave": "aprender-a-descansar",
+    "dias": 14,
+    "coleccion": "transformacion",
+    "nivel": "intermedio",
+    "minutos": 10,
+    "para": ["todos"],
+    "luego": [22, 19, 14],
+    "es": {
+      "titulo": "Aprender a descansar",
+      "descripcion": "Dos semanas para pasar de la prisa a un ritmo en el que también quepa parar. Con Elías, con Marta, con un pueblo en el desierto y con Jesús dormido en una barca. Cada día, una lectura y algo pequeño que hacer."
+    },
+    "en": {
+      "titulo": "Learning to rest",
+      "descripcion": "Two weeks to move from hurry to a rhythm with room to stop. With Elijah, Martha, a people in the desert and Jesus asleep in a boat. Each day, something to read and one small thing to do."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Darme permiso para parar",
+          "objetivo": "Parar diez minutos cada día sin hacer nada útil, y contarle a alguien qué tal fue."
+        },
+        "en": {
+          "titulo": "Giving myself room to stop",
+          "objetivo": "Stop for ten minutes each day, doing nothing useful, and tell someone how it went."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Un ritmo que me sirva",
+          "objetivo": "Reservar un rato largo de descanso esta semana y cuidarlo como se cuida una cita."
+        },
+        "en": {
+          "titulo": "A rhythm that works for me",
+          "objetivo": "Set aside one longer stretch of rest this week and protect it like an appointment."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 26,
+    "clave": "dinero-en-paz",
+    "dias": 14,
+    "coleccion": "transformacion",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["todos"],
+    "luego": [22, 9, 15],
+    "es": {
+      "titulo": "Dinero en paz",
+      "descripcion": "Dos semanas para mirar tu dinero sin miedo y sin vergüenza: lo que entra, lo que falta, lo que pesa y lo que se comparte. Aquí no hay fórmulas para tener más, solo compañía para llevarlo con más calma."
+    },
+    "en": {
+      "titulo": "At peace with money",
+      "descripcion": "Two weeks to look at your money without fear or shame: what comes in, what’s missing, what weighs on you and what gets shared. No formulas for having more, just good company for handling it more calmly."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Mirar sin miedo",
+          "objetivo": "Apuntar los gastos de la semana tal como son, sin ponerles nota."
+        },
+        "en": {
+          "titulo": "Looking without fear",
+          "objetivo": "Write down this week’s spending just as it is, without grading it."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Ni a solas ni a la fuerza",
+          "objetivo": "Hablar de dinero una vez con alguien de confianza y compartir algo que quepa en mi vida."
+        },
+        "en": {
+          "titulo": "Not alone, and not forced",
+          "objetivo": "Talk about money once with someone I trust, and share something that fits my life."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 27,
+    "clave": "primeros-anos-de-adulto",
+    "dias": 10,
+    "coleccion": "etapas",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["jovenes", "adultos"],
+    "luego": [9, 26, 19],
+    "es": {
+      "titulo": "Los primeros años de adulto",
+      "descripcion": "Diez días para esa etapa en la que todo empieza a la vez: decidir, trabajar, contar monedas, irse de casa y descubrir qué crees tú. Con gente de la Biblia que tampoco tenía el mapa."
+    },
+    "en": {
+      "titulo": "The first years of adulthood",
+      "descripcion": "Ten days for that stage when everything starts at once: deciding, working, counting coins, leaving home and finding out what you believe. With people in the Bible who didn’t have the map either."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Empezar sin manual",
+          "objetivo": "Invitar a hablar a alguien que ya pasó por esta etapa y preguntarle cómo fue de verdad."
+        },
+        "en": {
+          "titulo": "Starting without a manual",
+          "objetivo": "Sit down with someone who has already been through this stage and ask what it was really like."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 28,
+    "clave": "vivir-bien-la-solteria",
+    "dias": 7,
+    "coleccion": "etapas",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["adultos"],
+    "luego": [22, 19, 5],
+    "es": {
+      "titulo": "Vivir bien la soltería",
+      "descripcion": "Siete días para vivir la vida de hoy, sin tratarla como una sala de espera. Para quien quiere casarse, para quien no, y para quien vuelve a estar sin pareja."
+    },
+    "en": {
+      "titulo": "Living single well",
+      "descripcion": "Seven days for living the life you have today, without treating it like a waiting room. For those who want to marry, those who don’t, and those who are on their own again."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Una vida entera, hoy",
+          "objetivo": "Empezar algo que estaba esperando a que llegara alguien, e invitar a una persona a mi mesa."
+        },
+        "en": {
+          "titulo": "A whole life, today",
+          "objetivo": "Start something that was waiting for someone to come along, and invite a person to my table."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 29,
+    "clave": "a-mitad-del-camino",
+    "dias": 7,
+    "coleccion": "etapas",
+    "nivel": "intermedio",
+    "minutos": 15,
+    "para": ["adultos"],
+    "luego": [25, 22, 14],
+    "es": {
+      "titulo": "A mitad del camino",
+      "descripcion": "Siete días para la altura de los cuarenta o los cincuenta: mirar lo vivido, nombrar lo que no fue, estar entre unos padres que envejecen y unos jóvenes que crecen, y volver a elegir."
+    },
+    "en": {
+      "titulo": "Midway through the journey",
+      "descripcion": "Seven days for your forties or fifties: looking at what you’ve lived, naming what never was, standing between parents who age and young people who grow, and choosing again."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Mirar atrás y volver a elegir",
+          "objetivo": "Contarle a alguien de confianza una cosa que no fue y otra que quiero volver a elegir."
+        },
+        "en": {
+          "titulo": "Looking back, choosing again",
+          "objetivo": "Tell someone I trust about one thing that never was and one thing I want to choose again."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 30,
+    "clave": "los-anos-maduros",
+    "dias": 10,
+    "coleccion": "etapas",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["mayores"],
+    "luego": [14, 22, 6],
+    "es": {
+      "titulo": "Los años maduros",
+      "descripcion": "Diez días para cuando la vida cambia de ritmo: el trabajo que termina, el cuerpo que avisa, los recuerdos, las despedidas y todo lo que sigue dando fruto."
+    },
+    "en": {
+      "titulo": "The later years",
+      "descripcion": "Ten days for when life changes pace: work that ends, a body that speaks up, memories, goodbyes and everything that keeps bearing fruit."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Todavía hay fruto",
+          "objetivo": "Contarle a alguien más joven una historia de mi vida que todavía no conoce."
+        },
+        "en": {
+          "titulo": "There is still fruit",
+          "objetivo": "Tell someone younger a story from my life that they haven’t heard yet."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 31,
+    "clave": "cuando-alguien-falta",
+    "dias": 14,
+    "coleccion": "dificiles",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["todos"],
+    "luego": [11, 14, 25],
+    "es": {
+      "titulo": "Cuando alguien falta",
+      "descripcion": "Dos semanas para acompañarte en un duelo, con pasajes cortos y sin prisa. No explican la muerte ni te dicen cómo llevarla. Si pesa demasiado, apóyate también en alguien de confianza o en un profesional."
+    },
+    "en": {
+      "titulo": "When someone is gone",
+      "descripcion": "Two weeks to keep you company in grief, with short passages and no hurry. They don’t explain death or tell you how to carry it. If it’s too heavy, lean on someone you trust or a professional too."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Sin prisa",
+          "objetivo": "Decirle a una persona de confianza cómo estoy de verdad, aunque sea en una frase."
+        },
+        "en": {
+          "titulo": "No hurry",
+          "objetivo": "Tell one person I trust how I’m really doing, even if it’s in one sentence."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Con su nombre",
+          "objetivo": "Compartir con alguien un recuerdo de la persona que falta, cuando me venga bien."
+        },
+        "en": {
+          "titulo": "By name",
+          "objetivo": "Share a memory of the person who is gone with someone, when it feels right."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 32,
+    "clave": "recien-casados",
+    "dias": 14,
+    "coleccion": "familia",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["matrimonio"],
+    "luego": [3, 33, 26],
+    "es": {
+      "titulo": "Recién casados",
+      "descripcion": "Dos semanas para aprender a vivir juntos: costumbres, dinero, tareas, discusiones, descanso. A solas o los dos. Si hay miedo, control o violencia, este plan no es el camino: lo primero es estar a salvo y pedir ayuda."
+    },
+    "en": {
+      "titulo": "Just married",
+      "descripcion": "Two weeks on learning to live together: habits, money, chores, arguments, rest. Alone or as a couple. If there is fear, control or violence, this plan isn’t the way: being safe and getting help come first."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Hacer una casa entre los dos",
+          "objetivo": "Comer juntos tres veces esta semana con los teléfonos en otra habitación."
+        },
+        "en": {
+          "titulo": "Making a home together",
+          "objetivo": "Eat together three times this week with the phones in another room."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Cuidar lo de los dos",
+          "objetivo": "Apartar una tarde para los dos y llegar a ella sin pendientes ni tareas."
+        },
+        "en": {
+          "titulo": "Looking after what’s ours",
+          "objetivo": "Set aside one afternoon for the two of us and get there with no errands or chores."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 33,
+    "clave": "volver-a-conversar",
+    "dias": 21,
+    "coleccion": "transformacion",
+    "nivel": "intermedio",
+    "minutos": 15,
+    "para": ["matrimonio"],
+    "luego": [3, 2, 23],
+    "es": {
+      "titulo": "Volver a conversar",
+      "descripcion": "Tres semanas para parejas que ya casi solo hablan de lo práctico: escuchar, decir lo que cuesta, volver a elegirse. Si hay miedo, control o violencia, este plan no es el camino: lo primero es estar a salvo y pedir ayuda."
+    },
+    "en": {
+      "titulo": "Talking again",
+      "descripcion": "Three weeks for couples who mostly talk logistics now: listening, saying what’s hard, choosing each other again. If there is fear, control or violence, this plan isn’t the way: being safe and getting help come first."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Escuchar",
+          "objetivo": "Tener tres conversaciones de diez minutos en las que yo pregunte más de lo que hablo."
+        },
+        "en": {
+          "titulo": "Listening",
+          "objetivo": "Have three ten-minute conversations where I ask more than I talk."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Decir lo que cuesta",
+          "objetivo": "Decir con calma una cosa que llevaba tiempo callando, o escribirla si aún no es el momento."
+        },
+        "en": {
+          "titulo": "Saying what’s hard",
+          "objetivo": "Calmly say one thing I’ve been keeping quiet, or write it down if it isn’t time yet."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Volver a elegirse",
+          "objetivo": "Recuperar algo que hacíamos juntos y poner un rato fijo a la semana para hablar."
+        },
+        "en": {
+          "titulo": "Choosing each other again",
+          "objetivo": "Bring back something we used to do together and set a regular weekly time to talk."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 34,
+    "clave": "con-un-hijo-pequeno",
+    "dias": 7,
+    "coleccion": "familia",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["padres"],
+    "luego": [36, 25, 4],
+    "es": {
+      "titulo": "Con un hijo pequeño",
+      "descripcion": "Siete lecturas cortas para quien cría a alguien pequeño: madre, padre, a solas, por adopción o con los nietos en casa. Cansancio, paciencia, culpa y ternura, en cinco minutos y con una mano libre."
+    },
+    "en": {
+      "titulo": "With a little one",
+      "descripcion": "Seven short readings for anyone raising someone small: a mom, a dad, a single parent, an adoptive parent or a grandparent. Tiredness, patience, guilt and tenderness, in five minutes and with one hand free."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Brazos que también descansan",
+          "objetivo": "Pedir una ayuda concreta esta semana y descansar un rato gracias a ella."
+        },
+        "en": {
+          "titulo": "Arms that get to rest too",
+          "objetivo": "Ask for one specific bit of help this week, and rest for a while because of it."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 35,
+    "clave": "hijos-adolescentes",
+    "dias": 7,
+    "coleccion": "familia",
+    "nivel": "principiante",
+    "minutos": 10,
+    "para": ["padres"],
+    "luego": [36, 23, 2],
+    "es": {
+      "titulo": "Hijos adolescentes",
+      "descripcion": "Siete días para quien cría a alguien que va dejando atrás la niñez: escuchar, poner límites con cariño, dar espacio, acoger sus dudas, pedirle perdón y esperar sin cerrar la puerta."
+    },
+    "en": {
+      "titulo": "Raising teenagers",
+      "descripcion": "Seven days for anyone raising someone who is leaving childhood behind: listening, setting limits with love, giving room, welcoming their doubts, saying sorry and waiting without closing the door."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Cerca, sin invadir",
+          "objetivo": "Pasar un rato esta semana con tu hijo o tu hija en el que solo escuches."
+        },
+        "en": {
+          "titulo": "Close, without crowding",
+          "objetivo": "Spend some time with your son or daughter this week when all you do is listen."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 36,
+    "clave": "cinco-minutos-en-la-mesa",
+    "dias": 14,
+    "coleccion": "familia",
+    "nivel": "principiante",
+    "minutos": 5,
+    "para": ["familia"],
+    "luego": [4, 15, 14],
+    "es": {
+      "titulo": "Cinco minutos en la mesa",
+      "descripcion": "Catorce historias cortas para leer en voz alta en casa, con preguntas que contesta cualquiera desde los seis años, una oración para todos y algo que se hace juntos: un juego, un dibujo, una llamada."
+    },
+    "en": {
+      "titulo": "Five minutes at the table",
+      "descripcion": "Fourteen short stories to read aloud at home, with questions anyone from age six can answer, a prayer for everyone and something to do together: a game, a drawing, a phone call."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Historias para abrir el apetito",
+          "objetivo": "Leer juntos en la mesa cuatro días de esta semana, con las pantallas lejos."
+        },
+        "en": {
+          "titulo": "Stories to start the meal",
+          "objetivo": "Read together at the table four days this week, with screens out of reach."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Una mesa con sitio",
+          "objetivo": "Hacer juntos algo bueno por alguien que no vive en esta casa."
+        },
+        "en": {
+          "titulo": "A table with room",
+          "objetivo": "Do something good together for someone who doesn’t live in this home."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 37,
+    "clave": "nehemias",
+    "dias": 14,
+    "coleccion": "lideres",
+    "nivel": "profundo",
+    "minutos": 30,
+    "para": ["lideres"],
+    "luego": [39, 38, 40],
+    "es": {
+      "titulo": "Nehemías: levantar lo caído",
+      "descripcion": "Catorce días con el libro entero, al lado de alguien que recibe una mala noticia y acaba dirigiendo una obra. Orar, planear, repartir, hacer justicia en casa, celebrar y volver a arreglar lo que se tuerce."
+    },
+    "en": {
+      "titulo": "Nehemiah: rebuilding what fell",
+      "descripcion": "Fourteen days with the whole book, beside someone who gets bad news and ends up leading a work. Praying, planning, sharing the load, doing right at home, celebrating, and fixing again what goes wrong."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Levantar el muro",
+          "objetivo": "Elegir algo caído cerca de mí, escribir quién puede ayudar y dar el primer paso con alguien."
+        },
+        "en": {
+          "titulo": "Rebuilding the wall",
+          "objetivo": "Choose something broken close to me, write down who can help, and take the first step with someone."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Levantar a la gente",
+          "objetivo": "Acordar con alguien un compromiso pequeño, escribirlo y ponerle un día para revisarlo."
+        },
+        "en": {
+          "titulo": "Rebuilding the people",
+          "objetivo": "Agree on one small commitment with someone, write it down, and set a day to look at it again."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 38,
+    "clave": "cuidarte-para-cuidar",
+    "dias": 14,
+    "coleccion": "lideres",
+    "nivel": "intermedio",
+    "minutos": 15,
+    "para": ["lideres"],
+    "luego": [25, 18, 41],
+    "es": {
+      "titulo": "Cuidarte para cuidar",
+      "descripcion": "Dos semanas para quien sirve en una iglesia y va al límite: descanso, límites, soledad, crítica, familia, pedir ayuda y alegría, junto a gente que también se cansó, como Elías, Moisés y Pablo."
+    },
+    "en": {
+      "titulo": "Caring for yourself, too",
+      "descripcion": "Two weeks for anyone serving in a church and running on empty: rest, limits, loneliness, criticism, family, asking for help and joy, alongside people who got tired too, like Elijah, Moses and Paul."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Parar antes de romperse",
+          "objetivo": "Apartar esta semana un rato de descanso y cuidarlo como se cuida una cita."
+        },
+        "en": {
+          "titulo": "Stopping before you break",
+          "objetivo": "Set aside some time to rest this week, and guard it the way you’d guard an appointment."
+        }
+      },
+      {
+        "es": {
+          "titulo": "No llevarlo a solas",
+          "objetivo": "Dejar una tarea en otras manos y pedir una ayuda concreta para ti."
+        },
+        "en": {
+          "titulo": "Not carrying it alone",
+          "objetivo": "Leave one task in someone else’s hands and ask for one specific kind of help for yourself."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 39,
+    "clave": "el-caracter-de-quien-sirve",
+    "dias": 14,
+    "coleccion": "ministerio",
+    "nivel": "profundo",
+    "minutos": 30,
+    "para": ["lideres"],
+    "luego": [40, 42, 41],
+    "es": {
+      "titulo": "El carácter de quien sirve",
+      "descripcion": "Dos semanas con las cartas a Timoteo y a Tito enteras, para quien se prepara para servir en la iglesia: en qué se fija Pablo antes que en los dones, y cómo se cuida lo que a uno le confían."
+    },
+    "en": {
+      "titulo": "The character of those who serve",
+      "descripcion": "Two weeks with the whole of the letters to Timothy and Titus, for anyone preparing to serve in the church: what Paul looks for before gifts, and how to care for what has been placed in your hands."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "La vida antes que el cargo",
+          "objetivo": "Preguntar a dos personas que me ven servir qué les ayuda de mí y qué podría cuidar mejor."
+        },
+        "en": {
+          "titulo": "The life before the role",
+          "objetivo": "Ask two people who see me serve what helps them about me and what I could take better care of."
+        }
+      },
+      {
+        "es": {
+          "titulo": "Pasar lo que recibí",
+          "objetivo": "Hacer una tarea junto a alguien que empieza y dejarle una parte a su cargo."
+        },
+        "en": {
+          "titulo": "Passing on what I received",
+          "objetivo": "Do one task alongside someone who is just starting, and leave part of it in their hands."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 40,
+    "clave": "preparar-una-ensenanza",
+    "dias": 10,
+    "coleccion": "ministerio",
+    "nivel": "intermedio",
+    "minutos": 30,
+    "para": ["lideres"],
+    "luego": [41, 42, 39],
+    "es": {
+      "titulo": "Preparar una enseñanza",
+      "descripcion": "Diez pasos para ir de una página de la Biblia a una enseñanza preparada de verdad: leer mucho, encontrar una sola idea, darle forma, pensar en quien escucha y decirla en voz alta. Al terminar tienes la tuya."
+    },
+    "en": {
+      "titulo": "Preparing a teaching",
+      "descripcion": "Ten steps from a page of the Bible to a teaching that is really prepared: reading it many times, finding one idea, giving it shape, thinking of your listeners and saying it out loud. You finish with one of your own."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "De la página a la voz",
+          "objetivo": "Llegar al último día con una enseñanza completa y haberla dicho una vez en voz alta."
+        },
+        "en": {
+          "titulo": "From the page to the voice",
+          "objetivo": "Reach the last day with a complete teaching that I’ve said out loud at least once."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 41,
+    "clave": "acompanar-a-alguien",
+    "dias": 10,
+    "coleccion": "ministerio",
+    "nivel": "intermedio",
+    "minutos": 15,
+    "para": ["lideres"],
+    "luego": [40, 38, 6],
+    "es": {
+      "titulo": "Acompañar a alguien",
+      "descripcion": "Diez lecturas para quien camina al lado de otra persona: escuchar, preguntar, no controlar, cuidar lo que te cuentan, saber hasta dónde llegas y pedir ayuda a tiempo. Con Rut, Bernabé, Priscila, Pablo y Timoteo."
+    },
+    "en": {
+      "titulo": "Walking alongside someone",
+      "descripcion": "Ten readings for anyone who walks beside another person: listening, asking, not controlling, guarding what you’re told, knowing your limits and getting help in time. With Ruth, Barnabas, Priscilla, Paul and Timothy."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "Al lado, no delante",
+          "objetivo": "Tener una conversación con alguien en la que escuche más de lo que hable."
+        },
+        "en": {
+          "titulo": "Beside, not in front",
+          "objetivo": "Have one conversation with someone where I listen more than I talk."
+        }
+      }
+    ]
+  },
+  {
+    "numero": 42,
+    "clave": "romanos",
+    "dias": 16,
+    "coleccion": "biblia",
+    "nivel": "profundo",
+    "minutos": 30,
+    "para": ["todos"],
+    "luego": [19, 15, 40],
+    "es": {
+      "titulo": "Romanos paso a paso",
+      "descripcion": "Un capítulo al día, junto a los textos del Antiguo Testamento y de los Evangelios con los que Pablo conversa. Para seguir el hilo de su carta más larga con calma y sin perderse."
+    },
+    "en": {
+      "titulo": "Romans, step by step",
+      "descripcion": "One chapter a day, alongside the Old Testament and Gospel texts Paul is in conversation with. A way to follow the thread of his longest letter without rushing and without getting lost."
+    },
+    "semanas": [
+      {
+        "es": {
+          "titulo": "El problema y el regalo",
+          "objetivo": "Resumir cada capítulo en una frase mía y leérselas todas a alguien al acabar la semana."
+        },
+        "en": {
+          "titulo": "The problem and the gift",
+          "objetivo": "Sum up each chapter in one sentence of my own and read them all to someone when the week ends."
+        }
+      },
+      {
+        "es": {
+          "titulo": "La misericordia se hace vida",
+          "objetivo": "Elegir un consejo de los capítulos 12 a 15 y ponerlo en práctica con una persona concreta."
+        },
+        "en": {
+          "titulo": "Mercy becomes a way of life",
+          "objetivo": "Choose one piece of advice from chapters 12 to 15 and put it into practice with one specific person."
+        }
+      }
+    ]
+  }
+]

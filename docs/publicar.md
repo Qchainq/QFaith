@@ -73,8 +73,8 @@ El de ahora es el de pruebas. Las personas de verdad van en otro.
 4. En los correos, configura el servicio del paso 3 y pega las tres plantillas. Van enlazadas ahí
    mismo.
 5. Comprueba que **«Confirm email» está encendido**.
-6. Pon [la Biblia](poner-la-biblia.md) y [los planes](poner-los-planes.md). Los planes los tiene que
-   haber leído antes alguien de confianza.
+6. Pon [la Biblia](poner-la-biblia.md). Los planes de lectura van dentro de la aplicación: no se
+   cargan, pero alguien de confianza tiene que haberlos leído antes de publicarla.
 7. Pon [la limpieza de archivos](poner-la-limpieza.md). Sin ella no se cumple lo que promete la
    política al eliminar una cuenta.
 8. Si se va a poder entrar con Google o con Apple, [sigue su guía](entrar-con-apple-y-google.md). Si

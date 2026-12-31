@@ -52,7 +52,7 @@ export function useLoQueSeEncuentra(): LoQueSeEncuentra {
   useAlVolverAVerse(useCallback(() => void refetch({ cancelRefetch: false }), [refetch]));
 
   // Lo publicado es un añadido: si no llega, no se dice. Nada de lo propio falta.
-  const catalogo = usePlanesDisponibles(i18n.language).data;
+  const catalogo = usePlanesDisponibles(i18n.language);
   const guardados = usePlanesGuardados().data;
   const mios = useMisPlanes().data;
   const sermones = useSermonesPublicados().data;
@@ -60,7 +60,7 @@ export function useLoQueSeEncuentra(): LoQueSeEncuentra {
   const publicado = useMemo(
     () => [
       ...planesQueSeEncuentran(
-        [...(catalogo ?? []), ...[...(guardados?.values() ?? [])].map(({ plan }) => plan)],
+        [...catalogo, ...[...(guardados?.values() ?? [])].map(({ plan }) => plan)],
         mios ?? [],
       ),
       ...sermonesQueSeEncuentran(sermones),
@@ -82,7 +82,7 @@ export function useLoQueSeEncuentra(): LoQueSeEncuentra {
       return planId === undefined
         ? null
         : (guardados?.get(planId)?.plan.titulo ??
-            catalogo?.find(({ id }) => id === planId)?.titulo ??
+            catalogo.find(({ id }) => id === planId)?.titulo ??
             null);
     },
   };

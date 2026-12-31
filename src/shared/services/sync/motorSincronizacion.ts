@@ -40,6 +40,7 @@ import {
   fusionar,
   mismaVersion,
   sobreConContenido,
+  deLaHojaEnBlanco,
   type JuntadorDeSobre,
 } from './fusion';
 import {
@@ -425,8 +426,14 @@ export function crearMotorSincronizacion(opciones: OpcionesMotor) {
     base: VersionRegistro | undefined,
     remota: VersionRegistro,
   ): { readonly version: VersionRegistro; readonly seJunta: boolean } | null {
-    const version = fusionar(base, local, remota);
     const juntar = opciones.juntarSobre?.[tipoEntidad];
+    const sinNadaEscrito = juntar?.sinNadaEscrito;
+    const partida =
+      base ??
+      (sinNadaEscrito === undefined
+        ? undefined
+        : deLaHojaEnBlanco(local, remota, (sobre) => sinNadaEscrito(id, sobre)));
+    const version = fusionar(partida, local, remota);
     if (version === null) return null;
     if (juntar === undefined || estaBorrada(version)) return { version, seJunta: false };
     const sobre = juntar({ id, base, local, remota, combinada: version });

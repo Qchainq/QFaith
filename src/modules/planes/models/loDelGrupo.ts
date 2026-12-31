@@ -83,6 +83,11 @@ const esquemaLectura = z.object({
     })
     .nullable()
     .default(null),
+  guia: z.number().nullable().default(null),
+  objetivos: z
+    .array(z.object({ id: z.string(), semana: z.number(), texto: z.string() }))
+    .nullable()
+    .default(null),
 });
 
 export const esquemaLecturasDelGrupo: z.ZodType<LecturasDelGrupo> = z.object({
@@ -124,6 +129,8 @@ export interface LoDeUnaLectura {
   readonly pensamientos: readonly Pensamiento[];
   /** Los que han llegado y este teléfono no puede abrir. */
   readonly ilegibles: number;
+  /** Quien ha cumplido el objetivo de la semana de esa lectura, y lo comparte. */
+  readonly hanCumplido: readonly AlguienDelGrupo[];
 }
 
 const alguien = {
@@ -138,6 +145,7 @@ export const esquemaLoDeUnaLectura: z.ZodType<LoDeUnaLectura> = z.object({
     z.object({ ...alguien, id: z.string(), texto: z.string(), enviadoEn: z.string() }),
   ),
   ilegibles: z.number(),
+  hanCumplido: z.array(z.object(alguien)).default([]),
 });
 
 // ── Lo que va en el plan de cada persona ─────────────────────────────────
@@ -165,8 +173,11 @@ export const animoConocido = (animo: string | null | undefined): Animo | null =>
  */
 export type DestinoDelGrupo =
   | { readonly que: 'puerta' | 'codigo' }
-  /** `grupoId`: ya se sabe con quién, que se viene de ese grupo. */
-  | { readonly que: 'proponer'; readonly grupoId: string | null }
+  /**
+   * `grupoId`: ya se sabe con quién, que se viene de ese grupo. `guia`: ya se sabe qué, que se
+   * viene de la ficha de un plan guiado.
+   */
+  | { readonly que: 'proponer'; readonly grupoId: string | null; readonly guia?: number }
   | { readonly que: 'lectura'; readonly id: string }
   | { readonly que: 'reunion'; readonly id: string }
   | { readonly que: 'escribir'; readonly id: string; readonly numero: number };
@@ -178,7 +189,11 @@ export function escribirDestino(destino: DestinoDelGrupo): string {
     case 'codigo':
       return 'codigo';
     case 'proponer':
-      return destino.grupoId === null ? 'proponer' : `proponer:${destino.grupoId}`;
+      return [
+        'proponer',
+        ...(destino.grupoId === null && destino.guia === undefined ? [] : [destino.grupoId ?? '']),
+        ...(destino.guia === undefined ? [] : [destino.guia]),
+      ].join(':');
     case 'lectura':
     case 'reunion':
       return `${destino.que}:${destino.id}`;
@@ -191,7 +206,10 @@ export function escribirDestino(destino: DestinoDelGrupo): string {
 export function leerDestino(escrito: string): DestinoDelGrupo {
   const [que, id = '', numero = ''] = escrito.split(':');
   if (que === 'codigo') return { que };
-  if (que === 'proponer') return { que, grupoId: id === '' ? null : id };
+  if (que === 'proponer') {
+    const guia = Number(numero);
+    return { que, grupoId: id === '' ? null : id, ...(guia > 0 ? { guia } : {}) };
+  }
   if ((que === 'lectura' || que === 'reunion') && id !== '') return { que, id };
   if (que === 'escribir' && id !== '' && Number(numero) > 0) {
     return { que, id, numero: Number(numero) };

@@ -7,8 +7,13 @@ import { enumerar } from '@shared/i18n/enumerar';
 import { diaDeLaSemanaLegible, diaEnFrase } from '@shared/i18n/fechas';
 
 import { comoAcabo, diaDeMirarla, dondeVaElGrupo, type DondeVaElGrupo } from '../models/grupo';
-import { minutosDeLectura, textoDeLectura, tiempoEnFrase } from '../models/lectura';
 import type { AlguienDelGrupo, LecturaDelGrupo } from '../models/loDelGrupo';
+import {
+  duraEnElGrupo,
+  nombreEnElGrupo,
+  nombreEnFrase,
+  type LoQueSeLee,
+} from '../use-cases/guiaDelGrupo';
 
 /** Los que se dicen por su nombre. Los demás se juntan: «y 4 personas más». */
 const POR_SU_NOMBRE = 3;
@@ -24,11 +29,15 @@ export interface FrasesDelGrupo {
   readonly dia: (dia: string) => string;
   /** En una lista, donde los días van seguidos: «Hoy», «Mañana», «Martes, 5 de enero». */
   readonly enLista: (dia: string) => string;
+  /** Una de sus lecturas: «Rut 3» o, en un plan guiado, el título de ese día. */
+  readonly lectura: (leen: LoQueSeLee, numero: number) => string;
+  /** La misma dentro de una frase, donde un título va entre comillas. */
+  readonly enFrase: (leen: LoQueSeLee, numero: number) => string;
   /** Qué lee el grupo, en una línea de una lista. De una que ya acabó, cómo. */
   readonly enCorto: (lectura: LecturaDelGrupo) => string;
   /** Lo mismo en grande: qué se dice encima, cuál es y cuánto se tarda. `null` si ya acabó. */
   readonly enGrande: (
-    lecturas: readonly string[],
+    leen: LoQueSeLee,
     donde: DondeVaElGrupo,
   ) => {
     readonly numero: number;
@@ -55,17 +64,16 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
         ? t(`planes.grupo.hoy.${clave}.manana`)
         : t(`planes.grupo.hoy.${clave}.otro`, { dia: escrito(dia) });
 
-    const enGrande: FrasesDelGrupo['enGrande'] = (lecturas, donde) => {
+    const enGrande: FrasesDelGrupo['enGrande'] = (leen, donde) => {
       if (donde.clase === 'terminado') return null;
-      const lectura = lecturas[donde.numero - 1] ?? '';
       return {
         numero: donde.numero,
         cuando:
           donde.clase === 'hoy'
             ? t('planes.grupo.hoy.lee')
             : enOtroDia(donde.clase === 'porEmpezar' ? 'empiezan' : 'siguiente', donde.dia),
-        lectura: textoDeLectura(t, lectura),
-        dura: tiempoEnFrase(t, minutosDeLectura(lectura)),
+        lectura: nombreEnElGrupo(t, idioma, leen, donde.numero),
+        dura: duraEnElGrupo(t, idioma, leen, donde.numero),
         descanso:
           donde.clase === 'otroDia' && donde.descanso !== null
             ? t('planes.grupo.hoy.descanso', { dia: escrito(donde.descanso.hasta) })
@@ -112,10 +120,12 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
           ? diaDeLaSemanaLegible(dia, idioma)
           : t(`calendario.desdeHoy.${visto.cual}`);
       },
+      lectura: (leen, numero) => nombreEnElGrupo(t, idioma, leen, numero),
+      enFrase: (leen, numero) => nombreEnFrase(t, idioma, leen, numero),
       enCorto: (lectura) => {
         const { lecturas, cerrada } = lectura;
         const donde = dondeVaElGrupo(lectura, diaDeMirarla(lectura, hoy));
-        const grande = cerrada ? null : enGrande(lecturas, donde);
+        const grande = cerrada ? null : enGrande(lectura, donde);
         if (grande === null || donde.clase === 'terminado') {
           return t(`planes.grupo.final.${comoAcabo(lecturas, donde)}.titulo`);
         }
@@ -123,7 +133,7 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
         if (donde.clase === 'otroDia' && donde.descanso !== null) {
           return t('planes.grupo.hoy.descansoCorta', { dia: escrito(donde.descanso.hasta) });
         }
-        return `${grande.cuando} ${grande.lectura}`;
+        return `${grande.cuando} ${nombreEnFrase(t, idioma, lectura, grande.numero)}`;
       },
       enGrande,
     };

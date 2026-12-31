@@ -8,6 +8,10 @@
 // No va por el motor de sincronización: no son registros de la persona. Se escribe siempre con
 // funciones del servidor (migración 0038), que se pueden repetir sin que cambie nada. Hasta que
 // esa migración está puesta, todo falla con `noDisponible`.
+//
+// Los planes guiados y el objetivo de cada semana llegaron después (0049). Sin ella se sigue
+// leyendo en grupo como antes: las fichas no los traen (`objetivos: null`), y solo falla lo que es
+// de ellos.
 import { z } from 'zod';
 
 import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
@@ -34,6 +38,7 @@ export type Animo = (typeof ANIMOS)[number];
 export const LARGO_DEL_PENSAMIENTO = 280;
 export const LARGO_DEL_TITULO = 80;
 export const LARGO_DEL_CODIGO = 8;
+export const LARGO_DEL_OBJETIVO = 200;
 /** En marcha a la vez, por persona. */
 export const MAXIMO_DE_LECTURAS_ORGANIZADAS = 10;
 export const MAXIMO_DE_PARTICIPANTES = 500;
@@ -47,6 +52,14 @@ export const MAXIMO_DE_FICHAS = 60;
 export interface DescansoDeLectura {
   readonly desde: string;
   readonly hasta: string;
+}
+
+/** Lo que quien organiza ha puesto para una semana, en vez de lo que trajera el plan. */
+export interface ObjetivoDelGrupo {
+  readonly id: string;
+  /** Desde la 1. De lectura, y no de calendario (`lecturasPorSemana`). */
+  readonly semana: number;
+  readonly texto: string;
 }
 
 export interface FichaDeLectura {
@@ -79,6 +92,10 @@ export interface FichaDeLectura {
   readonly comparto: boolean;
   /** Porque la organizo, o porque lidero la iglesia. */
   readonly puedoRetirarla: boolean;
+  /** Cuál de los planes que trae la aplicación se lee. `null` si es por capítulos. */
+  readonly guia: number | null;
+  /** En orden, y solo si se participa. `null` si el servidor todavía no sabe de objetivos. */
+  readonly objetivos: readonly ObjetivoDelGrupo[] | null;
 }
 
 /** Lo que hay detrás de un código de invitación. */
@@ -137,6 +154,8 @@ export interface LecturaNueva {
   readonly empieza: string;
   readonly dias: readonly number[];
   readonly comparto: boolean;
+  /** El de un plan guiado. Las lecturas van igual: hay versiones que no lo conocerán. */
+  readonly guia?: number | null;
 }
 
 // ── Por qué no ha podido ser ─────────────────────────────────────────────
@@ -200,6 +219,12 @@ const columnasDeFicha = {
   participates: z.boolean(),
   shares_progress: z.boolean(),
   can_remove: z.boolean(),
+  // Las de la 0049. Un servidor que no la tiene no las manda.
+  guide_number: z.number().nullable().default(null),
+  goals: z
+    .array(z.object({ id: z.string(), week: z.number(), goal: z.string() }))
+    .nullable()
+    .default(null),
 };
 
 const comoFicha = (fila: z.infer<z.ZodObject<typeof columnasDeFicha>>): FichaDeLectura => ({
@@ -221,6 +246,13 @@ const comoFicha = (fila: z.infer<z.ZodObject<typeof columnasDeFicha>>): FichaDeL
   participo: fila.participates,
   comparto: fila.shares_progress,
   puedoRetirarla: fila.can_remove,
+  guia: fila.guide_number,
+  objetivos:
+    fila.goals?.map(({ id, week, goal }): ObjetivoDelGrupo => ({
+      id,
+      semana: week,
+      texto: goal,
+    })) ?? null,
 });
 
 const esquemaFicha = z.object(columnasDeFicha).transform(comoFicha);
@@ -353,6 +385,9 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
         p_empieza: nueva.empieza,
         p_dias: nueva.dias,
         p_comparto: nueva.comparto,
+        // Solo si lo es: con él, un servidor sin la 0049 no conoce la función, y una lectura por
+        // capítulos no tiene por qué esperar a esa migración.
+        ...(typeof nueva.guia === 'number' ? { p_guia: nueva.guia } : {}),
       },
       z.object({ join_code: z.string().nullable() }),
     );
@@ -412,6 +447,38 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
       if (pagina.length < POR_PAGINA) return todas;
     }
   }
+
+  /** Quién ha dicho que cumplió el objetivo de esa semana. Tampoco hay de dónde sacar quién no. */
+  const quienHaCumplido = async (parametros: {
+    readonly lecturaId: string;
+    readonly semana: number;
+  }): Promise<readonly string[]> =>
+    exigir(
+      await rest.peticion({
+        metodo: 'GET',
+        ruta:
+          `/group_reading_goal_marks?reading_id=eq.${parametros.lecturaId}` +
+          `&week=eq.${parametros.semana}&select=user_id&order=user_id.asc`,
+      }),
+      'leer:group_reading_goal_marks',
+      z.object({ user_id: z.string() }).transform((fila) => fila.user_id),
+    );
+
+  /** Las semanas que tengo apuntadas allí. */
+  const misObjetivos = async (parametros: {
+    readonly lecturaId: string;
+    readonly usuarioId: string;
+  }): Promise<readonly number[]> =>
+    exigir(
+      await rest.peticion({
+        metodo: 'GET',
+        ruta:
+          `/group_reading_goal_marks?reading_id=eq.${parametros.lecturaId}` +
+          `&user_id=eq.${parametros.usuarioId}&select=week&order=week.asc`,
+      }),
+      'leer:group_reading_goal_marks',
+      z.object({ week: z.number() }).transform((fila) => fila.week),
+    );
 
   /** Lo que se llevan de esa, también lo mío: cada cual tiene su copia. */
   async function pensamientos(parametros: {
@@ -495,6 +562,36 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
       llamar('marcar_lecturas', { p_lectura: parametros.lecturaId, p_marcas: parametros.marcas }),
     desmarcar: (parametros: { readonly lecturaId: string; readonly numero: number }) =>
       llamar('desmarcar_lectura', { p_lectura: parametros.lecturaId, p_numero: parametros.numero }),
+
+    /** Solo quien organiza. Sin texto vuelve a valer el que trajera el plan, si traía. */
+    ponerObjetivo: (parametros: {
+      readonly lecturaId: string;
+      readonly semana: number;
+      readonly texto: string | null;
+    }) =>
+      llamar('poner_objetivo', {
+        p_lectura: parametros.lecturaId,
+        p_semana: parametros.semana,
+        p_texto: parametros.texto,
+      }),
+    quienHaCumplido,
+    misObjetivos,
+    /** Como lo leído: solo compartiendo el avance, y repetirlo no cambia nada. */
+    marcarObjetivos: (parametros: {
+      readonly lecturaId: string;
+      readonly semanas: readonly number[];
+    }) =>
+      llamar('marcar_objetivos', {
+        p_lectura: parametros.lecturaId,
+        p_semanas: parametros.semanas,
+      }),
+    desmarcarObjetivo: (parametros: { readonly lecturaId: string; readonly semana: number }) =>
+      llamar('desmarcar_objetivo', {
+        p_lectura: parametros.lecturaId,
+        p_semana: parametros.semana,
+      }),
+    avisarDeObjetivo: (aviso: { readonly objetivoId: string; readonly motivo: Motivo }) =>
+      llamar('avisar_de_objetivo', { p_objetivo: aviso.objetivoId, p_motivo: aviso.motivo }),
 
     /** Los que pisan a otro se juntan con él. */
     ponerDescanso: (parametros: DescansoDeLectura & { readonly lecturaId: string }) =>

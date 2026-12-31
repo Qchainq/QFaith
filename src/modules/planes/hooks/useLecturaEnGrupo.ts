@@ -4,6 +4,7 @@
 // dice que es de antes; lo que se intenta y no sale, falla a la vista.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   EN_FILA,
@@ -38,9 +39,11 @@ import {
   crearRepositorioGrupoGuardado,
   type RepositorioGrupoGuardado,
 } from '../repositories/repositorioGrupoGuardado';
+import { enElIdioma, todasEnElIdioma } from '../use-cases/guiaDelGrupo';
 import {
   buscarPorCodigo,
   cambiarAnimo,
+  decirDelObjetivo,
   elegirRitmo,
   hacerEnLaLectura,
   ponerAlDiaLosPlanes,
@@ -54,6 +57,7 @@ import {
   type AnimoPorPoner,
   type EncontradaPorCodigo,
   type FuentesDelGrupo,
+  type ObjetivoPorDecir,
   type Propuesta,
   type RitmoPorElegir,
   type Union,
@@ -63,6 +67,7 @@ import {
   hacerConUnPensamiento,
   verLoDeUnaLectura,
   type AccionSobreUnPensamiento,
+  type LecturaPorMirar,
 } from '../use-cases/pensamientosDelGrupo';
 import { apuntarReunion, type ReunionDelGrupo } from '../use-cases/reunionDelGrupo';
 import {
@@ -154,7 +159,8 @@ export function useLecturasDelGrupo(activo = true): LoDelServidor<LecturasDelGru
   const fuentes = useFuentesDelGrupo();
   const guardado = useGrupoGuardado();
   const cliente = useQueryClient();
-  return useLoDelGrupo({
+  const idioma = useTranslation().i18n.language;
+  const lo = useLoDelGrupo({
     clave: clavesDelGrupo.lista(usuarioId),
     claveVista: clavesDelGrupo.listaVista(usuarioId),
     traer: async () => {
@@ -169,11 +175,19 @@ export function useLecturasDelGrupo(activo = true): LoDelServidor<LecturasDelGru
     vista: guardado.leerLista,
     activo,
   });
+  const { datos } = lo;
+  return {
+    ...lo,
+    datos: useMemo(
+      () => (datos === undefined ? undefined : todasEnElIdioma(datos, idioma)),
+      [datos, idioma],
+    ),
+  };
 }
 
 /** Quién ha leído una, y qué se lleva cada cual. */
 export function useLoDeUnaLectura(
-  lectura: Pick<FichaDeLectura, 'id' | 'iglesiaId'> | null,
+  lectura: LecturaPorMirar | null,
   numero: number,
 ): LoDelServidor<LoDeUnaLectura> {
   const { usuarioId } = useSincronizacion();
@@ -184,7 +198,9 @@ export function useLoDeUnaLectura(
     clave: clavesDelGrupo.una(usuarioId, lecturaId, numero),
     claveVista: clavesDelGrupo.unaVista(usuarioId, lecturaId, numero),
     traer: async (): Promise<LoDeUnaLectura> => {
-      if (lectura === null) return { hanLeido: [], pensamientos: [], ilegibles: 0 };
+      if (lectura === null) {
+        return { hanLeido: [], pensamientos: [], ilegibles: 0, hanCumplido: [] };
+      }
       const lo = await verLoDeUnaLectura(fuentes, lectura, numero, usuarioId, parDeCompartir);
       await siSePuede(guardado.guardarUna({ lecturaId, numero }, lo));
       return lo;
@@ -215,8 +231,8 @@ const queComparten = (mios: readonly Inscripcion[] | undefined): readonly Inscri
 /**
  * Sube lo que se ha leído a los grupos en los que se comparte. No enseña nada.
  *
- * La clave lleva lo que hay leído: marcar una, o desmarcarla, es otra subida. Y al abrir la
- * aplicación se compara siempre una vez, por si algo quedó a medias.
+ * La clave lleva lo que hay leído y los objetivos cumplidos: marcar uno, o desmarcarlo, es otra
+ * subida. Y al abrir la aplicación se compara siempre una vez, por si algo quedó a medias.
  */
 export function useAvanceAlDia(activo = true): void {
   const { usuarioId } = useSincronizacion();
@@ -224,9 +240,10 @@ export function useAvanceAlDia(activo = true): void {
   const cliente = useQueryClient();
   const comparten = queComparten(useMisPlanes().data);
   const fechas = useFechasDeLectura().data;
-  const leido = comparten.map(({ id, propio }) => [
+  const leido = comparten.map(({ id, propio, objetivos = [] }) => [
     propio?.grupo?.id,
     (fechas?.get(id) ?? []).map(({ numero }) => numero),
+    objetivos,
   ]);
   useQuery({
     queryKey: [...clavesDelGrupo.avance(usuarioId), leido],
@@ -276,8 +293,14 @@ function useAccion<P, R>(accion: (fuentes: FuentesDelGrupo, parametros: P) => Pr
 /** Lo que hay detrás de un código. Solo mira: no une a nadie. */
 export function useBuscarPorCodigo() {
   const fuentes = useFuentesDelGrupo();
+  const idioma = useTranslation().i18n.language;
   return useMutation({
-    mutationFn: (codigo: string): Promise<EncontradaPorCodigo> => buscarPorCodigo(fuentes, codigo),
+    mutationFn: async (codigo: string): Promise<EncontradaPorCodigo> => {
+      const hallada = await buscarPorCodigo(fuentes, codigo);
+      return hallada.clase === 'encontrada'
+        ? { ...hallada, lectura: enElIdioma(hallada.lectura, idioma) }
+        : hallada;
+    },
   });
 }
 
@@ -331,6 +354,22 @@ export function useElegirRitmo() {
     mutationFn: (ritmo: RitmoPorElegir) => elegirRitmo(seguimiento, ritmo),
     onSettled: () =>
       cliente.invalidateQueries({ queryKey: clavesDePlanes.inscripciones(usuarioId) }),
+  });
+}
+
+/** El objetivo de una semana. Se guarda en el plan y, si se comparte, de ahí sube al grupo. */
+export function useDecirDelObjetivo() {
+  const { usuarioId } = useSincronizacion();
+  const { grupo, seguimiento } = useFuentesDelGrupo();
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: (objetivo: ObjetivoPorDecir) => decirDelObjetivo({ grupo, seguimiento }, objetivo),
+    onSuccess: async (_, { loVeEl }) => {
+      await cliente.invalidateQueries({ queryKey: clavesDePlanes.inscripciones(usuarioId) });
+      // Ponerlo sube solo (`useAvanceAlDia`). Al quitarlo ya no está allí: que se vea.
+      if (loVeEl === null) return;
+      void cliente.invalidateQueries({ queryKey: clavesDelGrupo.una(usuarioId, loVeEl) });
+    },
   });
 }
 

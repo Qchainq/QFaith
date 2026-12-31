@@ -5,9 +5,11 @@
 // guarda en ningún otro sitio, y no puede quedarse atrás.
 import type { TFunction } from 'i18next';
 
+import { guiaDe, planDeLaCasa } from '../contenido/planesDeLaCasa';
 import { capituloDeClave, capitulosDe, textoDeLectura } from '../models/lectura';
 import type { DiaPlan, Inscripcion, Plan } from '../models/plan';
 import type { PlanPropio } from '../models/planPropio';
+import { planDelGrupo } from './guiaDelGrupo';
 import { nombreDeLoElegido } from './proponerPlan';
 
 export interface PlanConDias {
@@ -21,7 +23,10 @@ export interface PlanConDias {
  */
 const PREGUNTAS = ['dios', 'ti', 'recordar'] as const;
 
-/** `null` si no es a medida, o si aquí no se puede abrir. */
+/**
+ * `null` si no es a medida, o si aquí no se puede abrir. Uno de la casa que esta versión todavía
+ * no conozca se enseña así: con lo que se lee cada día.
+ */
 export function planDesdeLecturas(
   t: TFunction,
   idioma: string,
@@ -71,10 +76,26 @@ function elDe(t: TFunction, idioma: string, inscripcion: Inscripcion): PlanConDi
 }
 
 /**
- * Los planes que hay en el teléfono, los bajados y los hechos a medida, por identificador.
+ * El de la casa que se sigue. El de un grupo trae el número que dijo quien lo propuso: si no son
+ * los mismos días, se lee lo que dice su lista.
+ */
+function elGuiado(idioma: string, inscripcion: Inscripcion): PlanConDias | null {
+  const guia = guiaDe(inscripcion);
+  if (guia === null) return null;
+  const { planId, propio } = inscripcion;
+  // También al salirse de él: el número sigue siendo el que se le dio.
+  return (propio?.grupo ?? propio?.dejeDe ?? null) === null
+    ? planDeLaCasa(guia, idioma, planId)
+    : planDelGrupo({ guia, lecturas: propio?.lecturas ?? [] }, idioma, planId);
+}
+
+/**
+ * Los planes que hay en el teléfono, los bajados, los de la casa y los hechos a medida, por
+ * `Inscripcion.planId`.
  *
  * Quien los pide no distingue unos de otros. De uno a medida que no se puede abrir no hay
- * nada que enseñar, y no está.
+ * nada que enseñar, y no está. Los de la casa van siempre en el idioma de ahora, también los que
+ * se empezaron cuando venían del servidor.
  */
 export function conLosPropios(
   t: TFunction,
@@ -84,7 +105,7 @@ export function conLosPropios(
 ): ReadonlyMap<string, PlanConDias> {
   const todos = new Map(bajados);
   for (const inscripcion of inscripciones) {
-    const hecho = elDe(t, idioma, inscripcion);
+    const hecho = elGuiado(idioma, inscripcion) ?? elDe(t, idioma, inscripcion);
     if (hecho !== null) todos.set(inscripcion.planId, hecho);
   }
   return todos;

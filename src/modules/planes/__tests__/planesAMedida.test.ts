@@ -254,6 +254,26 @@ describe('leer', () => {
     expect(await motor.conflictosPendientes()).toEqual([]);
   });
 
+  it('ni si al abrirlo no había nada, y marcar un capítulo es lo que creó el día', async () => {
+    const { repositorio, motor } = montar();
+    const { id: inscripcionId } = await repositorio.crearPropio(planPropioDePrueba());
+    const dia = { inscripcionId, numero: 1 };
+    await repositorio.marcarPasaje({ ...dia, pasaje: 'RUT 1', leido: true });
+    await repositorio.ponerPractica({ ...dia, practica: 'propuesta' });
+    await repositorio.completarDia({ ...dia, totalDias: 5, reflexion: 'Lo mío', marca: null });
+    expect(await repositorio.elDia(inscripcionId, 1)).toMatchObject({
+      reflexion: 'Lo mío',
+      hechos: ['RUT 1'],
+      practica: 'propuesta',
+      completadoEn: expect.any(String),
+    });
+    expect(await motor.conflictosPendientes()).toEqual([]);
+
+    // Con algo escrito en los dos sí hay entre qué elegir, y se pregunta.
+    await repositorio.reescribirReflexion({ ...dia, reflexion: 'Otra cosa', marca: null });
+    expect(await motor.conflictosPendientes()).toHaveLength(1);
+  });
+
   it('sin decir nada de lo escrito, lo escrito se queda', async () => {
     const { repositorio } = montar();
     const { id: inscripcionId } = await repositorio.crearPropio(planPropioDePrueba());
@@ -717,6 +737,21 @@ describe('en dos teléfonos', () => {
       await sinPreguntar();
       const lasDos = [['RUT 1'], 'amen', 'Inventada'];
       expect(await hechosEnLosDos(los)).toEqual([lasDos, lasDos]);
+    });
+
+    it('marcado en uno y escrito en el otro, sin saber nada de él: las dos cosas', async () => {
+      for (const escribePrimero of [true, false]) {
+        const los = await dosTelefonos(GENESIS);
+        const { movil, tableta, id, sinPreguntar } = los;
+        const dia = { inscripcionId: id, numero: 1 };
+        await movil.repositorio.marcarPasaje({ ...dia, pasaje: 'GEN 1', leido: true });
+        await tableta.repositorio.completarDia({ ...dia, totalDias: 2, reflexion: 'Inventada' });
+        // El que sube antes es el que el otro se encuentra.
+        await (escribePrimero ? tableta : movil).motor.sincronizar();
+        expect(await sinPreguntar()).toMatchObject({ diaActual: 2 });
+        const entera = [['GEN 1', 'GEN 2', 'GEN 3', 'GEN 4'], null, 'Inventada'];
+        expect(await hechosEnLosDos(los)).toEqual([entera, entera]);
+      }
     });
 
     it('también con lo que se guarda desde un formulario abierto antes', async () => {

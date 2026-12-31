@@ -584,10 +584,9 @@ describe('cuando el teléfono no deja leer', () => {
   });
 });
 
-it('sin planes y sin red, la puerta de crear sigue abierta y se dice qué ha fallado', async () => {
+it('sin red, la puerta de crear sigue abierta', async () => {
   montar();
   const puerta = await screen.findByRole('button', { name: new RegExp(propio.puertas.crear) });
   expect(within(puerta).getByText(propio.puertas.crearDetalle)).toBeTruthy();
-  expect(await screen.findByRole('button', { name: es.comun.reintentar })).toBeTruthy();
-  expect(screen.queryByText(es.planes.sinCatalogo)).toBeNull();
+  expect(screen.queryByRole('button', { name: es.comun.reintentar })).toBeNull();
 });

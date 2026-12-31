@@ -597,7 +597,9 @@ it('en inglés, los temas y los libros se buscan por su nombre en inglés', asyn
   montar();
   const campo = await screen.findByLabelText('What you want to find');
   await act(async () => void fireEvent.changeText(campo, 'anxiety'));
-  expect(await screen.findByText('1 result in what is yours')).toBeTruthy();
+  expect(await screen.findByText('Tomorrow')).toBeTruthy();
+  // Y un plan de lectura que va de eso, que también está en el teléfono.
+  expect(screen.getByText('Reading plans')).toBeTruthy();
   await act(async () => void fireEvent.changeText(campo, 'john 3'));
   expect(await screen.findByRole('button', { name: 'John 3' })).toBeTruthy();
   screen.unmount();

@@ -20,6 +20,7 @@ import { FilaDeLectura } from '../components/FilaDeLectura';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import type { PlanPorDentro } from '../hooks/usePlanes';
 import { nombreDeLectura } from '../models/nombreDeLectura';
+import { aMedida } from '../models/planPropio';
 import { lecturasPorLibro, lecturasPorMes } from '../use-cases/recorrido';
 
 type Manera = 'porLibro' | 'porMes';
@@ -61,7 +62,7 @@ export function PantallaLecturas({
   const frases = useFrasesDelPlan(hoy);
   const [escritura] = useState(() => escrituraDelCalendario(idioma));
   const { inscripcion, dias, recorrido } = plan;
-  const { propio } = inscripcion;
+  const propio = aMedida(inscripcion);
   const porNumero = new Map(dias.map((dia) => [dia.numero, dia]));
   const cuando = new Map(recorrido.enSuDia.map(({ numero, dia }) => [numero, dia]));
 
@@ -80,7 +81,7 @@ export function PantallaLecturas({
     );
   };
 
-  // Los del catálogo son cortos: se ven seguidos, sin plegar nada.
+  // Los que vienen escritos son cortos: se ven seguidos, sin plegar nada.
   const porLibro = manera === 'porLibro';
   const grupos: readonly Grupo[] =
     propio === null

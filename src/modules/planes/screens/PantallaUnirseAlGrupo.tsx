@@ -22,10 +22,11 @@ import { QueVeranDeMi } from '../components/QueVeranDeMi';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import { cuandoTerminaElGrupo, dondeVaElGrupo } from '../models/grupo';
-import { textoDeLectura, tiempoEnCorto } from '../models/lectura';
+import { tiempoEnCorto, tiempoEnFrase } from '../models/lectura';
 import type { LecturaDelGrupo } from '../models/loDelGrupo';
 import { eleccionDeLecturas } from '../models/reparto';
 import type { DesdeDonde } from '../use-cases/lecturaEnGrupo';
+import { planDelGrupo } from '../use-cases/guiaDelGrupo';
 import { cuantoPide, nombreDeLoElegido } from '../use-cases/proponerPlan';
 
 export interface PropsPantallaUnirseAlGrupo {
@@ -95,8 +96,10 @@ export function PantallaUnirseAlGrupo({
   const [desde, setDesde] = useState<DesdeDonde>('conElGrupo');
   const donde = dondeVaElGrupo(lectura, hoy);
   const aMitad = donde.clase !== 'terminado' && donde.numero > 1 ? donde.numero : null;
-  const escrita = (numero: number): string => textoDeLectura(t, lecturas[numero - 1] ?? '');
+  const guiado = planDelGrupo(lectura, i18n.language)?.plan ?? null;
   const muchas = lecturas.length > 1;
+  const queSeLee = eleccionDeLecturas(lecturas);
+  const nombre = nombreDeLoElegido(t, i18n.language, queSeLee);
   const { capitulosAlDia, unoODos, minutosAlDia } = cuantoPide(lecturas);
 
   return (
@@ -122,7 +125,21 @@ export function PantallaUnirseAlGrupo({
       <Desplazable separacion="xl">
         {hecho === null ? null : <Aviso clase="hecho" texto={hecho} />}
         {participo ? <Aviso texto={t('planes.grupo.ficha.yaEstas')} /> : null}
+        {guiado === null ? null : (
+          <Texto nivel="lectura" serif>
+            {guiado.descripcion}
+          </Texto>
+        )}
         <Superficie separacion="ml">
+          {guiado === null ? null : (
+            <Dato
+              icono="planes"
+              que={t('planes.grupo.guiado.que')}
+              detalle={t('planes.grupo.guiado.cadaDia')}
+            >
+              {t('planes.grupo.guiado.plan', { count: guiado.dias })}
+            </Dato>
+          )}
           <Dato
             icono="biblia"
             que={t('planes.grupo.ficha.que')}
@@ -134,14 +151,22 @@ export function PantallaUnirseAlGrupo({
                 }
               : {})}
           >
-            {nombreDeLoElegido(t, i18n.language, eleccionDeLecturas(lecturas))}
+            {/* Uno guiado va de un libro a otro: decir solo cuántos parecería leerlos enteros. */}
+            {guiado === null || queSeLee.tipo !== 'libros'
+              ? nombre
+              : t('planes.grupo.ficha.pasajesDe', { que: nombre })}
           </Dato>
           <Dato icono="duracion" que={t('planes.grupo.ficha.cuanto')}>
-            {t(`planes.grupo.ficha.${unoODos ? 'cuantoUnoODos' : 'cuantoDetalle'}`, {
-              count: capitulosAlDia,
-              tiempo: tiempoEnCorto(t, minutosAlDia),
-              dias: delPlan.queDias(dias),
-            })}
+            {guiado === null
+              ? t(`planes.grupo.ficha.${unoODos ? 'cuantoUnoODos' : 'cuantoDetalle'}`, {
+                  count: capitulosAlDia,
+                  tiempo: tiempoEnCorto(t, minutosAlDia),
+                  dias: delPlan.queDias(dias),
+                })
+              : t('planes.grupo.guiado.cuanto', {
+                  tiempo: tiempoEnFrase(t, guiado.guia.minutos),
+                  dias: delPlan.queDias(dias),
+                })}
           </Dato>
           <Dato icono="calendario" que={t('planes.grupo.ficha.desde')}>
             {frases.cuandoEmpieza(lectura.empieza)}
@@ -163,12 +188,16 @@ export function PantallaUnirseAlGrupo({
               {
                 valor: 'conElGrupo',
                 titulo: t('planes.grupo.ficha.conElGrupo'),
-                detalle: t('planes.grupo.ficha.conElGrupoDetalle', { lectura: escrita(aMitad) }),
+                detalle: t('planes.grupo.ficha.conElGrupoDetalle', {
+                  lectura: frases.enFrase(lectura, aMitad),
+                }),
               },
               {
                 valor: 'principio',
                 titulo: t('planes.grupo.ficha.principio'),
-                detalle: t('planes.grupo.ficha.principioDetalle', { lectura: escrita(1) }),
+                detalle: t('planes.grupo.ficha.principioDetalle', {
+                  lectura: frases.enFrase(lectura, 1),
+                }),
               },
             ]}
             valor={desde}

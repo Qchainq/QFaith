@@ -5,6 +5,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 
+import { planDeLaCasa } from '@modules/planes/contenido/planesDeLaCasa';
 import es from '@shared/i18n/locales/es.json';
 import { guardarCuentaLocal } from '@shared/services/auth/cuentaLocal';
 import { bloquear, inicializarCuenta } from '@shared/services/keys/servicioClaves';
@@ -17,7 +18,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
-import { crear, desbloquear, enInicio, escribir, estaEn, irA, pulsar } from './laAppEntera';
+import { abrir, crear, desbloquear, enInicio, escribir, estaEn, irA, pulsar } from './laAppEntera';
 
 const { busqueda, camino, comun, inicio, metas, planes } = es;
 const { propio, enLaBiblia } = planes;
@@ -61,9 +62,16 @@ const mockTablas: Record<string, readonly { readonly chapter_number?: number }[]
       book_order: 40,
       chapter_count: 28,
     } as object,
+    {
+      book_code: 'PSA',
+      book_name: 'Salmos',
+      testament: 'antiguo',
+      book_order: 19,
+      chapter_count: 150,
+    } as object,
   ],
-  bible_verses: [1, 2, 3, 4, 5].map((chapter_number) => ({
-    book_code: 'MAT',
+  bible_verses: [1, 2, 3, 4, 5, 6, 116].map((chapter_number) => ({
+    book_code: chapter_number === 116 ? 'PSA' : 'MAT',
     chapter_number,
     verse_number: 1,
     verse_text: `Texto de ejemplo del ${chapter_number}.`,
@@ -118,6 +126,8 @@ beforeEach(async () => {
   await enInicio();
 });
 afterEach(() => {
+  // Con un solo teléfono no hay entre qué elegir: nada de esto puede acabar en una pregunta.
+  expect(mockBase.prepare('select tipo_entidad from conflictos').all()).toEqual([]);
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -343,5 +353,120 @@ describe('lo que lleva a él', () => {
     // Se vuelve a la meta, que ya lo sabe.
     await atras.pulsar();
     expect(await screen.findByText('1 de 30 lecturas')).toBeTruthy();
+  });
+});
+
+// «Una vida de oración»: el primer día lee dos pasajes, y lleva qué pensar, qué orar y qué hacer.
+describe('un plan guiado', () => {
+  const ORACION = planDeLaCasa(19, 'es')!;
+  const { titulo } = ORACION.plan;
+  const uno = ORACION.dias[0]!;
+  const { guiado } = planes;
+  const RESPUESTA = 'Hablarle como a quien me conoce de siempre.';
+  const con = (texto: string, valores: Record<string, string | number>): string =>
+    Object.entries(valores).reduce((va, [k, v]) => va.replace(`{{${k}}}`, String(v)), texto);
+  const enElDia = (dia = uno) => screen.findByText(dia.guia!.oracion);
+  const elDelCamino = (dia = uno): RegExp =>
+    new RegExp(`^${camino.pasos.lee}\\. ${dia.titulo.replace(/[¿?]/g, '\\$&')} · 10 min`);
+
+  beforeEach(async () => {
+    await abrir('planes');
+    await pulsar(new RegExp(`^${planes.colecciones.transformacion.titulo}`));
+    await pulsar(new RegExp(`^${titulo}`));
+    await screen.findByText(ORACION.plan.descripcion);
+    await pulsar(planes.empezar);
+    await enElDia();
+    await atras.pulsar();
+    await screen.findByRole('header', { name: titulo });
+    await atras.pulsar();
+    await atras.pulsar();
+    await enInicio();
+  });
+
+  it('desde el camino: se lee en la Biblia, se vuelve a su día, se termina y se sigue', async () => {
+    await pulsar(elDelCamino());
+    await screen.findByText(camino.recorrido.diaGuiado);
+    await pulsar(con(guiado.hoy.abrir, { dia: 1 }));
+    await enElDia();
+    await escribir(uno.preguntas[0]!, RESPUESTA);
+
+    await pulsar(/^Mateo 6:5-8/);
+    await screen.findByText('Texto de ejemplo del 6.');
+    await pulsar(con(enLaBiblia.leidoYSeguir, { capitulo: 'Salmo 116' }));
+    await screen.findByText('Texto de ejemplo del 116.');
+    await pulsar(enLaBiblia.leidoYVolver);
+
+    // El mismo día, con lo que se estaba escribiendo. Leer no lo da por hecho.
+    await enElDia();
+    expect(await screen.findByDisplayValue(RESPUESTA)).toBeTruthy();
+    await pulsar(guiado.terminar);
+    await screen.findByText(guiado.hoy.leido);
+
+    // Al cerrarlo, el camino, que ya lo sabe: también se ha orado.
+    await atras.pulsar();
+    expect(await screen.findByText(camino.recorrido.diaHecho)).toBeTruthy();
+    await pulsar(comun.cerrar);
+    await enInicio();
+    await yaLeida();
+    expect(
+      (
+        screen.getByRole('button', { name: new RegExp(`^${camino.pasos.ora}\\. `) }).props as {
+          accessibilityValue?: { text?: string };
+        }
+      ).accessibilityValue?.text,
+    ).toBe(camino.hecho);
+  });
+
+  it('en la agenda sale con el nombre de su día, y tocarlo lo abre', async () => {
+    await irA('agenda');
+    await pulsar(new RegExp(`^${uno.titulo.replace(/[¿?]/g, '\\$&')}`));
+    await enElDia();
+    await atras.pulsar();
+    await estaEn('agenda');
+  });
+
+  it('lo que propone hacer se lleva a la agenda, como una tarea', async () => {
+    await pulsar(elDelCamino());
+    await pulsar(con(guiado.hoy.abrir, { dia: 1 }));
+    await enElDia();
+    await pulsar(guiado.practica.agenda);
+    expect(await screen.findByDisplayValue(uno.guia!.accion)).toBeTruthy();
+    // Al cerrarla se vuelve al día.
+    await atras.pulsar();
+    await enElDia();
+  });
+
+  it('una meta de terminarlo cuenta sus días', async () => {
+    await crear('meta');
+    await pulsar(new RegExp(`^${metas.clases.plan}`));
+    await pulsar(new RegExp(`^${titulo}`), 'radio');
+    await pulsar(metas.escribir.guardar);
+    await estaEn('inicio');
+    await pulsar(new RegExp(`^Terminar «${titulo}»`));
+    await pulsar(metas.una.hacerlo.plan);
+    await screen.findByRole('header', { name: titulo });
+    await pulsar(con(guiado.hoy.empezar, { dia: 1 }));
+    await enElDia();
+    await pulsar(guiado.terminar);
+    await screen.findByText(guiado.hoy.leido);
+    await atras.pulsar();
+    expect(await screen.findByText(/^1 de 21 /)).toBeTruthy();
+  });
+
+  it('su aviso lo abre, y buscarlo también', async () => {
+    await irA('oracion');
+    await act(async () =>
+      telefono.tocar({ ruta: 'Planes', categoria: 'lectura', entidadId: elGuardado() }),
+    );
+    await screen.findByRole('header', { name: titulo });
+    await atras.pulsar();
+
+    await irA('inicio');
+    await pulsar(inicio.buscar);
+    await escribir(busqueda.campo, 'vida de oración');
+    // El que sigue, y no su ficha: ya lo tiene empezado.
+    await pulsar(new RegExp(`^${titulo}`));
+    expect(await screen.findByText(con(guiado.hoy.empezar, { dia: 1 }))).toBeTruthy();
+    expect(screen.queryByText(planes.empezar)).toBeNull();
   });
 });

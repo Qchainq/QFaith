@@ -13,7 +13,10 @@ import { crearRepositorioMetas } from '@modules/metas/repositories/repositorioMe
 import { apuntar, guardarMeta } from '@modules/metas/use-cases/gestionMetas';
 import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
 import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import { idDePlanDeLaCasa } from '@modules/planes/contenido/planesDeLaCasa';
+import { claveDeDia } from '@modules/planes/models/plan';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { empezarPlan } from '@modules/planes/use-cases/planGuiado';
 import { ProveedorSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import { Texto } from '@shared/components/Texto';
 import { moverDia } from '@shared/i18n/calendario';
@@ -205,6 +208,20 @@ describe('el siguiente paso', () => {
     montar();
     await yaEsta();
     expect(screen.queryByText(/^Seguir con Rut/)).toBeNull();
+  });
+
+  it('el día que toca de un plan guiado, que se abre en su plan', async () => {
+    const planes = crearRepositorioSeguimiento({ ...aparato, clavePlanes: conClave('planes') });
+    const { id } = await empezarPlan(planes, {
+      planId: idDePlanDeLaCasa(19, 'es'),
+      idioma: 'es',
+      hoy: HOY,
+    });
+    montar();
+    await yaEsta();
+    expect(await screen.findByText('Seguir con «¿Qué significa orar?»')).toBeTruthy();
+    fireEvent.press(boton('Abrir el día 1'));
+    expect(acciones.alLeerDelPlan).toHaveBeenCalledWith(claveDeDia(id, 1), null);
   });
 
   it('alguien a quien felicitar, y a su ficha', async () => {

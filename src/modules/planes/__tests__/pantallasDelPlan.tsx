@@ -71,6 +71,8 @@ export function UnPlan({ plan, ...extra }: Partial<PropsPantallaUnPlan>) {
       alLeer={nada}
       alAbrir={nada}
       alMarcar={nada}
+      alPonerPractica={nada}
+      alMarcarObjetivo={nada}
       alDeshacer={nada}
       alRetomar={nada}
       alVerTodas={nada}

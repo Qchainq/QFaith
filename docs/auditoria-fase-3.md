@@ -171,7 +171,8 @@ Todas las tablas personales llevan RLS y `force`. Verificado contra motores real
 leyendo el SQL.
 
 El proyecto real está en la 0047 a 31 de diciembre de 2026, y con los planes de lectura
-puestos. Falta pegar `supabase/migraciones-pendientes.sql`, con la 0048: Mis finanzas.
+puestos. Falta pegar `supabase/migraciones-pendientes.sql`, con la 0048, Mis finanzas, y la 0049,
+planes guiados en grupo.
 Al pegarlo comprueba que no falte ninguna anterior, y si falta no cambia nada
 ([cómo ver en cuál está y qué pegar](compilar-y-probar.md#1-dejar-lista-la-base-de-datos)).
 

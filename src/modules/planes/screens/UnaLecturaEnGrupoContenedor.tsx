@@ -4,6 +4,7 @@
 // aquí: por dónde va el grupo sale de la fecha, y por dónde va uno, de lo que ha leído.
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { HojaConPregunta } from '@modules/iglesia/components/HojaConPregunta';
@@ -14,6 +15,7 @@ import { CodigoParaCompartir } from '@shared/components/CodigoParaCompartir';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { HojaInferior } from '@shared/components/HojaInferior';
+import { Fila } from '@shared/components/Fila';
 import type { NombreIcono } from '@shared/components/Icono';
 import type { AccionDeMenu } from '@shared/components/MenuDeCabecera';
 import { PantallaBase } from '@shared/components/PantallaBase';
@@ -28,10 +30,12 @@ import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo'
 
 import { DejadoAMedias } from '../components/DejadoAMedias';
 import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
+import { FilaDelObjetivo, type MiObjetivo } from '../components/ObjetivoDelGrupo';
 import { QuienesLeen } from '../components/QuienesLeen';
 import {
   useApuntarReunion,
   useCambiarAnimo,
+  useDecirDelObjetivo,
   useElegirRitmo,
   useHacerConUnPensamiento,
   useHacerEnLaLectura,
@@ -51,20 +55,22 @@ import {
   llegaronA,
   yaSeCuenta,
 } from '../models/grupo';
-import { textoDeLectura } from '../models/lectura';
 import {
   animoConocido,
   escribirDestino,
   type LecturaDelGrupo,
   type Pensamiento,
 } from '../models/loDelGrupo';
+import { planDelGrupo, semanaDelGrupo, semanaDeLaLectura } from '../use-cases/guiaDelGrupo';
 import { miPlanDe, type AccionSobreUnaLectura } from '../use-cases/lecturaEnGrupo';
 import type { AccionSobreUnPensamiento } from '../use-cases/pensamientosDelGrupo';
-import { proximaReunion } from '../use-cases/reunionDelGrupo';
+import { proximaReunion, temasDeLaSemana } from '../use-cases/reunionDelGrupo';
 import { EscribirAlGrupoContenedor } from './EscribirAlGrupoContenedor';
 import { PantallaDescansosDelGrupo } from './PantallaDescansosDelGrupo';
 import { PantallaLecturaEnGrupo } from './PantallaLecturaEnGrupo';
 import { PantallaNombreDelGrupo } from './PantallaNombreDelGrupo';
+import { PantallaObjetivosDelGrupo } from './PantallaObjetivosDelGrupo';
+import { PantallaPonerObjetivo } from './PantallaPonerObjetivo';
 import { PantallaReunionDelGrupo } from './PantallaReunionDelGrupo';
 import { PantallaUnaDelGrupo } from './PantallaUnaDelGrupo';
 import { PantallaUnirseAlGrupo } from './PantallaUnirseAlGrupo';
@@ -207,7 +213,11 @@ type Vista =
   | { readonly en: 'una'; readonly numero: number }
   | { readonly en: 'escribir'; readonly numero: number; readonly desde: 'grupo' | 'una' }
   | { readonly en: 'unirse' | 'descansos' | 'renombrar' }
+  | { readonly en: 'objetivos' }
+  /** El de una semana, para ponerlo o cambiarlo. */
+  | { readonly en: 'objetivo'; readonly semana: number; readonly antes: Vista }
   | { readonly en: 'reunion'; readonly id: string }
+  | { readonly en: 'avisarDeObjetivo'; readonly objetivoId: string }
   /** `null`: del nombre de la lectura. */
   | {
       readonly en: 'avisar';
@@ -218,6 +228,7 @@ type Vista =
 /** Lo que sale desde abajo, sin irse de donde se está. */
 type Hoja =
   | { readonly de: 'quienes' | 'invitar' | 'salir' | 'terminar' | 'retirar' }
+  | { readonly de: 'objetivo'; readonly semana: number }
   | { readonly de: 'pensamiento'; readonly cual: Pensamiento };
 
 const EL_GRUPO: Vista = { en: 'grupo' };
@@ -248,7 +259,8 @@ function PorDentro({
   alSalir,
   alVolver,
 }: PropsPorDentro) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const idioma = i18n.language;
   const frases = useFrasesDelGrupo(hoy);
   const [vista, setVista] = useState<Vista>(() =>
     recienLlegado.escribir !== undefined
@@ -270,6 +282,7 @@ function PorDentro({
    */
   const [uniendose, setUniendose] = useState<LecturaDelGrupo | null>(null);
   const sitio = useRef(0);
+  const sitioDeObjetivos = useRef(0);
   /** Se dice arriba del todo: si se había bajado, hay que volver a subir para que se lea. */
   const decirArriba = (dicho: string): void => {
     sitio.current = 0;
@@ -285,14 +298,14 @@ function PorDentro({
   };
 
   const { usuarioId } = useSincronizacion();
-  const { lecturas, participo, cerrada, personas } = lectura;
+  const { participo, cerrada, personas } = lectura;
   const organizo = lectura.organizadorId === usuarioId;
   const donde = dondeVaElGrupo(lectura, diaDeMirarla(lectura, hoy));
   /** La de hoy, o la última que ha leído el grupo. */
   const reciente = Math.max(1, llegaronA(donde));
   const numero = 'numero' in vista ? vista.numero : reciente;
   const sePuedeEscribir = !cerrada && yaSeCuenta(lectura, numero, hoy);
-  const escrita = (cual: number): string => textoDeLectura(t, lecturas[cual - 1] ?? '');
+  const semanaDeAhora = semanaDeLaLectura(lectura, reciente);
 
   const lo = useLoDeUnaLectura(participo ? lectura : null, numero);
   const quienes = useQuienesLeen(lectura, hoja?.de === 'quienes');
@@ -301,12 +314,13 @@ function PorDentro({
   const conUno = useHacerConUnPensamiento(id);
   const animar = useCambiarAnimo();
   const ritmo = useElegirRitmo();
+  const decirObjetivo = useDecirDelObjetivo();
   const apuntar = useApuntarReunion();
   const compartir = useIntento();
 
   if (uniendose !== null && unirse.isSuccess && plan !== null) setUniendose(null);
 
-  const acciones = [unirse, hacer, conUno, animar, ritmo];
+  const acciones = [unirse, hacer, conUno, animar, ritmo, decirObjetivo];
   const trabajando = acciones.some(({ isPending }) => isPending);
   const fallo = falloDeLoUltimo(...acciones.map((accion) => [accion, 'errores.cambio'] as const));
   /** Lo que se dijo de lo anterior ya no viene a cuento. */
@@ -329,7 +343,15 @@ function PorDentro({
 
   const accion = (
     icono: NombreIcono,
-    cual: 'verPlan' | 'descansos' | 'renombrar' | 'terminar' | 'retirar' | 'salir' | 'avisar',
+    cual:
+      | 'verPlan'
+      | 'objetivos'
+      | 'descansos'
+      | 'renombrar'
+      | 'terminar'
+      | 'retirar'
+      | 'salir'
+      | 'avisar',
     alPulsar: () => void,
   ): AccionDeMenu => ({
     icono,
@@ -355,6 +377,25 @@ function PorDentro({
           },
     [plan],
   );
+
+  /** Sin el plan aquí no hay dónde apuntarlo, y antes de empezar no hay nada que haber hecho. */
+  const miObjetivo = (semana: number): MiObjetivo | null =>
+    plan === null || donde.clase === 'porEmpezar'
+      ? null
+      : {
+          cumplido: (plan.inscripcion.objetivos ?? []).includes(semana),
+          comparto: lectura.comparto,
+          alMarcar: (cumplido) => {
+            if (trabajando) return;
+            setHecho(null);
+            decirObjetivo.mutate({
+              inscripcionId: plan.inscripcion.id,
+              semana,
+              cumplido,
+              loVeEl: lectura.comparto ? id : null,
+            });
+          },
+        };
 
   const hacerEsto = (
     accion: AccionSobreUnaLectura,
@@ -433,6 +474,44 @@ function PorDentro({
             />
           </HojaInferior>
         );
+      case 'objetivo': {
+        const { semana } = hoja;
+        const { objetivo } = semanaDelGrupo(lectura, semana, idioma);
+        if (objetivo === null) return undefined;
+        return (
+          <HojaInferior
+            titulo={t('planes.grupo.objetivo.soloSemana', { cual: semana })}
+            alCerrar={() => setHoja(null)}
+          >
+            <View>
+              <FilaDelObjetivo
+                texto={objetivo.texto}
+                // De una semana a la que el grupo no ha llegado, tampoco.
+                mio={semana > semanaDeAhora ? null : miObjetivo(semana)}
+              />
+              {organizo ? (
+                <Fila
+                  icono="editar"
+                  tinte="neutro"
+                  titulo={t('planes.grupo.objetivos.cambiar')}
+                  alPulsar={() => ir({ en: 'objetivo', semana, antes: { en: 'objetivos' } })}
+                />
+              ) : objetivo.id === null ? null : (
+                <Fila
+                  icono="aviso"
+                  tinte="neutro"
+                  titulo={t('planes.grupo.menu.avisar')}
+                  alPulsar={() =>
+                    objetivo.id === null
+                      ? undefined
+                      : ir({ en: 'avisarDeObjetivo', objetivoId: objetivo.id })
+                  }
+                />
+              )}
+            </View>
+          </HojaInferior>
+        );
+      }
       case 'pensamiento':
         return (
           <OpcionesDeUnPensamiento
@@ -475,6 +554,26 @@ function PorDentro({
     );
   }
 
+  if (vista.en === 'avisarDeObjetivo') {
+    const { objetivoId } = vista;
+    return (
+      <PantallaAvisarDeAbuso
+        motivos={MOTIVOS}
+        nota={t('planes.grupo.avisar.objetivoNota')}
+        deAlguien={false}
+        trabajando={hacer.isPending}
+        fallo={fallo}
+        alEnviar={(motivo) =>
+          hacerEsto({ hacer: 'avisarDeObjetivo', objetivoId, motivo }, () => {
+            setVista({ en: 'objetivos' });
+            setHecho(t('planes.grupo.avisar.hecho'));
+          })
+        }
+        alCerrar={() => ir({ en: 'objetivos' })}
+      />
+    );
+  }
+
   if (!participo || vista.en === 'unirse' || uniendose !== null) {
     return (
       <PantallaUnirseAlGrupo
@@ -511,7 +610,7 @@ function PorDentro({
         key={vista.numero}
         lecturaId={id}
         numero={vista.numero}
-        escrita={escrita(vista.numero)}
+        escrita={frases.lectura(lectura, vista.numero)}
         lo={lo}
         alTocar={alTocar}
         alEnviado={(dicho) => {
@@ -553,6 +652,52 @@ function PorDentro({
     );
   }
 
+  if (vista.en === 'objetivo') {
+    const { semana: cual, antes } = vista;
+    const semana = semanaDelGrupo(lectura, cual, idioma);
+    return (
+      <PantallaPonerObjetivo
+        key={cual}
+        semana={semana}
+        alTocar={alTocar}
+        alGuardar={async (texto) => {
+          await hacer.mutateAsync({ hacer: 'objetivo', semana: cual, texto });
+          ir(antes);
+          const dicho =
+            texto !== null ? 'guardado' : semana.delPlan === null ? 'quitado' : 'devuelto';
+          if (antes.en === 'grupo') decirArriba(t(`planes.grupo.objetivo.${dicho}`));
+          else {
+            sitioDeObjetivos.current = 0;
+            setHecho(t(`planes.grupo.objetivo.${dicho}`));
+          }
+        }}
+        alVolver={() => ir(antes)}
+      />
+    );
+  }
+
+  if (vista.en === 'objetivos') {
+    return (
+      <PantallaObjetivosDelGrupo
+        lectura={lectura}
+        hoy={hoy}
+        ahora={semanaDeAhora}
+        organizo={organizo}
+        cumplidos={plan?.inscripcion.objetivos ?? []}
+        hecho={hecho}
+        fallo={fallo}
+        hoja={deLaHoja()}
+        sitio={sitioDeObjetivos}
+        alAbrir={({ cual, objetivo }) => {
+          setHecho(null);
+          if (objetivo === null) ir({ en: 'objetivo', semana: cual, antes: { en: 'objetivos' } });
+          else setHoja({ de: 'objetivo', semana: cual });
+        }}
+        alVolver={alGrupo}
+      />
+    );
+  }
+
   if (vista.en === 'reunion') {
     return (
       <FormularioAbierto<FormularioReunion, never>
@@ -569,6 +714,15 @@ function PorDentro({
             calendario={lectura}
             nombre={lectura.alcance === 'group' ? frases.conQuien(lectura) : lectura.titulo}
             hoy={hoy}
+            loQueSeBuscaba={(dia) => {
+              const hasta = llegaronA(dondeVaElGrupo(lectura, dia));
+              if (hasta === 0) return {};
+              const suya = semanaDelGrupo(lectura, semanaDeLaLectura(lectura, hasta), idioma);
+              return {
+                objetivo: suya.objetivo?.texto ?? null,
+                temas: temasDeLaSemana(lectura, dia, idioma),
+              };
+            }}
             proxima={proximaReunion(lectura.seReune, {
               dia: hoy,
               hora: horaDe(new Date().toISOString()),
@@ -603,7 +757,10 @@ function PorDentro({
     lo,
     esLaDeHoy: !cerrada && donde.clase === 'hoy' && numero === donde.numero,
     // Hoy no toca ninguna, y arriba se ve la siguiente: hay que decir de cuál se habla.
-    cual: vista.en === 'grupo' && (cerrada || donde.clase !== 'hoy') ? escrita(numero) : undefined,
+    cual:
+      vista.en === 'grupo' && (cerrada || donde.clase !== 'hoy')
+        ? frases.enFrase(lectura, numero)
+        : undefined,
     // Se ve lo que el grupo ve de uno: sin compartirlo, no hay a quién dejarle un ánimo.
     animo:
       leida === null || !lectura.comparto || cerrada
@@ -626,7 +783,12 @@ function PorDentro({
   if (vista.en === 'una') {
     return (
       <PantallaUnaDelGrupo
-        lectura={lecturas[vista.numero - 1] ?? ''}
+        titulo={frases.lectura(lectura, vista.numero)}
+        leer={
+          planDelGrupo(lectura, idioma) === null
+            ? t('planes.grupo.una.leer', { lectura: frases.lectura(lectura, vista.numero) })
+            : t('planes.guiado.hoy.abrir', { dia: vista.numero })
+        }
         dia={diaDeLaLectura(lectura, vista.numero)}
         hoy={hoy}
         fallo={fallo}
@@ -660,6 +822,9 @@ function PorDentro({
           : [accion('planes', 'verPlan', () => alAbrirPlan(plan.inscripcion.id, undefined, aqui))]),
         ...(organizo && !cerrada
           ? [
+              ...(lectura.objetivos === null
+                ? []
+                : [accion('bandera', 'objetivos', () => ir({ en: 'objetivos' }))]),
               accion('ocaso', 'descansos', () => ir({ en: 'descansos' })),
               accion('editar', 'renombrar', () => ir({ en: 'renombrar' })),
               accion('hecho', 'terminar', () => setHoja({ de: 'terminar' })),
@@ -670,6 +835,23 @@ function PorDentro({
         ...paraRetirar,
       ]}
       deUna={deUna}
+      objetivo={
+        cerrada
+          ? null
+          : {
+              semana: semanaDelGrupo(lectura, semanaDeAhora, idioma),
+              mio: miObjetivo(semanaDeAhora),
+              hanCumplido: lo.datos?.hanCumplido ?? [],
+              alVerTodos: () => {
+                sitioDeObjetivos.current = 0;
+                ir({ en: 'objetivos' });
+              },
+              alPoner:
+                organizo && lectura.objetivos !== null
+                  ? () => ir({ en: 'objetivo', semana: semanaDeAhora, antes: EL_GRUPO })
+                  : undefined,
+            }
+      }
       alLeer={alLeer}
       alAbrirUna={(cual) => ir({ en: 'una', numero: cual })}
       alIrConElGrupo={(cual) => {

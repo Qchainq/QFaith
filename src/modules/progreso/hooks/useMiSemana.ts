@@ -51,7 +51,7 @@ export function useMiSemana(ahora: Date): LoDeMiSemana | null {
   const dePasajes = useReflexionesRecientes(hoy, DIAS_DE_LA_SEMANA);
   const personas = useQuienesEnInicio({ hoy, hora: horaDe(instante) }) ?? NADIE;
   const planes = usePlanesConRecorrido(hoy);
-  const { porDondeVan } = usePorDondeVan(planes.datos);
+  const { porDondeVan, guiados } = usePorDondeVan(planes.datos);
 
   const { hechos } = recientes;
   const deEstosDias = useMemo(() => {
@@ -66,11 +66,12 @@ export function useMiSemana(ahora: Date): LoDeMiSemana | null {
       crece: loQueCrece(todos, hoy),
       // De un plan que hoy ya se ha leído no se propone la de mañana.
       lectura:
-        [...porDondeVan]
-          .map(([clave, va]) => ({ clave, va }))
-          .find(({ clave }) => !leidosHoy.has(diaDeClave(clave).inscripcionId)) ?? null,
+        [
+          ...[...guiados].map(([clave, dia]) => ({ clave, dia })),
+          ...[...porDondeVan].map(([clave, va]) => ({ clave, va })),
+        ].find(({ clave }) => !leidosHoy.has(diaDeClave(clave).inscripcionId)) ?? null,
     };
-  }, [hechos, hoy, porDondeVan]);
+  }, [hechos, hoy, porDondeVan, guiados]);
 
   const { enMarcha = null, cumplidas = [] } = metas ?? {};
   const cultivas = useMemo(() => {

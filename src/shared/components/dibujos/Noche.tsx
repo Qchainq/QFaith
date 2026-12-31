@@ -23,17 +23,20 @@ const LOMAS = [
   'M0 90 C40 80 95 62 146 64 C205 66 250 80 300 80 C335 80 365 74 390 72 L390 234 L0 234 Z',
 ];
 
-/** En partes del ancho y del alto. */
+/**
+ * En partes del ancho y del alto. A la altura de lo que se lee van por los márgenes: una estrella
+ * pegada a una palabra parece un punto o un acento.
+ */
 const ESTRELLAS = [
   { x: 0.38, y: 0.12, r: 1.6 },
   { x: 0.67, y: 0.118, r: 1.1 },
   { x: 0.77, y: 0.142, r: 1.5 },
   { x: 0.1, y: 0.148, r: 1.1 },
-  { x: 0.12, y: 0.31, r: 1.4 },
-  { x: 0.87, y: 0.296, r: 1.1 },
-  { x: 0.93, y: 0.374, r: 1.7 },
-  { x: 0.15, y: 0.39, r: 1.4 },
-  { x: 0.06, y: 0.502, r: 1.7 },
+  { x: 0.04, y: 0.31, r: 1.4 },
+  { x: 0.95, y: 0.282, r: 1.1 },
+  { x: 0.96, y: 0.374, r: 1.7 },
+  { x: 0.03, y: 0.402, r: 1.4 },
+  { x: 0.02, y: 0.502, r: 1.7 },
   { x: 0.9, y: 0.54, r: 1.2 },
 ] as const;
 

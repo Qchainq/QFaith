@@ -9,6 +9,7 @@ import {
   buscarPorCodigo,
   cambiarAnimo,
   compartirMiAvance,
+  decirDelObjetivo,
   elegirRitmo,
   elQueYaLlevaba,
   hacerEnLaLectura,
@@ -24,6 +25,7 @@ import {
   verLecturas,
   type Propuesta,
 } from '../use-cases/lecturaEnGrupo';
+import { propioDeLaCasa } from '../use-cases/planGuiado';
 import { crearGente, HOY, type Gente, type Telefono } from './grupoDePrueba';
 import { planPropioDePrueba, RUT_Y_JUDAS } from './planesDePrueba';
 
@@ -670,6 +672,164 @@ describe('Llevarla', () => {
     expect(await luis.fuentes.seguimiento.obtener(inscripcionId)).toMatchObject({
       estado: 'active',
       propio: { grupo: null },
+    });
+  });
+});
+
+describe('Un plan guiado, en grupo', () => {
+  const ORACION = propioDeLaCasa({ guia: 19, idioma: 'es', hoy: HOY });
+  const proponerlo = (extra: Partial<Propuesta> = {}) =>
+    proponer(luis, { plan: ORACION, comparto: true, ...extra });
+  const cumplidos = () =>
+    gente.lecturas.datos.cumplidos.map(({ usuarioId, semana }) => [usuarioId, semana]);
+
+  it('el grupo sabe cuál es, y cada quien lo hace en su teléfono como suyo', async () => {
+    const { inscripcionId } = await proponerlo();
+    expect(await laFicha(ana)).toMatchObject({ guia: 19, lecturas: ORACION.lecturas });
+    const suyo = await unirse(ana);
+    for (const [quien, id] of [
+      [luis, inscripcionId],
+      [ana, suyo.inscripcionId],
+    ] as const) {
+      expect(await quien.fuentes.seguimiento.obtener(id)).toMatchObject({
+        propio: { guia: 19, grupo: { id: ID } },
+      });
+    }
+  });
+
+  it('no es el mismo que ya lleva cada quien por su cuenta', async () => {
+    const mio = await ana.fuentes.seguimiento.crearPropio(ORACION);
+    await proponerlo();
+    const { inscripcionId } = await unirse(ana);
+    expect(inscripcionId).not.toBe(mio.id);
+    expect(await ana.fuentes.seguimiento.inscripciones()).toHaveLength(2);
+  });
+
+  it('proponer un plan guiado y sus mismos capítulos no es lo mismo', () => {
+    const { guia: _, ...sinGuia } = ORACION;
+    const una = { sitio: { alcance: 'group', id: 'jueves' } as const, comparto: false };
+    expect(idDePropuesta('f', { ...una, plan: ORACION })).not.toBe(
+      idDePropuesta('f', { ...una, plan: sinGuia }),
+    );
+  });
+
+  it('con un servidor que todavía no sabe de esto se dice, y leer en grupo sigue como estaba', async () => {
+    gente.lecturas.datos.red = 'sinObjetivos';
+    await expect(proponerlo()).rejects.toMatchObject({
+      claveMensaje: 'planes.grupo.errores.guiadoNoDisponible',
+    });
+    expect(await luis.fuentes.seguimiento.inscripciones()).toEqual([]);
+    await proponer(luis);
+    expect(await laFicha(luis)).toMatchObject({ guia: null, objetivos: null });
+  });
+
+  describe('los objetivos', () => {
+    const poner = async (quien: Telefono, semana: number, texto: string | null) =>
+      hacerEnLaLectura(quien.fuentes, quien.yo, ID, {
+        hacer: 'objetivo',
+        semana,
+        texto,
+      });
+
+    it('los pone quien organiza, los ve el grupo, y con nada vuelve el del plan', async () => {
+      await proponerlo();
+      await unirse(ana);
+      await poner(luis, 2, 'Llamar a alguien');
+      expect((await laFicha(ana)).objetivos).toMatchObject([
+        { semana: 2, texto: 'Llamar a alguien' },
+      ]);
+      await poner(luis, 2, null);
+      expect((await laFicha(ana)).objetivos).toEqual([]);
+    });
+
+    it('nadie más los puede poner', async () => {
+      await proponerlo();
+      await unirse(ana);
+      await expect(poner(ana, 1, 'Otra cosa')).rejects.toBeDefined();
+      expect((await laFicha(ana)).objetivos).toEqual([]);
+    });
+
+    it('el de otra persona se puede avisar, sin que salga el texto', async () => {
+      await proponerlo();
+      await unirse(ana);
+      await poner(luis, 1, 'Algo que hace daño');
+      const ficha = await laFicha(ana);
+      await hacerEnLaLectura(ana.fuentes, 'ana', ID, {
+        hacer: 'avisarDeObjetivo',
+        objetivoId: ficha.objetivos![0]!.id,
+        motivo: 'harassment',
+      });
+      expect(gente.lecturas.datos.avisos).toMatchObject([{ de: 'ana' }]);
+      expect(JSON.stringify(gente.lecturas.datos.avisos)).not.toContain('daño');
+    });
+
+    it('cumplirlo se guarda aquí aunque no haya red, y sube cuando la hay', async () => {
+      await proponerlo();
+      const { inscripcionId } = await unirse(ana, { comparto: true });
+      gente.lecturas.datos.red = 'cortada';
+      await decirDelObjetivo(ana.fuentes, {
+        inscripcionId,
+        semana: 1,
+        cumplido: true,
+        loVeEl: ID,
+      });
+      expect(await ana.fuentes.seguimiento.obtener(inscripcionId)).toMatchObject({
+        objetivos: [1],
+      });
+      expect(cumplidos()).toEqual([]);
+      gente.lecturas.datos.red = 'bien';
+      await ponerAlDiaMiAvance(ana.fuentes, 'ana');
+      await ponerAlDiaMiAvance(ana.fuentes, 'ana');
+      expect(cumplidos()).toEqual([['ana', 1]]);
+    });
+
+    it('sin compartir no sale del teléfono', async () => {
+      await proponerlo();
+      const { inscripcionId } = await unirse(ana);
+      await decirDelObjetivo(ana.fuentes, {
+        inscripcionId,
+        semana: 1,
+        cumplido: true,
+        loVeEl: null,
+      });
+      await ponerAlDiaMiAvance(ana.fuentes, 'ana');
+      expect(cumplidos()).toEqual([]);
+    });
+
+    it('quitarlo lo quita antes de donde lo ven; sin red no se da por quitado', async () => {
+      await proponerlo();
+      const { inscripcionId } = await unirse(ana, { comparto: true });
+      const decir = (cumplido: boolean) =>
+        decirDelObjetivo(ana.fuentes, { inscripcionId, semana: 1, cumplido, loVeEl: ID });
+      await decir(true);
+      await ponerAlDiaMiAvance(ana.fuentes, 'ana');
+      gente.lecturas.datos.red = 'cortada';
+      await expect(decir(false)).rejects.toMatchObject({ categoria: 'conectividad' });
+      expect(await ana.fuentes.seguimiento.obtener(inscripcionId)).toMatchObject({
+        objetivos: [1],
+      });
+      gente.lecturas.datos.red = 'bien';
+      await decir(false);
+      expect(cumplidos()).toEqual([]);
+      expect((await ana.fuentes.seguimiento.obtener(inscripcionId))?.objetivos ?? []).toEqual([]);
+    });
+
+    it('dejar de compartir borra del grupo lo que se había dicho', async () => {
+      await proponerlo();
+      const { inscripcionId } = await unirse(ana, { comparto: true });
+      await decirDelObjetivo(ana.fuentes, {
+        inscripcionId,
+        semana: 1,
+        cumplido: true,
+        loVeEl: ID,
+      });
+      await ponerAlDiaMiAvance(ana.fuentes, 'ana');
+      await compartirMiAvance(ana.fuentes, { lecturaId: ID, comparto: false, usuarioId: 'ana' });
+      expect(cumplidos()).toEqual([]);
+      // Lo suyo sigue siendo suyo.
+      expect(await ana.fuentes.seguimiento.obtener(inscripcionId)).toMatchObject({
+        objetivos: [1],
+      });
     });
   });
 });

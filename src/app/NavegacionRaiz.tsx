@@ -60,6 +60,7 @@ import { claveDeEnlazar, leerClaveDeAcompanar } from '@modules/acompanamiento/mo
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { LecturaDeUnGrupo } from '@modules/planes/components/LecturaDeUnGrupo';
 import { claveDelGrupo } from '@modules/planes/models/clave';
+import type { SitioDeLaAccion } from '@modules/planes/models/guia';
 import { escribirDestino } from '@modules/planes/models/loDelGrupo';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { useSeguirEnElPulpito } from '@modules/predicaciones/hooks/useSeguirEnElPulpito';
@@ -320,6 +321,42 @@ const apuntarTarea = (navegacion: NativeStackNavigationProp<InicioParamList>, ta
   pestanasDe(navegacion)?.navigate('Agenda', {
     porSeguir: { clave: CLAVE_NUEVO, tarea, regresar: true },
   });
+
+/** Donde se hace la acción de un día de un plan. Al cerrarlo se vuelve al plan. */
+function hacerLoDelPlan(
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  sitio: SitioDeLaAccion,
+): void {
+  const deNuevo = { porSeguir: { clave: CLAVE_NUEVO, regresar: true as const } };
+  switch (sitio) {
+    case 'oracion':
+      pestanasDe(navegacion)?.navigate('Oracion');
+      return;
+    case 'biblia':
+      pestanasDe(navegacion)?.navigate('Biblia');
+      return;
+    case 'agenda':
+      pestanasDe(navegacion)?.navigate('Agenda');
+      return;
+    case 'diario':
+      navegacion.navigate('Diario', deNuevo);
+      return;
+    case 'memorial':
+      navegacion.navigate('Memorial', deNuevo);
+      return;
+    case 'habitos':
+      navegacion.navigate('Habitos', deNuevo);
+      return;
+    case 'personas':
+      navegacion.navigate('Personas');
+      return;
+    case 'finanzas':
+      navegacion.navigate('Finanzas');
+      return;
+    case 'predicaciones':
+      navegacion.navigate('Predicaciones');
+  }
+}
 
 /** Abre algo de otro módulo. Al cerrarlo se vuelve a donde se estaba, que sigue igual. */
 function abrirDesdeAqui(
@@ -1015,6 +1052,13 @@ function NavegacionInicio({
             alAbrirEnLaAgenda={(clave, dia) =>
               abrirEnSuModulo(navigation, { tipo: 'agenda_items', clave }, { dia, regresar: true })
             }
+            alApuntar={(accion) => apuntarTarea(navigation, accion)}
+            alAbrirSitio={(sitio) => hacerLoDelPlan(navigation, sitio)}
+            alCrearHabito={(idea) =>
+              navigation.navigate('Habitos', {
+                porSeguir: { clave: CLAVE_NUEVO, idea, regresar: true },
+              })
+            }
           />
         )}
       </PilaInicio.Screen>
@@ -1244,7 +1288,7 @@ export function NavegacionRaiz({
                       params: { volverA: 'Biblia' },
                     })
                   }
-                  alAbrirPlan={(id, deEl) => {
+                  alAbrirPlan={(clave, deEl) => {
                     // Se leía por el camino de hoy: se sigue por él, y no por lo que viene del plan.
                     if (deEl && delanteEnInicio(navigation.getState())?.name === 'Camino') {
                       navigation.navigate('Inicio');
@@ -1256,7 +1300,7 @@ export function NavegacionRaiz({
                     navigation.navigate('Inicio', {
                       screen: 'Planes',
                       params: {
-                        porSeguir: { clave: id, ...(regresar === undefined ? {} : { regresar }) },
+                        porSeguir: { clave, ...(regresar === undefined ? {} : { regresar }) },
                         ...(volverA === undefined ? {} : { volverA }),
                       },
                     });

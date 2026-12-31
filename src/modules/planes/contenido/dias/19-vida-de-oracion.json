@@ -1,0 +1,551 @@
+[
+  {
+    "leer": ["MAT 6:5-8", "PSA 116:1-9"],
+    "corto": "MAT 6:6-8",
+    "hondo": ["LUK 18:9-14"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "¿Qué significa orar?",
+      "texto": "Jesús habla a gente que había visto orar en las esquinas, en voz alta y para que se notara. Él lleva la oración a un cuarto con la puerta cerrada: ahí no hay a quién impresionar. Y añade algo que descansa: el Padre ya sabe lo que hace falta. Orar no es informar a Dios ni hacerlo bien. Es estar con él y hablarle de verdad.",
+      "preguntas": [
+        "¿Cómo es hoy tu oración, contada con sinceridad?",
+        "¿Qué cambia si no hace falta impresionar a nadie?"
+      ],
+      "oracion": "Padre, aquí estoy, sin palabras especiales. Quiero aprender a hablar contigo como se habla con alguien de confianza. Te cuento cómo llego hoy. Amén.",
+      "accion": "Elige un lugar donde nadie te interrumpa y quédate ahí dos minutos hablando con Dios, con tus palabras."
+    },
+    "en": {
+      "titulo": "What does it mean to pray?",
+      "texto": "Jesus is speaking to people who had seen others pray on street corners, out loud and on purpose, to be noticed. He moves prayer into a room with the door shut: there’s no one there to impress. And he adds something restful: the Father already knows what is needed. Prayer isn’t giving God information or getting it right. It’s being with him and speaking honestly.",
+      "preguntas": [
+        "What is your prayer life like today, told honestly?",
+        "What changes if there’s no one to impress?"
+      ],
+      "oracion": "Father, here I am, with no special words. I want to learn to talk with you the way people talk with someone they trust. This is how I come to you today. Amen.",
+      "accion": "Pick a place where no one will interrupt you and stay there for two minutes, talking to God in your own words."
+    }
+  },
+  {
+    "leer": ["LUK 11:1-13"],
+    "corto": "LUK 11:1-4",
+    "hondo": ["JHN 17:1-26"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "La oración de Jesús",
+      "texto": "Los discípulos llevaban meses viendo a Jesús hacer milagros. Y un día, después de verlo orar, uno le pide que les enseñe a hacerlo. Él les da una oración muy corta: empieza por el Padre y su reino, y después caben el pan, el perdón y la tentación. Luego cuenta la historia de un vecino que llama de noche, para que nadie tenga reparo en insistir.",
+      "preguntas": [
+        "¿Qué parte de esta oración te sale con más facilidad?",
+        "¿Cuál es la que casi nunca dices, y por qué crees que pasa?"
+      ],
+      "oracion": "Padre, que tu nombre sea lo primero también en mi casa. Dame lo que necesito para hoy, perdóname, y ayúdame a perdonar. Cuídame de lo que me aleja de ti. Amén.",
+      "accion": "Di la oración de Jesús despacio y haz una pausa en cada frase para añadir algo tuyo."
+    },
+    "en": {
+      "titulo": "The prayer of Jesus",
+      "texto": "The disciples had spent months watching Jesus do miracles. And one day, after seeing him pray, one of them asks him to teach them how. He gives them a very short prayer: it starts with the Father and his kingdom, and then there’s room for bread, forgiveness and temptation. After that he tells the story of a neighbor knocking at midnight, so no one feels shy about asking again.",
+      "preguntas": [
+        "Which part of this prayer comes most easily to you?",
+        "Which part do you hardly ever say, and why do you think that is?"
+      ],
+      "oracion": "Father, may your name come first in my home too. Give me what I need for today, forgive me, and help me forgive. Keep me from what pulls me away from you. Amen.",
+      "accion": "Say the prayer of Jesus slowly, and stop at each line to add something of your own."
+    }
+  },
+  {
+    "leer": ["LUK 17:11-19", "PSA 103:1-12"],
+    "corto": "PSA 103:1-5",
+    "hondo": ["PSA 100"],
+    "abre": "memorial",
+    "es": {
+      "titulo": "Aprender a agradecer",
+      "texto": "Diez personas con lepra se curan en el mismo camino, y solo una da la vuelta para decir gracias. Jesús lo nota. No es que necesite el cumplido: el que vuelve es el que se encuentra con él. El salmo hace lo mismo por dentro. Quien lo escribe le habla a su propia alma para que no se le olvide lo recibido, porque lo bueno se olvida antes que lo malo.",
+      "preguntas": [
+        "¿Qué cosas buenas de esta semana casi se te pasan?",
+        "¿A quién de tu historia te gustaría agradecerle algo?"
+      ],
+      "oracion": "Señor, gracias por lo que doy por hecho: el techo, la comida, la gente que se queda. Gracias también por lo que no entiendo todavía. Que no se me olvide. Amén.",
+      "accion": "Escribe tres cosas concretas por las que das gracias hoy y díselas a Dios una por una."
+    },
+    "en": {
+      "titulo": "Learning to give thanks",
+      "texto": "Ten people with leprosy are healed along the same road, and only one turns back to say thank you. Jesus notices. It’s not that he needs the compliment: the one who comes back is the one who meets him. The psalm does the same thing on the inside. The writer talks to his own soul so it won’t forget what it has received, because good things slip away faster than bad ones.",
+      "preguntas": [
+        "What good things from this week did you almost miss?",
+        "Who in your story would you like to thank for something?"
+      ],
+      "oracion": "Lord, thank you for what I take for granted: a roof, food, the people who stay. Thank you even for what I don’t understand yet. Don’t let me forget. Amen.",
+      "accion": "Write down three specific things you’re thankful for today and tell God about them one by one."
+    }
+  },
+  {
+    "leer": ["MAT 18:21-35", "MRK 11:25"],
+    "corto": "MAT 18:21-27",
+    "hondo": ["PSA 32"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "La oración y el perdón",
+      "texto": "Pedro busca un número: cuántas veces hacen falta para cumplir. Jesús contesta con la historia de un hombre al que le perdonan una fortuna y que, al salir, aprieta a otro que le debe muchísimo menos. Perdonar no es decir que no dolió, ni volver a donde a uno le hacen daño. Es dejar de llevar la cuenta, y a veces se empieza solo por nombrarlo delante de Dios.",
+      "preguntas": [
+        "¿Qué es lo que más te ha costado creer que Dios te perdona?",
+        "¿Qué cuenta sigues llevando, y cuánto te pesa?"
+      ],
+      "oracion": "Padre, gracias por perdonarme más de lo que sé contar. Te nombro a quien me hizo daño. Hoy no me sale todo, pero quiero empezar a soltarlo. Ayúdame. Amén.",
+      "accion": "Nombra ante Dios a una persona que te cuesta perdonar. Con decir su nombre y cómo te sientes, basta por hoy."
+    },
+    "en": {
+      "titulo": "Prayer and forgiveness",
+      "texto": "Peter is looking for a number: how many times is enough to have done his part. Jesus answers with the story of a man who is forgiven a fortune and, on his way out, grabs someone who owes him far less. Forgiving isn’t saying it didn’t hurt, or going back to where you get hurt. It’s letting go of the tally, and sometimes it begins just by naming it before God.",
+      "preguntas": [
+        "What has been hardest for you to believe God forgives?",
+        "What tally are you still keeping, and how heavy is it?"
+      ],
+      "oracion": "Father, thank you for forgiving me more than I can count. I bring you the name of someone who hurt me. I can’t do it all today, but I want to start letting go. Help me. Amen.",
+      "accion": "Name before God one person you find hard to forgive. Saying their name and how you feel is enough for today."
+    }
+  },
+  {
+    "leer": ["MRK 2:1-12", "JAS 5:13-18"],
+    "corto": "MRK 2:3-5",
+    "hondo": ["EXO 17:8-13"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Interceder por otros",
+      "texto": "Cuatro personas cargan una camilla, encuentran la puerta llena y abren un hueco en el techo. El enfermo no dice ni una palabra en toda la escena: el camino lo hacen los demás. Interceder se parece a eso. Es llevar a alguien delante de Jesús cuando esa persona no puede, no sabe o no quiere ir por su cuenta. Santiago lo pone entre las cosas de todos los días.",
+      "preguntas": [
+        "¿Quién te llevó a ti en brazos alguna vez, aunque fuera orando?",
+        "¿Qué necesita hoy la persona que más te preocupa?"
+      ],
+      "oracion": "Jesús, te traigo a alguien que hoy no puede venir por su cuenta. Tú sabes lo que le pasa mejor que yo. Acércate, dale lo que necesita, y dime si hay algo que pueda hacer yo. Amén.",
+      "accion": "Ora por una persona con nombre y mándale un mensaje corto para decirle que hoy has pensado en ella."
+    },
+    "en": {
+      "titulo": "Praying for others",
+      "texto": "Four people carry a stretcher, find the doorway packed and open a hole in the roof. The sick man doesn’t say a word in the whole scene: the others do the walking. Interceding is a lot like that. It’s bringing someone to Jesus when that person can’t come, doesn’t know how, or doesn’t want to come alone. James lists it among ordinary, everyday things.",
+      "preguntas": [
+        "Who has carried you at some point, even if only in prayer?",
+        "What does the person you worry about most need today?"
+      ],
+      "oracion": "Jesus, I bring you someone who can’t come alone today. You know what’s going on with them better than I do. Come close, give them what they need, and show me if there’s something I can do. Amen.",
+      "accion": "Pray for one person by name, and send them a short message to say you thought of them today."
+    }
+  },
+  {
+    "leer": ["1SA 3:1-10", "1KI 19:9-13"],
+    "corto": "1SA 3:8-10",
+    "hondo": ["PSA 131"],
+    "abre": "biblia",
+    "es": {
+      "titulo": "Aprender a escuchar",
+      "texto": "Samuel oye que lo llaman y va corriendo a donde no es. Lo hace tres veces, y nadie lo regaña: está aprendiendo. Por delante de Elías pasan un viento, un terremoto y un fuego, pero a Dios lo encuentra en un sonido muy suave. Escuchar no suele ser oír una voz. Es dejar de hablar un momento, leer despacio y ver qué se queda. Y contrastarlo después con la Biblia y con alguien de confianza.",
+      "preguntas": [
+        "¿Qué ruido te cuesta más apagar cuando quieres orar?",
+        "¿Qué frase de lo leído se te ha quedado, y qué te despierta?"
+      ],
+      "oracion": "Señor, hablo mucho y escucho poco. Hoy me quedo un momento en silencio. No espero nada raro: solo quiero prestar atención, y que tu Palabra me encuentre. Amén.",
+      "accion": "Pon tres minutos en el reloj, lee otra vez el pasaje corto y quédate en silencio hasta que suene."
+    },
+    "en": {
+      "titulo": "Learning to listen",
+      "texto": "Samuel hears someone calling and runs to the wrong place. He does it three times, and no one scolds him: he’s learning. A wind, an earthquake and a fire go past Elijah, but he meets God in a very soft sound. Listening isn’t usually hearing a voice. It’s going quiet for a moment, reading slowly and noticing what stays. And then checking it against the Bible and with someone you trust.",
+      "preguntas": [
+        "What noise is hardest for you to turn off when you want to pray?",
+        "Which line from the reading has stayed with you, and what does it stir up?"
+      ],
+      "oracion": "Lord, I talk a lot and listen very little. Today I’m staying quiet for a moment. I’m not waiting for anything strange: I just want to pay attention, and for your Word to find me. Amen.",
+      "accion": "Set a timer for three minutes, read the short passage again and stay quiet until it rings."
+    }
+  },
+  {
+    "tipo": "repaso",
+    "leer": ["PSA 139:1-12", "PSA 139:23-24"],
+    "corto": "PSA 139:23-24",
+    "hondo": ["LAM 3:22-26"],
+    "abre": "diario",
+    "es": {
+      "titulo": "Evaluar mi semana",
+      "texto": "El salmo termina con alguien que se deja mirar por Dios sin esconderse. Eso es lo de hoy: mirar la semana con él, sin nota ni examen. Tal vez oraste seis días, tal vez dos. Lo que cuenta es lo que has descubierto y lo que quieres llevarte.",
+      "preguntas": [
+        "¿Qué día de esta semana te ayudó más, y qué tuvo de distinto?",
+        "¿Qué te gustaría cuidar o cambiar la semana que viene?"
+      ],
+      "oracion": "Dios, tú conoces mi semana mejor que yo. Gracias por lo que sí pasó entre nosotros. Lo que no salió te lo dejo sin vergüenza. Enséñame a seguir. Amén.",
+      "accion": "Escribe en una frase qué has aprendido de orar estos días. La vas a querer leer al final."
+    },
+    "en": {
+      "titulo": "Looking back on my week",
+      "texto": "The psalm ends with someone who lets God look at him without hiding. That’s what today is about: looking at the week with him, with no grade and no exam. Maybe you prayed six days, maybe two. What counts is what you’ve discovered and what you want to keep.",
+      "preguntas": [
+        "Which day this week helped you most, and what was different about it?",
+        "What would you like to protect or change next week?"
+      ],
+      "oracion": "God, you know my week better than I do. Thank you for what did happen between us. What didn’t work out, I leave with you without shame. Teach me to keep going. Amen.",
+      "accion": "Write one sentence about what you’ve learned about praying these days. It’ll be good to read it at the end."
+    }
+  },
+  {
+    "leer": ["MRK 1:32-39", "LUK 5:12-16", "DAN 6:10-11"],
+    "corto": "MRK 1:35-37",
+    "hondo": ["PSA 5"],
+    "abre": "agenda",
+    "es": {
+      "titulo": "Un lugar y una hora",
+      "texto": "A Jesús lo busca un pueblo entero, y aun así se levanta antes del amanecer para orar a solas. Daniel lo hace con las ventanas abiertas, tres veces al día y sin esconderse. Ninguno de los dos espera a tener ganas ni a que la vida se calme. Tienen un sitio y una hora, y eso los sostiene cuando el día se complica.",
+      "preguntas": [
+        "¿En qué rato de tu día hay menos prisa, aunque sea corto?",
+        "¿Qué suele quitarte ese momento, y qué podrías mover?"
+      ],
+      "oracion": "Señor, mis días se llenan solos. Te aparto este rato, aunque sea pequeño. Cuando se me vaya, ayúdame a volver sin enfadarme conmigo. Amén.",
+      "accion": "Aparta en tu agenda diez minutos para orar mañana, a una hora que de verdad te venga bien."
+    },
+    "en": {
+      "titulo": "A place and a time",
+      "texto": "A whole town is looking for Jesus, and he still gets up before dawn to pray alone. Daniel does it with the windows open, three times a day and without hiding. Neither of them waits to feel like it, or for life to calm down. They have a place and a time, and that holds them up when the day gets complicated.",
+      "preguntas": [
+        "When is your day least rushed, even if it’s just for a bit?",
+        "What usually takes that moment away, and what could you move?"
+      ],
+      "oracion": "Lord, my days fill up on their own. I’m setting this time aside for you, even if it’s small. When it slips away, help me come back without being angry at myself. Amen.",
+      "accion": "Set aside ten minutes in your calendar to pray tomorrow, at a time that really works for you."
+    }
+  },
+  {
+    "leer": ["ROM 8:22-28", "PSA 42"],
+    "corto": "ROM 8:26-27",
+    "hondo": ["PSA 88"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Cuando no me salen palabras",
+      "texto": "Pablo reconoce que muchas veces no sabemos ni qué pedir, y no lo cuenta como un fracaso: dice que ahí el Espíritu ora por nosotros, incluso con suspiros. El salmo 42 lo escribe alguien que lloró más de lo que habló. También eso está en la Biblia y también eso es orar. Los días secos no significan que lo estés haciendo mal.",
+      "preguntas": [
+        "¿Cuándo te has quedado sin palabras delante de Dios?",
+        "¿Qué te ayuda a quedarte cerca de él en días así?"
+      ],
+      "oracion": "Espíritu Santo, hoy no sé qué decir. Tú sabes lo que llevo dentro mejor que yo. Ora conmigo, y que este silencio también cuente. Amén.",
+      "accion": "Lee el salmo 42 en voz baja, como si lo hubieras escrito tú, y cambia una frase por algo tuyo."
+    },
+    "en": {
+      "titulo": "When I can’t find the words",
+      "texto": "Paul admits that many times we don’t even know what to ask for, and he doesn’t call it a failure: he says that’s where the Spirit prays for us, even with sighs. Psalm 42 was written by someone who cried more than he talked. That’s in the Bible too, and that’s prayer too. Dry days don’t mean you’re doing it wrong.",
+      "preguntas": [
+        "When have you run out of words before God?",
+        "What helps you stay close to him on days like that?"
+      ],
+      "oracion": "Holy Spirit, I don’t know what to say today. You know what I’m carrying better than I do. Pray with me, and let this silence count too. Amen.",
+      "accion": "Read Psalm 42 quietly, as if you had written it, and change one line for something of your own."
+    }
+  },
+  {
+    "leer": ["MRK 10:46-52", "PHP 4:4-9", "MAT 7:7-11"],
+    "corto": "MRK 10:49-52",
+    "hondo": ["1SA 1:9-20"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Pedir sin vergüenza",
+      "texto": "Bartimeo grita, y la gente le manda callar. Jesús se detiene y le hace una pregunta que parece obvia: qué quiere. Le importa que lo diga con sus palabras. Pablo, desde la cárcel, también invita a contarlo todo. Pedir no es exigir ni asegurarse el resultado. Es tratar a Dios como a un Padre al que se le puede decir la verdad.",
+      "preguntas": [
+        "¿Qué contestarías si Jesús te preguntara qué quieres?",
+        "¿Qué te da reparo pedir, y de dónde te viene?"
+      ],
+      "oracion": "Jesús, te digo lo que quiero, sin adornos. No sé si será como lo pido, pero prefiero decírtelo a guardármelo. Dame también paz mientras espero. Amén.",
+      "accion": "Escribe en tus oraciones una petición concreta, con la fecha de hoy, para poder volver a ella."
+    },
+    "en": {
+      "titulo": "Asking without shame",
+      "texto": "Bartimaeus shouts, and people tell him to be quiet. Jesus stops and asks him what sounds like an obvious question: what does he want. It matters to him that the man says it in his own words. Paul, from prison, also invites us to say it all. Asking isn’t demanding or making sure of the outcome. It’s treating God as a Father who can hear the truth.",
+      "preguntas": [
+        "What would you answer if Jesus asked you what you want?",
+        "What do you feel awkward asking for, and where does that come from?"
+      ],
+      "oracion": "Jesus, I’m telling you what I want, plainly. I don’t know if it’ll be the way I ask, but I’d rather tell you than keep it to myself. Give me peace while I wait, too. Amen.",
+      "accion": "Write one specific request in your prayers, with today’s date, so you can come back to it."
+    }
+  },
+  {
+    "leer": ["PSA 23", "PSA 121", "PSA 27"],
+    "corto": "PSA 23",
+    "hondo": ["COL 3:12-17"],
+    "abre": "biblia",
+    "es": {
+      "titulo": "Orar con los Salmos",
+      "texto": "Durante siglos, cuando a alguien le faltaban palabras, tomaba prestadas las de los Salmos. Hay para el miedo, para la alegría, para el enfado y para dar gracias. Orar un salmo es sencillo: se lee una línea, se hace una pausa y se le dice a Dios lo que esa línea despierta. Con seis versículos hay para un buen rato.",
+      "preguntas": [
+        "¿Cuál de estos tres salmos se parece más a cómo estás hoy?",
+        "¿Qué línea te gustaría recordar esta semana?"
+      ],
+      "oracion": "Señor, gracias por estas palabras que otros te dijeron antes que yo. Hoy las hago mías. Guíame, cuídame al salir y al entrar, y quítame el miedo. Amén.",
+      "accion": "Elige un salmo de hoy y óralo línea a línea: lee una, haz una pausa y añade una frase tuya."
+    },
+    "en": {
+      "titulo": "Praying with the Psalms",
+      "texto": "For centuries, when people ran out of words, they borrowed the ones in the Psalms. There are psalms for fear, for joy, for anger and for giving thanks. Praying a psalm is simple: read a line, stop, and tell God what that line stirs up in you. Six verses are enough for a good while.",
+      "preguntas": [
+        "Which of these three psalms is closest to how you are today?",
+        "Which line would you like to remember this week?"
+      ],
+      "oracion": "Lord, thank you for these words that others said to you before me. Today I make them mine. Guide me, watch over my going out and my coming in, and take away my fear. Amen.",
+      "accion": "Choose one of today’s psalms and pray it line by line: read one, stop, and add a sentence of your own."
+    }
+  },
+  {
+    "leer": ["PSA 51:1-17", "1JN 1:5-10"],
+    "corto": "1JN 1:7-9",
+    "hondo": ["LUK 15:11-24"],
+    "abre": "diario",
+    "es": {
+      "titulo": "Decir lo que pesa",
+      "texto": "David escribe este salmo después de lo peor que hizo en su vida, cuando ya no tiene sentido disimular. No se justifica ni reparte culpas: lo dice y pide un corazón nuevo. Juan lo pone en palabras sencillas: esconderlo nos deja a oscuras, y contarlo nos devuelve a la luz. Confesar no es castigarse. Es dejar de cargar a solas con algo que Dios ya conoce.",
+      "preguntas": [
+        "¿Qué llevas tiempo cargando en silencio?",
+        "¿Cómo te imaginas la cara de Dios cuando se lo cuentas?"
+      ],
+      "oracion": "Dios, te cuento lo que pesa, sin excusas. Gracias porque no te sorprendo y porque no me echas fuera. Límpiame, y enséñame a caminar más ligero. Amén.",
+      "accion": "Díselo a Dios con palabras claras. Y si es algo que pesa mucho, piensa con quién podrías hablarlo."
+    },
+    "en": {
+      "titulo": "Saying what weighs on me",
+      "texto": "David writes this psalm after the worst thing he ever did, when there’s no point in pretending anymore. He doesn’t make excuses or spread the blame: he says it and asks for a new heart. John puts it simply: hiding it leaves us in the dark, and telling it brings us back into the light. Confessing isn’t punishing yourself. It’s no longer carrying alone something God already knows.",
+      "preguntas": [
+        "What have you been carrying in silence for a while?",
+        "How do you picture God’s face when you tell him?"
+      ],
+      "oracion": "God, I’m telling you what weighs on me, with no excuses. Thank you that I don’t surprise you and that you don’t send me away. Make me clean, and teach me to walk lighter. Amen.",
+      "accion": "Say it to God in clear words. And if it’s something very heavy, think about who you could talk to about it."
+    }
+  },
+  {
+    "leer": ["ACT 12:1-17", "MAT 18:19-20"],
+    "corto": "ACT 12:5-7",
+    "hondo": ["ACT 4:23-31"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Orar con otra persona",
+      "texto": "Pedro está en la cárcel y un grupo se reúne de noche en casa de María, madre de Marcos, a orar por él. Un ángel lo saca, y cuando llama a la puerta no se lo creen: estaban orando por eso mismo y les cuesta aceptar que haya pasado. Es una escena casi cómica, y muy nuestra. Orar juntos no pide una fe perfecta. Pide estar, y a veces son los demás los que sostienen lo que uno ya no espera.",
+      "preguntas": [
+        "¿Con quién has orado alguna vez y te hizo bien?",
+        "¿Qué te frena para orar en voz alta con alguien?"
+      ],
+      "oracion": "Señor, no quiero caminar a solas. Dame a alguien con quien orar sin aparentar, y hazme a mí esa persona para otro. Danos sencillez. Amén.",
+      "accion": "Pídele a alguien de confianza que ore por ti esta semana, y pregúntale qué puedes pedir tú a Dios por su vida."
+    },
+    "en": {
+      "titulo": "Praying with someone else",
+      "texto": "Peter is in prison, and a group gathers at night at the house of Mary, Mark’s mother, to pray for him. An angel gets him out, and when he knocks on the door they don’t believe it: they were praying for that very thing, and they struggle to accept that it has happened. The scene is almost funny, and very much like us. Praying together doesn’t call for perfect faith. It calls for being there, and sometimes the others hold up what you no longer expect.",
+      "preguntas": [
+        "Who have you prayed with at some point, and it did you good?",
+        "What holds you back from praying out loud with someone?"
+      ],
+      "oracion": "Lord, I don’t want to walk alone. Give me someone to pray with without pretending, and make me that person for someone else. Keep us simple. Amen.",
+      "accion": "Ask someone you trust to pray for you this week, and ask them how you can pray for them."
+    }
+  },
+  {
+    "tipo": "repaso",
+    "leer": ["PSA 63", "PSA 84"],
+    "corto": "PSA 63:1-5",
+    "hondo": ["ISA 40:27-31"],
+    "abre": "diario",
+    "es": {
+      "titulo": "Evaluar mi segunda semana",
+      "texto": "El salmo 63 se escribe en un desierto, y habla de sed. No de una sed que ya se quitó, sino de alguien que sabe a dónde ir con ella. Llevas dos semanas de camino. Mira qué te ha dado sed de volver y qué se te ha hecho cuesta arriba. Las dos cosas sirven.",
+      "preguntas": [
+        "¿Qué manera de orar te ha resultado más tuya esta semana?",
+        "¿Dónde y cuándo te ha sido más fácil, y qué lo hizo posible?"
+      ],
+      "oracion": "Dios, gracias por estas dos semanas. Donde encontré gusto, que crezca. Donde me aburrí o me distraje, no te vayas. Sigo contigo. Amén.",
+      "accion": "Mira tu semana y elige el momento que mejor te ha funcionado para orar. Apártalo ya en la que viene."
+    },
+    "en": {
+      "titulo": "Looking back on week two",
+      "texto": "Psalm 63 is written in a desert, and it’s about thirst. Not a thirst that’s already gone, but the thirst of someone who knows where to go with it. You’re two weeks down the road. Notice what has made you thirsty to come back and what has felt uphill. Both are useful.",
+      "preguntas": [
+        "Which way of praying has felt most like yours this week?",
+        "Where and when has it been easiest, and what made it possible?"
+      ],
+      "oracion": "God, thank you for these two weeks. Where I found joy, let it grow. Where I got bored or distracted, don’t go away. I’m still with you. Amen.",
+      "accion": "Look at your week and choose the moment that worked best for prayer. Set it aside now for next week."
+    }
+  },
+  {
+    "leer": ["PSA 13", "HAB 1:1-5", "HAB 2:1-4"],
+    "corto": "PSA 13",
+    "hondo": ["HAB 3:17-19"],
+    "abre": "diario",
+    "es": {
+      "titulo": "Cuando Dios parece callado",
+      "texto": "El salmo 13 empieza preguntando cuatro veces hasta cuándo, y sin buenos modales. Habacuc hace algo parecido: se queja, y después sube a su torre a esperar qué le contestan. Los dos siguen hablando con Dios mientras se quejan de su silencio. Nadie les quitó esas páginas de la Biblia. La fe también cabe en una pregunta sin responder.",
+      "preguntas": [
+        "¿Qué pregunta llevas tiempo haciéndole a Dios?",
+        "¿Qué te ha sostenido mientras no llegaba la respuesta?"
+      ],
+      "oracion": "Señor, hay cosas que no entiendo y a veces no te oigo. Te lo digo a ti, y no a tus espaldas. Quédate cerca mientras espero. Amén.",
+      "accion": "Escribe tu pregunta tal como te sale, sin suavizarla, y léesela a Dios en voz alta."
+    },
+    "en": {
+      "titulo": "When God seems silent",
+      "texto": "Psalm 13 opens by asking how long, four times over, and not very politely. Habakkuk does something similar: he complains, and then he climbs his watchtower to wait for an answer. Both keep talking to God while they complain about his silence. No one took those pages out of the Bible. There’s room in faith for an unanswered question.",
+      "preguntas": [
+        "What question have you been asking God for a while?",
+        "What has held you up while the answer wasn’t coming?"
+      ],
+      "oracion": "Lord, there are things I don’t understand, and sometimes I don’t hear you. I’m saying it to you, not behind your back. Stay close while I wait. Amen.",
+      "accion": "Write your question just as it comes, without softening it, and read it to God out loud."
+    }
+  },
+  {
+    "leer": ["MRK 14:32-42", "PSA 56"],
+    "corto": "MRK 14:34-36",
+    "hondo": ["HEB 4:14-16"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Orar lo que da miedo",
+      "texto": "En Getsemaní Jesús no disimula: les dice a sus amigos que está muy triste y le pide al Padre que, si se puede, pase de largo lo que viene. Lo pide tres veces. Y en la misma frase deja sitio a lo que el Padre quiera. No es resignación ni es fingir calma. Es decir el miedo entero y no soltarse de la mano.",
+      "preguntas": [
+        "¿Qué te da miedo ahora mismo, dicho sin rodeos?",
+        "¿Qué significaría para ti no pasar por eso a solas?"
+      ],
+      "oracion": "Padre, tengo miedo de esto que tú y yo sabemos. Te pido que pase. Y si no pasa, no me sueltes. Que tu voluntad me encuentre de tu mano. Amén.",
+      "accion": "Cuéntale hoy ese miedo a una persona de confianza, igual que Jesús se lo contó a sus amigos."
+    },
+    "en": {
+      "titulo": "Praying what scares me",
+      "texto": "In Gethsemane Jesus doesn’t hide it: he tells his friends he’s deeply sad, and he asks the Father, if it’s possible, to let what’s coming pass him by. He asks three times. And in the same breath he leaves room for what the Father wants. It isn’t giving up, and it isn’t pretending to be calm. It’s saying the whole fear without letting go of the hand.",
+      "preguntas": [
+        "What are you afraid of right now, said plainly?",
+        "What would it mean for you not to go through it alone?"
+      ],
+      "oracion": "Father, I’m afraid of this thing you and I both know about. I ask you to let it pass. And if it doesn’t, don’t let go of me. May your will find me holding your hand. Amen.",
+      "accion": "Tell someone you trust about that fear today, the way Jesus told his friends."
+    }
+  },
+  {
+    "leer": ["NEH 1:1-11", "NEH 2:1-8"],
+    "corto": "NEH 2:2-5",
+    "hondo": ["1TH 5:16-24"],
+    "abre": "habitos",
+    "es": {
+      "titulo": "Orar en medio del día",
+      "texto": "Nehemías ora dos veces, y no se parecen. La primera dura días, con lágrimas y con calma. La segunda cabe entre una pregunta del rey y su respuesta: un instante, de pie y sin que nadie lo note. Las dos son oración. El que se acostumbra a la primera encuentra la segunda cuando le hace falta, en una reunión, en la cocina o en el autobús.",
+      "preguntas": [
+        "¿En qué momentos de tu día podría caber una oración de una frase?",
+        "¿Qué cambia cuando te acuerdas de Dios a mitad de algo?"
+      ],
+      "oracion": "Señor, acompáñame también en lo que no parece importante: el tráfico, los mensajes, la comida. Que me acuerde de ti a mitad del día y no solo al final. Amén.",
+      "accion": "Elige algo que haces todos los días, como abrir la puerta o lavar los platos, y ora una frase cada vez."
+    },
+    "en": {
+      "titulo": "Praying in the middle of the day",
+      "texto": "Nehemiah prays twice, and the two are nothing alike. The first lasts for days, with tears and with time. The second fits between a question from the king and his answer: an instant, on his feet, without anyone noticing. Both are prayer. Those who get used to the first find the second when it’s needed, in a meeting, in the kitchen or on the bus.",
+      "preguntas": [
+        "When in your day could a one-sentence prayer fit?",
+        "What changes when you remember God in the middle of something?"
+      ],
+      "oracion": "Lord, be with me in what doesn’t seem important too: traffic, messages, meals. Let me remember you halfway through the day and not only at the end. Amen.",
+      "accion": "Choose something you do every day, like opening the door or washing dishes, and pray one sentence each time."
+    }
+  },
+  {
+    "leer": ["MAT 5:38-48", "LUK 6:27-36"],
+    "corto": "MAT 5:43-45",
+    "hondo": ["ACT 7:54-60"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Orar por quien me cuesta",
+      "texto": "Jesús pide algo que nadie esperaba: orar por quien nos lo pone difícil. No pide que nos caiga bien, ni que hagamos como si nada, ni que nos quedemos cerca de quien nos hace daño. Pide llevarlo delante del Padre. Es difícil seguir viendo solo a un enemigo en alguien por quien se ora varios días. A veces cambia la otra persona. Muchas veces cambia algo en quien ora.",
+      "preguntas": [
+        "¿Quién te ha venido a la cabeza al leer esto?",
+        "¿Qué bien podrías pedir para esa persona sin mentir?"
+      ],
+      "oracion": "Padre, tú haces salir el sol para esta persona y para mí. Me cuesta, y lo sabes. Te pido su bien en algo pequeño y te pido un corazón menos duro. Amén.",
+      "accion": "Pide para esa persona una sola cosa buena, concreta y que puedas decir de verdad."
+    },
+    "en": {
+      "titulo": "Praying for someone difficult",
+      "texto": "Jesus asks for something no one expected: to pray for the people who make life hard for us. He isn’t asking us to like them, or to act as if nothing happened, or to stay close to someone who hurts us. He asks us to bring them before the Father. It’s hard to keep seeing only an enemy in someone you’ve prayed for several days. Sometimes the other person changes. Many times something changes in the one who prays.",
+      "preguntas": [
+        "Who came to mind as you read this?",
+        "What good thing could you ask for that person without lying?"
+      ],
+      "oracion": "Father, you make the sun rise on this person and on me. It’s hard for me, and you know it. I ask for something small and good for them, and for a softer heart in me. Amen.",
+      "accion": "Ask for just one good thing for that person: something specific that you can say honestly."
+    }
+  },
+  {
+    "leer": ["JHN 21:1-17"],
+    "corto": "JHN 21:15-17",
+    "hondo": ["LUK 22:54-62"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Volver después de dejarlo",
+      "texto": "Pedro había prometido estar y no estuvo. Vuelve a pescar, que es lo que sabía hacer. Y Jesús no lo espera con un reproche: lo espera con el desayuno hecho. Le pregunta por el amor y no por el fallo. Habrá semanas en las que dejes de orar, porque la vida es así. No se empieza de cero ni se paga una multa. Se vuelve, y ya está el fuego encendido.",
+      "preguntas": [
+        "¿Qué te suele alejar de la oración, y cómo te sientes al volver?",
+        "¿Qué te dice de Jesús que tenga listo el desayuno?"
+      ],
+      "oracion": "Jesús, gracias porque me esperas con algo caliente y no con una lista. Tú sabes que te quiero, aunque a veces me vaya. Vuelvo hoy. Amén.",
+      "accion": "Escribe una frase corta para leerla el día que lleves un tiempo sin orar. Que sea amable."
+    },
+    "en": {
+      "titulo": "Coming back after drifting",
+      "texto": "Peter had promised to be there, and he wasn’t. He goes back to fishing, which is what he knew how to do. And Jesus isn’t waiting for him with a reproach: he’s waiting with breakfast ready. He asks about love and not about the failure. There’ll be weeks when you stop praying, because life is like that. You don’t start from zero or pay a fine. You come back, and the fire is already lit.",
+      "preguntas": [
+        "What usually pulls you away from prayer, and how do you feel coming back?",
+        "What does it tell you about Jesus that breakfast is ready?"
+      ],
+      "oracion": "Jesus, thank you for waiting for me with something warm and not with a list. You know I love you, even when I wander off. I’m coming back today. Amen.",
+      "accion": "Write a short line to read on the day when you haven’t prayed for a while. Make it a kind one."
+    }
+  },
+  {
+    "leer": ["COL 4:2-6", "EPH 3:14-21", "MAT 6:9-15"],
+    "corto": "EPH 3:16-19",
+    "hondo": ["PSA 1"],
+    "abre": "habitos",
+    "es": {
+      "titulo": "Mi manera de orar",
+      "texto": "Pablo ora de rodillas por gente a la que quiere, y se le van las frases sin punto. Jesús enseñó una oración de medio minuto. Hay quien ora caminando, quien lo hace escribiendo y quien prefiere el silencio. Después de estos días ya tienes con qué hacer la tuya. No tiene que ser bonita ni parecerse a la de nadie: tiene que caber en tu vida.",
+      "preguntas": [
+        "¿Qué tres cosas no quieres que falten cuando oras?",
+        "¿Cuánto rato y en qué momento sería realista para ti?"
+      ],
+      "oracion": "Padre, gracias por no tener un solo molde. Te traigo mi manera de hablar contigo, sencilla y a medio hacer. Que me acerque a ti y se note en cómo trato a los míos. Amén.",
+      "accion": "Escribe tu manera de orar en tres pasos y ponla como hábito los días que elijas."
+    },
+    "en": {
+      "titulo": "My own way of praying",
+      "texto": "Paul prays on his knees for people he loves, and his sentences run on without a period. Jesus taught a prayer that takes half a minute. Some people pray walking, some pray by writing, and some prefer silence. After these days there’s plenty to shape your own with. It doesn’t have to be beautiful or look like anyone else’s: it has to fit in your life.",
+      "preguntas": [
+        "What three things do you want to keep whenever you pray?",
+        "How long, and at what time of day, would be realistic for you?"
+      ],
+      "oracion": "Father, thank you for not having just one mold. I bring you my way of talking with you, simple and half finished. May it bring me closer to you, and may it show in how I treat my people. Amen.",
+      "accion": "Write your way of praying in three steps, and set it up as a habit on the days you choose."
+    }
+  },
+  {
+    "tipo": "repaso",
+    "leer": ["PSA 116", "PHP 1:3-6"],
+    "corto": "PSA 116:1-7",
+    "hondo": ["JOS 4:1-9"],
+    "abre": "memorial",
+    "es": {
+      "titulo": "Evaluar mi camino",
+      "texto": "El primer día leíste el comienzo de este salmo. Hoy lo lees entero, y quizá suene distinto. Quien lo escribe repasa su historia y encuentra una razón para seguir hablando con Dios toda la vida. Pablo dice algo parecido de sus amigos: lo que empezó en ellos no se queda a medias. Mira hacia atrás con calma. Tienes de dónde.",
+      "preguntas": [
+        "¿Cómo es hoy tu oración, comparada con la del primer día?",
+        "¿Qué quieres que se quede contigo a partir de mañana?"
+      ],
+      "oracion": "Señor, gracias por estos días y por lo que empezaste en mí. No quiero que orar sea un plan que se acabó, sino una conversación que sigue. Hasta mañana. Amén.",
+      "accion": "Guarda en tu Memorial algo que Dios haya hecho en estas semanas, por pequeño que sea."
+    },
+    "en": {
+      "titulo": "Looking back on the road",
+      "texto": "On the first day you read the beginning of this psalm. Today you read all of it, and it may sound different. The writer goes over his story and finds a reason to keep talking with God his whole life. Paul says something similar about his friends: what began in them isn’t left half done. Look back without hurrying. You have plenty to look at.",
+      "preguntas": [
+        "How is your prayer today, compared with the first day?",
+        "What do you want to stay with you from tomorrow on?"
+      ],
+      "oracion": "Lord, thank you for these days and for what you started in me. I don’t want prayer to be a plan that ended, but a conversation that goes on. See you tomorrow. Amen.",
+      "accion": "Save in your Memorial something God has done in these weeks, however small."
+    }
+  }
+]

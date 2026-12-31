@@ -1,4 +1,5 @@
-// Proponer una lectura: con quién, y lo mismo que para un plan de una sola persona.
+// Proponer una lectura: con quién, y lo mismo que para un plan de una sola persona. O un plan
+// guiado, elegido aquí o traído de su ficha: entonces ya se sabe cuál, y solo queda decir cuándo.
 //
 // Al terminar, quien la propone ya la está leyendo: tiene su plan, y la ficha está en el grupo
 // para quien quiera unirse.
@@ -6,26 +7,30 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
-import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
-import { recordatorioDeLectura } from '@modules/notificaciones/use-cases/recordatoriosDeLectura';
-import { Fila } from '@shared/components/Fila';
-import { GrupoFilas } from '@shared/components/GrupoFilas';
-import { Interruptor } from '@shared/components/Interruptor';
-import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 
-import { useProponerLectura } from '../hooks/useLecturaEnGrupo';
+import { ConQuienSeLee } from '../components/ConQuienSeLee';
+import type { YaConocido } from '../components/descubrir/FilasDePlanes';
+import { numeroDePlan, planDeLaCasa, planesDeLaCasa } from '../contenido/planesDeLaCasa';
+import { useEnviarPropuesta } from '../hooks/useEnviarPropuesta';
 import { claveDelGrupo } from '../models/clave';
 import { escribirDestino, type SitioDeLectura } from '../models/loDelGrupo';
 import type { Inscripcion } from '../models/plan';
 import { esquemaFormularioPlan, type FormularioPlan } from '../use-cases/crearPlan';
-import { idDePropuesta } from '../use-cases/lecturaEnGrupo';
+import { SIN_FILTRO } from '../use-cases/elegirPlan';
+import { propioDeLaCasa } from '../use-cases/planGuiado';
 import { PantallaConQuienLeer } from './PantallaConQuienLeer';
 import { PantallaCrearPlan } from './PantallaCrearPlan';
+import { PantallaExplorarPlanes } from './PantallaExplorarPlanes';
+import { PantallaProponerGuiado } from './PantallaProponerGuiado';
+
+const SIN_CONOCIDOS: ReadonlyMap<string, YaConocido> = new Map();
 
 export interface PropsProponerEnGrupoContenedor {
   readonly sitios: readonly SitioDeLectura[];
   /** Ya se sabe con quién: se viene de ese grupo. */
   readonly grupoId: string | null;
+  /** El plan guiado que se quiere hacer. */
+  readonly guia?: number | undefined;
   readonly hoy: string;
   readonly alTocar: (sinGuardar: boolean) => void;
   readonly alPropuesta: (lecturaId: string, sitio: SitioDeLectura) => void;
@@ -35,27 +40,65 @@ export interface PropsProponerEnGrupoContenedor {
 export function ProponerEnGrupoContenedor({
   sitios,
   grupoId,
+  guia,
   hoy,
   alTocar,
   alPropuesta,
   alVolver,
 }: PropsProponerEnGrupoContenedor) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const delGrupo = sitios.find(({ alcance, id }) => alcance === 'group' && id === grupoId) ?? null;
   const [sitio, setSitio] = useState(delGrupo);
   const [comparto, setComparto] = useState(false);
-  // El mismo mientras no se cierre: si la respuesta se pierde, repetirlo no propone otra.
-  const [formulario] = useState(generarUuid);
-  /** Las que se han enviado sin saber si llegaron. */
-  const intentadas = useRef(new Set<string>());
-  const proponer = useProponerLectura();
-  const { avisos, trasGuardar } = useAvisosDelFormulario();
+  /** Buscando un plan guiado, y el que se ha tocado. Lo elegido en los filtros se conserva. */
+  const [eligiendo, setEligiendo] = useState(false);
+  const [filtro, setFiltro] = useState(SIN_FILTRO);
+  const [elegido, setElegido] = useState<number | null>(null);
+  const sitioDeLosPlanes = useRef(0);
+  const { avisos, enviar } = useEnviarPropuesta(hoy);
 
   if (sitio === null) {
     return <PantallaConQuienLeer sitios={sitios} alElegir={setSitio} alVolver={alVolver} />;
   }
-  const { alcance, nombre } = sitio;
-  const atras = delGrupo === null ? () => setSitio(null) : alVolver;
+  const cualGuiado = guia ?? elegido;
+  const alAntes = delGrupo === null ? () => setSitio(null) : alVolver;
+  // El que se ha elegido aquí vuelve a la lista de donde salió, y no a con quién se lee.
+  const atras = elegido === null ? alAntes : () => setElegido(null);
+  const conQuien = <ConQuienSeLee sitio={sitio} comparto={comparto} alCompartir={setComparto} />;
+  const guiado = cualGuiado === null ? null : planDeLaCasa(cualGuiado, i18n.language);
+  if (cualGuiado !== null && guiado !== null) {
+    const elPlan = propioDeLaCasa({ guia: cualGuiado, idioma: i18n.language, hoy });
+    return (
+      <PantallaProponerGuiado
+        plan={guiado.plan}
+        lecturas={elPlan.lecturas}
+        hoy={hoy}
+        avisos={avisos}
+        recienElegido={guia === undefined}
+        conQuien={conQuien}
+        alProponer={async (cuando) => {
+          const id = await enviar({ sitio, plan: { ...elPlan, ...cuando }, comparto });
+          alPropuesta(id, sitio);
+        }}
+        alVolver={atras}
+      />
+    );
+  }
+  if (eligiendo) {
+    return (
+      <PantallaExplorarPlanes
+        planes={planesDeLaCasa(i18n.language)}
+        coleccion={null}
+        filtro={filtro}
+        // Lo que cada quien lleva por su cuenta no dice nada de lo que conviene al grupo.
+        conocidos={SIN_CONOCIDOS}
+        sitio={sitioDeLosPlanes}
+        alFiltrar={setFiltro}
+        alAbrir={(planId) => setElegido(numeroDePlan(planId))}
+        alVolver={() => setEligiendo(false)}
+      />
+    );
+  }
   return (
     <FormularioAbierto<FormularioPlan, Inscripcion>
       tipo="user_reading_plans"
@@ -63,7 +106,7 @@ export function ProponerEnGrupoContenedor({
       clave={claveDelGrupo(
         escribirDestino({
           que: 'proponer',
-          grupoId: grupoId ?? (alcance === 'group' ? sitio.id : null),
+          grupoId: grupoId ?? (sitio.alcance === 'group' ? sitio.id : null),
         }),
       )}
       esquema={esquemaFormularioPlan}
@@ -80,47 +123,15 @@ export function ProponerEnGrupoContenedor({
           paraElGrupo={{
             titulo: t('planes.grupo.proponer.asiQueda'),
             etiqueta: t('planes.grupo.proponer.enviar'),
-            conQuien: (
-              <GrupoFilas>
-                <Fila
-                  icono="iglesia"
-                  tinte="oliva"
-                  titulo={alcance === 'group' ? nombre : t(`planes.grupo.proponer.${alcance}`)}
-                  detalle={t('planes.grupo.proponer.paraQuien')}
-                />
-                <Interruptor
-                  icono="ver"
-                  tinte="dorado"
-                  etiqueta={t('planes.grupo.compartir.etiqueta')}
-                  explicacion={t('planes.grupo.compartir.explicacion')}
-                  valor={comparto}
-                  alCambiar={setComparto}
-                />
-              </GrupoFilas>
-            ),
+            conQuien,
+            alPlanGuiado: () => {
+              // Lo que hubiera a medias se queda guardado: se puede volver a por ello.
+              alTocar(false);
+              setEligiendo(true);
+            },
           }}
           alEmpezar={async (plan) => {
-            const id = idDePropuesta(formulario, { sitio, plan, comparto });
-            const enVezDe = [...intentadas.current].filter((otra) => otra !== id);
-            intentadas.current.add(id);
-            const { inscripcionId } = await proponer.mutateAsync({
-              id,
-              sitio,
-              plan,
-              comparto,
-              enVezDe,
-            });
-            await trasGuardar(
-              plan.aviso === null
-                ? undefined
-                : recordatorioDeLectura({
-                    inscripcionId,
-                    hora: plan.aviso,
-                    dias: plan.dias,
-                    desde: plan.empieza > hoy ? plan.empieza : null,
-                    descansos: [],
-                  }),
-            );
+            const id = await enviar({ sitio, plan, comparto });
             alPropuesta(id, sitio);
           }}
           alVolver={atras}

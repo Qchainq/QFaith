@@ -119,7 +119,7 @@ export const esquemaDelGrupo = z.object({
 // ── El plan ──────────────────────────────────────────────────────────────
 
 /** Lo que va dentro del sobre de la inscripción de un plan a medida. */
-export interface PlanPropio {
+export interface PlanPropio extends LoQueSeAnota {
   /** De 1 a 80 letras. */
   readonly nombre: string;
   readonly que: Eleccion;
@@ -148,15 +148,28 @@ export interface PlanPropio {
   readonly dejeDe: string | null;
   /** La primera vez que se leyó este plan, si esta es otra vuelta. */
   readonly vueltaDe: string | null;
-  /** Ver `ConRecuerdo`. */
-  readonly recuerdo?: string | null | undefined;
+  /**
+   * El número del plan de la casa que se sigue, si es uno de ellos. Lo que se lee, las preguntas y
+   * lo demás lo pone la aplicación (`contenido/`), en el idioma de cada momento; `lecturas` lleva
+   * sus capítulos, para una versión que todavía no lo conozca.
+   */
+  readonly guia?: number | null | undefined;
 }
 
-/** De un plan terminado, a medida o del catálogo. */
-export interface ConRecuerdo {
+/** Lo que la aplicación apunta en un plan según se avanza, sea de donde sea. */
+export interface LoQueSeAnota {
   /** El del Memorial en que se guardó haberlo terminado, para no guardarlo dos veces. */
   readonly recuerdo?: string | null | undefined;
+  /** Las semanas cuyo objetivo se cumplió, desde la 1. De las demás no se dice nada. */
+  readonly objetivos?: readonly number[] | undefined;
 }
+
+/**
+ * El plan, si es de los que se reparten en días a la medida de quien lo lee. `null` si viene
+ * escrito: del catálogo, o de la casa. En esos cada día es el que es: no se va a otro ritmo.
+ */
+export const aMedida = ({ propio }: { readonly propio: PlanPropio | null }): PlanPropio | null =>
+  (propio?.guia ?? null) === null ? propio : null;
 
 const esquemaEleccion = z.object({
   // Una tarjeta que esta versión no conoce no deja sin abrir el plan: son unos libros.
@@ -178,6 +191,8 @@ export function nombreQueCabe(nombre: string): string {
   return cabe.trimEnd();
 }
 
+const esquemaObjetivos = z.array(z.number().int().min(1)).optional().catch(undefined);
+
 /** Cómo se lee lo que hay en el sobre. Lo que no entienda se conserva al guardar. */
 export const esquemaPlanPropio = z.object({
   // Lo que mide se mira al escribirlo: si mañana cupiera más, no se deja de abrir aquí.
@@ -191,7 +206,9 @@ export const esquemaPlanPropio = z.object({
   grupo: esquemaDelGrupo.nullable().default(null),
   dejeDe: z.string().nullable().default(null),
   vueltaDe: z.string().nullable().default(null),
+  guia: z.number().int().positive().nullable().optional().catch(undefined),
   recuerdo: z.string().nullable().optional(),
+  objetivos: esquemaObjetivos,
 });
 
 /**
@@ -210,4 +227,5 @@ export const esquemaAjustesDePlan = z.object({
   aviso: esquemaHora.nullable().default(null),
   dias: esquemaDias.default([...TODOS_LOS_DIAS]),
   recuerdo: z.string().nullable().optional(),
+  objetivos: esquemaObjetivos,
 });

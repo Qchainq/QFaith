@@ -329,6 +329,7 @@ describe('el día en orden', () => {
       plan: 'Rut despacio',
       pasaje: null,
       aMedias: false,
+      guiada: false,
       renglon: lectura,
     };
     const { rerender } = renderizar(

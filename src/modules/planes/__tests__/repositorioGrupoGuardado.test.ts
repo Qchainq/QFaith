@@ -32,6 +32,8 @@ const lecturaDePrueba = (id: string, extra: Partial<LecturaDelGrupo> = {}): Lect
   grupo: 'Los jueves en casa',
   organiza: 'Luis',
   seReune: null,
+  guia: null,
+  objetivos: [],
   ...extra,
 });
 const lista = (...lecturas: readonly LecturaDelGrupo[]): LecturasDelGrupo => ({
@@ -52,6 +54,7 @@ const LO: LoDeUnaLectura = {
     },
   ],
   ilegibles: 0,
+  hanCumplido: [{ usuarioId: 'luis', nombre: 'Luis', soyYo: false }],
 };
 
 const telefono = () => crearGente().telefonoDe('ana');

@@ -17,6 +17,7 @@ import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import type { NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
 import { Tramos } from '@shared/components/Tramos';
 import { useIntento } from '@shared/errores/fallos';
@@ -67,6 +68,8 @@ export interface PropsPantallaCrearPlan {
     readonly titulo: string;
     readonly conQuien: ReactNode;
     readonly etiqueta: string;
+    /** Hacer juntos uno de los planes guiados, en vez de elegir qué leer. */
+    readonly alPlanGuiado: () => void;
   };
   readonly alEmpezar: (plan: PlanPropio) => Promise<void>;
   readonly alVolver: () => void;
@@ -158,6 +161,23 @@ export function PantallaCrearPlan({
       />
     ) : null;
 
+  const queLeer = (
+    <GrupoFilas>
+      {QUE_LEER.map((tipo) => (
+        <Fila
+          key={tipo}
+          icono={ICONO[tipo]}
+          tinte="oliva"
+          titulo={t(
+            tipo === 'libros' ? 'planes.propio.crear.elegirLibros' : `planes.queLeer.${tipo}`,
+          )}
+          detalle={t(`planes.propio.crear.detalle.${tipo}`)}
+          alPulsar={() => elegir(tipo)}
+        />
+      ))}
+    </GrupoFilas>
+  );
+
   return (
     <PantallaBase
       titulo={titulo}
@@ -221,20 +241,22 @@ export function PantallaCrearPlan({
         {/* Aquí casi todo se elige: «lo que estabas escribiendo» no sería verdad. */}
         <AvisoDeBorrador formulario={formulario} recuperado={t('planes.propio.crear.seguimos')} />
         {paso === 'que' ? (
-          <GrupoFilas>
-            {QUE_LEER.map((tipo) => (
-              <Fila
-                key={tipo}
-                icono={ICONO[tipo]}
-                tinte="oliva"
-                titulo={t(
-                  tipo === 'libros' ? 'planes.propio.crear.elegirLibros' : `planes.queLeer.${tipo}`,
-                )}
-                detalle={t(`planes.propio.crear.detalle.${tipo}`)}
-                alPulsar={() => elegir(tipo)}
-              />
-            ))}
-          </GrupoFilas>
+          paraElGrupo === undefined ? (
+            queLeer
+          ) : (
+            <>
+              <GrupoFilas>
+                <Fila
+                  icono="brote"
+                  tinte="dorado"
+                  titulo={t('planes.grupo.proponer.guiado')}
+                  detalle={t('planes.grupo.proponer.guiadoDetalle')}
+                  alPulsar={paraElGrupo.alPlanGuiado}
+                />
+              </GrupoFilas>
+              <Seccion titulo={t('planes.grupo.proponer.oLoQueQuieran')}>{queLeer}</Seccion>
+            </>
+          )
         ) : paso === 'libros' ? (
           <LibrosParaLeer
             elegidos={valores.libros}

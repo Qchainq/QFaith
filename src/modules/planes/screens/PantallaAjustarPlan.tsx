@@ -34,7 +34,7 @@ import { BorrarElPlan } from '../components/BorrarElPlan';
 import type { AccionDePlan } from '../components/TarjetaDePlan';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import type { PlanPorDentro } from '../hooks/usePlanes';
-import { LARGO_DEL_NOMBRE } from '../models/planPropio';
+import { aMedida, LARGO_DEL_NOMBRE } from '../models/planPropio';
 import {
   ajustesDe,
   comoQueda,
@@ -49,7 +49,7 @@ const DETALLE = { igual: 'igualDetalle', fecha: 'fechaDetalle', alDia: 'alDiaDet
 const LO_MAS_CADA_VEZ = 100;
 
 export interface AjustesPorGuardar {
-  /** `undefined` en los del catálogo, que ya tienen el suyo. */
+  /** `undefined` en los que vienen escritos, que ya tienen el suyo. */
   readonly nombre: string | undefined;
   readonly dias: readonly number[];
   readonly aviso: string | null;
@@ -89,6 +89,7 @@ export function PantallaAjustarPlan({
   const frases = useFrasesDelPlan(hoy);
   const { inscripcion } = plan;
   const { estado, propio } = inscripcion;
+  const conSuNombre = aMedida(inscripcion) !== null;
   const formulario = useFormulario<FormularioAjustes>({
     partida: ajustesDe(inscripcion, plan.recorrido, hoy),
     esNuevo: false,
@@ -119,7 +120,7 @@ export function PantallaAjustarPlan({
   const guardar = () =>
     intentar(async () => {
       await alGuardar({
-        nombre: propio === null ? undefined : nombre,
+        nombre: conSuNombre ? nombre : undefined,
         dias,
         aviso: hora,
         lecturas: queda.propuesta?.lecturas ?? null,
@@ -236,7 +237,7 @@ export function PantallaAjustarPlan({
           alCambiarHora={(escrita) => cambiar({ aviso: escrita })}
         />
 
-        {propio === null ? null : (
+        {!conSuNombre ? null : (
           <CampoTexto
             etiqueta={t('planes.propio.crear.nombre')}
             value={nombre}

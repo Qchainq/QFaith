@@ -18,7 +18,8 @@ import { z } from 'zod';
 
 import type { Referencia } from '@shared/services/contenido/referencia';
 
-import type { AjustesDePlan, ConRecuerdo, PlanPropio } from './planPropio';
+import { PRACTICAS, type DiaGuiado, type FichaGuiada, type Practica } from './guia';
+import type { AjustesDePlan, LoQueSeAnota, PlanPropio } from './planPropio';
 
 /** Quién escribió el plan. */
 export const AUTORES_PLAN = ['qfaith', 'church', 'user'] as const;
@@ -64,6 +65,8 @@ export interface Plan {
   readonly idioma: string;
   readonly dias: number;
   readonly esDePago: boolean;
+  /** Si es guiado: de qué nivel, cuánto lleva cada día y qué se busca cada semana. */
+  readonly guia?: FichaGuiada;
 }
 
 /** Los días que caben a la vez en el dibujo del camino. */
@@ -107,10 +110,12 @@ export interface DiaPlan {
    * nombrar cada capítulo. Ver `lectura.ts`.
    */
   readonly lectura?: string;
+  /** Si es de un plan guiado: la oración, la acción y lo esencial de ese día. */
+  readonly guia?: DiaGuiado;
 }
 
 /** El recorrido de una persona por un plan. */
-export interface Inscripcion extends AjustesDePlan, ConRecuerdo {
+export interface Inscripcion extends AjustesDePlan, LoQueSeAnota {
   readonly id: string;
   /**
    * El del catálogo. En uno a medida, el de la propia inscripción: su plan es solo suyo, y
@@ -119,11 +124,14 @@ export interface Inscripcion extends AjustesDePlan, ConRecuerdo {
   readonly planId: string;
   /**
    * Lo que tienen en común todas las vueltas al mismo plan. En el catálogo es el plan; en uno
-   * a medida, la primera vez que se leyó.
+   * de la casa, su número, venga de donde venga; en uno a medida, la primera vez que se leyó.
    */
   readonly recorrido: string;
   readonly esPropio: boolean;
-  /** `null` si es del catálogo, o si es a medida y aquí no se puede abrir. */
+  /**
+   * `null` si es del catálogo, o si aquí no se puede abrir. También lo tiene uno de la casa: si
+   * es de los que se reparten lo dice `aMedida`.
+   */
   readonly propio: PlanPropio | null;
   /** Lo que lleva dentro no se puede abrir en este teléfono. Ni está vacío ni se sustituye. */
   readonly ilegible: boolean;
@@ -178,6 +186,8 @@ export interface DiaCompletado {
   readonly hechos: readonly string[];
   /** Lo que se dijo al grupo al marcarla, de una lista cerrada. `null` si nada. */
   readonly animo: string | null;
+  /** Qué pasó con la acción de ese día, en uno guiado. `null` si no se ha dicho nada. */
+  readonly practica?: Practica | null;
   /** Hay algo escrito que aquí no se puede abrir. No es lo mismo que vacío. */
   readonly ilegible: boolean;
 }
@@ -194,12 +204,18 @@ export const esquemaContenidoProgreso = z.object({
   reflexion: z.string().default(''),
   hechos: z.array(z.string()).default([]),
   animo: z.string().nullable().default(null),
+  practica: z.enum(PRACTICAS).nullable().catch(null).default(null),
 });
 
 export type ContenidoProgreso = z.infer<typeof esquemaContenidoProgreso>;
 
 /** Lo que hay en el formulario de un día. */
-export const esquemaFormularioDia = z.object({ reflexion: z.string() });
+export const esquemaFormularioDia = z.object({
+  /** En uno guiado, lo que no contesta a ninguna pregunta. */
+  reflexion: z.string(),
+  /** En uno guiado, lo que se contesta a cada una, en su orden. */
+  respuestas: z.array(z.string()).optional(),
+});
 
 export type FormularioDia = z.infer<typeof esquemaFormularioDia>;
 

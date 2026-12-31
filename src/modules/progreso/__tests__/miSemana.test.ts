@@ -278,6 +278,14 @@ describe('el siguiente paso', () => {
     });
   });
 
+  it('de un plan guiado, su día', () => {
+    const lectura = {
+      clave: 'g:3',
+      dia: { numero: 3, titulo: 'Aprender a agradecer', minutos: 10 },
+    };
+    expect(siguientePaso({ ...NADA, lectura })).toEqual({ que: 'dia', ...lectura });
+  });
+
   it('sin metas se invita a poner una; si no se han podido leer, no se dice que no las hay', () => {
     expect(siguientePaso(NADA)).toEqual({ que: 'ponerMeta' });
     expect(siguientePaso({ ...NADA, metas: null })).toEqual({ que: 'elegir' });

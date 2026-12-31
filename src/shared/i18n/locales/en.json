@@ -638,7 +638,13 @@
       "gracias": "Give thanks for three things",
       "equipo": "Pray for my team",
       "llamar": "Call someone from the group",
-      "descansar": "An afternoon off work"
+      "descansar": "An afternoon off work",
+      "orar": "Time alone with God",
+      "leer": "Read a Bible passage",
+      "pareja": "Time alone with my partner",
+      "familia": "A moment with God as a family",
+      "servir": "Help someone this week",
+      "cuentas": "Go over my finances"
     },
     "comoFue": {
       "titulo": "How it went",
@@ -3086,7 +3092,7 @@
       "paraQuedarse": "Something to sit with",
       "enElDiario": "Write it in my journal",
       "escribirlo": "Write it now",
-      "apuntarlo": "Add it to my agenda",
+      "apuntarlo": "Add it to my calendar",
       "siNoSale": "That’s enough. And if it doesn’t happen today, that’s fine.",
       "paraLlevar": "A few short words, to come back to when you need them."
     },
@@ -3206,9 +3212,6 @@
   },
   "planes": {
     "titulo": "Plans",
-    "descubrir": "To discover",
-    "sinCatalogo": "No plans available in your language yet.",
-    "todosSeguidos": "No more plans for now. When there are, you will see them here.",
     "empezar": "Start this plan",
     "empezando": "Starting…",
     "dePago": "Included with the subscription",
@@ -3310,7 +3313,9 @@
       "terminarHoy": "Finish today’s reading",
       "terminar": "Finish this reading",
       "volver": "Back to the plan",
-      "yaLeido": "You’ve already read it"
+      "yaLeido": "You’ve already read it",
+      "leidoYVolver": "Read · back to my day",
+      "volverAlDia": "Back to my day"
     },
     "propio": {
       "puertas": {
@@ -3512,14 +3517,6 @@
         "otro": "Make another plan"
       }
     },
-    "temas": {
-      "empezar": "To start reading",
-      "momentos": "For what you are going through",
-      "familia": "At home",
-      "servir": "To serve others",
-      "fechas": "Christmas and Easter",
-      "otros": "Other plans"
-    },
     "grupo": {
       "titulo": "Read together",
       "descripcion": "The same readings, each on your own phone",
@@ -3546,7 +3543,7 @@
       },
       "vacia": {
         "titulo": "Read in good company",
-        "mensaje": "Choose a book and how long to take, and suggest it to your group. You all start on the same day, each on your own phone."
+        "mensaje": "Choose a guided plan or what to read, and suggest it to your group. You all start on the same day, each on your own phone."
       },
       "mias": "You’re reading",
       "porUnirse": "You can join",
@@ -3565,7 +3562,10 @@
         "paraQuien": "You’ll read it together",
         "hecha": "Done. People in {{nombre}} can join now.",
         "hechaConCodigo": "Done. Share the code with anyone you’d like to read with.",
-        "asiQueda": "This is the reading"
+        "asiQueda": "This is the reading",
+        "guiado": "A guided plan",
+        "guiadoDetalle": "Something to read, think, pray and do each day, and one goal each week",
+        "oLoQueQuieran": "Or choose what to read"
       },
       "codigo": {
         "titulo": "I have a code",
@@ -3608,17 +3608,18 @@
         "conElGrupoDetalle": "At {{lectura}}. Earlier readings stay unread, and you can go back.",
         "principio": "From the beginning, at your pace",
         "principioDetalle": "At {{lectura}}. You can catch the group’s reading whenever you like.",
-        "hecha": "You’re reading with the group now. It’s in your plans too."
+        "hecha": "You’re reading with the group now. It’s in your plans too.",
+        "pasajesDe": "Passages from {{que}}"
       },
       "queVeran": {
         "titulo": "What other people will see",
         "nombre": "Your name at {{iglesia}}",
-        "avance": "What you’ve read, only if you turn it on",
+        "avance": "What you’ve read and the goals you’ve met, only if you turn it on",
         "nunca": "What you write for yourself, never"
       },
       "compartir": {
         "etiqueta": "Share my progress",
-        "explicacion": "They’ll see your name on the ones you’ve read. They’ll never see which ones you haven’t. You can turn it off any time, and it’s deleted."
+        "explicacion": "They’ll see your name on the ones you’ve read and the goals you’ve met. They’ll never see what you have left. You can turn it off whenever you like, and it’s deleted."
       },
       "hoy": {
         "lee": "Today the group reads",
@@ -3755,7 +3756,8 @@
         "retirar": "Take down this reading",
         "salir": "Leave the reading",
         "avisar": "Report abuse",
-        "verPlan": "See my plan"
+        "verPlan": "See my plan",
+        "objetivos": "Goals for each week"
       },
       "salir": {
         "titulo": "Leave the reading?",
@@ -3780,7 +3782,8 @@
       },
       "avisar": {
         "nota": "We receive the name of the reading, who organizes it, and the reason. We won’t tell that person you reported it.",
-        "hecho": "Report sent. Thank you for telling us."
+        "hecho": "Report sent. Thank you for telling us.",
+        "objetivoNota": "We receive the goal, who wrote it, and the reason. We won’t tell that person you reported it."
       },
       "descansos": {
         "titulo": "Rest weeks",
@@ -3818,7 +3821,10 @@
         "pregunta3": "What do we want to do differently this week?",
         "apuntar": "Add to my Calendar",
         "hecha": "Added to your Calendar for {{dia}}.",
-        "abrir": "See it in the Calendar"
+        "abrir": "See it in the Calendar",
+        "objetivo": "What we set out to do: {{objetivo}}",
+        "temas": "What we looked at these days: {{temas}}",
+        "practica": "What did we do that helped us, and what do we want to keep doing?"
       },
       "final": {
         "texto_one": "One reading, since {{dia}}. Thank you for walking this in company.",
@@ -3860,8 +3866,277 @@
         "noDisponible": "Reading together isn’t available yet.",
         "sinEscribir": "Write something before sending it.",
         "largo": "It’s a little long: there’s room for 280 letters.",
-        "sinClaves": "It can’t be sent yet: nobody in the group has opened the app since this has existed."
+        "sinClaves": "It can’t be sent yet: nobody in the group has opened the app since this has existed.",
+        "guiadoNoDisponible": "Guided plans as a group will arrive once we update the server. In the meantime, you can start it on your own.",
+        "objetivosNoDisponibles": "Group goals will arrive once we update the server."
+      },
+      "guiado": {
+        "dia": "“{{lectura}}”",
+        "que": "What you’ll do",
+        "plan_one": "A {{count}}-day guided plan",
+        "plan_other": "A {{count}}-day guided plan",
+        "cadaDia": "Each day there’s something to read, think about, pray and do. And each week, one shared goal.",
+        "cuanto": "{{tiempo}}, {{dias}}",
+        "titulo": "Do it as a group",
+        "nota": "Each person follows it on their own phone, in their own language. No one else sees what they write in it."
+      },
+      "objetivo": {
+        "titulo": "The goal for the week",
+        "semana": "Week {{cual}} of {{de}}",
+        "soloSemana": "Week {{cual}}",
+        "semanaConTitulo": "Week {{cual}} · {{titulo}}",
+        "todos": "See all",
+        "todosNombre": "See the goals for every week",
+        "poner": "Set a goal for this week",
+        "ponerDetalle": "Something simple everyone can do",
+        "marcarSoloTu": "If you check it, only you will see it",
+        "marcarElGrupo": "If you check it, the group will see it",
+        "hechoSoloTu": "Done. Only you see it",
+        "hechoElGrupo": "Done. The group can see it",
+        "cumplieron_one": "{{nombres}} has done it",
+        "cumplieron_other": "{{nombres}} have done it",
+        "guardado": "Goal saved. The whole group can see it now.",
+        "devuelto": "That week has the plan’s goal again.",
+        "quitado": "Goal removed."
+      },
+      "objetivos": {
+        "titulo": "Goals for each week",
+        "organizas": "Tap a week to set its goal.",
+        "participas": "What you’re aiming for together, week by week.",
+        "ahora": "This week",
+        "sin": "No goal",
+        "hecho": "You did it",
+        "cambiar": "Change the goal",
+        "antes": "Earlier weeks"
+      },
+      "ponerObjetivo": {
+        "campo": "What do you want to do together that week?",
+        "ayuda": "The whole group reads it. Don’t include anything someone has shared in confidence.",
+        "ideas": "Some ideas",
+        "idea": {
+          "orar": "Pray every day for someone else in the group",
+          "llamar": "Call someone who is having a hard time",
+          "casa": "Read one of the readings aloud at home",
+          "servir": "Help someone before they have to ask",
+          "memoria": "Learn a verse from this week by heart",
+          "contar": "Tell someone about something we’ve read"
+        },
+        "delPlan": "The plan’s goal is: {{objetivo}}",
+        "volver": "Go back to the plan’s goal",
+        "volverPregunta": "The current one is removed, and the whole group will see the plan’s goal.",
+        "quitar": "Remove the goal",
+        "quitarPregunta": "That week will have no goal for the whole group."
       }
+    },
+    "descubrir": {
+      "tiempo": "How much time do you have?",
+      "alDia": "A day, reading without rushing.",
+      "deTantosMinutos_one": "Plans of {{count}} minute a day",
+      "deTantosMinutos_other": "Plans of {{count}} minutes a day",
+      "colecciones": "By what you’re looking for",
+      "verTodos_one": "See the one there is",
+      "verTodos_other": "See all {{count}}",
+      "deOtros": "From your church and others",
+      "sigue": "You’re on it",
+      "termino": "You finished it"
+    },
+    "niveles": {
+      "principiante": "Beginner",
+      "intermedio": "Intermediate",
+      "profundo": "In depth"
+    },
+    "para": {
+      "nuevos": "New believers",
+      "jovenes": "Young people",
+      "adultos": "Adults",
+      "mayores": "Later years",
+      "matrimonio": "Couples",
+      "padres": "Parents",
+      "familia": "Family",
+      "lideres": "Leaders"
+    },
+    "colecciones": {
+      "transformacion": {
+        "titulo": "Transformation plans",
+        "detalle": "Read, think, pray and act, until it stays with you"
+      },
+      "primeros": {
+        "titulo": "Starting out in faith",
+        "detalle": "If you’ve just believed, or you’re coming back"
+      },
+      "etapas": {
+        "titulo": "Stages of life",
+        "detalle": "Youth, singleness, midlife, the later years"
+      },
+      "familia": {
+        "titulo": "Marriage and family",
+        "detalle": "Newlyweds, talking again, children, the family table"
+      },
+      "lideres": {
+        "titulo": "For leaders",
+        "detalle": "Serve the people you lead, and look after yourself"
+      },
+      "ministerio": {
+        "titulo": "Ministry training",
+        "detalle": "Teach, walk with others, serve and share your faith"
+      },
+      "dificiles": {
+        "titulo": "Hard times",
+        "detalle": "Anxiety, forgiveness, grief, doubts, hope"
+      },
+      "biblia": {
+        "titulo": "Get to know the Bible",
+        "detalle": "Where to start, and whole books"
+      },
+      "fechas": {
+        "titulo": "Special dates",
+        "detalle": "Holy Week and Christmas"
+      }
+    },
+    "explorar": {
+      "titulo": "All plans",
+      "minutos": "Time a day",
+      "nivel": "Level",
+      "para": "Who it’s for",
+      "cuantos_one": "{{count}} plan",
+      "cuantos_other": "{{count}} plans"
+    },
+    "encontrar": {
+      "titulo": "Find yours",
+      "puerta": "Three short questions, and three plans for where you are now",
+      "descripcion": "Three short questions.",
+      "estos": "These may help you",
+      "estosDetalle": "See what each one is about before you start.",
+      "noSeGuarda": "Your answers aren’t saved and don’t leave this phone.",
+      "verTodos": "See all plans",
+      "otraVez": "Answer again",
+      "busco": {
+        "pregunta": "What would you like?",
+        "orar": "Learn to pray",
+        "conocerAJesus": "Get to know Jesus",
+        "conocerLaBiblia": "Understand the Bible better",
+        "cambiar": "Change something in my life",
+        "momentoDificil": "Help for a hard time",
+        "pareja": "Look after my relationship",
+        "familia": "Live our faith as a family",
+        "etapa": "Something for the stage I’m in",
+        "servir": "Serve and lead better",
+        "ensenar": "Teach and walk with others"
+      },
+      "minutos": {
+        "pregunta": "How much time do you have a day?",
+        "unos_one": "{{count}} minute",
+        "unos_other": "{{count}} minutes",
+        "5": "As long as a cup of coffee",
+        "10": "A reading, and a moment to think about it",
+        "15": "Without rushing, and writing",
+        "30": "To study in depth"
+      },
+      "trato": {
+        "pregunta": "How are you with the Bible?",
+        "empezando": "I’m just starting",
+        "aVeces": "I read it sometimes",
+        "aMenudo": "I read it often"
+      },
+      "motivos": {
+        "busco": "It’s what you’re looking for",
+        "tiempo": "It fits your time",
+        "nivel": "It’s at your level"
+      }
+    },
+    "ficha": {
+      "para": "Made for: {{quien}}",
+      "unDia": "What a day is like",
+      "unDiaDetalle": "This is the first one. They all have these four things.",
+      "oracion": "A short prayer, to make your own",
+      "semanas": "Week by week",
+      "elCamino": "Day by day",
+      "primerosDias": "The first days",
+      "repetir": "Do it again",
+      "yaLoHiciste": "You’ve already finished this plan.",
+      "verLoQueEscribiste": "See what you wrote",
+      "enGrupo": "Do it with my group",
+      "enGrupoDetalle": "The same plan together, with a goal each week",
+      "recomendar": "Recommend it",
+      "recomendarDetalle": "Send someone what it’s about",
+      "mensaje": "“{{titulo}}”\n{{ficha}}\n\n{{descripcion}}\n\nIt’s a reading plan from Agenda de Líder.",
+      "sinCompartir": "We couldn’t open the share menu. Please try again."
+    },
+    "guiado": {
+      "partes": {
+        "lee": "Read",
+        "reflexiona": "Reflect",
+        "ora": "Pray",
+        "haz": "Do"
+      },
+      "semana": "Week {{cual}} · {{titulo}}",
+      "semanaDe": "Week {{cual}} of {{de}} · {{titulo}}",
+      "cuanto": {
+        "nombre": "How much time you have today",
+        "completo": "Full · {{count}} min",
+        "esencial": "Essentials · {{count}} min"
+      },
+      "terminar": "Finish the day",
+      "recordarAlgo": "Write something else",
+      "hondo": "To go deeper",
+      "hondoDetalle": "Only if you’d like to keep reading today.",
+      "repaso": {
+        "titulo": "What you’ve lived this week"
+      },
+      "objetivo": {
+        "titulo": "Goal for the week",
+        "cumplido": "Goal for the week, done"
+      },
+      "practica": {
+        "propuesta": "I’ll try this",
+        "hecha": "I did it",
+        "teLaPropones": "Noted. Next time we’ll ask how it went, no rush.",
+        "laHiciste": "That’s great. It’s saved in your plan.",
+        "agenda": "Put it in my calendar",
+        "enLaLista": "You did it",
+        "hechas_one": "{{count}} action done",
+        "hechas_other": "{{count}} actions done"
+      },
+      "abre": {
+        "oracion": "Open Prayer",
+        "diario": "Write it in my journal",
+        "agenda": "Open my calendar",
+        "habitos": "Make it a habit",
+        "personas": "Open People",
+        "finanzas": "Open Finances",
+        "memorial": "Save it in the Memorial",
+        "biblia": "Open the Bible",
+        "predicaciones": "Open Teachings"
+      },
+      "vezPasada": {
+        "titulo": "Last time you said you’d try",
+        "si": "Yes, I did",
+        "no": "Not this time",
+        "hecha": "That’s good to hear. It’s saved in your plan.",
+        "paso": "That’s fine. Today is a new day."
+      },
+      "vuelve": {
+        "titulo": "Good to see you",
+        "texto": "You’re right where you left off. If you’d like something short today, choose “Essentials”."
+      },
+      "hoy": {
+        "leido": "Read today",
+        "paraHoy": "For today",
+        "manana": "Next comes day {{dia}}: {{titulo}}.",
+        "adelantar": "Go on to the next one",
+        "verDia": "Go back to day {{dia}}",
+        "empezar": "Start day {{dia}}",
+        "abrir": "Open day {{dia}}"
+      },
+      "fin": {
+        "alEmpezar": "When you started, you wrote",
+        "alTerminar": "And when you finished",
+        "seguir": "To keep going",
+        "habito": "A habit, to keep something from this plan",
+        "masPlanes": "See more plans"
+      },
+      "seguirAquiDetalle": "The plan goes on from this day. The earlier ones stay as they are, and you can go back to them whenever you like.",
+      "quitarMarca": "Unmark as read"
     }
   },
   "arca": {
@@ -4230,7 +4505,10 @@
       "moneda": "Currency",
       "conLlave": "Asks for identification",
       "tapadas": "Amounts hidden",
-      "extra": "Extra to pay each month"
+      "extra": "Extra to pay each month",
+      "practica": "The day’s action",
+      "animo": "Encouragement for the group",
+      "semanasCumplidas": "Weeks with their goal reached"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -7745,9 +8023,11 @@
         "lectura": "Read now",
         "persona": "Open their page",
         "empezar": "See my goal",
-        "ponerMeta": "Set a goal"
+        "ponerMeta": "Set a goal",
+        "dia": "Open day {{dia}}"
       },
-      "apuntar": "Add a step to my calendar"
+      "apuntar": "Add a step to my calendar",
+      "dia": "Go on with “{{titulo}}”"
     }
   },
   "camino": {
@@ -7802,7 +8082,9 @@
       "abrir": "Open it",
       "suFicha": "See their page",
       "misPersonas": "See who I’m walking with",
-      "miMeta": "Open my goal"
+      "miMeta": "Open my goal",
+      "diaGuiado": "Today there’s something to read, to think about, to pray and to do.",
+      "diaHecho": "You’ve already finished today’s day."
     },
     "acompana": {
       "titulo": "You’re seeing {{nombre}} today",

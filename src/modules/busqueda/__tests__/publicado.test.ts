@@ -1,5 +1,6 @@
 // Lo que publican QFaith y la iglesia, junto a lo propio.
 import { inscripcionDePrueba, planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import { idDePlanDeLaCasa, planesDeLaCasa } from '@modules/planes/contenido/planesDeLaCasa';
 import type { Inscripcion, Plan } from '@modules/planes/models/plan';
 import { conLosPropios } from '@modules/planes/use-cases/planDesdeLecturas';
 import type { Sermon } from '@modules/sermones/models/sermon';
@@ -45,6 +46,46 @@ it('el mismo plan, del catálogo y del teléfono, sale una vez', () => {
   const vistos = planesQueSeEncuentran([plan('p1'), plan('p2'), plan('p1', 'Guardado')], []);
   expect(vistos.map(({ titulo }) => titulo)).toEqual(['Guardado', 'p2']);
   expect(vistos[1]).toMatchObject({ palabras: ' p2 una semana en calma', grupo: 'planes' });
+});
+
+it('uno de la casa que no se sigue abre su ficha; si se sigue, el suyo, y sale una vez', () => {
+  const oracion = planesDeLaCasa('es').filter(({ guia }) => guia.numero === 19);
+  expect(planesQueSeEncuentran(oracion, [])[0]).toMatchObject({
+    titulo: oracion[0]?.titulo,
+    destino: { a: 'registro', tipo: 'user_reading_plans', clave: 'casa:19' },
+  });
+
+  // Al empezarlo se guarda con otro identificador, y en el teléfono hay las dos fichas.
+  const mia = inscripcion('mia', {
+    planId: 'mia',
+    propio: planPropioDePrueba({ guia: 19 }),
+  });
+  const guardada = { ...oracion[0]!, id: 'mia' };
+  const vistos = planesQueSeEncuentran([...oracion, guardada], [mia]);
+  expect(vistos).toHaveLength(1);
+  expect(vistos[0]?.destino).toEqual({ a: 'registro', tipo: 'reading_progress', clave: 'mia' });
+
+  // Y uno empezado antes, cuando los publicaba el servidor, es el mismo.
+  const deAntes = inscripcion('de antes', { planId: idDePlanDeLaCasa(1, 'es') });
+  const ansiedad = planesDeLaCasa('es').filter(({ guia }) => guia.numero === 1);
+  expect(planesQueSeEncuentran(ansiedad, [deAntes])[0]?.destino).toMatchObject({
+    clave: 'de antes',
+  });
+});
+
+it('lo que se sigue va delante, y después lo que ya se terminó', () => {
+  const planes = planesDeLaCasa('es').filter(({ guia }) => [1, 2, 19].includes(guia.numero));
+  const suya = (id: string, guia: number, estado: Inscripcion['estado']) =>
+    inscripcion(id, { planId: id, estado, propio: planPropioDePrueba({ guia }) });
+  const vistos = planesQueSeEncuentran(planes, [
+    suya('terminado', 2, 'completed'),
+    suya('en marcha', 19, 'active'),
+  ]);
+  expect(vistos.map(({ destino }) => ('clave' in destino ? destino.clave : null))).toEqual([
+    'en marcha',
+    'terminado',
+    'casa:1',
+  ]);
 });
 
 it('uno a medida se encuentra por su nombre y por lo que se lee, y se abre por dentro', () => {

@@ -134,8 +134,20 @@ quitar de la lista, dejar de recibir de alguien y avisar de un abuso, igual que 
 peticiones. Quien lo escribió no lo sabe. Terminada la lectura, lo escrito se puede leer, avisar
 de ello y quitarlo; escribir más, no.
 
+**Un plan guiado también se sigue en grupo.** Se elige entre los que trae la aplicación, y cada día
+tiene la misma lectura, preguntas, oración y acción para todas las personas, cada quien en su idioma.
+Lo que se contesta es de quien lo escribe: el grupo no lo ve.
+
+**El objetivo de la semana.** Lo trae el plan, y quien organiza puede poner otro, también al leer
+capítulos. Va en claro, como el título, y **solo lo ve quien participa**, ni siquiera quien lidera la
+iglesia. Quien lo cumple lo cuenta si quiere, con el mismo permiso que lo que se va leyendo, y se borra
+al dejar de compartirlo. Se dice quiénes lo cumplieron, nunca cuántas personas faltan ni quiénes. De un
+objetivo que no deba estar se puede avisar, como de un título.
+
 **Preparar la reunión** lo puede hacer cualquiera que participe: una cita en su Agenda, cifrada y
-solo suya, con los pasajes de esos días y tres preguntas para conversar. El grupo no se entera.
+solo suya, con los pasajes de esos días y tres preguntas para conversar. En un plan guiado, en vez de
+los pasajes va de qué iban los días, y una de las preguntas es sobre lo que hicieron; lo que cada
+quien contestó a solas no se propone para hablarlo. El grupo no se entera.
 
 **Quien organiza** pone descansos, que mueven el calendario de todos, cambia el título y la
 termina. Si se va, pasa a quien más tiempo lleva. **La de toda la iglesia la lleva siempre quien

@@ -28,6 +28,8 @@ export interface LecturaDelCapitulo {
   /** Es la que toca hoy, o la que se ha leído hoy. */
   readonly deHoy: boolean;
   readonly leida: boolean;
+  /** Es de un día guiado: acabarla no acaba el día, que sigue en su plan. */
+  readonly guiada: boolean;
 }
 
 export function paradasDe({ referencias }: Pick<DiaPlan, 'referencias'>): readonly Parada[] {
@@ -55,14 +57,14 @@ export function lecturaDelCapitulo(
   { hoy, pedida }: { readonly hoy: string; readonly pedida?: string | undefined },
 ): LecturaDelCapitulo | null {
   const lasDeHoy = lecturasParaElDia(planes, hoy);
-  const laPedida = planes.flatMap(({ inscripcion: { id }, dias, recorrido }) =>
+  const laPedida = planes.flatMap(({ inscripcion: { id }, plan, dias, recorrido }) =>
     dias.flatMap((lectura) =>
       claveDeDia(id, lectura.numero) === pedida
-        ? [{ inscripcionId: id, lectura, leida: recorrido.leidas.has(lectura.numero) }]
+        ? [{ inscripcionId: id, plan, lectura, leida: recorrido.leidas.has(lectura.numero) }]
         : [],
     ),
   );
-  for (const { inscripcionId, lectura, leida } of [
+  for (const { inscripcionId, plan, lectura, leida } of [
     ...laPedida,
     ...lasDeHoy.filter((una) => !una.leida),
   ]) {
@@ -78,6 +80,7 @@ export function lecturaDelCapitulo(
       cual: paradas.indexOf(parada) + 1,
       deHoy: lasDeHoy.some((una) => una.inscripcionId === inscripcionId && una.numero === numero),
       leida,
+      guiada: plan.guia !== undefined,
     };
   }
   return null;

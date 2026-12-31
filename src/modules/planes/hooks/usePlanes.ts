@@ -16,8 +16,16 @@ import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioC
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { crearClienteRest } from '@shared/services/supabase/rest';
 
-import { diaDeClave, type DiaCompletado, type Inscripcion } from '../models/plan';
-import type { AjustesDePlan, DelGrupo, PlanPropio } from '../models/planPropio';
+import { numeroDePlan, planDeLaCasa, planesDeLaCasa } from '../contenido/planesDeLaCasa';
+import type { Practica } from '../models/guia';
+import {
+  diaDeClave,
+  type DiaCompletado,
+  type DiaPlan,
+  type Inscripcion,
+  type Plan,
+} from '../models/plan';
+import { aMedida, type AjustesDePlan, type DelGrupo, type PlanPropio } from '../models/planPropio';
 import {
   crearRepositorioCatalogoPlanes,
   type RepositorioCatalogoPlanes,
@@ -35,18 +43,18 @@ import {
   type RepositorioSeguimiento,
 } from '../repositories/repositorioSeguimiento';
 import { conLosPropios, type PlanConDias } from '../use-cases/planDesdeLecturas';
+import { empezarPlan } from '../use-cases/planGuiado';
 import {
   loQueLlevas,
   recorridoDe,
   type LoQueLlevas,
   type PlanConRecorrido,
 } from '../use-cases/recorrido';
-import { traerPlanes } from '../use-cases/traerPlanes';
+import { hayQueBajarlo, traerPlanes } from '../use-cases/traerPlanes';
 
 export const clavesConsulta = {
   catalogo: (idioma: string) => ['planes', 'catalogo', idioma] as const,
-  primerosDias: (planIds: readonly string[]) =>
-    ['planes', 'catalogo', 'primerosDias', planIds] as const,
+  diasDelCatalogo: (planId: string) => ['planes', 'catalogo', 'dias', planId] as const,
   inscripciones: (usuarioId: string) => ['planes', 'mios', usuarioId] as const,
   leidos: (usuarioId: string) => ['planes', 'mios', usuarioId, 'leidos'] as const,
   fechas: (usuarioId: string) => ['planes', 'mios', usuarioId, 'fechas'] as const,
@@ -82,31 +90,47 @@ export function useRepositorioSeguimiento(): RepositorioSeguimiento {
   );
 }
 
-export function usePlanesDisponibles(idioma: string) {
-  const catalogo = useCatalogoPlanes();
+/** Lo publicado cambia de tarde en tarde: pedirlo en cada vuelta gastaría datos para nada. */
+const LO_PUBLICADO_DURA = 15 * 60 * 1000;
 
-  return useQuery({
+/**
+ * Los planes que se pueden empezar: los de la casa, que están siempre, y detrás los que publiquen
+ * otros, como una iglesia.
+ *
+ * Que esos no lleguen no se dice: sin conexión no falta nada de lo que se conoce, y de uno que
+ * no se ha visto nunca no hay nada que echar de menos.
+ */
+export function usePlanesDisponibles(idioma: string): readonly Plan[] {
+  const catalogo = useCatalogoPlanes();
+  const { data: publicados } = useQuery({
     queryKey: clavesConsulta.catalogo(idioma),
     queryFn: () => catalogo.planes(idioma),
-    // El catálogo cambia cuando QFaith publica algo, no mientras alguien lo
-    // mira. Volver a pedirlo en cada vuelta gastaría datos para nada.
-    staleTime: 15 * 60 * 1000,
+    staleTime: LO_PUBLICADO_DURA,
   });
+  return useMemo(
+    () => [
+      ...planesDeLaCasa(idioma),
+      // Los primeros de la casa se publicaron también en el servidor.
+      ...(publicados ?? []).filter(({ id }) => numeroDePlan(id) === null),
+    ],
+    [idioma, publicados],
+  );
 }
 
-/** Los que se enseñan de un plan antes de empezarlo. */
-const DE_MUESTRA = 2;
-
-/** Cómo empiezan los planes que todavía no se siguen. Si no llega, se enseñan sin ello. */
-export function usePrimerosDias(planIds: readonly string[]) {
+/**
+ * Los días de un plan que todavía no se sigue. Los de la casa están al momento; los de otros se
+ * piden. `undefined` mientras no se sepan.
+ */
+export function useDiasDelPlan(planId: string, idioma: string): readonly DiaPlan[] | undefined {
   const catalogo = useCatalogoPlanes();
-
-  return useQuery({
-    queryKey: clavesConsulta.primerosDias(planIds),
-    queryFn: () => catalogo.primerosDias(planIds, DE_MUESTRA),
-    enabled: planIds.length > 0,
-    staleTime: 15 * 60 * 1000,
+  const guia = numeroDePlan(planId);
+  const { data } = useQuery({
+    queryKey: clavesConsulta.diasDelCatalogo(planId),
+    queryFn: () => catalogo.dias(planId),
+    enabled: guia === null,
+    staleTime: LO_PUBLICADO_DURA,
   });
+  return guia === null ? data : planDeLaCasa(guia, idioma)?.dias;
 }
 
 export function useMisPlanes() {
@@ -182,8 +206,8 @@ export function useTraerMisPlanes(activo = true) {
   const guardados = useRepositorioGuardados();
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
-  // Los hechos a medida ya están aquí enteros.
-  const inscripciones = (useMisPlanes().data ?? []).filter(({ esPropio }) => !esPropio);
+  // Los hechos a medida y los de la casa ya están aquí enteros.
+  const inscripciones = (useMisPlanes().data ?? []).filter(hayQueBajarlo);
   // En la clave, para que empezar otro sea otra descarga: su espera y su fallo no
   // se confunden con los de los que ya estaban.
   const ids = [...new Set(inscripciones.map(({ planId }) => planId))].sort();
@@ -286,7 +310,7 @@ export function usePlanesConRecorrido(hoy: string): LoLeido<readonly PlanConReco
 export interface PlanPorDentro extends PlanConRecorrido {
   /** Lo que hay de cada día: lo leído, lo que está a medias y lo que se escribió. */
   readonly delUsuario: readonly DiaCompletado[];
-  /** `null` en los del catálogo, donde un día puede ser solo unos versículos. */
+  /** `null` en los que vienen escritos, donde un día puede ser solo unos versículos. */
   readonly lleva: LoQueLlevas | null;
 }
 
@@ -312,13 +336,13 @@ export function usePlanPorDentro(
     const inscripcion = mios.data.find(({ id }) => id === inscripcionId);
     const plan = inscripcion && planes.get(inscripcion.planId);
     if (inscripcion === undefined || plan === undefined) return null;
+    const propio = aMedida(inscripcion);
     return {
       ...plan,
       inscripcion,
       delUsuario,
       recorrido: recorridoDe({ inscripcion, total: plan.plan.dias, dias: delUsuario, hoy }),
-      lleva:
-        inscripcion.propio === null ? null : loQueLlevas(inscripcion.propio.lecturas, delUsuario),
+      lleva: propio === null ? null : loQueLlevas(propio.lecturas, delUsuario),
     };
   }, [mios.data, guardados.data, dias.data, inscripcionId, hoy]);
 
@@ -355,23 +379,6 @@ export function useBuscarPlan(): (inscripcionId: string) => Promise<Inscripcion 
   return useRepositorioSeguimiento().obtener;
 }
 
-/** Un plan del catálogo: el suyo, o con el aviso y los días que se elijan al empezarlo. */
-export function useEmpezarPlan() {
-  const repositorio = useRepositorioSeguimiento();
-  const { usuarioId } = useSincronizacion();
-  const cliente = useQueryClient();
-
-  return useMutation({
-    mutationFn: (plan: string | { readonly planId: string; readonly ajustes: AjustesDePlan }) =>
-      typeof plan === 'string'
-        ? repositorio.empezar(plan)
-        : repositorio.empezar(plan.planId, plan.ajustes),
-    onSuccess: () => {
-      void cliente.invalidateQueries({ queryKey: clavesConsulta.inscripciones(usuarioId) });
-    },
-  });
-}
-
 /**
  * Una acción sobre lo propio.
  *
@@ -390,6 +397,17 @@ function useAccion<P, R>(
     onSuccess: () =>
       cliente.invalidateQueries({ queryKey: clavesConsulta.inscripciones(usuarioId) }),
   });
+}
+
+/** Empieza uno de los que se ofrecen, con el aviso y los días que se elijan. */
+export function useEmpezarPlan() {
+  const idioma = useTranslation().i18n.language;
+  return useAccion(
+    (
+      repositorio,
+      plan: { readonly planId: string; readonly hoy: string; readonly ajustes?: AjustesDePlan },
+    ): Promise<Inscripcion> => empezarPlan(repositorio, { ...plan, idioma }),
+  );
 }
 
 /** Empieza un plan a medida: el de `planEnProyecto`, o el de un grupo. Da la inscripción. */
@@ -445,6 +463,19 @@ export const usePonerAnimo = () =>
         readonly animo: string | null;
       },
     ) => repositorio.ponerAnimo(dia),
+  );
+
+/** Qué pasó con la acción de un día. Se puede decir antes de darlo por leído, y otro día. */
+export const usePonerPractica = () =>
+  useAccion(
+    (
+      repositorio,
+      dia: {
+        readonly inscripcionId: string;
+        readonly numero: number;
+        readonly practica: Practica | null;
+      },
+    ) => repositorio.ponerPractica(dia),
   );
 
 /** Pone al día lo que se sabe del grupo. Con `null`, el plan sigue como personal. */

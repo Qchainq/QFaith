@@ -19,8 +19,12 @@ export interface AyudaAntes {
   readonly antesDe: (seguir: () => void, seComparte: boolean) => void;
 }
 
-/** `boton` es lo que se iba a hacer, ya traducido: «Guardar y compartirlo». */
-export function useAyudaAntes(texto: string, boton: string): AyudaAntes {
+/**
+ * `boton` es lo que se iba a hacer, ya traducido: «Guardar y compartirlo».
+ *
+ * Con `siempre`, la tarjeta está desde el principio: lo que se lee ahí ya puede remover algo.
+ */
+export function useAyudaAntes(texto: string, boton: string, siempre = false): AyudaAntes {
   const { t } = useTranslation();
   const hay = hayCrisis(useDeferredValue(texto));
   // Se queda aunque se borre lo escrito: borrarlo no quiere decir que ya haya pasado.
@@ -33,7 +37,7 @@ export function useAyudaAntes(texto: string, boton: string): AyudaAntes {
     setAbierta(null);
   };
   return {
-    tarjeta: hubo || hay ? <TarjetaHablarAhora alPulsar={() => setAbierta({})} /> : null,
+    tarjeta: siempre || hubo || hay ? <TarjetaHablarAhora alPulsar={() => setAbierta({})} /> : null,
     hoja:
       abierta === null ? null : (
         <HojaHablarAhora alCerrar={cerrar}>

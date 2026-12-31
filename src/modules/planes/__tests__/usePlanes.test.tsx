@@ -267,7 +267,7 @@ it('uno del catálogo se empieza con su aviso y sus días', async () => {
   const pantalla = await montar(() => useTodo());
   const ajustes = { aviso: '08:00', dias: [1, 2, 3, 4, 5] };
   const empezado = await act(() =>
-    pantalla.current.empezar.mutateAsync({ planId: 'plan-1', ajustes }),
+    pantalla.current.empezar.mutateAsync({ planId: 'plan-1', hoy: '2026-08-10', ajustes }),
   );
   expect(empezado).toMatchObject({ planId: 'plan-1', esPropio: false, ...ajustes });
   // Todavía no ha bajado: no se puede decir qué toca.

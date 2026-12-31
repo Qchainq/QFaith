@@ -366,6 +366,7 @@ const deLectura = (
   hora,
   hecho: dia > hoy ? null : leida,
   deQue: plan.titulo,
+  ...(plan.guia === undefined ? {} : { guiada: plan.guia.minutos }),
 });
 
 /** ¿Pidió que se le recordara ese día? */

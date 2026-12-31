@@ -23,6 +23,7 @@ import {
 } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
 import type { LoDeUnaLectura, Pensamiento } from '../models/loDelGrupo';
+import { semanaDelGrupo, semanaDeLaLectura } from './guiaDelGrupo';
 import { explicando, nombresEn, type FuentesDelGrupo } from './lecturaEnGrupo';
 
 const esquemaPensamiento = z.object({
@@ -50,21 +51,40 @@ function abrirUno(
   }
 }
 
-/** Quién ha leído esa y qué se lleva cada cual, ya abierto y con su nombre. */
+/** Lo que hace falta de una ficha para saber qué se vive alrededor de una de sus lecturas. */
+export type LecturaPorMirar = Pick<
+  FichaDeLectura,
+  'id' | 'iglesiaId' | 'lecturas' | 'dias' | 'guia' | 'objetivos'
+>;
+
+/**
+ * Quién ha leído esa y qué se lleva cada cual, ya abierto y con su nombre. Y quién ha cumplido el
+ * objetivo de esa semana, si hay alguno.
+ */
 export async function verLoDeUnaLectura(
   { grupo, iglesia }: Pick<FuentesDelGrupo, 'grupo' | 'iglesia'>,
-  { id, iglesiaId }: Pick<FichaDeLectura, 'id' | 'iglesiaId'>,
+  ficha: LecturaPorMirar,
   numero: number,
   usuarioId: string,
   miPar: () => ParDeClavesComparticion,
 ): Promise<LoDeUnaLectura> {
+  const { id, iglesiaId } = ficha;
   const cual = { lecturaId: id, numero };
-  const [marcas, sellados] = await explicando(
-    Promise.all([grupo.quienHaLeido(cual), grupo.pensamientos(cual)]),
+  const semana = semanaDeLaLectura(ficha, numero);
+  // En qué idioma se mire da igual: lo que se quiere saber es si hay alguno.
+  const hayObjetivo =
+    ficha.objetivos !== null && semanaDelGrupo(ficha, semana, 'es').objetivo !== null;
+  const [marcas, sellados, cumplieron] = await explicando(
+    Promise.all([
+      grupo.quienHaLeido(cual),
+      grupo.pensamientos(cual),
+      hayObjetivo ? grupo.quienHaCumplido({ lecturaId: id, semana }) : [],
+    ]),
   );
   const nombres = await nombresEn(iglesia, iglesiaId, [
     ...marcas.map((una) => una.usuarioId),
     ...sellados.map(({ autorId }) => autorId),
+    ...cumplieron,
   ]);
   const alguien = (quien: string) => ({
     usuarioId: quien,
@@ -99,6 +119,7 @@ export async function verLoDeUnaLectura(
     hanLeido: marcas.map(({ usuarioId: quien, animo }) => ({ ...alguien(quien), animo })),
     pensamientos,
     ilegibles,
+    hanCumplido: cumplieron.map(alguien),
   };
 }
 

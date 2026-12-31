@@ -5,6 +5,7 @@
 //   · `<inscripción>`: ese plan por dentro.
 //   · `<inscripción>:12`: su lectura 12 (`claveDeDia`).
 //   · `ajustar:<inscripción>`: cambiar ese plan. Es como se guarda si se deja a medias.
+//   · `casa:19`: la ficha de un plan de la casa, para verlo antes de empezarlo.
 //   · `grupo:…`: algo de la lectura en grupo. Qué es lo que sigue lo sabe su contenedor.
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
 
@@ -12,6 +13,10 @@ import { diaDeClave } from './plan';
 
 const DEL_GRUPO = 'grupo:';
 const DE_AJUSTAR = 'ajustar:';
+const DE_LA_CASA = 'casa:';
+
+/** La ficha de un plan de la casa, en el idioma que tenga la aplicación. */
+export const claveDeLaFicha = (numero: number): string => DE_LA_CASA + String(numero);
 
 /** Sin nada, la puerta de «Leer en grupo». */
 export const claveDelGrupo = (destino = ''): string => DEL_GRUPO + destino;
@@ -25,11 +30,15 @@ export type LoPedido =
   | { readonly que: 'plan'; readonly inscripcionId: string }
   | { readonly que: 'ajustar'; readonly inscripcionId: string }
   | { readonly que: 'dia'; readonly inscripcionId: string; readonly numero: number }
-  | { readonly que: 'grupo'; readonly destino: string };
+  | { readonly que: 'grupo'; readonly destino: string }
+  | { readonly que: 'ficha'; readonly numero: number };
 
 export function leerClave(clave: string): LoPedido {
   if (clave === CLAVE_NUEVO) return { que: 'crear' };
   if (clave.startsWith(DEL_GRUPO)) return { que: 'grupo', destino: clave.slice(DEL_GRUPO.length) };
+  if (clave.startsWith(DE_LA_CASA)) {
+    return { que: 'ficha', numero: Number(clave.slice(DE_LA_CASA.length)) };
+  }
   if (clave.startsWith(DE_AJUSTAR)) {
     return { que: 'ajustar', inscripcionId: inscripcionDeAjustes(clave) };
   }

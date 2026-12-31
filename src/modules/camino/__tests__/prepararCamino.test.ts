@@ -12,7 +12,7 @@ import { MAXIMO_DE_PASOS, porCualSeSigue, type CaminoDeHoy } from '../models/cam
 import { TEMAS_DE_ORACION } from '@modules/oracion/models/guiada';
 import { conQuienYaSeEstuvo, minutosDelPasaje } from '../use-cases/prepararCamino';
 import { quienesHoy } from '../use-cases/quienesHoy';
-import { caminoDe, HOY, lectura, renglon, vaPor } from './hoyDePrueba';
+import { caminoDe, diaGuiado, HOY, lectura, renglon, vaPor } from './hoyDePrueba';
 
 const queSon = ({ pasos }: CaminoDeHoy) => pasos.map(({ que }) => que);
 const elDe = (camino: CaminoDeHoy, que: string) => camino.pasos.find((uno) => uno.que === que);
@@ -91,6 +91,36 @@ describe('leer', () => {
     // Ya leída, lo que queda sí se sabe.
     const despues = caminoDe({ deHoy: [lectura('p1:3', 'Génesis 3', true)] });
     expect(despues.quedan).toBe(8);
+  });
+
+  it('un día guiado dice cuánto pide, y se abre en su plan', () => {
+    const camino = caminoDe({ deHoy: [diaGuiado('g:3', 'Aprender a agradecer')] });
+    expect(elDe(camino, 'lee')).toMatchObject({
+      titulo: 'Aprender a agradecer',
+      plan: 'Una vida de oración',
+      guiada: true,
+      pasaje: null,
+      minutos: 10,
+    });
+    expect(camino.minutos).toBeGreaterThan(10);
+    expect(elDe(caminoDe({ deHoy: dos }), 'lee')).toMatchObject({ guiada: false });
+  });
+
+  it('como ya trae qué pensar y qué orar, el camino no lo pide otra vez', () => {
+    const conUno = { experiencia: 'espiritual' as const, deHoy: [diaGuiado('g:3', 'Agradecer')] };
+    expect(queSon(caminoDe({ ...conUno, deHoy: [] }))).toEqual(['lee', 'ora', 'reflexiona']);
+    expect(queSon(caminoDe(conUno))).toEqual(['lee', 'ora']);
+    // Lo que ya escribió por su cuenta sí se ve.
+    expect(queSon(caminoDe({ ...conUno, reflexionado: true }))).toContain('reflexiona');
+
+    const hecho = { ...conUno, deHoy: [diaGuiado('g:3', 'Agradecer', true)] };
+    expect(caminoDe(hecho)).toMatchObject({ acabado: true, quedan: 0 });
+    // Si dice cómo está, queda orar por eso.
+    const triste = caminoDe({ ...hecho, estado: 'triste' });
+    expect(elDe(triste, 'ora')).toMatchObject({ tema: 'comoEstas', hecho: false });
+    // Y con una lectura de las de capítulos se ora después, como siempre.
+    const leida = caminoDe({ ...conUno, deHoy: [lectura('p1:3', 'Génesis 3', true)] });
+    expect(elDe(leida, 'ora')).toMatchObject({ hecho: false });
   });
 
   it('sin plan, el versículo del día: solo él con prisa, y su capítulo con calma', () => {

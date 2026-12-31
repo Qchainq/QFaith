@@ -12,6 +12,7 @@ import type { TFunction } from 'i18next';
 
 import { lecturasDelGrupoEntre, type CalendarioDelGrupo } from '../models/grupo';
 import { capituloDeClave, capitulosDe, escribirLectura, textoDeLectura } from '../models/lectura';
+import { planDelGrupo, type LoQueSeLee } from './guiaDelGrupo';
 
 /** Lo que se ha leído hasta la reunión, junto y en el orden de cada libro. */
 export function loDeLaSemana(calendario: CalendarioDelGrupo, dia: string): string | null {
@@ -61,20 +62,53 @@ export interface ReunionDelGrupo {
   readonly puntos: readonly Paso[];
 }
 
-/** Los puntos que se proponen: qué se ha leído, y de qué hablar. */
+/**
+ * De qué iban los días de esa semana en un plan guiado, por su título. Vacío si se lee por
+ * capítulos. El repaso no es un tema: es volver a los otros.
+ */
+export function temasDeLaSemana(
+  lectura: CalendarioDelGrupo & LoQueSeLee,
+  dia: string,
+  idioma: string,
+): readonly string[] {
+  const dias = planDelGrupo(lectura, idioma)?.dias ?? [];
+  return lecturasDelGrupoEntre(lectura, moverDia(dia, -6), dia).flatMap(({ numero }) => {
+    const suyo = dias[numero - 1];
+    return suyo === undefined || suyo.guia?.esRepaso === true ? [] : [suyo.titulo];
+  });
+}
+
+/** Lo que se añade cuando el grupo busca algo, o sigue un plan guiado. */
+export interface LoQueSeBuscaba {
+  readonly objetivo?: string | null;
+  readonly temas?: readonly string[];
+}
+
+/**
+ * Los puntos que se proponen: de qué han ido esos días, qué se buscaba, y de qué hablar.
+ *
+ * Un plan guiado salta de un libro a otro: la lista de sus capítulos no le dice nada a nadie, y sus
+ * temas sí. Y como cada día se hacía algo, se habla también de eso. Las preguntas de cada día no
+ * salen: se contestaron a solas, y alguna no es para contarla en voz alta.
+ */
 export function puntosDeLaReunion(
   t: TFunction,
   calendario: CalendarioDelGrupo,
   dia: string,
+  { objetivo = null, temas = [] }: LoQueSeBuscaba = {},
 ): readonly string[] {
   const leido = loDeLaSemana(calendario, dia);
+  const esGuiado = temas.length > 0;
   return [
-    ...(leido === null
-      ? []
-      : [t('planes.grupo.reunion.leido', { lectura: textoDeLectura(t, leido) })]),
+    ...(esGuiado
+      ? [t('planes.grupo.reunion.temas', { temas: temas.join(' · ') })]
+      : leido === null
+        ? []
+        : [t('planes.grupo.reunion.leido', { lectura: textoDeLectura(t, leido) })]),
+    ...(objetivo === null ? [] : [t('planes.grupo.reunion.objetivo', { objetivo })]),
     t('planes.grupo.reunion.pregunta1'),
     t('planes.grupo.reunion.pregunta2'),
-    t('planes.grupo.reunion.pregunta3'),
+    t(esGuiado ? 'planes.grupo.reunion.practica' : 'planes.grupo.reunion.pregunta3'),
   ].map((punto) => punto.slice(0, LARGO_DE_UN_PASO));
 }
 

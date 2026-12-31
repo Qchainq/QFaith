@@ -34,6 +34,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { LecturaDeUnGrupo } from '../components/LecturaDeUnGrupo';
+import { planDeLaCasa } from '../contenido/planesDeLaCasa';
 import { claveDelGrupo } from '../models/clave';
 import { escribirDestino } from '../models/loDelGrupo';
 import { TIPO_LECTURAS_VISTAS } from '../repositories/repositorioGrupoGuardado';
@@ -43,6 +44,7 @@ import { PlanesContenedor } from '../screens/PlanesContenedor';
 import { PlanesAlDia } from '../services/PlanesAlDia';
 import { proponerLectura, unirseALectura, verLecturas } from '../use-cases/lecturaEnGrupo';
 import { enviarPensamiento } from '../use-cases/pensamientosDelGrupo';
+import { propioDeLaCasa } from '../use-cases/planGuiado';
 import { crearGente, HOY, type Gente, type Telefono } from './grupoDePrueba';
 import { planPropioDePrueba } from './planesDePrueba';
 
@@ -887,6 +889,210 @@ describe('si la lectura ya no está', () => {
     await waitFor(async () =>
       expect(await misPlanes()).toMatchObject([{ propio: { grupo: null }, estado: 'active' }]),
     );
+  });
+});
+
+describe('un plan guiado con el grupo', () => {
+  const ORACION = planDeLaCasa(19, 'es')!.plan;
+  const objetivoDe = (semana: number): string => ORACION.guia.semanas[semana - 1]!.objetivo;
+  /** Empezó el lunes: hoy van por el tercer día. */
+  const delQueEmpezo = () => ({
+    ...propioDeLaCasa({ guia: 19, idioma: 'es', hoy: HOY }),
+    empieza: '2026-12-28',
+  });
+  const proponeLuisElGuiado = () => proponeLuis({ plan: delQueEmpezo() });
+  const enPlanes = (clave: string) =>
+    renderizar(envuelto(<PlanesContenedor porSeguir={{ clave }} alLeer={() => undefined} />));
+  const casilla = (nombre: string) => screen.findByRole('checkbox', { name: new RegExp(nombre) });
+  const marcar = async (nombre: string) => {
+    const cual = await casilla(nombre);
+    await act(async () => void fireEvent.press(cual));
+  };
+
+  it('desde su ficha se propone a mi grupo sin elegir nada más que cuándo', async () => {
+    enPlanes('casa:19');
+    await tocar(new RegExp(es.planes.ficha.enGrupo));
+    await tocar(/Los jueves en casa/);
+    expect(await screen.findByText(ORACION.titulo)).toBeTruthy();
+    await tocar(grupo.proponer.enviar);
+    expect(await screen.findByText(/Quienes están en Los jueves en casa/)).toBeTruthy();
+    expect(laFila()).toMatchObject({ guia: 19, empieza: '2027-01-04', titulo: ORACION.titulo });
+    expect(await misPlanes()).toMatchObject([
+      { propio: { guia: 19, empieza: '2027-01-04', grupo: { id: laFila().id } } },
+    ]);
+  });
+
+  it('también al proponer una lectura: se elige de la lista, y volver no obliga a empezar', async () => {
+    abrir();
+    await tocar(grupo.proponer.titulo);
+    await tocar(/Los jueves en casa/);
+    await tocar(new RegExp(grupo.proponer.guiado));
+    await tocar(/^Una vida de oración/);
+    // Viene de una lista, sin haber leído su ficha: se dice de qué va.
+    expect(await screen.findByText(ORACION.descripcion)).toBeTruthy();
+    await tocar(es.comun.volver);
+    await tocar(/^Romanos/);
+    await tocar(es.comun.volver);
+    await tocar(es.comun.volver);
+    expect(await screen.findByText(es.planes.propio.crear.que_grupo)).toBeTruthy();
+    await tocar(new RegExp(grupo.proponer.guiado));
+    await tocar(/^Una vida de oración/);
+    await tocar(grupo.proponer.enviar);
+    expect(await screen.findByText(/Quienes están en Los jueves en casa/)).toBeTruthy();
+    expect(laFila()).toMatchObject({ guia: 19, grupoId: 'jueves', titulo: ORACION.titulo });
+  });
+
+  it('sin red no se da por propuesto, y al repetirlo sale una sola vez', async () => {
+    abrir(escribirDestino({ que: 'proponer', grupoId: 'jueves', guia: 19 }));
+    await screen.findByText(ORACION.titulo);
+    datos().red = 'cortada';
+    await tocar(grupo.proponer.enviar);
+    expect(await screen.findByText(es.errores.cuenta.sinConexion)).toBeTruthy();
+    expect(await misPlanes()).toEqual([]);
+    datos().red = 'bien';
+    await tocar(grupo.proponer.enviar);
+    expect(await screen.findByText(/Quienes están en Los jueves en casa/)).toBeTruthy();
+    expect(datos().lecturas).toHaveLength(1);
+  });
+
+  it('sin iglesia se explica qué hace falta, y no se enseña un borrador que no existe', async () => {
+    mockGente.iglesia.datos.membresias.splice(0);
+    abrir(escribirDestino({ que: 'proponer', grupoId: null, guia: 19 }));
+    expect(await screen.findByText(grupo.sinIglesia.titulo)).toBeTruthy();
+  });
+
+  it('quien se une sabe qué va a hacer, y hoy se abre su día guiado', async () => {
+    await proponeLuisElGuiado();
+    abrirla();
+    expect(await screen.findByText('Un plan guiado de 21 días')).toBeTruthy();
+    expect(screen.getByText(ORACION.descripcion!)).toBeTruthy();
+    await tocar(grupo.ficha.unirme);
+    await tocar(/Hoy el grupo.*Aprender a agradecer/);
+    const [plan] = await misPlanes();
+    expect(alAbrirPlan).toHaveBeenCalledWith(
+      plan!.id,
+      3,
+      escribirDestino({ que: 'lectura', id: ID }),
+    );
+  });
+
+  it('el objetivo de la semana se marca, lo ve el grupo si comparto, y se puede quitar', async () => {
+    await proponeLuisElGuiado();
+    await yaParticipo();
+    mockGente.lecturas.cumple('luis', ID, 1);
+    abrirla();
+    expect(await screen.findByText('Luis ya lo hizo')).toBeTruthy();
+    await marcar(objetivoDe(1));
+    await waitFor(() => expect(datos().cumplidos).toHaveLength(2));
+    expect(await misPlanes()).toMatchObject([{ objetivos: [1] }]);
+    expect(await screen.findByText(grupo.objetivo.hechoElGrupo)).toBeTruthy();
+    await marcar(objetivoDe(1));
+    await waitFor(() => expect(datos().cumplidos).toHaveLength(1));
+  });
+
+  it('sin red no se da por quitado de donde lo ve el grupo, y se dice', async () => {
+    await proponeLuisElGuiado();
+    await yaParticipo();
+    abrirla();
+    await marcar(objetivoDe(1));
+    await waitFor(() => expect(datos().cumplidos).toHaveLength(1));
+    datos().red = 'cortada';
+    await marcar(objetivoDe(1));
+    expect(await screen.findByText(es.errores.cuenta.sinConexion)).toBeTruthy();
+    expect(await misPlanes()).toMatchObject([{ objetivos: [1] }]);
+  });
+
+  it('el que pone quien organiza sale también en mi plan', async () => {
+    await proponeLuisElGuiado();
+    await yaParticipo();
+    datos().objetivos.push({
+      id: 'o1',
+      lecturaId: ID,
+      semana: 1,
+      texto: 'Orar por el barrio',
+      de: 'luis',
+    });
+    enPlanes((await misPlanes())[0]!.id);
+    await marcar('Orar por el barrio');
+    await waitFor(() => expect(datos().cumplidos).toMatchObject([{ usuarioId: YO, semana: 1 }]));
+    expect(screen.queryByText(objetivoDe(1))).toBeNull();
+  });
+
+  it('del de otra persona se puede avisar, y del que trae el plan no', async () => {
+    await proponeLuisElGuiado();
+    await yaParticipo();
+    datos().objetivos.push({ id: 'o1', lecturaId: ID, semana: 1, texto: 'Algo feo', de: 'luis' });
+    abrirla();
+    await tocar(grupo.objetivo.todosNombre);
+    await tocar(/Semana 1/);
+    await tocar(grupo.menu.avisar);
+    expect(await screen.findByText(grupo.avisar.objetivoNota)).toBeTruthy();
+    await tocar(`${es.compartir.recibidas.motivo}: ${es.compartir.recibidas.motivos.other}`);
+    await tocar(es.compartir.recibidas.avisarSi);
+    expect(await screen.findByText(grupo.avisar.hecho)).toBeTruthy();
+    expect(datos().avisos).toMatchObject([{ de: YO }]);
+  });
+
+  describe('si lo organizo', () => {
+    beforeEach(async () => {
+      await proponerLectura(misFuentes(), {
+        id: ID,
+        sitio: { alcance: 'group', id: 'jueves' },
+        plan: delQueEmpezo(),
+        comparto: false,
+      });
+    });
+
+    it('cambio el de una semana, y puedo volver al del plan', async () => {
+      abrirla();
+      await tocar(es.comun.masOpciones);
+      await tocar(grupo.menu.objetivos);
+      await tocar(/Semana 2/);
+      await tocar(grupo.objetivos.cambiar);
+      await tocar(grupo.ponerObjetivo.idea.llamar);
+      await tocar(es.comun.guardar);
+      expect(await screen.findByText(grupo.objetivo.guardado)).toBeTruthy();
+      expect(datos().objetivos).toMatchObject([
+        { semana: 2, texto: grupo.ponerObjetivo.idea.llamar },
+      ]);
+      expect(screen.getByText(grupo.ponerObjetivo.idea.llamar)).toBeTruthy();
+
+      await tocar(/Semana 2/);
+      await tocar(grupo.objetivos.cambiar);
+      await tocar(grupo.ponerObjetivo.volver);
+      await tocar(grupo.ponerObjetivo.volver);
+      expect(await screen.findByText(grupo.objetivo.devuelto)).toBeTruthy();
+      expect(datos().objetivos).toEqual([]);
+      expect(await screen.findByText(objetivoDe(2))).toBeTruthy();
+    });
+
+    it('la reunión se prepara con lo leído y con lo que se buscaba', async () => {
+      abrirla();
+      await tocar(grupo.grupo.reunion);
+      expect(await screen.findByDisplayValue(new RegExp(objetivoDe(1).slice(0, 25)))).toBeTruthy();
+    });
+  });
+
+  it('por capítulos también: quien organiza lo pone desde el grupo, y sin el servidor al día no se ofrece', async () => {
+    await proponerLectura(misFuentes(), {
+      id: ID,
+      sitio: { alcance: 'group', id: 'jueves' },
+      plan: planPropioDePrueba({ empieza: '2026-12-28' }),
+      comparto: false,
+    });
+    datos().red = 'sinObjetivos';
+    const antes = abrirla();
+    await screen.findByText(grupo.semana.titulo);
+    expect(screen.queryByText(grupo.objetivo.poner)).toBeNull();
+    antes.unmount();
+
+    datos().red = 'bien';
+    abrirla();
+    await tocar(new RegExp(grupo.objetivo.poner));
+    await escribirEn(grupo.ponerObjetivo.campo, 'Leer juntos en voz alta');
+    await tocar(es.comun.guardar);
+    expect(await screen.findByText(grupo.objetivo.guardado)).toBeTruthy();
+    expect(await casilla('Leer juntos en voz alta')).toBeTruthy();
   });
 });
 

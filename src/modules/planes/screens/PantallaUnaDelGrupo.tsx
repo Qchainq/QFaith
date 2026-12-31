@@ -9,10 +9,12 @@ import { PantallaBase, type PropsPantallaBase } from '@shared/components/Pantall
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 
 import { LoDeUnaDelGrupo, type PropsLoDeUnaDelGrupo } from '../components/LoDeUnaDelGrupo';
-import { textoDeLectura } from '../models/lectura';
 
 export interface PropsPantallaUnaDelGrupo {
-  readonly lectura: string;
+  /** Cómo se llama. */
+  readonly titulo: string;
+  /** Lo que pone el botón: «Leer Rut 3», «Abrir el día 4». */
+  readonly leer: string;
   /** El día en que la lee el grupo. */
   readonly dia: string;
   readonly hoy: string;
@@ -26,7 +28,8 @@ export interface PropsPantallaUnaDelGrupo {
 }
 
 export function PantallaUnaDelGrupo({
-  lectura,
+  titulo,
+  leer,
   dia,
   hoy,
   fallo,
@@ -37,10 +40,9 @@ export function PantallaUnaDelGrupo({
   alVolver,
 }: PropsPantallaUnaDelGrupo) {
   const { t, i18n } = useTranslation();
-  const escrita = textoDeLectura(t, lectura);
   return (
     <PantallaBase
-      titulo={escrita}
+      titulo={titulo}
       descripcion={diaDeLaSemanaLegible(dia, i18n.language)}
       cabeceraSeVa
       alVolver={alVolver}
@@ -55,13 +57,7 @@ export function PantallaUnaDelGrupo({
             texto={t('planes.grupo.deAntes')}
           />
         ) : null}
-        {alLeer === null ? null : (
-          <Boton
-            icono="lectura"
-            etiqueta={t('planes.grupo.una.leer', { lectura: escrita })}
-            onPress={alLeer}
-          />
-        )}
+        {alLeer === null ? null : <Boton icono="lectura" etiqueta={leer} onPress={alLeer} />}
         <LoDeUnaDelGrupo {...deUna} hoy={hoy} trabajando={trabajando} />
       </Desplazable>
     </PantallaBase>

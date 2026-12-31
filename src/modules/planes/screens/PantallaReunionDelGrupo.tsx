@@ -25,10 +25,16 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { FormularioReunion } from '../models/formulariosDelGrupo';
 import type { CalendarioDelGrupo } from '../models/grupo';
-import { puntosDeLaReunion, type ReunionDelGrupo } from '../use-cases/reunionDelGrupo';
+import {
+  puntosDeLaReunion,
+  type LoQueSeBuscaba,
+  type ReunionDelGrupo,
+} from '../use-cases/reunionDelGrupo';
 
 export interface PropsPantallaReunionDelGrupo {
   readonly calendario: CalendarioDelGrupo;
+  /** Lo que buscaba el grupo la semana de ese día, y de qué iba si es un plan guiado. */
+  readonly loQueSeBuscaba?: (dia: string) => LoQueSeBuscaba;
   /** Con quién es: el grupo, la iglesia o el nombre de la lectura. */
   readonly nombre: string;
   readonly hoy: string;
@@ -45,6 +51,7 @@ export interface PropsPantallaReunionDelGrupo {
 
 export function PantallaReunionDelGrupo({
   calendario,
+  loQueSeBuscaba = () => ({}),
   nombre,
   hoy,
   proxima = null,
@@ -70,7 +77,7 @@ export function PantallaReunionDelGrupo({
   const { titulo, dia, hora } = valores;
   const puntos =
     valores.puntos ??
-    puntosDeLaReunion(t, calendario, dia).map((texto, i) => ({
+    puntosDeLaReunion(t, calendario, dia, loQueSeBuscaba(dia)).map((texto, i) => ({
       id: `${id}-${i + 1}`,
       texto,
       hecho: false,

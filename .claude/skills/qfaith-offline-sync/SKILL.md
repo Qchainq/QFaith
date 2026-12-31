@@ -176,6 +176,11 @@ dice al motor cómo juntar las dos versiones: `juntarSobre`, con un juntador por
 (`planes/use-cases/juntarLoApuntado.ts`). Quien monte un motor en una prueba con planes
 se los tiene que dar, como `sincronizacionDePrueba.ts`.
 
+**Una versión en blanco no es una de las dos partes.** Un juntador puede decir además
+`sinNadaEscrito`: sin base común, si una de las dos no lleva nada escrito el motor la usa
+de base (`deLaHojaEnBlanco`, en `fusion.ts`) y no pregunta. Hace falta en todo tipo cuyo
+registro se pueda crear sin escribir, como un día de lectura al marcar un capítulo.
+
 Los conflictos se registran en `sync_conflicts` con
 `encrypted_local_snapshot` y `encrypted_remote_snapshot` — **cifrados**.
 

@@ -1,8 +1,10 @@
-// Lo que toca hoy del plan. Se lee en la Biblia, y al volver se sigue por donde se iba.
+// Lo que toca hoy del plan. Se lee en la Biblia o, en uno guiado, se abre su día. Al volver se sigue
+// por donde se iba.
 import { useTranslation } from 'react-i18next';
 
 import { useMarcar } from '@modules/agenda/hooks/useMarcar';
 import { tiempoEnFrase } from '@modules/planes/models/lectura';
+import { diaDeClave } from '@modules/planes/models/plan';
 import { Texto } from '@shared/components/Texto';
 import { tituloDeCapitulo, type Referencia } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -29,11 +31,12 @@ export function PasoLeeDelPlan({
   const { t } = useTranslation();
   const { escena } = useTema();
   const { marcar, fallo } = useMarcar();
-  const { clave, lecturaId, titulo, plan, pasaje, aMedias, minutos, hecho, renglon } = paso;
+  const { clave, lecturaId, titulo, plan, pasaje, aMedias, guiada, minutos, hecho, renglon } = paso;
   const capitulo = pasaje === null ? null : tituloDeCapitulo(t, pasaje);
   const leer = {
-    etiqueta:
-      capitulo === null
+    etiqueta: guiada
+      ? t('planes.guiado.hoy.abrir', { dia: diaDeClave(lecturaId).numero })
+      : capitulo === null
         ? t('camino.recorrido.abrirLectura')
         : t('planes.propio.lectura.leer', { capitulo }),
     alPulsar: () => alLeerDelPlan(lecturaId, pasaje),
@@ -51,8 +54,14 @@ export function PasoLeeDelPlan({
           }
         : {
             principal: leer,
-            // Quien lee en papel también la ha leído.
-            otras: [{ etiqueta: t('camino.recorrido.yaLaLei'), alPulsar: () => marcar(renglon) }],
+            // Quien lee en papel también la ha leído. Lo de un día guiado solo está en su plan.
+            ...(guiada
+              ? {}
+              : {
+                  otras: [
+                    { etiqueta: t('camino.recorrido.yaLaLei'), alPulsar: () => marcar(renglon) },
+                  ],
+                }),
             alSaltar,
           })}
     >
@@ -60,10 +69,12 @@ export function PasoLeeDelPlan({
         titulo={titulo}
         texto={
           hecho
-            ? t('camino.recorrido.leida')
-            : aMedias && capitulo !== null
-              ? t('camino.detalle.sigueEn', { capitulo })
-              : undefined
+            ? t(`camino.recorrido.${guiada ? 'diaHecho' : 'leida'}`)
+            : guiada
+              ? t('camino.recorrido.diaGuiado')
+              : aMedias && capitulo !== null
+                ? t('camino.detalle.sigueEn', { capitulo })
+                : undefined
         }
       />
       <Texto nivel="nota" style={{ textAlign: 'center', color: escena.sobreSecundario }}>

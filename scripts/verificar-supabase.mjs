@@ -141,6 +141,8 @@ const TABLAS = [
   // participa; cuántos códigos se han probado, nadie.
   'group_readings',
   'group_reading_members',
+  'group_reading_goal_marks',
+  'group_reading_goals',
   'group_reading_marks',
   'group_reading_thoughts',
   'hidden_reading_thoughts',

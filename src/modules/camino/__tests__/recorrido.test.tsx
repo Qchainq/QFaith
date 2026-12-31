@@ -25,7 +25,10 @@ import { guardarMeta } from '@modules/metas/use-cases/gestionMetas';
 import { crearRepositorioOracion } from '@modules/oracion/repositories/repositorioOracion';
 import { crearRepositorioPersonas } from '@modules/personas/repositories/repositorioPersonas';
 import { planPropioDePrueba } from '@modules/planes/__tests__/planesDePrueba';
+import { idDePlanDeLaCasa } from '@modules/planes/contenido/planesDeLaCasa';
+import { claveDeDia } from '@modules/planes/models/plan';
 import { crearRepositorioSeguimiento } from '@modules/planes/repositories/repositorioSeguimiento';
+import { empezarPlan } from '@modules/planes/use-cases/planGuiado';
 import { acompanamientoDe } from '@modules/pulso/models/pulso';
 import { crearRepositorioPulso } from '@modules/pulso/repositories/repositorioPulso';
 import { lasEntradas } from '@modules/reflexion/__tests__/cuentaDeReflexion';
@@ -311,6 +314,31 @@ describe('leer', () => {
     await pulsar(seguir);
     expect(await enElPaso(2)).toBeOnTheScreen();
   });
+});
+
+it('un día guiado se abre en su plan, y al volver hecho el camino ya lo sabe', async () => {
+  const planes = crearRepositorioSeguimiento({
+    ...deps(),
+    clavePlanes: () => claveDeDominio('planes'),
+  });
+  const { id } = await empezarPlan(planes, {
+    planId: idDePlanDeLaCasa(19, 'es'),
+    idioma: 'es',
+    hoy: HOY,
+  });
+  const { unmount } = montar();
+  expect(await titulo('¿Qué significa orar?')).toBeOnTheScreen();
+  expect(screen.getByText(recorrido.diaGuiado)).toBeOnTheScreen();
+  // Aquí no se da por hecho: hay que verlo, y se ve en su plan.
+  expect(boton(recorrido.yaLaLei)).toBeNull();
+  await pulsar('Abrir el día 1');
+  expect(acciones.alLeerDelPlan).toHaveBeenCalledWith(claveDeDia(id, 1), null);
+  unmount();
+
+  await planes.completarDia({ inscripcionId: id, numero: 1, totalDias: 21 });
+  montar();
+  expect(await screen.findByText(recorrido.diaHecho)).toBeOnTheScreen();
+  expect(boton(saltar)).toBeNull();
 });
 
 describe('orar', () => {

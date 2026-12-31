@@ -31,7 +31,12 @@ type Vista =
   | { readonly en: 'codigo'; readonly escrito?: string }
   /** La que se ha encontrado con un código: todavía no está en la lista. */
   | { readonly en: 'ficha'; readonly lectura: LecturaDelGrupo; readonly codigo: string }
-  | { readonly en: 'proponer'; readonly grupoId: string | null }
+  | {
+      readonly en: 'proponer';
+      readonly grupoId: string | null;
+      /** Un plan guiado, si se viene de su ficha. */
+      readonly guia?: number | undefined;
+    }
   | {
       readonly en: 'lectura';
       readonly id: string;
@@ -55,7 +60,7 @@ function alLlegar(destino: string): Vista {
     case 'codigo':
       return { en: 'codigo' };
     case 'proponer':
-      return { en: 'proponer', grupoId: pedido.grupoId };
+      return { en: 'proponer', grupoId: pedido.grupoId, guia: pedido.guia };
     case 'lectura':
       return { en: 'lectura', id: pedido.id };
     case 'reunion':
@@ -197,6 +202,7 @@ export function LecturaEnGrupoContenedor({
       <ProponerEnGrupoContenedor
         sitios={datos.sitios}
         grupoId={vista.grupoId}
+        guia={vista.guia}
         hoy={hoy}
         alTocar={alTocar}
         alPropuesta={(id, { alcance, nombre }) => {
@@ -214,8 +220,9 @@ export function LecturaEnGrupoContenedor({
     );
   }
 
-  // Se venía a terminar una propuesta, y ya no se está en ninguna iglesia.
-  if (vista.en === 'proponer' && lista.alDia) {
+  // Se venía a terminar una propuesta, y ya no se está en ninguna iglesia. De un plan guiado no hay
+  // nada escrito que salvar: la puerta dice qué hace falta para leer en grupo.
+  if (vista.en === 'proponer' && vista.guia === undefined && lista.alDia) {
     return (
       <DejadoAMedias
         destino={{ que: 'proponer', grupoId: vista.grupoId }}

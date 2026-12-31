@@ -282,10 +282,51 @@ salga de la Biblia que se lee.
 **Privacidad.** Va cifrada entera, y ni la iglesia ni la empresa pueden leerla. Compartir el
 bosquejo es decisión de quien lo escribió, y antes se le dice que sale sin cifrar.
 
-## Módulo 14 — Leer la Biblia con un plan
+## Módulo 14 — Planes de lectura
 
-**Objetivo:** que leer la Biblia entera, o un trozo, sea algo que se puede: se elige una vez y,
-desde ahí, cada día se abre lo que toca.
+**Objetivo:** que leer la Biblia sea algo que se puede, y que cambie algo. Se elige una vez y, desde
+ahí, cada día se abre lo que toca.
+
+Hay de dos clases, y se llevan igual: los **guiados**, que vienen escritos, y los que cada quien
+**hace a su medida**.
+
+### Los guiados
+
+Cuarenta y dos planes, en español y en inglés, dentro de la aplicación: se empiezan, se leen y se
+terminan sin conexión, y el servidor no sabe cuál sigue nadie.
+
+**No se limitan a asignar capítulos.** Cada día tiene su lectura, una reflexión con preguntas, una
+oración y una acción pequeña que se puede hacer de verdad. Se contesta a cada pregunta en su sitio, y
+la acción se propone, se pasa a la Agenda como tarea o se marca como hecha; al día siguiente se
+pregunta cómo fue, una vez. Cada siete días hay un repaso, con lo que uno mismo escribió esa semana y
+su objetivo.
+
+**Para quien es.** Cada plan dice su nivel (para empezar, para seguir, para ir más hondo), cuánto
+lleva cada día (5, 10, 15 o 30 minutos, **medidos** por lo que se lee y se contesta, no puestos a ojo)
+y para quién: quien acaba de creer, jóvenes, solteros, recién casados, matrimonios, familias con hijos
+pequeños o adolescentes, la mitad de la vida, los años maduros, un duelo, líderes y formación para
+servir. Los de **transformación** son para cambiar algo concreto en 21 días: el primero, una vida de
+oración.
+
+**Encontrar el suyo.** Un catálogo por colecciones, con filtros que se suman; y «Encuentra el tuyo»,
+tres preguntas y tres propuestas que dicen por qué. Lo que se contesta no se guarda, y cómo está el
+corazón no se usa para recomendar nada. Antes de empezar se ve el plan entero: qué se va a trabajar
+cada semana, cuánto lleva y un día de muestra.
+
+**Se adaptan a lo que pasa de verdad.** Quien hoy tiene poco tiempo hace lo esencial, y el día cuenta
+igual. Quien quiere más tiene «Para ir más hondo». Se puede dejar a medias y seguir, adelantar, volver
+a uno de antes, pausar y descansar algunos días. Quien vuelve después de un tiempo encuentra su día
+esperando, y nada que diga cuánto hace.
+
+**Lo delicado se trata como tal.** Los días que tocan un duelo, la ansiedad, la violencia o los
+conflictos en casa lo dicen antes, y tienen a un toque con quién hablar. Ningún plan aconseja aguantar
+un maltrato ni cambiar un tratamiento por una oración.
+
+**Al terminar** se ve lo que se escribió el primer día junto a lo del último, lo que se hizo, y se puede
+guardar en el Memorial, quedarse con un hábito o empezar el que sigue: está elegido a mano para cada
+plan, y no se repite uno ya hecho.
+
+### A mi medida
 
 **Crear mi plan** cuesta cuatro toques: qué leer (toda, un Testamento, los Evangelios, Salmos y
 Proverbios o los libros que se elijan), en cuánto tiempo, y así queda. Se reparte por lo largo que es
@@ -303,7 +344,8 @@ al siguiente, y en el último, terminar la lectura. Lo que se da por leído ahí
 Biblia, una sola vez. Si se deja a medias, el plan, la lista e Inicio dicen por dónde se iba y cuánto
 es lo que queda de ella, y se sigue desde ahí. Lo que uno quiere recordar se escribe antes o después.
 
-**En lo demás.** Lo de hoy sale en Inicio en una línea, y un toque lo abre por donde se iba. En la
+**En lo demás.** Lo de hoy es un paso de «Tu camino de hoy», y un toque lo abre por donde se iba; un día
+guiado abre entero, y ya lleva su oración y su reflexión: el camino no las pide otra vez. En la
 Agenda es un renglón más de los días que toca, con la hora del recordatorio si la tiene, y se marca
 ahí mismo. De los días que ya pasaron solo se ve lo leído. Cuenta para Tu progreso y para las metas,
 y se encuentra al buscar.
@@ -311,11 +353,13 @@ y se encuentra al buscar.
 **Al terminarlo** se ve lo que se leyó y lo que se escribió, y se puede guardar en el Memorial, una
 sola vez y con su recuerdo siempre a un toque, volver a leerlo o crear otro.
 
-**Leer en grupo.** Un grupo, la iglesia entera o quien tenga el código leen lo mismo y empiezan el
+**Leer en grupo.** Los de las dos clases. Un grupo, la iglesia entera o quien tenga el código leen lo mismo y empiezan el
 mismo día, y cada quien lo lleva en su teléfono. Antes de unirse se dice qué verán las demás personas:
 el nombre. Lo que se ha leído, solo si se enciende. Quien va por otra lectura elige ir con el grupo o
 seguir a su ritmo. A quien lee acompañado se le puede dejar un ánimo de una lista, y una frase corta
-de lo que uno se lleva, que se cifra para cada persona. Quien quiera prepara la reunión: una cita en su
+de lo que uno se lleva, que se cifra para cada persona. **Cada semana tiene un objetivo**, el del plan o
+el que ponga quien organiza, y quien quiera cuenta que lo cumplió: se dice quiénes, nunca quién falta.
+Quien quiera prepara la reunión: una cita en su
 Agenda con lo que se ha leído esos días y tres preguntas para conversar, que se quitan o se cambian. Al
 terminar un libro se dice, y al terminar la lectura hay un cierre para todas las personas. Proponer una,
 escribir lo que uno se lleva y preparar la reunión se pueden dejar a medias y seguir después. A nadie
@@ -326,8 +370,9 @@ hablar. Al borrar el plan de una se pregunta si además se sale, que es lo que q
 organiza ni a quien lidera. No hay rachas, porcentajes ni clasificaciones, y lo del grupo no es un
 chat: no hay respuestas.
 
-**Privacidad.** El plan de cada persona va cifrado entero: qué lee, cada cuánto y lo que escribe. Lo
-que lee un grupo es de la iglesia, como un evento, y el servidor lo ve.
+**Privacidad.** El plan de cada persona va cifrado entero: cuál es, cada cuánto se lee, lo que se
+contesta y lo que se hace. Lo que lee un grupo es de la iglesia, como un evento, y el servidor lo ve; el
+objetivo de la semana, solo quien participa.
 
 ## Módulo 15 — Mis finanzas
 
@@ -395,7 +440,8 @@ Todos los módulos deberán integrarse entre sí. Por ejemplo:
 
 - La IA podrá leer las notas autorizadas.
 - Los hábitos podrán abrir la Biblia.
-- Los planes de lectura se leerán en la Biblia, y saldrán en Inicio y en la Agenda.
+- Los planes de lectura se leerán en la Biblia, y saldrán en el camino de hoy y en la Agenda. La acción
+  de un día guiado podrá ser una tarea, y uno terminado, un hábito o un recuerdo.
 - Las oraciones podrán vincular versículos.
 - El diario podrá vincular sermones.
 - Los sermones podrán guardar tareas.

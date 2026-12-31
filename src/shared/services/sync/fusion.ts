@@ -20,14 +20,37 @@ import type { SobreCifrado } from '@shared/services/crypto/tipos';
  * decidido qué se escribió: `combinada` es cómo quedan. Devuelve el mismo sobre si no falta
  * nada, y lanza si ahora no se puede abrir.
  */
-export type JuntadorDeSobre = (versiones: {
-  readonly id: string;
-  /** La última que tuvieron en común, si la hubo. */
-  readonly base: VersionRegistro | undefined;
-  readonly local: VersionRegistro;
-  readonly remota: VersionRegistro;
-  readonly combinada: VersionRegistro;
-}) => SobreCifrado;
+export interface JuntadorDeSobre {
+  (versiones: {
+    readonly id: string;
+    /** La última que tuvieron en común, si la hubo. */
+    readonly base: VersionRegistro | undefined;
+    readonly local: VersionRegistro;
+    readonly remota: VersionRegistro;
+    readonly combinada: VersionRegistro;
+  }): SobreCifrado;
+  /**
+   * ¿No lleva nada escrito por la persona, solo lo que se apunta? Lanza si ahora no se puede
+   * abrir, como el juntador.
+   */
+  readonly sinNadaEscrito?: (id: string, sobre: SobreCifrado) => boolean;
+}
+
+/**
+ * De qué partieron dos versiones que no tienen nada en común, si una no lleva nada escrito: de
+ * ahí. Marcar un capítulo crea el día en blanco, y quien mientras tanto escribía en él no ha
+ * cambiado nada de nadie. Preguntar con cuál se queda sería elegir entre lo suyo y una hoja vacía.
+ */
+export function deLaHojaEnBlanco(
+  local: VersionRegistro,
+  remota: VersionRegistro,
+  sinNadaEscrito: (sobre: SobreCifrado) => boolean,
+): VersionRegistro | undefined {
+  if (estaBorrada(local) || estaBorrada(remota)) return undefined;
+  const vacia = [remota, local].find(({ sobre }) => sinNadaEscrito(sobre));
+  // Solo el sobre: de cuándo se leyó no se sabe qué había, y cada dato se decide por su lado.
+  return vacia === undefined ? undefined : { sobre: vacia.sobre, metadatos: {}, eliminadoEn: null };
+}
 
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
 const HORA_CON_SEGUNDOS = /^(\d{2}:\d{2}):\d{2}$/;

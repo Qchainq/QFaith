@@ -13,6 +13,13 @@ import { clavesConsulta, useBuscarDia } from './usePlanes';
 
 const NADA: readonly string[] = [];
 
+/** Un día guiado: no se abre un capítulo, se abre el día. */
+export interface DiaPorAbrir {
+  readonly numero: number;
+  readonly titulo: string;
+  readonly minutos: number;
+}
+
 export interface PorDondeVan {
   /**
    * Por la clave de la lectura (`claveDeDia`). La que no está se abre en el plan: no es solo abrir
@@ -21,6 +28,8 @@ export interface PorDondeVan {
    * Mientras no se sabe qué hay marcado se da por empezar: peor sería no poder abrir nada.
    */
   readonly porDondeVan: ReadonlyMap<string, PorDondeVa>;
+  /** El de ahora de cada plan guiado, por la misma clave. */
+  readonly guiados: ReadonlyMap<string, DiaPorAbrir>;
   /** Todavía no se ha mirado qué hay marcado. */
   readonly porSaber: boolean;
 }
@@ -62,5 +71,19 @@ export function usePorDondeVan(planes: readonly PlanConRecorrido[] | undefined):
       ),
     [lecturas, data],
   );
-  return { porDondeVan, porSaber: claves.length > 0 && isPending };
+  const guiados = useMemo(
+    () =>
+      new Map(
+        (planes ?? []).flatMap(({ inscripcion: { id, estado }, plan, dias, recorrido }) => {
+          const dia = dias.find(({ numero }) => numero === recorrido.actual);
+          if (estado !== 'active' || plan.guia === undefined || dia === undefined) return [];
+          const { numero, titulo } = dia;
+          return [
+            [claveDeDia(id, numero), { numero, titulo, minutos: plan.guia.minutos }] as const,
+          ];
+        }),
+      ),
+    [planes],
+  );
+  return { porDondeVan, guiados, porSaber: claves.length > 0 && isPending };
 }

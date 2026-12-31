@@ -19,6 +19,8 @@ export interface PorSeguir {
   readonly con?: string;
   /** Lo nuevo es una tarea para hoy, y esto es lo que hay que hacer. */
   readonly tarea?: string;
+  /** Lo nuevo es este hábito, de los que se proponen (`habitos/models/ideas`). */
+  readonly idea?: string;
   /** El capítulo es de esta lectura de un plan (`claveDeDia`): al acabarlo se sigue con ella. */
   readonly lectura?: string;
 }

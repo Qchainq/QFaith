@@ -10,13 +10,16 @@ import {
 } from '@shared/services/crypto/servicioCriptografia';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
+import { LARGO_DE_UN_PASO } from '@shared/services/contenido/lider';
 
+import { lecturasDelPlan, planDeLaCasa, planesDeLaCasa } from '../contenido/planesDeLaCasa';
 import type { CalendarioDelGrupo } from '../models/grupo';
 import {
   apuntarReunion,
   loDeLaSemana,
   proximaReunion,
   puntosDeLaReunion,
+  temasDeLaSemana,
 } from '../use-cases/reunionDelGrupo';
 
 const t = inicializarI18n().getFixedT('es');
@@ -78,6 +81,44 @@ it('los puntos son lo leído y tres preguntas', () => {
   expect(puntos[0]).toContain('Mateo 1–4');
 });
 
+it('en un plan guiado se dice de qué iban los días, y no una ristra de capítulos', () => {
+  const guiado = calendario({ lecturas: lecturasDelPlan(19), empieza: '2026-12-21' });
+  const temas = temasDeLaSemana({ ...guiado, guia: 19 }, '2026-12-29', 'es');
+  // Del 23 al 29: sin el repaso del día 7, que no es un tema.
+  const dias = planDeLaCasa(19, 'es')!.dias;
+  expect(temas).toEqual([3, 4, 5, 6, 8, 9].map((numero) => dias[numero - 1]!.titulo));
+
+  const puntos = puntosDeLaReunion(t, guiado, '2026-12-29', { temas, objetivo: 'Orar juntos' });
+  expect(puntos[0]).toContain('Aprender a agradecer · La oración y el perdón');
+  expect(puntos[1]).toContain('Orar juntos');
+  expect(puntos.at(-1)).toBe(t('planes.grupo.reunion.practica'));
+  expect(puntos.join()).not.toContain('Lucas');
+  // Lo que cada quien se preguntó a solas no se propone para decirlo en voz alta.
+  for (const pregunta of dias.flatMap(({ preguntas }) => preguntas)) {
+    expect(puntos).not.toContain(pregunta);
+  }
+});
+
+it.each(['es', 'en'])('los temas de una semana caben enteros en un punto, en %s', (idioma) => {
+  const suya = inicializarI18n().getFixedT(idioma);
+  for (const { guia } of planesDeLaCasa(idioma)) {
+    const dias = planDeLaCasa(guia.numero, idioma)!.dias.map(({ titulo }) => titulo);
+    for (let desde = 0; desde + 7 <= dias.length; desde += 1) {
+      const temas = dias.slice(desde, desde + 7).join(' · ');
+      const punto = suya('planes.grupo.reunion.temas', { temas });
+      expect({ plan: guia.numero, largo: punto.length > LARGO_DE_UN_PASO }).toEqual({
+        plan: guia.numero,
+        largo: false,
+      });
+    }
+  }
+});
+
+it('por capítulos no hay temas, ni en uno guiado que esta versión no conoce', () => {
+  expect(temasDeLaSemana({ ...calendario(), guia: null }, '2026-12-31', 'es')).toEqual([]);
+  expect(temasDeLaSemana({ ...calendario(), guia: 999 }, '2026-12-31', 'es')).toEqual([]);
+});
+
 it('queda en la agenda con sus puntos, y volver a guardarla no la repite', async () => {
   const almacen = crearAlmacenEnMemoria();
   const clave = crearClaveContenido('agenda');
@@ -116,4 +157,12 @@ it('queda en la agenda con sus puntos, y volver a guardarla no la repite', async
   const { todos } = await encuentros.leer();
   expect(todos).toHaveLength(1);
   expect(todos[0]?.puntos).toEqual(reunion.puntos);
+});
+
+it('si el grupo buscaba algo esa semana, también se habla de eso', () => {
+  const puntos = puntosDeLaReunion(t, calendario(), '2026-12-31', {
+    objetivo: 'Llamar a alguien',
+  });
+  expect(puntos).toHaveLength(5);
+  expect(puntos[1]).toContain('Llamar a alguien');
 });

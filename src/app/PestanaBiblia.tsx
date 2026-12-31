@@ -11,14 +11,15 @@ import type { PropsBibliaContenedor } from '@modules/biblia/screens/BibliaConten
 import { PantallaBiblia } from '@modules/biblia/screens/PantallaBiblia';
 import { AlAcabarElCapitulo } from '@modules/planes/components/AlAcabarElCapitulo';
 import { usePlanesConRecorrido } from '@modules/planes/hooks/usePlanes';
+import { claveDeDia } from '@modules/planes/models/plan';
 import { lecturaDelCapitulo } from '@modules/planes/use-cases/lecturaDelCapitulo';
 
 export interface PropsPestanaBiblia extends Omit<PropsBibliaContenedor, 'alAcabar'> {
   /**
-   * Abre un plan por dentro, por su inscripción. Si se vino de él, `deEl`: al cerrarlo se ha de
-   * volver a donde llevaba, y no aquí.
+   * Abre un plan por dentro, por su inscripción, o uno de sus días (`claveDeDia`). Si se vino de
+   * él, `deEl`: al cerrarlo se ha de volver a donde llevaba, y no aquí.
    */
-  readonly alAbrirPlan: (inscripcionId: string, deEl: boolean) => void;
+  readonly alAbrirPlan: (clave: string, deEl: boolean) => void;
 }
 
 export function PestanaBiblia({ alAbrirPlan, ...suyas }: PropsPestanaBiblia) {
@@ -31,7 +32,7 @@ export function PestanaBiblia({ alAbrirPlan, ...suyas }: PropsPestanaBiblia) {
     (capitulo, pedida) => {
       const lectura = lecturaDelCapitulo(planes ?? [], capitulo, { hoy, pedida });
       if (lectura === null) return null;
-      const { inscripcionId, numero, cual, paradas, deHoy } = lectura;
+      const { inscripcionId, numero, cual, paradas, deHoy, guiada } = lectura;
       const de = paradas.length;
       const donde = { numero, cual, de };
       const cuantas = de > 1 ? 'varios' : 'uno';
@@ -50,7 +51,11 @@ export function PestanaBiblia({ alAbrirPlan, ...suyas }: PropsPestanaBiblia) {
             // También quien llegó por la Biblia va a su plan: es donde se ve lo que viene.
             alAcabar={() => {
               alCerrar?.();
-              alAbrirPlan(inscripcionId, alCerrar !== null);
+              // De un día guiado queda pensar, orar y hacer algo: se vuelve a él.
+              alAbrirPlan(
+                guiada ? claveDeDia(inscripcionId, numero) : inscripcionId,
+                alCerrar !== null,
+              );
             }}
           />
         ),

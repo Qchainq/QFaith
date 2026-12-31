@@ -248,36 +248,3 @@ describe('días de un plan', () => {
     expect((await catalogo.planes())[0]?.autor).toBe('qfaith');
   });
 });
-
-describe('los primeros días de varios planes', () => {
-  const fila = (plan: string, numero: number) => ({
-    id: `${plan}-${numero}`,
-    plan_id: plan,
-    day_number: numero,
-    title: `Paso ${numero}`,
-    content: '',
-    bible_references: [],
-    reflection_questions: [],
-  });
-
-  it('se piden de una vez, solo los que hacen falta, y cada uno va con su plan', async () => {
-    const { catalogo, peticiones } = montar([
-      { estado: 200, cuerpo: [fila('a', 1), fila('b', 1), fila('a', 2)] },
-    ]);
-    const vistos = await catalogo.primerosDias(['a', 'b', 'c'], 2);
-
-    expect(peticiones).toHaveLength(1);
-    expect(peticiones[0]?.urlLegible).toContain('plan_id=in.(a,b,c)');
-    expect(peticiones[0]?.urlLegible).toContain('day_number=lte.2');
-    expect([...vistos].map(([plan, dias]) => [plan, dias.map(({ numero }) => numero)])).toEqual([
-      ['a', [1, 2]],
-      ['b', [1]],
-    ]);
-  });
-
-  it('sin planes no se pide nada', async () => {
-    const { catalogo, peticiones } = montar();
-    expect((await catalogo.primerosDias([], 2)).size).toBe(0);
-    expect(peticiones).toEqual([]);
-  });
-});

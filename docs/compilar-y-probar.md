@@ -34,7 +34,7 @@ En el panel de Supabase, y en este orden:
 
    | Lo que contesta | Qué hacer |
    | --- | --- |
-   | Empieza por **0047** | Abre [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql), que trae de la 0048 en adelante. Cópialo entero, pégalo en *SQL Editor* y pulsa **Run**, una sola vez |
+   | Empieza por **0047** o **0048** | Abre [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql), que trae de la 0048 en adelante y se salta la que ya esté. Cópialo entero, pégalo en *SQL Editor* y pulsa **Run**, una sola vez |
    | Empieza por otro número | Ese archivo no te sirve: [saca el tuyo](#si-tu-base-está-en-otro-número) |
    | Que `schema_migrations` no existe, o nada | Si el proyecto es nuevo y está vacío, lo mismo con [`esquema-completo.sql`](../supabase/esquema-completo.sql), que las trae todas |
 
@@ -49,9 +49,9 @@ En el panel de Supabase, y en este orden:
    una cuenta llega un enlace en vez de un código.
    Si el panel no te deja editar las plantillas, antes hace falta un
    [servicio de correo propio](../supabase/README.md#correo-para-confirmar-una-cuenta-nueva).
-4. **Pon la Biblia y los planes de lectura.** La aplicación no los trae dentro, y sin ellos esas
-   dos pantallas salen vacías. Son unos minutos: primero [la Biblia](poner-la-biblia.md) y
-   después [los planes](poner-los-planes.md).
+4. **Pon la Biblia.** La aplicación no la trae dentro, y sin ella esa pantalla sale vacía. Son
+   unos minutos: [estos son los pasos](poner-la-biblia.md). Los planes de lectura sí van dentro, y
+   no hay que cargar nada.
 
 El correo que trae Supabase de fábrica solo llega a los miembros del proyecto. Para la
 primera prueba, crea la cuenta con el mismo correo con el que entras en Supabase.
@@ -247,8 +247,8 @@ Por orden: si falla uno de los primeros, lo demás no se puede juzgar.
 | 17 | Preparar una predicación: en el estudio, abrir el pasaje y escribir con el teclado fuera. Después, «Predicar» en modo avión y con el teléfono tumbado | El teclado no tapa lo que se escribe, la pantalla no se apaga y al terminar pregunta cómo fue |
 | 18 | Eliminar la cuenta | Dice cuándo se borrará y deja cancelarlo |
 
-**Lo que hoy estará vacío o no responderá**, y no es un fallo: la Biblia y los planes
-si aún no los has puesto (punto 4 del paso 1), la IA, la suscripción y los avisos enviados
+**Lo que hoy estará vacío o no responderá**, y no es un fallo: la Biblia
+si aún no la has puesto (punto 4 del paso 1), la IA, la suscripción y los avisos enviados
 desde el servidor (faltan los proveedores). La iglesia empieza sin nadie, pero ya no hay que
 crearla a mano: se crea desde la propia aplicación.
 

@@ -3,7 +3,8 @@
 // Qué capítulos van marcados y el ánimo no cuentan al comparar dos versiones de un día: no se
 // le pregunta a nadie con cuál se queda. Pero tampoco se pierden. Quien marcó Génesis 1 en el
 // teléfono y Génesis 2 en la tableta ha leído los dos. Lo mismo con lo que la aplicación anota
-// en el plan: en qué recuerdo se guardó, y si se dijo de seguir al ritmo de uno.
+// en el plan: en qué recuerdo se guardó, qué objetivos de la semana se cumplieron, y si se dijo
+// de seguir al ritmo de uno.
 //
 // Lo llama el motor, con las dos versiones delante, cuando ya se sabe qué queda escrito.
 import type { ZodType } from 'zod';
@@ -20,7 +21,7 @@ import { esquemaContenidoProgreso, type ContenidoProgreso } from '../models/plan
 import {
   esquemaAjustesDePlan,
   esquemaPlanPropio,
-  type ConRecuerdo,
+  type LoQueSeAnota,
   type PlanPropio,
 } from '../models/planPropio';
 import {
@@ -63,11 +64,24 @@ const deCada = <T, V>({ antes, aqui, alli }: TresDe<T>, sacar: (uno: T) => V): T
   alli: sacar(alli),
 });
 
-/** En qué recuerdo del Memorial se guardó haberlo terminado, que vale para cualquier plan. */
-function conSuRecuerdo<T extends ConRecuerdo>(versiones: TresDe<T>, queda: T): T {
+/**
+ * Lo que se anota en cualquier plan: en qué recuerdo del Memorial se guardó haberlo terminado, y
+ * qué objetivos de la semana se cumplieron, que se suman como los capítulos.
+ */
+function conLoAnotado<T extends LoQueSeAnota>(versiones: TresDe<T>, queda: T): T {
   const recuerdo = juntarApuntado(deCada(versiones, (uno) => uno.recuerdo ?? null));
-  // Sin ninguno se queda como estaba: ponerlo a `null` sería otro cambio que subir.
-  return recuerdo === null && queda.recuerdo === undefined ? queda : { ...queda, recuerdo };
+  const objetivos = juntarHechos(
+    deCada(versiones, (uno) => (uno.objetivos ?? []).map(String)),
+    false,
+  )
+    .map(Number)
+    .sort((a, b) => a - b);
+  // Sin nada que decir se queda como estaba: escribirlo sería otro cambio que subir.
+  return {
+    ...queda,
+    ...(recuerdo === null && queda.recuerdo === undefined ? {} : { recuerdo }),
+    ...(objetivos.length === 0 && queda.objetivos === undefined ? {} : { objetivos }),
+  };
 }
 
 /** Y si se dijo de seguir a su ritmo. Lo demás del grupo se vuelve a copiar del servidor. */
@@ -85,6 +99,28 @@ export function juntadoresDePlanes({
 }: Pick<DependenciasDeSesion, 'usuarioId' | 'clave' | 'claveHash'>): Readonly<
   Record<string, JuntadorDeSobre>
 > {
+  /** `null` si no se abre, o si dice algo que esta versión no entiende. */
+  function abrirCon<T extends object>(
+    llave: ReturnType<typeof clave>,
+    {
+      tipo,
+      id,
+      sobre,
+      esquema,
+      enBlanco,
+    }: {
+      readonly tipo: typeof TIPO_INSCRIPCION | typeof TIPO_PROGRESO;
+      readonly id: string;
+      readonly sobre: SobreCifrado | undefined;
+      readonly esquema: ZodType<T>;
+      readonly enBlanco: T | null;
+    },
+  ): T | null {
+    if (sobre === undefined || sobre.encryptedPayload === '') return enBlanco;
+    const abierto = abrirContenido({ usuarioId, claveDeDominio: () => llave }, { tipo, id, sobre });
+    return abierto.legible ? (esquema.safeParse(abierto.contenido).data ?? null) : null;
+  }
+
   const juntador =
     <T extends object>({
       tipo,
@@ -104,14 +140,8 @@ export function juntadoresDePlanes({
       // Fuera de todo intento: con la aplicación bloqueada no se sabe qué dicen, y no es que no
       // digan nada. El motor lo deja para luego.
       const llave = clave();
-      const abrir = (sobre: SobreCifrado | undefined): T | null => {
-        if (sobre === undefined || sobre.encryptedPayload === '') return enBlanco;
-        const abierto = abrirContenido(
-          { usuarioId, claveDeDominio: () => llave },
-          { tipo, id, sobre },
-        );
-        return abierto.legible ? (esquema.safeParse(abierto.contenido).data ?? null) : null;
-      };
+      const abrir = (sobre: SobreCifrado | undefined): T | null =>
+        abrirCon(llave, { tipo, id, sobre, esquema, enBlanco });
       const antes = abrir(base?.sobre);
       const aqui = abrir(local.sobre);
       const alli = abrir(remota.sobre);
@@ -139,14 +169,35 @@ export function juntadoresDePlanes({
     esquema: esquemaPlanPropio,
     enBlanco: null,
     loQueNadieEscribe: LO_COPIADO_AL_PLAN,
-    juntar: (versiones, queda) => conSuRitmo(versiones, conSuRecuerdo(versiones, queda)),
+    juntar: (versiones, queda) => conSuRitmo(versiones, conLoAnotado(versiones, queda)),
   });
   const delCatalogo = juntador({
     tipo: TIPO_INSCRIPCION,
     esquema: esquemaAjustesDePlan,
     enBlanco: esquemaAjustesDePlan.parse({}),
-    loQueNadieEscribe: ['recuerdo'],
-    juntar: conSuRecuerdo,
+    loQueNadieEscribe: ['recuerdo', 'objetivos'],
+    juntar: conLoAnotado,
+  });
+
+  const diaEnBlanco = esquemaContenidoProgreso.parse({});
+  const delDia = juntador<ContenidoProgreso>({
+    tipo: TIPO_PROGRESO,
+    esquema: esquemaContenidoProgreso,
+    enBlanco: diaEnBlanco,
+    loQueNadieEscribe: LO_APUNTADO,
+    juntar: (versiones, queda, { completed_at: leida }) => {
+      const hechos = juntarHechos(
+        deCada(versiones, (una) => una.hechos),
+        typeof leida === 'string',
+      );
+      return {
+        ...queda,
+        // En otro orden dicen lo mismo, y no hay que volver a subirlo.
+        hechos: losMismos(hechos, queda.hechos) ? queda.hechos : [...hechos],
+        animo: juntarApuntado(deCada(versiones, (una) => una.animo)),
+        practica: juntarApuntado(deCada(versiones, (una) => una.practica)),
+      };
+    },
   });
 
   return {
@@ -154,23 +205,15 @@ export function juntadoresDePlanes({
       ((versiones.combinada.metadatos.plan_id ?? null) === null ? delPropio : delCatalogo)(
         versiones,
       ),
-    [TIPO_PROGRESO]: juntador<ContenidoProgreso>({
-      tipo: TIPO_PROGRESO,
-      esquema: esquemaContenidoProgreso,
-      enBlanco: esquemaContenidoProgreso.parse({}),
-      loQueNadieEscribe: LO_APUNTADO,
-      juntar: (versiones, queda, { completed_at: leida }) => {
-        const hechos = juntarHechos(
-          deCada(versiones, (una) => una.hechos),
-          typeof leida === 'string',
-        );
-        return {
-          ...queda,
-          // En otro orden dicen lo mismo, y no hay que volver a subirlo.
-          hechos: losMismos(hechos, queda.hechos) ? queda.hechos : [...hechos],
-          animo: juntarApuntado(deCada(versiones, (una) => una.animo)),
-        };
-      },
+    [TIPO_PROGRESO]: Object.assign(delDia, {
+      sinNadaEscrito: (id: string, sobre: SobreCifrado) =>
+        abrirCon(clave(), {
+          tipo: TIPO_PROGRESO,
+          id,
+          sobre,
+          esquema: esquemaContenidoProgreso,
+          enBlanco: diaEnBlanco,
+        })?.reflexion === '',
     }),
   };
 }

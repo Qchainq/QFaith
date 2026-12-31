@@ -20,6 +20,7 @@ import { FinalDelGrupo } from '../components/FinalDelGrupo';
 import { HoyDelGrupo, MiSitioEnElGrupo, type MiSitio } from '../components/HoyDelGrupo';
 import { LibrosDelGrupo } from '../components/LibrosDelGrupo';
 import { LoDeUnaDelGrupo, type PropsLoDeUnaDelGrupo } from '../components/LoDeUnaDelGrupo';
+import { ObjetivoDelGrupo, type PropsObjetivoDelGrupo } from '../components/ObjetivoDelGrupo';
 import { SemanaDelGrupo } from '../components/SemanaDelGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { llegaronA, type DondeVaElGrupo } from '../models/grupo';
@@ -51,6 +52,8 @@ export interface PropsPantallaLecturaEnGrupo {
   readonly sitio?: Sitio;
   /** Lo que se vive alrededor de la de hoy, o de la última. */
   readonly deUna: Omit<PropsLoDeUnaDelGrupo, 'hoy' | 'trabajando'>;
+  /** Lo que buscan esta semana. `null` en una que ya se cerró. */
+  readonly objetivo: Omit<PropsObjetivoDelGrupo, 'hoy'> | null;
   readonly alLeer: (numero: number) => void;
   readonly alAbrirUna: (numero: number) => void;
   readonly alIrConElGrupo: (numero: number) => void;
@@ -85,6 +88,7 @@ export function PantallaLecturaEnGrupo({
   hoja,
   sitio,
   deUna,
+  objetivo,
   alLeer,
   alAbrirUna,
   alIrConElGrupo,
@@ -155,6 +159,7 @@ export function PantallaLecturaEnGrupo({
         {acabada ? (
           <FinalDelGrupo
             lectura={lectura}
+            hoy={hoy}
             donde={donde}
             actual={mio?.actual ?? null}
             alSeguir={alLeer}
@@ -162,17 +167,12 @@ export function PantallaLecturaEnGrupo({
           />
         ) : (
           <>
-            <HoyDelGrupo
-              lecturas={lecturas}
-              donde={donde}
-              hoy={hoy}
-              leidas={leidas}
-              alAbrir={alLeer}
-            />
+            <HoyDelGrupo leen={lectura} donde={donde} hoy={hoy} leidas={leidas} alAbrir={alLeer} />
             {mio === null ? null : (
               <MiSitioEnElGrupo
-                lecturas={lecturas}
+                leen={lectura}
                 donde={donde}
+                hoy={hoy}
                 mio={mio}
                 aMiRitmo={aMiRitmo}
                 trabajando={trabajando}
@@ -181,9 +181,12 @@ export function PantallaLecturaEnGrupo({
                 alLeer={alLeer}
               />
             )}
-            <LibrosDelGrupo calendario={lectura} hoy={hoy} />
+            {/* En uno guiado se leen capítulos sueltos: acabar un libro no es lo que se celebra. */}
+            {lectura.guia !== null ? null : <LibrosDelGrupo calendario={lectura} hoy={hoy} />}
           </>
         )}
+
+        {objetivo === null ? null : <ObjetivoDelGrupo {...objetivo} hoy={hoy} />}
 
         {/* Antes de empezar todavía no hay nada que contarse. */}
         {donde.clase === 'porEmpezar' ? null : (

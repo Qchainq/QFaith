@@ -23,6 +23,7 @@ import {
   type Plan,
   type TrasPararla,
 } from '../models/plan';
+import { aMedida } from '../models/planPropio';
 
 export interface InscripcionConPlan extends TrasPararla {
   readonly inscripcion: Inscripcion;
@@ -79,6 +80,8 @@ export function TarjetaDePlan({
   const frases = useFrasesDelPlan(hoy);
   const delGrupo = useFrasesDelGrupo(hoy);
   const { estado, diaActual, propio, ilegible } = inscripcion;
+  /** Se cuentan lecturas y se dice cuándo toca. En los que vienen escritos, días. */
+  const deCapitulos = aMedida(inscripcion) !== null;
   const terminado = estado === 'completed';
   /** Ya no se sigue: solo se relee, o se empieza otra vez. */
   const soloSeRelee = terminado || reemplazada;
@@ -90,15 +93,15 @@ export function TarjetaDePlan({
   const posicion = posicionEnPlan(inscripcion, plan?.dias ?? null);
   const lectura = soloSeRelee || dia === null ? '' : detalleDeLectura(t, i18n.language, dia, va);
   const debajo =
-    propio === null || soloSeRelee
+    !deCapitulos || soloSeRelee
       ? [
           t(posicion.clave, posicion.valores),
           // Lo leído, nunca lo que falta. En uno a medida se pueden leer varias en un día.
           !soloSeRelee
             ? lectura
-            : propio === null
-              ? t('planes.leidos', { count: diasLeidos })
-              : t('planes.propio.plan.lecturas', { count: diasLeidos }),
+            : deCapitulos
+              ? t('planes.propio.plan.lecturas', { count: diasLeidos })
+              : t('planes.leidos', { count: diasLeidos }),
         ]
       : // En uno a medida se dice cuándo toca y cuánto se tarda: el día 14 no le dice nada a
         // nadie. Empezada, ya no importa cuándo tocaba.
@@ -158,7 +161,7 @@ export function TarjetaDePlan({
         <Texto nivel="nota" tono="secundario">
           {debajo.filter((parte) => parte !== '').join(' · ')}
         </Texto>
-        {propio === null || soloSeRelee || diasLeidos === 0 ? null : (
+        {!deCapitulos || soloSeRelee || diasLeidos === 0 ? null : (
           <Texto nivel="nota" tono="secundario">
             {t('planes.propio.tarjeta.llevas', { count: diasLeidos })}
           </Texto>
@@ -186,7 +189,7 @@ export function TarjetaDePlan({
         <>
           <Boton
             icono="lectura"
-            etiqueta={t(propio === null ? 'planes.verDiasLeidos' : 'planes.propio.tarjeta.verPlan')}
+            etiqueta={t(deCapitulos ? 'planes.propio.tarjeta.verPlan' : 'planes.verDiasLeidos')}
             onPress={alVerPlan}
             variante={sePuedeRepetir ? 'secundario' : 'primario'}
           />
@@ -200,7 +203,7 @@ export function TarjetaDePlan({
             <Boton
               icono="lectura"
               etiqueta={
-                propio === null
+                !deCapitulos
                   ? t('planes.leerElDia', { dia: diaActual })
                   : t(
                       va?.aMedias === true

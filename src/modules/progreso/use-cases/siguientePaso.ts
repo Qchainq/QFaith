@@ -4,6 +4,7 @@
 // elegirlo. Nunca es algo que falte, ni corre prisa (invariante 12).
 import type { MetaContada } from '@modules/metas/use-cases/avance';
 import type { EnInicio } from '@modules/personas/use-cases/enInicio';
+import type { DiaPorAbrir } from '@modules/planes/hooks/usePorDondeVan';
 import type { PorDondeVa } from '@modules/planes/models/lectura';
 
 /** Lo que toca leer de un plan, y por dónde se va. */
@@ -13,10 +14,17 @@ export interface LecturaPorSeguir {
   readonly va: PorDondeVa;
 }
 
+/** Lo mismo de un plan guiado: se abre su día, y no un capítulo. */
+export interface DiaPorSeguir {
+  readonly clave: string;
+  readonly dia: DiaPorAbrir;
+}
+
 export type SiguientePaso =
   /** Una meta que llega con uno más. */
   | { readonly que: 'unoMas'; readonly contada: MetaContada }
   | ({ readonly que: 'lectura' } & LecturaPorSeguir)
+  | ({ readonly que: 'dia' } & DiaPorSeguir)
   | { readonly que: 'persona'; readonly quien: EnInicio }
   /** Una meta que espera su primer día. */
   | { readonly que: 'empezar'; readonly contada: MetaContada }
@@ -28,7 +36,7 @@ export interface LoQueSeSabe {
   /** Las que están en marcha, o `null` si no se han podido leer. */
   readonly metas: readonly MetaContada[] | null;
   /** `null` si no sigue ningún plan, o si hoy ya ha leído. */
-  readonly lectura: LecturaPorSeguir | null;
+  readonly lectura: LecturaPorSeguir | DiaPorSeguir | null;
   readonly personas: readonly EnInicio[];
 }
 
@@ -43,7 +51,9 @@ export function siguientePaso({ metas, lectura, personas }: LoQueSeSabe): Siguie
   const abiertas = (metas ?? []).filter(sePuedeSeguir);
   const casi = abiertas.find(conUnoMasLlega);
   if (casi !== undefined) return { que: 'unoMas', contada: casi };
-  if (lectura !== null) return { que: 'lectura', ...lectura };
+  if (lectura !== null) {
+    return 'dia' in lectura ? { que: 'dia', ...lectura } : { que: 'lectura', ...lectura };
+  }
   const [quien] = personas;
   if (quien !== undefined) return { que: 'persona', quien };
   const porEmpezar = abiertas.find(({ avance }) => avance.hecho === 0);

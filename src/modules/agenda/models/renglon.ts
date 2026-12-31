@@ -47,6 +47,11 @@ export interface Renglon {
    */
   readonly deQue?: string;
   /**
+   * De un día de un plan guiado, los minutos que lleva. Se abre en su plan, y no en la Biblia: hay
+   * más que leer.
+   */
+  readonly guiada?: number;
+  /**
    * Si ya se pagó. No es `hecho`: para marcarlo hay que decir con qué cuenta y cuánto fue, y eso se
    * hace en las finanzas.
    */

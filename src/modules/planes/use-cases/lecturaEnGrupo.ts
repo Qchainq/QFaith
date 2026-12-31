@@ -14,6 +14,7 @@ import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
 import { diaDe } from '@shared/i18n/fechas';
 import { exigirQueNoHiera } from '@shared/services/contenido/loQueHiere';
 import { generarUuidDesde } from '@shared/services/crypto/aleatoriedad';
+import type { Motivo } from '@shared/services/supabase/repositorioComparticion';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 import {
   falloDeLectura,
@@ -40,11 +41,19 @@ import { estaViva, type DiaCompletado, type Inscripcion } from '../models/plan';
 import type { PlanPropio } from '../models/planPropio';
 import type { RepositorioSeguimiento } from '../repositories/repositorioSeguimiento';
 import { planConEstasLecturas } from './crearPlan';
+import { cuantasSemanasTiene } from './guiaDelGrupo';
 
 /** Lo que se sabe de los planes propios. */
 type Seguimiento = Pick<
   RepositorioSeguimiento,
-  'inscripciones' | 'crearPropio' | 'saltarA' | 'cambiarGrupo' | 'diasDe' | 'ponerAnimo' | 'retirar'
+  | 'inscripciones'
+  | 'crearPropio'
+  | 'saltarA'
+  | 'cambiarGrupo'
+  | 'diasDe'
+  | 'ponerAnimo'
+  | 'marcarObjetivo'
+  | 'retirar'
 >;
 
 export interface FuentesDelGrupo {
@@ -299,15 +308,17 @@ async function ponerMiPlan(
   const plan =
     miPlanDe(todas, ficha.id) === null && llevaba !== null
       ? await seguimiento.cambiarGrupo(llevaba.id, delGrupo)
-      : await seguimiento.crearPropio(
-          planConEstasLecturas({
+      : await seguimiento.crearPropio({
+          ...planConEstasLecturas({
             nombre: ficha.titulo,
             lecturas: ficha.lecturas,
             // Lo de antes de hoy no le pasó a quien llega hoy.
             empieza: ficha.empieza < hoy ? hoy : ficha.empieza,
             grupo: delGrupo,
           }),
-        );
+          // Aunque esta versión no lo conozca: al actualizarla, el plan ya sabrá cuál es.
+          ...(ficha.guia === null ? {} : { guia: ficha.guia }),
+        });
   if (desde === 'principio') return plan;
   const donde = dondeVaElGrupo(ficha, hoy);
   // Solo hacia delante: a quien volvió y ya iba por más allá no se le quita su sitio.
@@ -320,7 +331,7 @@ export interface Propuesta {
   /** De `idDePropuesta`: repetir el envío no crea otra. */
   readonly id: string;
   readonly sitio: Pick<SitioDeLectura, 'alcance' | 'id'>;
-  /** El de `planEnProyecto`, como si fuera para una sola persona. */
+  /** El de `planEnProyecto` o el de `propioDeLaCasa`, como si fuera para una sola persona. */
   readonly plan: PlanPropio;
   readonly comparto: boolean;
   /**
@@ -342,8 +353,8 @@ export const idDePropuesta = (
   formulario: string,
   { sitio, plan, comparto }: Omit<Propuesta, 'id' | 'enVezDe'>,
 ): string => {
-  const { nombre, lecturas, empieza, dias } = plan;
-  const loQueSeManda = [sitio.alcance, sitio.id, nombre, lecturas, empieza, dias, comparto];
+  const { nombre, lecturas, empieza, dias, guia = null } = plan;
+  const loQueSeManda = [sitio.alcance, sitio.id, nombre, lecturas, empieza, dias, comparto, guia];
   return generarUuidDesde(`propuesta/${formulario}/${JSON.stringify(loQueSeManda)}`);
 };
 
@@ -365,10 +376,15 @@ export async function proponerLectura(
     sitio.alcance === 'group'
       ? { alcance: 'group', grupoId: sitio.id }
       : { alcance: sitio.alcance, iglesiaId: sitio.id };
-  const { empieza, dias, lecturas } = plan;
+  const { empieza, dias, lecturas, guia = null } = plan;
   const { codigo } = await explicando(
-    grupo.crear({ id, donde, titulo: plan.nombre, lecturas, empieza, dias, comparto }),
-    { noTeToca: 'noPuedesProponer', demasiadas: 'demasiadasLecturas' },
+    grupo.crear({ id, donde, titulo: plan.nombre, lecturas, empieza, dias, comparto, guia }),
+    {
+      noTeToca: 'noPuedesProponer',
+      demasiadas: 'demasiadasLecturas',
+      // Leer en grupo sí se puede: lo que el servidor no conoce aún es un plan guiado.
+      ...(guia === null ? {} : { noDisponible: 'guiadoNoDisponible' }),
+    },
   );
   const { id: inscripcionId } = await seguimiento.crearPropio({
     ...plan,
@@ -532,18 +548,18 @@ export async function ponerAlDiaMiAvance(
   { grupo, seguimiento }: Pick<FuentesDelGrupo, 'grupo' | 'seguimiento'>,
   usuarioId: string,
 ): Promise<void> {
-  const planesDe = new Map<string, string[]>();
-  for (const { id, propio } of await seguimiento.inscripciones()) {
-    if (propio?.grupo?.comparto !== true) continue;
-    const lecturaId = propio.grupo.id;
-    planesDe.set(lecturaId, [...(planesDe.get(lecturaId) ?? []), id]);
+  const planesDe = new Map<string, Inscripcion[]>();
+  for (const inscripcion of await seguimiento.inscripciones()) {
+    const deCual = inscripcion.propio?.grupo;
+    if (deCual?.comparto !== true) continue;
+    planesDe.set(deCual.id, [...(planesDe.get(deCual.id) ?? []), inscripcion]);
   }
   for (const [lecturaId, planes] of planesDe) {
     try {
       const alli = new Map(
         (await grupo.misMarcas({ lecturaId, usuarioId })).map((una) => [una.numero, una]),
       );
-      const dias = juntarDias(await Promise.all(planes.map((id) => seguimiento.diasDe(id))));
+      const dias = juntarDias(await Promise.all(planes.map(({ id }) => seguimiento.diasDe(id))));
       const marcas = dias.flatMap(({ numero, completadoEn, animo }): readonly MarcaMia[] => {
         if (completadoEn === null) return [];
         const suya = alli.get(numero);
@@ -558,9 +574,38 @@ export async function ponerAlDiaMiAvance(
       for (const { numero, completadoEn } of dias) {
         if (completadoEn === null && alli.has(numero)) await grupo.desmarcar({ lecturaId, numero });
       }
+      await subirMisObjetivos(grupo, { lecturaId, usuarioId }, planes);
     } catch (causa) {
       if (!YA_NO_SE_APUNTA.has(falloDeLectura(causa))) throw causa;
     }
+  }
+}
+
+/**
+ * Las semanas cuyo objetivo se ha cumplido y el grupo todavía no sabe. Solo pone: las que faltan
+ * aquí pueden ser de otro teléfono. Quitarlo es de `decirDelObjetivo`.
+ */
+async function subirMisObjetivos(
+  grupo: RepositorioLecturaEnGrupo,
+  cual: { readonly lecturaId: string; readonly usuarioId: string },
+  planes: readonly Inscripcion[],
+): Promise<void> {
+  const cumplidos = new Set(
+    planes.flatMap(({ objetivos = [], propio }) => {
+      if (!propio?.grupo) return [];
+      const { lecturas, guia = null, grupo: suyo } = propio;
+      const hay = cuantasSemanasTiene({ lecturas, guia, dias: suyo.dias });
+      return objetivos.filter((semana) => semana <= hay);
+    }),
+  );
+  if (cumplidos.size === 0) return;
+  try {
+    const alli = await grupo.misObjetivos(cual);
+    const semanas = [...cumplidos].filter((semana) => !alli.includes(semana));
+    if (semanas.length > 0) await grupo.marcarObjetivos({ lecturaId: cual.lecturaId, semanas });
+  } catch (causa) {
+    // Un servidor que aún no sabe de objetivos no es motivo para volver a intentarlo cada rato.
+    if (falloDeLectura(causa) !== 'noDisponible') throw causa;
   }
 }
 
@@ -576,7 +621,11 @@ export type AccionSobreUnaLectura =
   | { readonly hacer: 'descanso'; readonly desde: string; readonly hasta: string }
   | { readonly hacer: 'quitarDescanso'; readonly desde: string }
   | { readonly hacer: 'renombrar'; readonly titulo: string }
+  /** El objetivo de una semana. Con `null` vuelve el del plan o, si no hay, ninguno. */
+  | { readonly hacer: 'objetivo'; readonly semana: number; readonly texto: string | null }
   | { readonly hacer: 'terminar' }
+  /** Lo que ha escrito quien organiza hace daño. Lo puede decir cualquiera que participe. */
+  | { readonly hacer: 'avisarDeObjetivo'; readonly objetivoId: string; readonly motivo: Motivo }
   /** También de quien lidera la iglesia, aunque no participe. */
   | { readonly hacer: 'retirar' };
 
@@ -604,12 +653,53 @@ export async function hacerEnLaLectura(
     case 'renombrar':
       exigirQueNoHiera(accion.titulo);
       return explicando(grupo.renombrar({ lecturaId, titulo: accion.titulo.trim() }));
+    case 'objetivo': {
+      const { semana } = accion;
+      const texto = accion.texto?.trim() ?? null;
+      if (texto !== null) exigirQueNoHiera(texto);
+      return explicando(grupo.ponerObjetivo({ lecturaId, semana, texto }), {
+        noDisponible: 'objetivosNoDisponibles',
+      });
+    }
+    case 'avisarDeObjetivo':
+      return explicando(
+        grupo.avisarDeObjetivo({ objetivoId: accion.objetivoId, motivo: accion.motivo }),
+      );
     case 'terminar':
       return explicando(grupo.terminar(lecturaId));
     case 'retirar':
       await explicando(grupo.retirar(lecturaId));
       return seguirPorMiCuenta(fuentes, lecturaId);
   }
+}
+
+export interface ObjetivoPorDecir {
+  readonly inscripcionId: string;
+  readonly semana: number;
+  readonly cumplido: boolean;
+  /** La lectura en la que se comparte el avance con ese plan. `null` si no es de un grupo, o no. */
+  readonly loVeEl: string | null;
+}
+
+/**
+ * El objetivo de una semana: cumplido, o se vuelve a dejar sin decir. Ponerlo no necesita red: se
+ * queda en el plan, y sube con lo leído (`ponerAlDiaMiAvance`).
+ *
+ * Quitarlo de donde lo está viendo el grupo sí, por lo mismo que un ánimo.
+ */
+export async function decirDelObjetivo(
+  { grupo, seguimiento }: Pick<FuentesDelGrupo, 'grupo' | 'seguimiento'>,
+  { inscripcionId, semana, cumplido, loVeEl }: ObjetivoPorDecir,
+): Promise<void> {
+  if (!cumplido && loVeEl !== null) {
+    try {
+      await grupo.desmarcarObjetivo({ lecturaId: loVeEl, semana });
+    } catch (causa) {
+      const fallo = falloDeLectura(causa);
+      if (fallo !== 'noDisponible' && !YA_NO_SE_APUNTA.has(fallo)) throw causa;
+    }
+  }
+  await seguimiento.marcarObjetivo(inscripcionId, semana, cumplido);
 }
 
 export interface AnimoPorPoner {

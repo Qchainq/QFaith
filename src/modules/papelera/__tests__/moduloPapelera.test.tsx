@@ -569,6 +569,32 @@ describe('cuando ya hay otro igual', () => {
     expect(await movil.planes.diasDe(id)).toHaveLength(1);
   });
 
+  it('uno de los de la aplicación no vuelve si ya se sigue otra vez, y el de un grupo sí', async () => {
+    const guiado = planPropioDePrueba({ nombre: 'Una vida de oración', guia: 19 });
+    const viejo = await movil.planes.crearPropio(guiado);
+    await movil.planes.retirar(viejo.id);
+    const nuevo = await movil.planes.crearPropio(guiado);
+    expect(nuevo.id).not.toBe(viejo.id);
+    const cual = { tipo: 'user_reading_plans', id: viejo.id } as const;
+    expect(await restaurar(movil.papelera, cual)).toBe('yaExiste');
+
+    // Con el que se leía en grupo no se confunde: son dos lecturas.
+    const grupo = {
+      id: 'lectura-1',
+      empieza: '2026-08-03',
+      dias: [1, 2, 3],
+      descansos: [],
+      comparto: false,
+    };
+    const enGrupo = await movil.planes.crearPropio({ ...guiado, grupo });
+    await movil.planes.retirar(enGrupo.id);
+    expect(await restaurar(movil.papelera, { ...cual, id: enGrupo.id })).toBe('restaurado');
+
+    await movil.planes.abandonar(nuevo.id);
+    expect(await restaurar(movil.papelera, cual)).toBe('restaurado');
+    expect(await movil.planes.obtener(viejo.id)).toMatchObject({ propio: guiado });
+  });
+
   it('ni uno en marcha impide recuperar el que ya se terminó', async () => {
     const viejo = await movil.planes.empezar('plan-1');
     await movil.planes.completarDia({ inscripcionId: viejo.id, numero: 1, totalDias: 1 });

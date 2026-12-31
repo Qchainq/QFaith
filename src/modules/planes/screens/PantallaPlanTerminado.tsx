@@ -8,20 +8,26 @@ import { View } from 'react-native';
 import { Boton } from '@shared/components/Boton';
 import { Desplazable, Tramo } from '@shared/components/Desplazable';
 import { ALTO_DE_SENDERO } from '@shared/components/dibujos/Sendero';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Seccion } from '@shared/components/Seccion';
 import type { Sitio } from '@shared/components/sitio';
+import { Superficie } from '@shared/components/Superficie';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { aspectoDePlan } from '../components/aspectoDePlanes';
 import { BorrarElPlan } from '../components/BorrarElPlan';
 import { CaminoDelPlan } from '../components/CaminoDelPlan';
 import { LoQueSeLleva } from '../components/LoQueSeLleva';
 import type { PlanPorDentro } from '../hooks/usePlanes';
-import { nombreDeLectura, tituloDePlan } from '../models/nombreDeLectura';
-import { diasLeidos } from '../models/plan';
+import { habitoQueSigue } from '../models/habitoQueSigue';
+import { fichaEnFrase, nombreDeLectura, tituloDePlan } from '../models/nombreDeLectura';
+import { diasLeidos, type DiaPlan, type Plan } from '../models/plan';
+import { antesYDespues, cuantasHechas, loEscritoEn } from '../use-cases/loGuiado';
 import { alTerminar } from '../use-cases/recorrido';
 
 /** Lo que cabe leer de lo escrito sin abrirlo. */
@@ -45,6 +51,11 @@ export interface PropsPantallaPlanTerminado {
   readonly alGuardarEnMemorial: () => void;
   readonly alRepetir: () => void;
   readonly alCrearOtro: () => void;
+  /** El que viene bien detrás, si este es de la casa. */
+  readonly siguiente?: Plan | null;
+  readonly alAbrirSiguiente?: ((planId: string) => void) | undefined;
+  /** Quedarse con algo de él: abre el hábito, ya propuesto. */
+  readonly alCrearHabito?: ((idea: string) => void) | undefined;
   /** Con este plan se participa en una lectura en grupo. */
   readonly delGrupo?: boolean;
   /** Con `true`, saliendo antes de la lectura en grupo. */
@@ -64,6 +75,9 @@ export function PantallaPlanTerminado({
   alGuardarEnMemorial,
   alRepetir,
   alCrearOtro,
+  siguiente = null,
+  alAbrirSiguiente,
+  alCrearHabito,
   delGrupo = false,
   alBorrar,
   alVolver,
@@ -74,6 +88,9 @@ export function PantallaPlanTerminado({
   const { recorrido, delUsuario, lleva, dias } = plan;
   const { desde, hasta, escrito } = alTerminar(delUsuario);
   const { total } = recorrido;
+  const { guia } = plan.plan;
+  const comparado = guia === undefined ? null : antesYDespues(plan);
+  const habito = guia === undefined ? null : habitoQueSigue(guia.numero);
 
   return (
     <PantallaBase
@@ -106,7 +123,24 @@ export function PantallaPlanTerminado({
           <Texto tono="secundario">{t('planes.propio.fin.mensaje')}</Texto>
         </View>
 
-        <LoQueSeLleva lecturas={diasLeidos(delUsuario)} lleva={lleva} />
+        <LoQueSeLleva
+          lecturas={diasLeidos(delUsuario)}
+          lleva={lleva}
+          hechas={guia === undefined ? undefined : cuantasHechas(delUsuario)}
+        />
+
+        {comparado === null ? null : (
+          <Superficie separacion="md">
+            <LoDeEntonces
+              etiqueta={t('planes.guiado.fin.alEmpezar')}
+              pregunta={comparado.pregunta}
+              respuesta={comparado.antes}
+            />
+            {comparado.despues === null ? null : (
+              <LoDeEntonces etiqueta={t('planes.guiado.fin.alTerminar')} {...comparado.despues} />
+            )}
+          </Superficie>
+        )}
 
         {guardado ? (
           <View style={{ gap: espaciado.sm }}>
@@ -157,11 +191,35 @@ export function PantallaPlanTerminado({
                       {t('planes.ilegible')}
                     </Texto>
                   ) : (
-                    <Texto numberOfLines={RENGLONES}>{reflexion}</Texto>
+                    <Texto numberOfLines={RENGLONES}>{soloLoContestado(dia, reflexion)}</Texto>
                   )}
                 </TarjetaPulsable>
               );
             })}
+          </Seccion>
+        )}
+
+        {guia === undefined ? null : (
+          <Seccion titulo={t('planes.guiado.fin.seguir')}>
+            <GrupoFilas>
+              {habito === null || alCrearHabito === undefined ? null : (
+                <Fila
+                  icono="repetir"
+                  tinte="oliva"
+                  titulo={t(`habitos.ideas.${habito}`)}
+                  detalle={t('planes.guiado.fin.habito')}
+                  alPulsar={() => alCrearHabito(habito)}
+                />
+              )}
+              {siguiente === null || alAbrirSiguiente === undefined ? null : (
+                <Fila
+                  {...aspectoDePlan(siguiente)}
+                  titulo={tituloDePlan(siguiente.titulo)}
+                  detalle={fichaEnFrase(t, siguiente)}
+                  alPulsar={() => alAbrirSiguiente(siguiente.id)}
+                />
+              )}
+            </GrupoFilas>
           </Seccion>
         )}
 
@@ -183,7 +241,9 @@ export function PantallaPlanTerminado({
           ) : null}
           <Boton
             variante="texto"
-            etiqueta={t('planes.propio.fin.otro')}
+            etiqueta={t(
+              guia === undefined ? 'planes.propio.fin.otro' : 'planes.guiado.fin.masPlanes',
+            )}
             deshabilitado={ocupado}
             onPress={alCrearOtro}
           />
@@ -191,5 +251,37 @@ export function PantallaPlanTerminado({
         </Tramo>
       </Desplazable>
     </PantallaBase>
+  );
+}
+
+/** En uno guiado cada respuesta va debajo de su pregunta. Aquí basta con lo que se contestó. */
+function soloLoContestado(dia: DiaPlan | undefined, reflexion: string): string {
+  if (dia?.guia === undefined) return reflexion;
+  const { respuestas, aparte } = loEscritoEn(dia, reflexion);
+  return [...respuestas, aparte].filter((parte) => parte !== '').join('\n');
+}
+
+function LoDeEntonces({
+  etiqueta,
+  pregunta,
+  respuesta,
+}: {
+  readonly etiqueta: string;
+  readonly pregunta: string;
+  readonly respuesta: string;
+}) {
+  const { colores, espaciado } = useTema();
+  return (
+    <View style={{ gap: espaciado.xs }}>
+      <Texto nivel="etiqueta" style={{ color: colores.tintes.oliva.color }}>
+        {etiqueta}
+      </Texto>
+      <Texto nivel="nota" tono="secundario">
+        {pregunta}
+      </Texto>
+      <Texto nivel="lectura" serif>
+        {respuesta}
+      </Texto>
+    </View>
   );
 }

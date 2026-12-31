@@ -1,6 +1,7 @@
 // La lectura en grupo: qué se le pide al servidor y cómo se entiende lo que contesta.
 //
-// Quién puede ver o hacer cada cosa lo prueba la base de datos (`supabase/tests/27_*.sql`).
+// Quién puede ver o hacer cada cosa lo prueba la base de datos (`supabase/tests/27_*.sql` y
+// `49_*.sql`).
 import { readFileSync } from 'node:fs';
 
 import { ErrorApp } from '@shared/errores/erroresApp';
@@ -83,6 +84,9 @@ const FICHA = {
   participo: true,
   comparto: false,
   puedoRetirarla: true,
+  // Lo que se lee de un servidor que todavía no tiene la 0049.
+  guia: null,
+  objetivos: null,
 };
 
 describe('encontrarla', () => {
@@ -97,6 +101,26 @@ describe('encontrarla', () => {
       { ...FICHA, cerrada: true, terminadaEn },
     ]);
     expect(pedidas).toEqual([{ metodo: 'POST', ruta: '/rpc/lecturas_en_grupo', cuerpo: {} }]);
+  });
+
+  it('con la 0049 dice qué plan es y qué objetivos ha puesto quien organiza', async () => {
+    const goals = [{ id: 'o2', week: 2, goal: 'Orar por alguien del grupo' }];
+    const { repositorio } = montar({
+      cuerpo: [
+        { ...FILA, guide_number: 19, goals },
+        { ...FILA, guide_number: null, goals: [] },
+      ],
+    });
+
+    await expect(repositorio.lecturas()).resolves.toEqual([
+      {
+        ...FICHA,
+        guia: 19,
+        objetivos: [{ id: 'o2', semana: 2, texto: 'Orar por alguien del grupo' }],
+      },
+      // Vacío no es lo mismo que no saber: aquí sí se pueden poner.
+      { ...FICHA, objetivos: [] },
+    ]);
   });
 
   it('un código lleva a su lectura', async () => {
@@ -165,6 +189,21 @@ describe('proponer, entrar y salir', () => {
         },
       },
     ]);
+  });
+
+  it('de un plan guiado se manda además su número, y solo entonces', async () => {
+    const { repositorio, pedidas } = montar(
+      { cuerpo: [{ id: LECTURA, join_code: null }] },
+      { cuerpo: [{ id: LECTURA, join_code: null }] },
+    );
+    const donde = { alcance: 'group', grupoId: 'grupo-1' } as const;
+
+    await repositorio.crear({ ...NUEVA, donde, guia: 19 });
+    await repositorio.crear({ ...NUEVA, donde, guia: null });
+
+    expect(pedidas[0]?.cuerpo).toMatchObject({ p_lecturas: ['MAT 1-2'], p_guia: 19 });
+    // Con él, un servidor sin la 0049 no encontraría la función.
+    expect(pedidas[1]?.cuerpo).not.toHaveProperty('p_guia');
   });
 
   it('en un grupo se dice el grupo: de qué iglesia es lo sabe el servidor', async () => {
@@ -241,6 +280,36 @@ describe('proponer, entrar y salir', () => {
       (r) =>
         r.avisar({ lecturaId: LECTURA, pensamientoId: null, motivo: 'hate', dejarDeRecibir: true }),
     ],
+    [
+      'poner un objetivo',
+      '/rpc/poner_objetivo',
+      { p_lectura: LECTURA, p_semana: 2, p_texto: 'Orar juntos' },
+      (r) => r.ponerObjetivo({ lecturaId: LECTURA, semana: 2, texto: 'Orar juntos' }),
+    ],
+    [
+      'dejar el del plan',
+      '/rpc/poner_objetivo',
+      { p_lectura: LECTURA, p_semana: 2, p_texto: null },
+      (r) => r.ponerObjetivo({ lecturaId: LECTURA, semana: 2, texto: null }),
+    ],
+    [
+      'decir los que he cumplido',
+      '/rpc/marcar_objetivos',
+      { p_lectura: LECTURA, p_semanas: [1, 3] },
+      (r) => r.marcarObjetivos({ lecturaId: LECTURA, semanas: [1, 3] }),
+    ],
+    [
+      'dejar de decirlo',
+      '/rpc/desmarcar_objetivo',
+      { p_lectura: LECTURA, p_semana: 3 },
+      (r) => r.desmarcarObjetivo({ lecturaId: LECTURA, semana: 3 }),
+    ],
+    [
+      'avisar de un objetivo',
+      '/rpc/avisar_de_objetivo',
+      { p_objetivo: 'o2', p_motivo: 'hate' },
+      (r) => r.avisarDeObjetivo({ objetivoId: 'o2', motivo: 'hate' }),
+    ],
   ] satisfies [
     string,
     string,
@@ -283,6 +352,24 @@ describe('quién participa y quién la ha leído', () => {
       { usuarioId: 'eva', numero: 3, leida: '2027-01-06', animo: null },
     ]);
     expect(pedidas[0]?.ruta).toContain(`reading_id=eq.${LECTURA}&reading_number=eq.3&`);
+  });
+
+  it('de un objetivo se sabe quién ha dicho que lo cumplió, y cuáles he dicho yo', async () => {
+    const { repositorio, pedidas } = montar(
+      { cuerpo: [{ user_id: 'ana' }, { user_id: 'luis' }] },
+      { cuerpo: [{ week: 1 }, { week: 3 }] },
+    );
+
+    await expect(repositorio.quienHaCumplido({ lecturaId: LECTURA, semana: 2 })).resolves.toEqual([
+      'ana',
+      'luis',
+    ]);
+    await expect(repositorio.misObjetivos({ lecturaId: LECTURA, usuarioId: YO })).resolves.toEqual([
+      1, 3,
+    ]);
+
+    expect(pedidas[0]?.ruta).toContain(`reading_id=eq.${LECTURA}&week=eq.2&`);
+    expect(pedidas[1]?.ruta).toContain(`reading_id=eq.${LECTURA}&user_id=eq.${YO}&`);
   });
 
   it('las mías se traen todas, aunque no quepan de una vez', async () => {

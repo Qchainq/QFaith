@@ -13,6 +13,9 @@
 // del catálogo llevan en el suyo solo lo que la persona les ha puesto: el aviso y qué días
 // lee. Todo lo demás —el día por el que se va, lo leído, pausar, dejar, repetir— es lo mismo
 // para los dos.
+//
+// Uno de la casa va como los de a medida, con su número dentro (`guia`): cuál es no lo sabe
+// nadie más que el teléfono. Lo que se lee cada día lo pone `contenido/`.
 import type { AlmacenLocal, ConMarca, MarcaDeVersion, RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { diaDe } from '@shared/i18n/fechas';
@@ -23,6 +26,8 @@ import { cifrar, descifrar } from '@shared/services/crypto/servicioCriptografia'
 import type { ClaveContenido, SobreCifrado, VinculoRegistro } from '@shared/services/crypto/tipos';
 import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 
+import { guiaDe } from '../contenido/planesDeLaCasa';
+import type { Practica } from '../models/guia';
 import { capitulosDe } from '../models/lectura';
 import { acomodarLoLeido } from '../models/reparto';
 import {
@@ -35,12 +40,14 @@ import {
   type Inscripcion,
 } from '../models/plan';
 import {
+  aMedida,
   esquemaAjustesDePlan,
   esquemaPlanPropio,
   nombreQueCabe,
   SIN_AJUSTES,
   type AjustesDePlan,
   type DelGrupo,
+  type LoQueSeAnota,
   type PlanPropio,
 } from '../models/planPropio';
 
@@ -55,17 +62,20 @@ export const TIPO_PROGRESO = 'reading_progress';
 export const LO_APUNTADO = [
   'hechos',
   'animo',
+  'practica',
 ] as const satisfies readonly (keyof ContenidoProgreso)[];
 
 /**
  * Lo de un plan a medida que tampoco cuenta. Lo del grupo lo copia la aplicación de lo que dice
  * el servidor: si mientras tanto se cambió el aviso en otro teléfono no hay nada que elegir, se
  * vuelve a copiar. Salirse sí es de la persona, y lo dice `dejeDe`, que cuenta como lo demás que
- * se escribe. En qué recuerdo se guardó también lo apunta la aplicación.
+ * se escribe. En qué recuerdo se guardó también lo apunta la aplicación, y los objetivos de la
+ * semana que se cumplieron se suman, como lo leído.
  */
 export const LO_COPIADO_AL_PLAN = [
   'grupo',
   'recuerdo',
+  'objetivos',
 ] as const satisfies readonly (keyof PlanPropio)[];
 
 export interface DependenciasRepositorioSeguimiento {
@@ -87,6 +97,8 @@ export interface DiaPorCompletar extends ConMarca {
   readonly reflexion?: string;
   /** Lo que se le dice al grupo al marcarla. Sin él se queda el que hubiera. */
   readonly animo?: string | null;
+  /** Qué hizo con la acción del día. Sin ella se queda lo que hubiera dicho. */
+  readonly practica?: Practica | null;
 }
 
 export interface ReflexionReescrita extends ConMarca {
@@ -121,12 +133,22 @@ export interface DiaLeido {
 export type InscripcionPropia = Inscripcion & { readonly propio: PlanPropio };
 
 /** Lo que hay dentro del sobre de una inscripción. */
-type LoDeDentro = Pick<Inscripcion, 'propio' | 'aviso' | 'dias' | 'recuerdo' | 'ilegible'>;
+type LoDeDentro = Pick<
+  Inscripcion,
+  'propio' | 'aviso' | 'dias' | 'recuerdo' | 'objetivos' | 'ilegible'
+>;
 
 const conNombreQueCabe = (propio: PlanPropio): PlanPropio => ({
   ...propio,
   nombre: nombreQueCabe(propio.nombre),
 });
+
+/**
+ * Lo que tienen en común todas las vueltas a un plan de la casa, haya empezado en el servidor o
+ * aquí. Con un grupo no: esa lectura es la del grupo, y se puede llevar a la vez por su cuenta.
+ * Tampoco la que sigue quien se salió de él: podría tener ya la suya, y serían dos en marcha.
+ */
+const recorridoDeLaCasa = (guia: number): string => `guia/${guia}`;
 
 export function crearRepositorioSeguimiento(dependencias: DependenciasRepositorioSeguimiento) {
   const { motor, almacen, usuarioId } = dependencias;
@@ -171,8 +193,8 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
         return { ...esquemaAjustesDePlan.parse(contenido), propio: null, ilegible: false };
       }
       const propio = esquemaPlanPropio.parse(contenido);
-      const { aviso, dias, recuerdo } = propio;
-      return { propio, aviso, dias, recuerdo, ilegible: false };
+      const { aviso, dias, recuerdo, objetivos } = propio;
+      return { propio, aviso, dias, recuerdo, objetivos, ilegible: false };
     } catch {
       return cerrado;
     }
@@ -185,11 +207,15 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     const estado = metadatos.status;
     const empezado = metadatos.started_at;
     const dentro = loDeDentro(registro, planId === null);
+    const guia = guiaDe({ planId: planId ?? id, propio: dentro.propio });
 
     return {
       id,
       planId: planId ?? id,
-      recorrido: planId ?? dentro.propio?.vueltaDe ?? id,
+      recorrido:
+        guia !== null && (dentro.propio?.grupo ?? dentro.propio?.dejeDe ?? null) === null
+          ? recorridoDeLaCasa(guia)
+          : (planId ?? dentro.propio?.vueltaDe ?? id),
       esPropio: planId === null,
       ...dentro,
       diaActual: Math.min(
@@ -222,7 +248,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     id: string,
     { aviso, dias }: AjustesDePlan,
     habia: SobreCifrado | null,
-    recuerdo?: string,
+    anotado: LoQueSeAnota = {},
   ) => {
     const cual = {
       clave: dependencias.clavePlanes(),
@@ -233,8 +259,13 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       ? cifrar({ contenido: '{}', ...cual })
       : cifrarConservando({
           esquema: esquemaAjustesDePlan,
-          contenido: { aviso, dias: [...dias], ...(recuerdo === undefined ? {} : { recuerdo }) },
-          loQueNadieEscribe: ['recuerdo'],
+          contenido: {
+            aviso,
+            dias: [...dias],
+            ...anotado,
+            ...(anotado.objetivos === undefined ? {} : { objetivos: [...anotado.objetivos] }),
+          },
+          loQueNadieEscribe: ['recuerdo', 'objetivos'],
           habia,
           ...cual,
         });
@@ -273,9 +304,9 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     const idDia = idDelDia(inscripcionId, numero);
     const previo = await obtenerVigente(almacen, TIPO_PROGRESO, idDia);
     const habia = previo === null ? null : contenidoDelDia(previo);
-    const { reflexion, hechos, animo } = habia ?? esquemaContenidoProgreso.parse({});
-    const cambios = parametros.contenido({ reflexion, hechos, animo });
-    const contenido = { reflexion, hechos, animo, ...cambios };
+    const { reflexion, hechos, animo, practica } = habia ?? esquemaContenidoProgreso.parse({});
+    const deAntes = { reflexion, hechos, animo, practica };
+    const contenido = { ...deAntes, ...parametros.contenido(deAntes) };
     const corrige = await sobreQueSeCorrige(almacen, TIPO_PROGRESO, idDia, marca);
 
     const registro = await motor.registrarCambioLocal({
@@ -373,7 +404,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
    *
    * De una lectura en grupo, uno: unirse dos veces es unirse una. Y como se puede hacer en dos
    * teléfonos sin que sepan el uno del otro, el identificador sale del de la lectura, y es el
-   * mismo plan en los dos.
+   * mismo plan en los dos. Con uno de la casa pasa lo mismo, y se hace lo mismo.
    */
   async function crearPropio(propio: PlanPropio): Promise<Inscripcion> {
     const { grupo } = propio;
@@ -384,6 +415,10 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       );
       if (ya !== undefined) return ya;
       id = await elPrimeroLibre(`lectura/${usuarioId}/${grupo.id}`);
+    } else if (typeof propio.guia === 'number') {
+      const ya = await vivaDelPlan(recorridoDeLaCasa(propio.guia));
+      if (ya !== null) return ya;
+      id = await elPrimeroLibre(`guia/${usuarioId}/${propio.guia}`);
     }
     return inscribir(id, null, sobreDelPropio(id, conNombreQueCabe(propio), null));
   }
@@ -416,7 +451,10 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     if (anterior.esPropio && anterior.propio === null) {
       throw new Error('Un plan que no se puede abrir no se puede repetir');
     }
-    const yaViva = await vivaDelPlan(anterior.recorrido);
+    const guia = guiaDe(anterior);
+    // La que se hizo con un grupo se repite por cuenta de uno: con las demás vueltas a ese plan.
+    const recorrido = guia === null ? anterior.recorrido : recorridoDeLaCasa(guia);
+    const yaViva = await vivaDelPlan(recorrido);
     if (yaViva !== null) return yaViva;
 
     // Si ya se repitió antes desde esta, la siguiente sale de aquella.
@@ -432,8 +470,9 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
               ...anterior.propio,
               grupo: null,
               dejeDe: null,
-              vueltaDe: anterior.recorrido,
+              vueltaDe: guia === null ? recorrido : null,
               recuerdo: null,
+              objetivos: [],
             },
             null,
           ),
@@ -547,21 +586,36 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     );
   }
 
-  /** En qué recuerdo del Memorial se guardó haberlo terminado. */
-  async function anotarRecuerdo(id: string, recuerdo: string): Promise<Inscripcion> {
+  /** Lo que se apunta en un plan según se avanza, sea de donde sea. */
+  async function anotar(
+    id: string,
+    que: (habia: LoQueSeAnota) => LoQueSeAnota,
+  ): Promise<Inscripcion> {
     const registro = await exigirInscripcion(id);
     const actual = aInscripcion(registro);
-    if (actual.esPropio) return cambiarPropio(id, ({ propio }) => ({ ...propio, recuerdo }));
+    if (actual.esPropio) return cambiarPropio(id, ({ propio }) => ({ ...propio, ...que(propio) }));
     if (actual.ilegible) throw new Error('Los ajustes de este plan no se pueden cambiar aquí');
     return aInscripcion(
       await motor.registrarCambioLocal({
         id,
         tipoEntidad: TIPO_INSCRIPCION,
-        sobre: sobreDeAjustes(id, actual, registro.sobre, recuerdo),
+        sobre: sobreDeAjustes(id, actual, registro.sobre, que(actual)),
         metadatos: registro.metadatos,
       }),
     );
   }
+
+  /** En qué recuerdo del Memorial se guardó haberlo terminado. */
+  const anotarRecuerdo = (id: string, recuerdo: string): Promise<Inscripcion> =>
+    anotar(id, () => ({ recuerdo }));
+
+  /** El objetivo de esa semana, cumplido o no. Lo dice la persona: la aplicación no lo mide. */
+  const marcarObjetivo = (id: string, semana: number, cumplido: boolean): Promise<Inscripcion> =>
+    anotar(id, ({ objetivos = [] }) => ({
+      objetivos: [...objetivos.filter((una) => una !== semana), ...(cumplido ? [semana] : [])].sort(
+        (a, b) => a - b,
+      ),
+    }));
 
   /**
    * Cambia el reparto de lo que queda. Las lecturas salen de `reajustar`.
@@ -572,6 +626,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   const cambiarLecturas = (id: string, lecturas: readonly string[]): Promise<Inscripcion> =>
     cambiarPropio(id, ({ propio, diaActual }) => {
       if (propio.grupo !== null) throw new Error('Las lecturas de un grupo no se cambian');
+      if (aMedida({ propio }) === null) throw new Error('Un plan escrito no se reparte de nuevo');
       const lasDeAntes = propio.lecturas.slice(0, diaActual - 1);
       if (lasDeAntes.some((lectura, i) => lectura !== lecturas[i])) {
         throw new Error('Lo que ya quedó atrás no se cambia');
@@ -583,11 +638,13 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
    * Deja lo ya leído tal como se leyó, si en otro teléfono se repartió de otra manera mientras
    * tanto. Ver `acomodarLoLeido`. Dice si había algo que acomodar.
    *
-   * En una lectura en grupo no hace falta: su reparto no cambia.
+   * En una lectura en grupo no hace falta, ni en uno que viene escrito: su reparto no cambia.
    */
   async function acomodar(id: string): Promise<boolean> {
     const registro = await exigirInscripcion(id);
-    const { propio, estado } = aInscripcion(registro);
+    const inscripcion = aInscripcion(registro);
+    const propio = aMedida(inscripcion);
+    const { estado } = inscripcion;
     if (propio === null || propio.grupo !== null) return false;
     const leidos = (await diasDe(id)).flatMap(({ numero, completadoEn, hechos }) =>
       completadoEn === null ? [] : [{ numero, completadoEn, capitulos: hechos }],
@@ -716,13 +773,16 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     );
   };
 
-  /** La lectura de ese día, si el plan es a medida. En uno del catálogo no se sabe aquí. */
+  /**
+   * La lectura de ese día, si el plan es a medida. En uno del catálogo no se sabe aquí, y en uno
+   * de la casa no son capítulos enteros: se apuntan los pasajes, como en los del catálogo.
+   */
   function lecturaDe({ esPropio, propio }: Inscripcion, numero: number): string | null {
     if (!esPropio) return null;
     if (propio === null) throw new Error('Este plan no se puede abrir aquí');
     const lectura = propio.lecturas[numero - 1];
     if (lectura === undefined) throw new Error('Esa lectura no está en el plan');
-    return lectura;
+    return aMedida({ propio }) === null ? null : lectura;
   }
 
   /**
@@ -735,7 +795,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
   async function completarDia(
     parametros: DiaPorCompletar,
   ): Promise<{ inscripcion: Inscripcion; dia: DiaCompletado }> {
-    const { inscripcionId, numero, reflexion, animo, marca } = parametros;
+    const { inscripcionId, numero, reflexion, animo, practica, marca } = parametros;
     const registro = await exigirInscripcion(inscripcionId);
     const inscripcion = aInscripcion(registro);
     const lectura = lecturaDe(inscripcion, numero);
@@ -748,6 +808,7 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
       contenido: (habia) => ({
         ...(reflexion === undefined ? {} : { reflexion }),
         ...(animo === undefined ? {} : { animo }),
+        ...(practica === undefined ? {} : { practica }),
         hechos: lectura === null ? habia.hechos : [...capitulosDe(lectura)],
       }),
       completadoEn: () => ahora().toISOString(),
@@ -868,6 +929,21 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     });
 
   /**
+   * Qué pasó con la acción de un día, o `null` para no decir nada. Se puede decir antes de
+   * acabarlo y días después: el plan sigue donde esté.
+   */
+  const ponerPractica = (parametros: {
+    readonly inscripcionId: string;
+    readonly numero: number;
+    readonly practica: Practica | null;
+  }): Promise<DiaCompletado> =>
+    guardarDia({
+      ...parametros,
+      contenido: () => ({ practica: parametros.practica }),
+      completadoEn: (habia) => habia,
+    });
+
+  /**
    * El día por el que se iba ya no está en el plan: se deja atrás.
    *
    * Un plan se puede acortar o retirar mientras alguien lo lee. Sin esto se quedaba para
@@ -955,8 +1031,10 @@ export function crearRepositorioSeguimiento(dependencias: DependenciasRepositori
     desmarcarDia,
     marcarPasaje,
     ponerAnimo,
+    ponerPractica,
     ajustar,
     anotarRecuerdo,
+    marcarObjetivo,
     cambiarLecturas,
     acomodar,
     cambiarGrupo,

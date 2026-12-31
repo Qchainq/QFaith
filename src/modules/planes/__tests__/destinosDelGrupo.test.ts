@@ -13,6 +13,8 @@ it('lo que se escribe se vuelve a leer igual', () => {
     { que: 'codigo' },
     { que: 'proponer', grupoId: null },
     { que: 'proponer', grupoId: 'g1' },
+    { que: 'proponer', grupoId: null, guia: 19 },
+    { que: 'proponer', grupoId: 'g1', guia: 19 },
     { que: 'lectura', id: 'a' },
     { que: 'reunion', id: 'a' },
     { que: 'escribir', id: 'a', numero: 12 },

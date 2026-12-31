@@ -2,6 +2,8 @@
 //
 // Ya se ha bajado para enseñarlo en su módulo, y se busca aquí: tampoco para esto sale
 // del teléfono lo que se escribe.
+import { guiaDe } from '@modules/planes/contenido/planesDeLaCasa';
+import { claveDeLaFicha } from '@modules/planes/models/clave';
 import { estaViva, type Inscripcion, type Plan } from '@modules/planes/models/plan';
 import type { Sermon } from '@modules/sermones/models/sermon';
 import { prepararTexto } from '@shared/services/contenido/palabras';
@@ -25,28 +27,45 @@ const publicado = (
 
 /** La que se seguiría: la que está en marcha, o la última. */
 const laDe = (plan: Plan, inscripciones: readonly Inscripcion[]): Inscripcion | undefined => {
+  const guia = plan.guia?.numero ?? null;
   const suyas = inscripciones
-    .filter(({ planId }) => planId === plan.id)
+    .filter((una) => una.planId === plan.id || (guia !== null && guiaDe(una) === guia))
     .sort((una, otra) => otra.empezadoEn.localeCompare(una.empezadoEn));
   return suyas.find(estaViva) ?? suyas[0];
 };
 
 /**
- * Los planes: los que se siguen, el suyo por dentro; los demás, en su lista.
+ * Los planes: los que se siguen, el suyo por dentro; los de la casa, su ficha; los de otros, la
+ * lista donde se ofrecen.
  *
  * El mismo puede llegar dos veces, del catálogo y de lo guardado en el teléfono. Sin
- * conexión solo está lo segundo.
+ * conexión solo está lo segundo. Y uno de la casa que se sigue se guarda con otro identificador.
  */
 export function planesQueSeEncuentran(
   planes: readonly Plan[],
   inscripciones: readonly Inscripcion[],
 ): readonly Documento[] {
-  const sinRepetir = new Map(planes.map((plan) => [plan.id, plan]));
-  return [...sinRepetir.values()].map((plan) => {
-    const inscripcion = laDe(plan, inscripciones);
+  const sinRepetir = new Map(
+    planes.map((plan) => [plan.guia === undefined ? plan.id : `guia:${plan.guia.numero}`, plan]),
+  );
+  const conLaSuya = [...sinRepetir.values()].map((plan) => ({
+    plan,
+    inscripcion: laDe(plan, inscripciones),
+  }));
+  // Lo que se sigue, delante: entre cuarenta que se parecen, es el que casi siempre se busca.
+  const cuanto = (una: Inscripcion | undefined): number =>
+    una === undefined ? 2 : estaViva(una) ? 0 : 1;
+  conLaSuya.sort((uno, otro) => cuanto(uno.inscripcion) - cuanto(otro.inscripcion));
+  return conLaSuya.map(({ plan, inscripcion }) => {
     const destino: Destino =
       inscripcion === undefined
-        ? { a: 'modulo', modulo: 'planes' }
+        ? plan.guia === undefined
+          ? { a: 'modulo', modulo: 'planes' }
+          : {
+              a: 'registro',
+              tipo: 'user_reading_plans',
+              clave: claveDeLaFicha(plan.guia.numero),
+            }
         : {
             a: 'registro',
             tipo: 'reading_progress',

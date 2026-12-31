@@ -385,8 +385,8 @@ describe('lo enlazado', () => {
 
     it('la lectura del día se abre en la Biblia, y se vuelve al día', async () => {
       await abrir('planes');
+      await pulsar(/^Plan de prueba/);
       await pulsar(planes.empezar);
-      await pulsar(planes.leerElDia.replace('{{dia}}', '1'));
       await screen.findByText('Texto del día.');
       await pulsar('Juan 3:16');
       await screen.findByText(/El de antes/);

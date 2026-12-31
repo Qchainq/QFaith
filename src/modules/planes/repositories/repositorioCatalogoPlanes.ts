@@ -125,25 +125,6 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:reading_plan_days')).map(aDia);
   }
 
-  /** Cómo empiezan unos cuantos planes, sin traerlos enteros. */
-  async function primerosDias(
-    planIds: readonly string[],
-    cuantos: number,
-  ): Promise<ReadonlyMap<string, readonly DiaPlan[]>> {
-    if (planIds.length === 0) return new Map();
-    const respuesta = await rest.peticion<FilaDia>({
-      metodo: 'GET',
-      ruta:
-        `/reading_plan_days?plan_id=in.(${planIds.join(',')})&day_number=lte.${cuantos}` +
-        `&select=${COL_DIA}&order=day_number.asc`,
-    });
-    const porPlan = new Map<string, DiaPlan[]>();
-    for (const dia of (await exigir(respuesta, 'leer:reading_plan_days')).map(aDia)) {
-      porPlan.set(dia.planId, [...(porPlan.get(dia.planId) ?? []), dia]);
-    }
-    return porPlan;
-  }
-
   /** Varios planes de una vez, para acompañar una lista de inscripciones. */
   async function planesPorId(ids: readonly string[]): Promise<readonly Plan[]> {
     // Una lista vacía en `in.()` traería el catálogo entero.
@@ -155,7 +136,7 @@ export function crearRepositorioCatalogoPlanes(rest: ClienteRest) {
     return (await exigir(respuesta, 'leer:reading_plans')).map(aPlan);
   }
 
-  return { planes, dias, primerosDias, planesPorId };
+  return { planes, dias, planesPorId };
 }
 
 export type RepositorioCatalogoPlanes = ReturnType<typeof crearRepositorioCatalogoPlanes>;

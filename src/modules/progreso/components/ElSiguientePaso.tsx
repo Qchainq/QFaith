@@ -73,6 +73,13 @@ function comoSeDice(t: TFunction, paso: SiguientePaso): Dicho {
         titulo: t('semana.paso.lectura', { cita: tituloDeCapitulo(t, paso.va.pasaje) }),
         detalle: tiempoEnFrase(t, paso.va.minutos),
       };
+    case 'dia':
+      return {
+        icono: 'planes',
+        tono: 'oliva',
+        titulo: t('semana.paso.dia', { titulo: paso.dia.titulo }),
+        detalle: tiempoEnFrase(t, paso.dia.minutos),
+      };
     case 'persona': {
       const { persona, dice } = paso.quien;
       return {
@@ -112,9 +119,15 @@ export function ElSiguientePaso({
   const apilado = esLetraGrande(useWindowDimensions().fontScale);
   const { icono, tono, titulo, detalle } = comoSeDice(t, paso);
 
+  const accion = (): string => {
+    if (paso.que === 'elegir') return t('semana.paso.apuntar');
+    if (paso.que === 'dia') return t('semana.paso.ir.dia', { dia: paso.dia.numero });
+    return t(`semana.paso.ir.${paso.que}`);
+  };
   const ir = (): void => {
     if (paso.que === 'unoMas' || paso.que === 'empezar') alAbrirMeta(paso.contada.meta.id);
     else if (paso.que === 'lectura') alLeerDelPlan(paso.clave, paso.va.pasaje);
+    else if (paso.que === 'dia') alLeerDelPlan(paso.clave, null);
     else if (paso.que === 'persona') alAbrirPersona(paso.quien.persona.id);
     else if (paso.que === 'ponerMeta') alPonerMeta();
     else alApuntarPaso();
@@ -140,11 +153,7 @@ export function ElSiguientePaso({
             </Texto>
           </View>
         </View>
-        <Boton
-          compacto
-          etiqueta={t(paso.que === 'elegir' ? 'semana.paso.apuntar' : `semana.paso.ir.${paso.que}`)}
-          onPress={ir}
-        />
+        <Boton compacto etiqueta={accion()} onPress={ir} />
         {paso.que === 'elegir' ? null : (
           // El aire que trae el botón ya separa.
           <View style={{ marginTop: -espaciado.sm, marginBottom: -espaciado.sm }}>

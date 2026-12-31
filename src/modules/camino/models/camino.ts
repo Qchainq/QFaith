@@ -43,6 +43,8 @@ export interface LeeDelPlan extends ConMinutos {
   /** Por qué capítulo se sigue. `null`: se abre en su plan, que lleva un texto que leer antes. */
   readonly pasaje: Referencia | null;
   readonly aMedias: boolean;
+  /** Es un día de un plan guiado: también se piensa, se ora y se hace algo. */
+  readonly guiada: boolean;
   /** Lo que hay que marcar para darla por leída. */
   readonly renglon: Renglon;
 }

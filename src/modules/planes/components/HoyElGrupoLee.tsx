@@ -21,16 +21,19 @@ import { useTema } from '@shared/theme/ProveedorTema';
 import {
   useAvanceAlDia,
   useCambiarAnimo,
+  useDecirDelObjetivo,
   useElegirRitmo,
   useLecturasDelGrupo,
   useLoDeUnaLectura,
 } from '../hooks/useLecturaEnGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import type { PlanPorDentro } from '../hooks/usePlanes';
-import { comoAcabo, diaDeMirarla, dondeVaElGrupo } from '../models/grupo';
+import { comoAcabo, diaDeMirarla, dondeVaElGrupo, llegaronA } from '../models/grupo';
 import { animoConocido } from '../models/loDelGrupo';
 import type { DelGrupo } from '../models/planPropio';
+import { semanaDelGrupo, semanaDeLaLectura } from '../use-cases/guiaDelGrupo';
 import { MiSitioEnElGrupo } from './HoyDelGrupo';
+import { ObjetivoDelGrupo } from './ObjetivoDelGrupo';
 import { ElegirAnimo } from './QuienLaHaLeido';
 
 export interface PropsHoyElGrupoLee {
@@ -42,11 +45,12 @@ export interface PropsHoyElGrupoLee {
 }
 
 export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrupoLee) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colores, espaciado } = useTema();
   const frases = useFrasesDelGrupo(hoy);
   const ritmo = useElegirRitmo();
   const animar = useCambiarAnimo();
+  const decir = useDecirDelObjetivo();
   // Aquí se marca y se deja un ánimo: llega al grupo ahora, y no cuando toque la copia.
   useAvanceAlDia();
 
@@ -54,7 +58,8 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
   const { id: inscripcionId, estado } = inscripcion;
   const lecturas = inscripcion.propio?.lecturas ?? [];
   const donde = dondeVaElGrupo({ ...grupo, lecturas }, hoy);
-  const grande = frases.enGrande(lecturas, donde);
+  const leen = { lecturas, guia: inscripcion.propio?.guia ?? null };
+  const grande = frases.enGrande(leen, donde);
 
   // Al mirarla se pone al día lo que haya cambiado quien la organiza: un descanso, o el final.
   const ficha = useLecturasDelGrupo().datos?.lecturas.find(({ id }) => id === grupo.id) ?? null;
@@ -93,8 +98,21 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
           count: hanLeido.length,
           nombres: frases.nombres(hanLeido),
         });
+  // En uno guiado ya sale con su semana, más abajo.
+  const semana =
+    ficha === null || cerrada || ficha.guia !== null || donde.clase === 'porEmpezar'
+      ? null
+      : semanaDelGrupo(
+          ficha,
+          semanaDeLaLectura(ficha, Math.max(1, llegaronA(donde))),
+          i18n.language,
+        );
   const descanso = cerrada ? null : (grande?.descanso ?? null);
-  const fallo = falloDeLoUltimo([ritmo, 'errores.cambio'], [animar, 'errores.cambio']);
+  const fallo = falloDeLoUltimo(
+    [ritmo, 'errores.cambio'],
+    [animar, 'errores.cambio'],
+    [decir, 'errores.cambio'],
+  );
   return (
     <>
       <TarjetaPulsable
@@ -134,8 +152,9 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
       {/* Quien va a su ritmo ya lo ha dicho, y aquí está su lectura. Cómo volver, en el grupo. */}
       {cerrada || estado !== 'active' || grupo.aMiRitmo === true ? null : (
         <MiSitioEnElGrupo
-          lecturas={lecturas}
+          leen={leen}
           donde={donde}
+          hoy={hoy}
           mio={{
             actual: recorrido.actual,
             leidas: new Set(
@@ -147,6 +166,26 @@ export function HoyElGrupoLee({ plan, grupo, hoy, alAbrirGrupo }: PropsHoyElGrup
           trabajando={ritmo.isPending}
           alIrConElGrupo={(conElGrupo) => ritmo.mutate({ inscripcionId, conElGrupo })}
           alSeguirAMiRitmo={() => ritmo.mutate({ inscripcionId, conElGrupo: null })}
+        />
+      )}
+      {semana === null || estado !== 'active' ? null : (
+        <ObjetivoDelGrupo
+          semana={semana}
+          hoy={hoy}
+          mio={{
+            cumplido: (inscripcion.objetivos ?? []).includes(semana.cual),
+            comparto: grupo.comparto,
+            alMarcar: (cumplido) => {
+              if (decir.isPending) return;
+              decir.mutate({
+                inscripcionId,
+                semana: semana.cual,
+                cumplido,
+                loVeEl: grupo.comparto ? grupo.id : null,
+              });
+            },
+          }}
+          hanCumplido={deHoy ? (lo.datos?.hanCumplido ?? []) : []}
         />
       )}
       {fallo === null ? null : (

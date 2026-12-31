@@ -117,13 +117,15 @@ function leer(hay: LoQueHayHoy): Lee {
       que: 'lee',
       origen: 'plan',
       ...comun(hay, `lee:${renglon.id}`, renglon.hecho === true),
-      // De la que lleva su propio texto no se sabe cuánto es, y no se inventa.
-      minutos: va?.minutos ?? 0,
+      // De la que lleva su propio texto no se sabe cuánto es, y no se inventa. Un plan guiado sí
+      // dice cuánto pide cada día.
+      minutos: renglon.guiada ?? va?.minutos ?? 0,
       lecturaId: renglon.id,
       titulo: renglon.titulo,
       plan: renglon.deQue ?? '',
       pasaje: va?.pasaje ?? null,
       aMedias: va?.aMedias === true,
+      guiada: renglon.guiada !== undefined,
       renglon,
     };
   }
@@ -139,9 +141,17 @@ function leer(hay: LoQueHayHoy): Lee {
 
 // ── Orar y reflexionar ───────────────────────────────────────────────────
 
-const orar = (hay: LoQueHayHoy): Ora => ({
+/** Lo que hoy se lee es un día guiado, que ya trae qué pensar y qué orar. */
+const esUnDiaGuiado = (lee: Lee | undefined): boolean => lee?.origen === 'plan' && lee.guiada;
+
+const orar = (hay: LoQueHayHoy, lee: Lee | undefined): Ora => ({
   que: 'ora',
-  ...comun(hay, claveDeComoEsta('ora', hay.estado), hay.acompanado),
+  ...comun(
+    hay,
+    claveDeComoEsta('ora', hay.estado),
+    // Con el día guiado ya se oró. Si ha dicho cómo está, queda orar por eso.
+    hay.acompanado || (hay.estado === null && esUnDiaGuiado(lee) && lee?.hecho === true),
+  ),
   minutos: minutosDeOrar(hay.ritmo),
   tema: hay.estado === null ? temaDelDia(diaDeLaSemanaDe(hay.hoy)) : 'comoEstas',
   momentos: MOMENTOS_DE[hay.ritmo],
@@ -339,6 +349,8 @@ function loDemas(
   hay: LoQueHayHoy,
   caben: number,
   reflexiona: Reflexiona | undefined,
+  /** Su lectura de hoy ya trae qué pensar: pedírselo otra vez sería repetir. */
+  yaReflexiona: boolean,
 ): readonly Paso[] {
   const atiende = hay.pasos.includes('atiende');
   const deAgenda = atiende ? deLaAgenda(hay) : undefined;
@@ -356,7 +368,9 @@ function loDemas(
     ...(atiende && hay.leToca !== null
       ? [{ motivo: 'leToca' as const, paso: acercarse(hay, hay.leToca) }]
       : []),
-    ...(reflexiona === undefined ? [] : [{ motivo: 'reflexiona' as const, paso: reflexiona }]),
+    ...(reflexiona === undefined || (yaReflexiona && estaPendiente(reflexiona))
+      ? []
+      : [{ motivo: 'reflexiona' as const, paso: reflexiona }]),
   ];
   return [...propuestos]
     .sort((uno, otro) => rango(uno) - rango(otro))
@@ -394,10 +408,13 @@ export function prepararCamino(todo: LoQueHayHoy): CaminoDeHoy {
   const hay = { ...todo, metas: lasDeAhora(todo.metas, todo.hoy) };
   const quiere = (cual: PasoElegible): boolean => hay.pasos.includes(cual);
   const lee = quiere('lee') ? leer(hay) : undefined;
-  const ora = quiere('ora') ? orar(hay) : undefined;
+  const ora = quiere('ora') ? orar(hay, lee) : undefined;
   const conDios = [lee, ora].filter((paso) => paso !== undefined);
   const reflexiona = quiere('reflexiona') ? reflexionar(hay, lee) : undefined;
-  const puestos = [...conDios, ...loDemas(hay, MAXIMO_DE_PASOS - conDios.length, reflexiona)]
+  const puestos = [
+    ...conDios,
+    ...loDemas(hay, MAXIMO_DE_PASOS - conDios.length, reflexiona, esUnDiaGuiado(lee)),
+  ]
     .sort((uno, otro) => EN_SU_ORDEN.indexOf(uno.que) - EN_SU_ORDEN.indexOf(otro.que))
     .map((paso): Paso => {
       const meta = metaDelPaso(paso, hay.metas, hay.quienes);

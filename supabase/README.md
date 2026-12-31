@@ -15,7 +15,6 @@ añadirse ninguna.**
 | `esquema-completo.sql` | Generado. Todas las migraciones concatenadas, para una base **vacía**. Regenerar con `npm run sql:combinar`. |
 | `migraciones-pendientes.sql` | Generado. Solo de una migración en adelante, para una base que ya tiene parte aplicada. Regenerar con `npm run sql:pendientes 0006`. |
 | `biblia/` | La Reina-Valera 1909 y lo que la carga. Los pasos, en [`docs/poner-la-biblia.md`](../docs/poner-la-biblia.md). |
-| `planes/` | Los 18 planes de lectura, en español y en inglés, y lo que los carga. Se puede repetir. Los pasos, en [`docs/poner-los-planes.md`](../docs/poner-los-planes.md). |
 | `correos/` | Plantillas para pegar en el panel de Supabase. |
 | `tests/00_sustituto_auth.sql` | Sustituto local del esquema `auth`. Solo para PostgreSQL local: **nunca se aplica a un proyecto real.** |
 | `tests/01_…` en adelante | Baterías de aislamiento, eliminación de cuenta, papelera, dispositivos retirados, compartir en la iglesia, dejar de recibir y leer en grupo, entre otras. |
@@ -34,9 +33,14 @@ select version from public.schema_migrations order by version;
   `npm run sql:pendientes 0006` produce `migraciones-pendientes.sql` con la
   0006 en adelante.
 
-Cada archivo se ejecuta **una sola vez**. Las migraciones no son idempotentes
-—los `create type` y los `create policy` no admiten `if not exists`—, así que
-volver a pegar algo ya aplicado falla en la primera sentencia repetida:
+`migraciones-pendientes.sql` mira cada migración antes de aplicarla y se salta la
+que ya está puesta: quien pegó la entrega anterior puede pegar la nueva sin
+regenerar nada. Si están todas, lo dice y no toca nada.
+
+Con `esquema-completo.sql`, o con el archivo de una migración suelta, es distinto:
+se ejecutan **una sola vez**. Las migraciones no son idempotentes —los
+`create type` y los `create policy` no admiten `if not exists`—, así que volver a
+pegar algo ya aplicado falla en la primera sentencia repetida:
 
 ```
 ERROR: 42710: type "account_status" already exists
@@ -70,13 +74,15 @@ poner: no las toques a mano, porque al ponerse al día desharía el cambio.
 
 ## Escribir un plan de lectura
 
-Los que trae la aplicación están en [`planes/cargar-planes.sql`](planes/cargar-planes.sql), y ahí
-se añaden y se corrigen: el archivo explica cómo, y
-`src/shared/services/contenido/__tests__/planesPublicados.test.ts` los vigila. Cómo se publican
-está en [`docs/poner-los-planes.md`](../docs/poner-los-planes.md). Lo de abajo es cómo quedan en la
-base.
+**Los que trae la aplicación no están aquí.** Van dentro de ella, en
+[`src/modules/planes/contenido/`](../src/modules/planes/contenido): funcionan sin conexión, y el
+servidor no sabe cuál sigue nadie. Los vigila
+`src/modules/planes/__tests__/contenidoDeLosPlanes.test.ts`. No hay que cargar nada.
 
-Las lecturas de cada día van en `reading_plan_days.bible_references`:
+Si cargaste los dieciocho de antes, déjalos donde están. Quien siga alguno lo lee ya de la
+aplicación, y una versión que no se haya actualizado todavía los necesita.
+
+Lo de abajo es para los planes de una iglesia, que sí se guardan en la base. Las lecturas de cada día van en `reading_plan_days.bible_references`:
 
 ```json
 [{ "libro": "MAT", "capitulo": 6, "versiculoInicial": 25, "versiculoFinal": 34 }]

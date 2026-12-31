@@ -12,8 +12,9 @@ import { fechaLegible } from '@shared/i18n/fechas';
 import { nombreDeLibro } from '@shared/services/contenido/referencia';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { comoAcabo, librosDelGrupo, llegaronA, type DondeVaElGrupo } from '../models/grupo';
-import { capitulosDelLibro, textoDeLectura } from '../models/lectura';
+import { capitulosDelLibro } from '../models/lectura';
 import type { LecturaDelGrupo } from '../models/loDelGrupo';
 
 /** Con más, la lista ocuparía media pantalla. */
@@ -21,6 +22,7 @@ const CABEN = 12;
 
 export interface PropsFinalDelGrupo {
   readonly lectura: LecturaDelGrupo;
+  readonly hoy: string;
   /** Hasta dónde llegó. No siempre es el final: puede cerrarla antes quien la organiza. */
   readonly donde: DondeVaElGrupo;
   /** La que me toca a mí, si mi plan sigue en marcha. */
@@ -31,6 +33,7 @@ export interface PropsFinalDelGrupo {
 
 export function FinalDelGrupo({
   lectura,
+  hoy,
   donde,
   actual,
   alSeguir,
@@ -38,6 +41,7 @@ export function FinalDelGrupo({
 }: PropsFinalDelGrupo) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
+  const frases = useFrasesDelGrupo(hoy);
   const { lecturas, empieza } = lectura;
   const como = comoAcabo(lecturas, donde);
   // Solo los que se leyeron enteros.
@@ -77,9 +81,7 @@ export function FinalDelGrupo({
         {actual === null ? null : (
           <>
             <Texto nivel="nota" tono="secundario" style={{ textAlign: 'center' }}>
-              {t('planes.grupo.final.tuPlan', {
-                lectura: textoDeLectura(t, lecturas[actual - 1] ?? ''),
-              })}
+              {t('planes.grupo.final.tuPlan', { lectura: frases.enFrase(lectura, actual) })}
             </Texto>
             <Boton etiqueta={t('planes.grupo.final.seguir')} onPress={() => alSeguir(actual)} />
           </>

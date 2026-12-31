@@ -3,10 +3,12 @@
 // No es de ningún módulo, porque tiene de todos. Restaurar no vuelve a cifrar
 // ni a guardar nada: solo quita la marca de borrado, así que lo que vuelve es
 // exactamente lo que había.
+import { z } from 'zod';
+
 import { DIAS_DE_PAPELERA, type AlmacenLocal, type RegistroLocal } from '@shared/database/tipos';
 import { obtenerVigente } from '@shared/database/lecturaVigente';
 import { diaDe } from '@shared/i18n/fechas';
-import type { LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
+import { abrirContenido, type LlaveDeContenido } from '@shared/services/contenido/abrirContenido';
 import {
   esTipoDeContenido,
   TIPO_DEL_DUENO,
@@ -221,15 +223,34 @@ const ocupaSuSitio = (tipo: TipoContenido, { metadatos }: RegistroLocal): boolea
   // Un plan terminado o abandonado no impide tener otro en marcha.
   tipo !== 'user_reading_plans' || metadatos.status === 'active' || metadatos.status === 'paused';
 
+/** Cuál de los de la aplicación es. `null` si es de los suyos, o si se lee con un grupo. */
+function guiaDelPlan(llave: LlaveDeContenido, { id, sobre }: RegistroLocal): number | null {
+  const abierto = abrirContenido(llave, { tipo: 'user_reading_plans', id, sobre });
+  const { data } = z
+    .object({ guia: z.number(), grupo: z.null().optional() })
+    .safeParse(abierto.legible ? abierto.contenido : null);
+  return data?.guia ?? null;
+}
+
 async function yaHayOtroIgual(
-  almacen: AlmacenLocal,
+  dependencias: LlaveDeContenido & Pick<DependenciasPapelera, 'almacen'>,
   tipo: TipoContenido,
   registro: RegistroLocal,
 ): Promise<boolean> {
   const campos = NO_SE_REPITE[tipo];
   if (campos === undefined || !ocupaSuSitio(tipo, registro)) return false;
-  // De los hechos a medida se puede tener cuantos se quiera: ninguno es el mismo que otro.
-  if (tipo === 'user_reading_plans' && (registro.metadatos.plan_id ?? null) === null) return false;
+  const { almacen } = dependencias;
+  if (tipo === 'user_reading_plans' && (registro.metadatos.plan_id ?? null) === null) {
+    // De los hechos a medida se puede tener cuantos se quiera: ninguno es el mismo que otro.
+    // De uno de los que trae la aplicación, uno en marcha.
+    const cual = guiaDelPlan(dependencias, registro);
+    return (
+      cual !== null &&
+      (await almacen.listar(tipo)).some(
+        (otro) => ocupaSuSitio(tipo, otro) && guiaDelPlan(dependencias, otro) === cual,
+      )
+    );
+  }
   // Un capítulo se lee más de una vez: solo sobra la marca del mismo día.
   const esCapituloLeido =
     tipo === 'bible_bookmarks' && (registro.metadatos.verse_number ?? null) === null;
@@ -270,7 +291,7 @@ export async function restaurar(
   const { motor, almacen } = dependencias;
   const registro = await almacen.obtener(tipo, id);
   if (registro === null || registro.eliminadoEn === null) return 'yaNoEsta';
-  if (await yaHayOtroIgual(almacen, tipo, registro)) return 'yaExiste';
+  if (await yaHayOtroIgual(dependencias, tipo, registro)) return 'yaExiste';
 
   await motor.registrarRestauracionLocal(tipo, id);
 

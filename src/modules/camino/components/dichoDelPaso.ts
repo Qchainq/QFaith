@@ -90,7 +90,7 @@ function detalleDe(t: TFunction, paso: Paso, legible: (hora: string) => string):
 function iconoDe(paso: Paso): NombreIcono {
   switch (paso.que) {
     case 'lee':
-      return 'biblia';
+      return paso.origen === 'plan' && paso.guiada ? 'planes' : 'biblia';
     case 'ora':
       return 'oracion';
     case 'reflexiona':

@@ -16,7 +16,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { voyConElGrupo, type DondeVaElGrupo } from '../models/grupo';
-import { textoDeLectura } from '../models/lectura';
+import type { LoQueSeLee } from '../use-cases/guiaDelGrupo';
 
 /** Por dónde va quien mira. */
 export interface MiSitio {
@@ -26,7 +26,7 @@ export interface MiSitio {
 }
 
 export interface PropsHoyDelGrupo {
-  readonly lecturas: readonly string[];
+  readonly leen: LoQueSeLee;
   readonly donde: DondeVaElGrupo;
   readonly hoy: string;
   /** Las que ha leído quien mira. */
@@ -35,10 +35,10 @@ export interface PropsHoyDelGrupo {
 }
 
 /** La lectura del grupo, en grande. Cuando ya ha terminado no hay ninguna. */
-export function HoyDelGrupo({ lecturas, donde, hoy, leidas, alAbrir }: PropsHoyDelGrupo) {
+export function HoyDelGrupo({ leen, donde, hoy, leidas, alAbrir }: PropsHoyDelGrupo) {
   const { t } = useTranslation();
   const frases = useFrasesDelGrupo(hoy);
-  const grande = frases.enGrande(lecturas, donde);
+  const grande = frases.enGrande(leen, donde);
   if (grande === null) return null;
   return (
     <>
@@ -56,9 +56,10 @@ export function HoyDelGrupo({ lecturas, donde, hoy, leidas, alAbrir }: PropsHoyD
 }
 
 export interface PropsMiSitioEnElGrupo {
-  readonly lecturas: readonly string[];
+  readonly leen: LoQueSeLee;
   readonly donde: DondeVaElGrupo;
   readonly mio: MiSitio;
+  readonly hoy: string;
   /** Ya se ha dicho que se sigue a otro ritmo: no se pregunta otra vez. */
   readonly aMiRitmo?: boolean;
   readonly trabajando: boolean;
@@ -75,9 +76,10 @@ export interface PropsMiSitioEnElGrupo {
  * grupo; el mismo recuadro cada día sería recordarle que va por otro sitio.
  */
 export function MiSitioEnElGrupo({
-  lecturas,
+  leen,
   donde,
   mio,
+  hoy,
   aMiRitmo = false,
   trabajando,
   alIrConElGrupo,
@@ -86,13 +88,12 @@ export function MiSitioEnElGrupo({
 }: PropsMiSitioEnElGrupo) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
+  const frases = useFrasesDelGrupo(hoy);
   const { actual } = mio;
   // Antes de empezar no hay dónde ir, y quien ya ha acabado no va por ninguna.
   if (donde.clase === 'terminado' || donde.clase === 'porEmpezar' || actual === null) return null;
   if (voyConElGrupo(donde, mio)) return null;
-  const vas = t('planes.grupo.miSitio.vas', {
-    lectura: textoDeLectura(t, lecturas[actual - 1] ?? ''),
-  });
+  const vas = t('planes.grupo.miSitio.vas', { lectura: frases.enFrase(leen, actual) });
   if (aMiRitmo) {
     return (
       <View style={{ gap: espaciado.xs }}>

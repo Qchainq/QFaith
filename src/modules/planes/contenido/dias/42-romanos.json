@@ -1,0 +1,473 @@
+[
+  {
+    "leer": ["ROM 1", "HAB 2:1-4", "PSA 19", "JER 2:4-13"],
+    "corto": "ROM 1:11-17",
+    "hondo": ["PSA 106:13-23"],
+    "abre": "biblia",
+    "es": {
+      "titulo": "Una carta para Roma",
+      "texto": "Pablo escribe a una iglesia que todavía no ha visitado. Quiere animarla, y que ella lo anime a él. La frase que sostiene la carta está en los versículos 16 y 17, y la toma de Habacuc, que esperaba una respuesta desde su torre. Después viene una página oscura con un hilo claro: tres veces la gente cambia algo, y tres veces Dios los deja con lo que eligieron. Las líneas sobre la sexualidad no todos los cristianos las entienden igual, y se han usado para herir a personas. Vale la pena leer hasta el final. La lista sigue con envidia, chismes y soberbia, y el capítulo 2 se volverá hacia quien venía leyendo y diciendo que sí con la cabeza.",
+      "preguntas": [
+        "¿Qué espera Pablo dar en Roma, y qué espera recibir?",
+        "¿Qué cambia la gente en los versículos 21 a 26, y en qué se parece a las cisternas de Jeremías?",
+        "De la lista del final, ¿qué palabra podría estar hablando de ti?",
+        "¿Qué has dejado de agradecer, y qué ocupó ese sitio?"
+      ],
+      "oracion": "Dios, hablo de ti más de lo que te conozco. Perdona las veces que leí esta página pensando en otros. Dame hambre de buenas noticias, y enséñame a dar gracias por lo que tengo delante. Amén.",
+      "accion": "Lee en voz alta los versículos 1 a 17, como si la carta acabara de llegar a tu casa, y marca cada vez que aparece la palabra evangelio."
+    },
+    "en": {
+      "titulo": "A letter to Rome",
+      "texto": "Paul is writing to a church he hasn’t visited yet. He wants to encourage it, and to be encouraged by it. The sentence that holds up the letter is in verses 16 and 17, and he takes it from Habakkuk, who waited for an answer on his watchtower. Then comes a dark page with a clear thread: three times people exchange something, and three times God leaves them with what they chose. Christians don’t all understand the lines about sexuality in the same way, and they’ve been used to hurt people. It’s worth reading to the end. The list goes on to envy, gossip and pride, and chapter 2 is about to turn to the reader who has been nodding along.",
+      "preguntas": [
+        "What does Paul hope to give in Rome, and what does he hope to receive?",
+        "What do people exchange in verses 21 to 26, and how is it like Jeremiah’s broken cisterns?",
+        "In the list at the end, which word could be talking about you?",
+        "What have you stopped being thankful for, and what took its place?"
+      ],
+      "oracion": "God, I talk about you more than I know you. Forgive me for the times I read this page with other people in mind. Give me a hunger for good news, and teach me to be thankful for what’s in front of me. Amen.",
+      "accion": "Read verses 1 to 17 out loud, as if the letter had just arrived at your house, and mark every time the word gospel appears."
+    }
+  },
+  {
+    "leer": ["ROM 2", "DEU 10:12-22", "MAT 7:1-5", "JON 4"],
+    "corto": "ROM 2:1-4",
+    "hondo": ["2SA 12:1-9", "JER 9:23-26"],
+    "cuidado": "ayuda",
+    "es": {
+      "titulo": "El dedo que se da la vuelta",
+      "texto": "Hasta aquí era fácil asentir. De pronto Pablo habla de tú, y a quien juzga. Es lo que hizo Natán con David: contarle la historia de otro hasta que se vio dentro. Después discute con un maestro judío que enseña bien y vive de otra manera. No es un retrato de los judíos, que son su propia gente. Habla desde dentro, como Moisés y Jeremías, que ya pedían un cambio en el corazón y no solo en el cuerpo. Dios no tiene favoritos, y eso alcanza a todos. En medio de tanta seriedad hay una frase suave: lo que nos lleva a cambiar es su bondad. Jonás sabía que Dios era así de bueno, y justo por eso se enojó.",
+      "preguntas": [
+        "¿Qué hace quien juzga en los versículos 1 a 5, y qué no ve de sí?",
+        "¿Dónde encuentras en Deuteronomio 10 lo que Pablo dice del corazón y de los favoritos?",
+        "¿Por qué se enoja Jonás, y en qué parte lo entiendes?",
+        "¿A quién juzgas deprisa por algo que también te pasa a ti?"
+      ],
+      "oracion": "Dios, tu bondad me deja sin excusas. Tú ves lo que digo y lo que hago cuando nadie mira. No quiero usar tu Palabra como un dedo que apunta. Empieza por mi ojo, que la viga es mía. Amén.",
+      "accion": "Cuando hoy te venga a la boca un juicio sobre alguien, cállatelo y di en su lugar algo bueno y cierto de esa persona."
+    },
+    "en": {
+      "titulo": "The finger turns around",
+      "texto": "Up to here it was easy to agree. Suddenly Paul says you, and he says it to the one who judges. It’s what Nathan did with David: he told him someone else’s story until David saw himself in it. Then Paul argues with a Jewish teacher who teaches well and lives another way. This isn’t a portrait of the Jews, who are his own people. He speaks from the inside, like Moses and Jeremiah, who were already asking for a change in the heart and not only in the body. God has no favorites, and that covers everyone. In the middle of so much seriousness there’s a gentle line: what leads us to change is his kindness. Jonah knew God was that kind, and that’s exactly why he got angry.",
+      "preguntas": [
+        "What does the one who judges do in verses 1 to 5, and what don’t they see in themselves?",
+        "Where in Deuteronomy 10 do you find what Paul says about the heart and about favorites?",
+        "Why does Jonah get angry, and at what point do you understand him?",
+        "Who do you judge quickly for something that happens to you too?"
+      ],
+      "oracion": "God, your kindness leaves me without excuses. You see what I say and what I do when no one is looking. I don’t want to use your Word as a pointing finger. Start with my eye, because the log is mine. Amen.",
+      "accion": "When a judgment about someone comes to your lips today, keep it to yourself and say something good and true about that person instead."
+    }
+  },
+  {
+    "leer": ["ROM 3", "PSA 14", "ISA 59:1-15", "PSA 36", "LUK 18:9-14"],
+    "corto": "ROM 3:21-26",
+    "hondo": ["PSA 143"],
+    "es": {
+      "titulo": "Pero ahora",
+      "texto": "Pablo cierra su acusación con una cadena de frases tomadas de los Salmos y de Isaías. En su sitio original son lamentos por la injusticia; él las junta para que nadie quede fuera, ni los judíos ni los demás pueblos. Se hace el silencio. Y en el versículo 21 dos palabras giran la carta entera: pero ahora. La justicia de Dios, que daba miedo, llega como regalo. Pablo lo cuenta con tres escenas que sus lectores conocían: un tribunal que absuelve, alguien por quien se paga para que quede libre, y un altar. El recaudador de la parábola vuelve así a su casa, sin nada que enseñar y con todo resuelto. Por eso Pablo pregunta dónde queda el orgullo. No le queda sitio.",
+      "preguntas": [
+        "¿Qué partes del cuerpo nombran los versículos 13 a 18, y qué cuentan todas juntas?",
+        "¿Qué palabras se repiten en los versículos 21 a 26, y qué dicen de Dios?",
+        "¿Qué cuenta de sí cada uno de los dos que suben a orar en Lucas 18?",
+        "¿De qué sueles presumir por dentro, aunque nadie te oiga?"
+      ],
+      "oracion": "Dios justo, me quedo sin argumentos y descubro que no pasa nada. Gracias porque la última palabra no la tuvo mi culpa, sino lo que Jesús hizo. Que hoy camine sin presumir y sin esconderme. Amén.",
+      "accion": "Resume estos tres capítulos en tres frases tuyas, una por capítulo, y cuéntaselas a alguien en un audio o en persona."
+    },
+    "en": {
+      "titulo": "But now",
+      "texto": "Paul closes his accusation with a chain of lines taken from the Psalms and Isaiah. In their original place they’re laments over injustice; he brings them together so that no one is left out, neither the Jews nor the other nations. Everything goes quiet. And in verse 21 two words turn the whole letter: but now. God’s righteousness, which sounded frightening, arrives as a gift. Paul tells it with three scenes his readers knew: a court that acquits, someone whose freedom is paid for, and an altar. The tax collector in the parable goes home that way, with nothing to show and everything settled. So Paul asks where that leaves boasting. There’s no room left for it.",
+      "preguntas": [
+        "Which parts of the body do verses 13 to 18 name, and what do they say all together?",
+        "What words are repeated in verses 21 to 26, and what do they say about God?",
+        "What does each of the two who go up to pray in Luke 18 say about himself?",
+        "What do you tend to boast about inside, even if no one hears you?"
+      ],
+      "oracion": "God of justice, I run out of arguments and find that it’s all right. Thank you that the last word didn’t belong to my guilt, but to what Jesus did. Today let me walk without boasting and without hiding. Amen.",
+      "accion": "Sum up these three chapters in three sentences of your own, one per chapter, and tell them to someone in a voice message or in person."
+    }
+  },
+  {
+    "leer": ["ROM 4", "GEN 15", "GEN 17:1-14", "PSA 32"],
+    "corto": "ROM 4:18-25",
+    "hondo": ["GEN 17:15-22", "GEN 18:9-15"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Contar estrellas",
+      "texto": "Para probar lo que acaba de decir, Pablo llama a dos testigos, Abraham y David. Una palabra de cuentas vuelve en casi la mitad de los versículos: contar, anotar a favor de alguien. A Abraham se le contó la fe. La pregunta clave es cuándo. Eso está en Génesis 15, y la circuncisión llega en el 17: primero la confianza, después la señal. Así puede ser padre de los judíos que creen y de quienes vienen de fuera. Y no fue una confianza sin grietas; en Génesis 15 pregunta, se queja y pide pruebas. David trae la otra cara, lo que Dios decide no contar. Las estrellas eran demasiadas para contarlas. Las culpas sí se podían contar, y no se contaron.",
+      "preguntas": [
+        "¿Qué le pregunta Abram a Dios en Génesis 15, y cómo le responde Dios cada vez?",
+        "¿Por qué le importa tanto a Pablo el orden entre Génesis 15 y Génesis 17?",
+        "¿Qué le pasa a David cuando calla y qué le pasa cuando habla, según el salmo 32?",
+        "¿Qué esperas hoy sin ver todavía cómo podría llegar?"
+      ],
+      "oracion": "Dios de Abraham, creo y también pregunto. Gracias porque no llevas las cuentas como las llevo yo. Sácame a mirar el cielo cuando se me haga pequeña la esperanza, y quédate mientras espero. Amén.",
+      "accion": "Sal esta noche un momento, mira el cielo y cuéntale a Dios eso que esperas. Si está nublado, también vale."
+    },
+    "en": {
+      "titulo": "Counting stars",
+      "texto": "To prove what he has just said, Paul calls two witnesses, Abraham and David. A bookkeeping word comes back in almost half of the verses: to count, to credit to someone. Abraham’s faith was counted. The key question is when. That’s in Genesis 15, and circumcision comes in chapter 17: first the trust, then the sign. That’s how he can be father of the Jews who believe and of those who come from outside. And it wasn’t trust without cracks; in Genesis 15 he asks, complains and wants proof. David brings the other side, what God decides not to count. The stars were too many to count. The wrongs could be counted, and they weren’t.",
+      "preguntas": [
+        "What does Abram ask God in Genesis 15, and how does God answer each time?",
+        "Why does the order between Genesis 15 and Genesis 17 matter so much to Paul?",
+        "What happens to David when he keeps silent and when he speaks, according to Psalm 32?",
+        "What are you waiting for today without seeing yet how it could come?"
+      ],
+      "oracion": "God of Abraham, I believe and I also ask. Thank you for not keeping accounts the way I do. Take me outside to look at the sky when my hope gets small, and stay while I wait. Amen.",
+      "accion": "Step outside for a moment tonight, look at the sky and tell God what you’re waiting for. If it’s cloudy, that counts too."
+    }
+  },
+  {
+    "leer": ["ROM 5", "GEN 3", "ISA 53"],
+    "corto": "ROM 5:1-8",
+    "hondo": ["1CO 15:20-28"],
+    "es": {
+      "titulo": "Mucho más",
+      "texto": "El capítulo tiene dos mitades. En la primera Pablo dice cómo éramos cuando Dios nos quiso, y las palabras van subiendo: débiles, pecadores, enemigos. El amor no esperó a que mejoráramos. La cadena que va del sufrimiento a la esperanza cuenta lo que él ha visto en su vida; no dice que el dolor sea bueno ni que convenga quedarse en él. La segunda mitad compara a dos personas, Adán y Jesús. Uno abrió una herida que alcanzó a todos, y las iglesias explican de distintas maneras cómo nos llega. Fíjate, sobre todo, en cuál de los dos pesa más. La expresión mucho más vuelve cuatro veces, y siempre cae del lado del regalo.",
+      "preguntas": [
+        "¿Qué añade cada palabra con la que Pablo dice cómo éramos, en los versículos 6 a 10?",
+        "¿Qué se va rompiendo en Génesis 3, y qué carga sobre sí el siervo de Isaías 53?",
+        "¿Dónde dice Pablo mucho más, y qué compara cada vez?",
+        "¿Qué te sostuvo en un tiempo difícil, y qué quedó en ti después?"
+      ],
+      "oracion": "Padre, me quisiste antes de que yo diera un paso. Los días que fallo me cuesta creerlo. Derrama tu amor donde hoy hay vergüenza, y acompaña a quienes sufren sin entender para qué. Amén.",
+      "accion": "Haz algo bueno por alguien que no se lo espera y que no te lo va a poder devolver. Si pregunta por qué, di que porque sí."
+    },
+    "en": {
+      "titulo": "Much more",
+      "texto": "The chapter has two halves. In the first, Paul says what we were like when God loved us, and the words keep climbing: weak, sinners, enemies. Love didn’t wait for us to improve. The chain that goes from suffering to hope tells what he has seen in his own life; it doesn’t say that pain is good or that it’s best to stay in it. The second half compares two people, Adam and Jesus. One opened a wound that reached everyone, and churches explain in different ways how it comes to us. Notice, above all, which of the two weighs more. The words much more keep coming back, and they always land on the side of the gift.",
+      "preguntas": [
+        "What does each word add when Paul says what we were like, in verses 6 to 10?",
+        "What gets broken in Genesis 3, and what does the servant in Isaiah 53 take on himself?",
+        "Where does Paul say much more, and what does he compare each time?",
+        "What held you up in a hard time, and what stayed in you afterward?"
+      ],
+      "oracion": "Father, you loved me before I took a single step. On the days I fail I find it hard to believe. Pour your love where there’s shame today, and be with those who suffer without understanding why. Amen.",
+      "accion": "Do something good for someone who isn’t expecting it and won’t be able to pay you back. If they ask why, say just because."
+    }
+  },
+  {
+    "leer": ["ROM 6", "EXO 14:10-31", "JHN 8:31-36", "COL 3:1-11"],
+    "corto": "ROM 6:4-11",
+    "hondo": ["LUK 19:1-10"],
+    "es": {
+      "titulo": "Al otro lado del agua",
+      "texto": "Si la gracia lo cubre todo, ¿da igual cómo vivamos? Pablo contesta dos veces que de ninguna manera, y cada vez con una imagen. La primera es el bautismo. Las iglesias lo celebran de formas distintas, y todas encuentran aquí una vida que termina y otra que empieza. Israel conoció algo así junto al mar: antes de cruzar, hasta la esclavitud le parecía mejor que el miedo. La segunda imagen es justo esa, la de un esclavo que cambia de dueño, y Pablo casi pide perdón por usarla; dice que habla así para que se entienda. La pregunta de fondo es a quién le prestas las manos. Y mira cómo acaba: el pecado paga un sueldo. Dios no paga, regala.",
+      "preguntas": [
+        "¿Qué dos preguntas se hace Pablo en los versículos 1 y 15, y en qué se diferencian?",
+        "¿Por qué dice Israel que prefería Egipto, y qué le contesta Moisés?",
+        "¿A qué has prestado esta semana tus manos, tus ojos y tu lengua?",
+        "¿Qué orilla te cuesta dejar, aunque sabes que allí no había libertad?"
+      ],
+      "oracion": "Señor Jesús, hay cosas viejas que todavía me llaman por mi nombre. Gracias porque tu vida es más fuerte. Te presto hoy mis manos, mis ojos y mi lengua. Llévame a la otra orilla, paso a paso. Amén.",
+      "accion": "Ordena un cajón o el teléfono y quita algo que te lleva a donde no quieres volver. Si pesa mucho, busca ayuda: cuéntaselo a alguien de confianza."
+    },
+    "en": {
+      "titulo": "On the far side of the water",
+      "texto": "If grace covers everything, does it matter how we live? Twice Paul answers by no means, and each time with a picture. The first is baptism. Churches celebrate it in different ways, and all of them find here a life that ends and another that begins. Israel knew something like it beside the sea: before they crossed, even slavery looked better than fear. The second picture is that very one, a slave who changes masters, and Paul almost apologizes for using it; he says he’s putting it that way so it can be understood. The question underneath is who you lend your hands to. And look at how it ends: sin pays a wage. God doesn’t pay, he gives.",
+      "preguntas": [
+        "What two questions does Paul ask in verses 1 and 15, and how are they different?",
+        "Why does Israel say it preferred Egypt, and what does Moses answer?",
+        "What have you lent your hands, your eyes and your tongue to this week?",
+        "Which shore is hard for you to leave, even though you know there was no freedom there?"
+      ],
+      "oracion": "Lord Jesus, there are old things that still call me by name. Thank you that your life is stronger. Today I lend you my hands, my eyes and my tongue. Take me to the other shore, step by step. Amen.",
+      "accion": "Tidy a drawer or your phone and remove one thing that takes you back where you don’t want to go. If it weighs a lot, reach out: tell someone you trust."
+    }
+  },
+  {
+    "leer": ["ROM 7", "EXO 20:1-17", "MRK 14:27-42", "MRK 14:66-72"],
+    "corto": "ROM 7:18-25",
+    "hondo": ["PSA 40", "GEN 4:3-8"],
+    "es": {
+      "titulo": "Lo que quiero y no hago",
+      "texto": "De golpe la carta empieza a decir yo. ¿Quién habla? Unos piensan que Pablo recuerda su vida antes de Cristo; otros, que cuenta la lucha de cada día de quien ya cree; otros, que presta su voz a Israel o a cualquier ser humano. Hay cristianos muy serios en cada una de esas lecturas. Lo que casi nadie discute es que la ley sale bien parada: la llama santa, justa y buena. Es una luz que enseña el desorden del cuarto, pero no lo recoge. De los mandamientos elige el de no codiciar, que ocurre por dentro, donde nadie mira. Pedro conoce esta página: prometió con toda el alma, y esa misma noche lloró. El grito del final no se queda solo. Enseguida llega un gracias.",
+      "preguntas": [
+        "¿Qué dice Pablo de la ley en los versículos 7 a 14, y a quién le echa la culpa?",
+        "Lee en voz alta los versículos 15 a 24. ¿Qué te pasa por dentro al oír tantas veces yo?",
+        "¿Qué quería hacer Pedro aquella noche, y en qué momentos se va torciendo?",
+        "¿Qué bien quieres hacer y se te queda siempre a medias?"
+      ],
+      "oracion": "Señor, quiero y no hago, y a veces hago lo que no quiero. Hay días en que me canso de mí. Gracias porque no esperas a que me arregle para quedarte. Líbrame tú, y dame a alguien con quien hablar claro. Amén.",
+      "accion": "Cuéntale a alguien de confianza eso que se te repite, sin adornos y sin pedirle que te lo resuelva."
+    },
+    "en": {
+      "titulo": "What I want and don’t do",
+      "texto": "All at once the letter starts saying I. Who is speaking? Some think Paul is remembering his life before Christ; others, that he’s describing the daily struggle of a believer; others, that he lends his voice to Israel or to any human being. There are very serious Christians in each camp. What hardly anyone disputes is that the law comes out well: he calls it holy, just and good. It’s a light that shows the mess in the room but doesn’t pick it up. Of the commandments he chooses the one about coveting, which happens inside, where no one looks. Peter knows this page: he promised with all his soul, and that same night he wept. The cry at the end isn’t left alone. A thank you comes right after.",
+      "preguntas": [
+        "What does Paul say about the law in verses 7 to 14, and where does he put the blame?",
+        "Read verses 15 to 24 out loud. What happens inside you when you hear I so many times?",
+        "What did Peter want to do that night, and at what moments does it start to go wrong?",
+        "What good do you want to do that always ends up half done?"
+      ],
+      "oracion": "Lord, I want to and I don’t, and sometimes I do what I don’t want. There are days when I get tired of myself. Thank you for not waiting until I’m fixed to stay. Set me free, and give me someone I can speak plainly with. Amen.",
+      "accion": "Tell someone you trust about that thing that keeps repeating in you, plainly and without asking them to solve it."
+    }
+  },
+  {
+    "leer": ["ROM 8", "PSA 44", "EZK 37:1-14"],
+    "corto": "ROM 8:32-39",
+    "hondo": ["GAL 4:1-7"],
+    "abre": "diario",
+    "es": {
+      "titulo": "Nada nos puede separar",
+      "texto": "El capítulo empieza sin condena y termina sin separación, y en medio cabe la vida entera. El Espíritu, que en el 7 casi no aparecía, está ahora por todas partes. Pablo no esconde el dolor. La creación gime, nosotros gemimos y el Espíritu gime con nosotros: tres veces la misma palabra. Que las cosas ayuden a bien no significa que todas sean buenas, ni pide sonreír ante una pérdida. Habla también de predestinar, algo que las iglesias explican de maneras distintas; aquí está puesto para dar seguridad, no para asustar. Y al enumerar lo que no nos separa cita el salmo 44, donde gente fiel le grita a Dios que se despierte. Esa queja también cabe en la esperanza.",
+      "preguntas": [
+        "¿Qué hace el Espíritu aquí y en el valle de los huesos, y qué te hace más falta hoy?",
+        "¿Quién gime en los versículos 22 a 26, y qué espera cada uno?",
+        "¿Por qué crees que Pablo cita el salmo 44, y qué cambia cuando lo lees entero?",
+        "¿Qué has pensado alguna vez que te separaba de Dios, y dónde lo pondrías en su lista?"
+      ],
+      "oracion": "Abba, Padre, hoy no sé pedir bien. Que tu Espíritu diga lo que a mí no me sale. Te nombro lo que me da miedo perder. Nada de eso es más fuerte que tu amor. Déjame descansar ahí. Amén.",
+      "accion": "Escribe los versículos 38 y 39 a tu manera, cambiando la lista de Pablo por tus propios miedos, y déjala donde la veas mañana."
+    },
+    "en": {
+      "titulo": "Nothing can separate us",
+      "texto": "The chapter begins with no condemnation and ends with no separation, and a whole life fits in between. The Spirit, who hardly appeared in chapter 7, is now everywhere. Paul doesn’t hide the pain. Creation groans, we groan, and the Spirit groans with us: the same word three times. Things working for good doesn’t mean that all of them are good, and it doesn’t ask anyone to smile at a loss. He also speaks of predestining, which churches explain in different ways; here it’s meant to give assurance, not to frighten. And when he lists what can’t separate us he quotes Psalm 44, where faithful people shout at God to wake up. There’s room in hope for that complaint too.",
+      "preguntas": [
+        "What does the Spirit do here and in the valley of bones, and what do you need most today?",
+        "Who groans in verses 22 to 26, and what is each one waiting for?",
+        "Why do you think Paul quotes Psalm 44, and what changes when you read all of it?",
+        "What have you ever thought was separating you from God, and where would you put it in his list?"
+      ],
+      "oracion": "Abba, Father, today I don’t know how to ask well. Let your Spirit say what I can’t. I name to you what I’m afraid of losing. None of it is stronger than your love. Let me rest there. Amen.",
+      "accion": "Write verses 38 and 39 in your own way, trading Paul’s list for your own fears, and leave it where you can see it tomorrow."
+    }
+  },
+  {
+    "leer": ["ROM 9", "EXO 32:30-34", "EXO 33:12-23", "JER 18:1-10", "HOS 1"],
+    "corto": "ROM 9:1-5",
+    "hondo": ["GEN 25:19-28"],
+    "abre": "oracion",
+    "es": {
+      "titulo": "Una pena que no se quita",
+      "texto": "Después de la cima del capítulo 8 llega, sin aviso, una pena enorme. A Pablo le duele su propio pueblo, y lo perdería todo por él, como Moisés tras el becerro de oro. Antes de discutir nada enumera lo que Dios le dio a Israel; estas páginas no se pueden leer con desprecio. Luego pregunta si Dios ha fallado, y repasa la historia: Isaac, Jacob, el faraón, el alfarero. Unos cristianos entienden que habla de la elección de cada persona; otros, del papel de los pueblos en el plan de Dios. Ayuda mirar de dónde saca sus citas. A Moisés Dios le habla de misericordia, el alfarero de Jeremías rehace la vasija, y en Oseas un hijo llamado No mi pueblo acaba oyendo lo contrario.",
+      "preguntas": [
+        "¿Qué regalos de Dios a Israel enumera Pablo en los versículos 4 y 5, y con qué tono?",
+        "¿Qué piden Moisés y Pablo por su gente, y en qué se parecen?",
+        "¿Qué hace el alfarero de Jeremías 18 cuando se estropea la vasija, y cómo usa Pablo esa imagen?",
+        "¿Por quién llevas tú una pena parecida, y qué le dices a Dios de esa persona?"
+      ],
+      "oracion": "Dios de Abraham y de Sara, hay cosas de ti que no alcanzo a entender. Te traigo a la gente que quiero y que siento lejos. Guárdame de creerme mejor que nadie, y enséñame a confiar en tu misericordia. Amén.",
+      "accion": "Ora por alguien a quien quieres y que no cree como tú. Empieza por darle gracias a Dios por tres cosas buenas de esa persona."
+    },
+    "en": {
+      "titulo": "A sorrow that won’t lift",
+      "texto": "After the summit of chapter 8 comes, without warning, a huge sorrow. Paul aches for his own people, and he’d lose everything for them, like Moses after the golden calf. Before arguing anything he lists what God gave Israel; these pages can’t be read with contempt. Then he asks whether God has failed, and goes over the story: Isaac, Jacob, Pharaoh, the potter. Some Christians understand him to be speaking of each person’s election; others, of the role of peoples in God’s plan. It helps to look at where his quotes come from. God speaks to Moses about mercy, Jeremiah’s potter remakes the vessel, and in Hosea a son named Not my people ends up hearing the opposite.",
+      "preguntas": [
+        "What gifts to Israel does Paul list in verses 4 and 5, and in what tone?",
+        "What do Moses and Paul ask for their people, and how are they alike?",
+        "What does the potter in Jeremiah 18 do when the vessel is spoiled, and how does Paul use that picture?",
+        "Who do you carry a sorrow like that for, and what do you tell God about them?"
+      ],
+      "oracion": "God of Abraham and Sarah, there are things about you I can’t grasp. I bring you the people I love who feel far away. Keep me from thinking I’m better than anyone, and teach me to trust your mercy. Amen.",
+      "accion": "Pray for someone you love who doesn’t believe as you do. Begin by thanking God for three good things about that person."
+    }
+  },
+  {
+    "leer": ["ROM 10", "DEU 30:11-20", "ISA 52:7-15", "JOL 2:28-32", "ACT 8:26-40"],
+    "corto": "ROM 10:8-13",
+    "hondo": ["ISA 65:1-5"],
+    "es": {
+      "titulo": "Una palabra que está cerca",
+      "texto": "Casi todo el capítulo está tejido con citas: Moisés, Isaías, Joel y el salmo de los cielos que leíste el primer día. Pablo empieza orando por Israel y reconociendo su fervor. Luego toma unas palabras de Moisés sobre la ley, que no está en el cielo ni al otro lado del mar, y las lee pensando en Jesús: no hace falta subir ni bajar a buscarlo. Boca y corazón sostienen la parte central, y otra palabra abre la puerta de par en par: todo el que cree, todo el que llama. Después tira del hilo hacia atrás: para llamar, creer; para creer, oír; para oír, que alguien vaya. Felipe corrió hasta un carro en medio del desierto, y antes de explicar nada hizo una pregunta.",
+      "preguntas": [
+        "¿Qué quería decir Moisés en Deuteronomio 30, y qué hace Pablo con sus palabras?",
+        "¿Dónde aparecen todo y todos en Romanos 10, y a quién le abren la puerta?",
+        "¿Qué hace Felipe antes de ponerse a explicar, y qué le pide el viajero?",
+        "¿Quién te trajo a ti la buena noticia, y cómo llegó: con prisa, con cansancio, sin saberlo?"
+      ],
+      "oracion": "Señor, gracias porque no te escondiste lejos. Te digo con la boca lo que el corazón todavía va aprendiendo: tú eres el Señor. Bendice a quien caminó hasta mí con la noticia, y prepara mis pies. Amén.",
+      "accion": "Haz como Felipe: pregúntale a alguien por lo que está leyendo, viendo o viviendo, y escucha antes de contar nada tuyo."
+    },
+    "en": {
+      "titulo": "A word that is near",
+      "texto": "Almost the whole chapter is woven from quotes: Moses, Isaiah, Joel and the psalm about the heavens that you read on the first day. Paul begins by praying for Israel and acknowledging its zeal. Then he takes some words of Moses about the law, which isn’t in heaven or across the sea, and reads them with Jesus in mind: there’s no need to climb up or go down to find him. Mouth and heart hold up the central part, and another word throws the door wide open: everyone who believes, everyone who calls. Then he pulls the thread backward: to call, believe; to believe, hear; to hear, someone goes. Philip ran up to a chariot in the desert, and before explaining anything he asked a question.",
+      "preguntas": [
+        "What did Moses mean in Deuteronomy 30, and what does Paul do with his words?",
+        "Where do all and everyone appear in Romans 10, and who do they open the door to?",
+        "What does Philip do before he starts explaining, and what does the traveler ask of him?",
+        "Who brought you the good news, and how did they come: in a hurry, tired, without knowing it?"
+      ],
+      "oracion": "Lord, thank you for not hiding far away. I say with my mouth what my heart is still learning: you are Lord. Bless the one who walked all the way to me with the news, and get my feet ready. Amen.",
+      "accion": "Do what Philip did: ask someone about what they’re reading, watching or living through, and listen before you tell anything of your own."
+    }
+  },
+  {
+    "leer": ["ROM 11", "1KI 19:9-18", "ISA 40:12-31"],
+    "corto": "ROM 11:29-36",
+    "hondo": ["HOS 14"],
+    "es": {
+      "titulo": "La raíz que te sostiene",
+      "texto": "¿Ha rechazado Dios a su pueblo? Pablo dice que no, y se pone de ejemplo. Elías creía ser el último fiel, y quedaban siete mil. Luego dibuja un olivo y habla con los que no son judíos: son ramas injertadas, y no sostienen la raíz; la raíz los sostiene a ellos. Por eso les pide que no presuman. A lo largo de los siglos muchos cristianos han despreciado y dañado a los judíos, a veces con la Biblia en la mano. Este capítulo va en la dirección contraria. Que todo Israel será salvo se entiende de varias formas, y el propio Pablo habla de misterio. Cuando ya no puede explicar más, no cierra el argumento: se pone a adorar. Tres capítulos difíciles acaban en asombro.",
+      "preguntas": [
+        "¿Qué razones da Pablo para decir que Dios no ha rechazado a su pueblo?",
+        "¿Qué se les advierte a las ramas injertadas, y por qué haría falta decirlo?",
+        "¿En qué se equivocaba Elías al contar, y cuándo te pasa a ti algo así?",
+        "¿Qué has recibido del pueblo de Israel en tu manera de creer y de orar?"
+      ],
+      "oracion": "Qué hondo eres, Señor, y qué poco abarco. Gracias por el pueblo del que nació Jesús, por sus salmos y sus profetas. Perdona el desprecio que tantos le mostraron en tu nombre. Guárdame de presumir de lo que recibí. Amén.",
+      "accion": "Párate hoy junto a un árbol y da las gracias por tres personas que te han sostenido sin que se vieran, como las raíces."
+    },
+    "en": {
+      "titulo": "The root that holds you up",
+      "texto": "Has God rejected his people? Paul says no, and offers himself as an example. Elijah believed he was the last one faithful, and there were seven thousand left. Then Paul draws an olive tree and talks to those who aren’t Jews: they’re grafted branches, and they don’t hold up the root; the root holds them up. So he asks them not to boast. Over the centuries many Christians have despised and harmed Jewish people, sometimes with the Bible in hand. This chapter goes the opposite way. That all Israel is to be saved is understood in several ways, and Paul himself speaks of a mystery. When he can’t explain any further, he doesn’t close the argument: he worships. Three hard chapters end in wonder.",
+      "preguntas": [
+        "What reasons does Paul give for saying that God hasn’t rejected his people?",
+        "What are the grafted branches warned about, and why would it need saying?",
+        "How was Elijah’s count wrong, and when does something like that happen to you?",
+        "What have you received from the people of Israel in the way you believe and pray?"
+      ],
+      "oracion": "How deep you are, Lord, and how little I can take in. Thank you for the people Jesus was born from, for their psalms and their prophets. Forgive the contempt so many showed them in your name. Keep me from boasting about what I was given. Amen.",
+      "accion": "Stop beside a tree today and give thanks for three people who have held you up without being seen, the way roots do."
+    }
+  },
+  {
+    "leer": ["ROM 12", "MAT 5:38-48", "1CO 12:12-27", "PRO 25:21-22", "PSA 50:7-15", "LUK 14:7-14"],
+    "corto": "ROM 12:9-16",
+    "hondo": ["GEN 50:15-21", "MIC 6:6-8"],
+    "abre": "agenda",
+    "es": {
+      "titulo": "Y ahora, la vida de cada día",
+      "texto": "Un así que une once capítulos con los que quedan: como Dios tuvo misericordia, la respuesta es la vida entera. Al altar se llevaban animales; aquí se ofrece el propio cuerpo, vivo, con sus horarios y su cansancio. Luego viene una lluvia de consejos cortos en torno al amor sin fingir, y varios suenan a Jesús en el monte. Lo de no vengarse conviene leerlo con cuidado: no es callar un maltrato ni volver a donde te hacen daño. Pablo pone dos condiciones muy humanas para la paz, si se puede y en lo que dependa de ti. Las brasas sobre la cabeza vienen de Proverbios, y muchos ven en ellas el sonrojo que despierta una bondad inesperada.",
+      "preguntas": [
+        "¿Qué consejos de Romanos 12 te suenan a Mateo 5, y cuáles son nuevos?",
+        "¿Qué se dicen unas a otras las partes del cuerpo en 1 Corintios 12, y cuál has dicho tú?",
+        "¿Con quién te alegras de verdad cuando le va bien, y con quién te cuesta?",
+        "En esa relación difícil, ¿qué depende de ti y qué no depende de ti?"
+      ],
+      "oracion": "Dios de misericordia, te ofrezco este día tal como es: el trabajo, las prisas, la gente. Renueva mi manera de pensar. Que mi amor no sea teatro. Y donde me hicieron daño, dame paz y también prudencia. Amén.",
+      "accion": "Pon fecha en tu agenda para comer con alguien que no suele sentarse a tu mesa, y avísale hoy."
+    },
+    "en": {
+      "titulo": "And now, everyday life",
+      "texto": "One therefore joins eleven chapters to the ones that remain: since God has shown mercy, the response is a whole life. Animals used to be taken to the altar; here what is offered is your own body, alive, with its schedule and its tiredness. Then comes a shower of short sayings around love that isn’t faked, and several sound like Jesus on the mountain. The part about not taking revenge calls for care: it isn’t keeping quiet about abuse or going back to where you get hurt. Paul sets two very human conditions for peace, if it’s possible and as far as it depends on you. The coals on the head come from Proverbs, and many see in them the blush that unexpected kindness can bring.",
+      "preguntas": [
+        "Which sayings in Romans 12 remind you of Matthew 5, and which ones are new?",
+        "What do the parts of the body say to each other in 1 Corinthians 12, and which line have you said?",
+        "Who are you truly glad for when things go well for them, and who is it hard with?",
+        "In that difficult relationship, what depends on you and what doesn’t?"
+      ],
+      "oracion": "God of mercy, I offer you this day just as it is: the work, the rush, the people. Renew the way I think. Don’t let my love be an act. And where I was hurt, give me peace, and good sense too. Amen.",
+      "accion": "Put a date on your calendar to eat with someone who doesn’t usually sit at your table, and let them know today."
+    }
+  },
+  {
+    "leer": ["ROM 13", "EXO 1:8-21", "MRK 12:13-17", "MRK 12:28-34", "ACT 5:17-32", "LEV 19:9-18"],
+    "corto": "ROM 13:8-12",
+    "hondo": ["PSA 72:1-14", "JER 29:4-7"],
+    "es": {
+      "titulo": "Lo que debo a los demás",
+      "texto": "Pablo habla de las autoridades a gente que vive en la capital del imperio y paga impuestos. Unos cristianos leen aquí un deber general de respetar a quien gobierna. Otros subrayan que describe a la autoridad cuando protege el bien, y que no bendice cualquier orden. La Biblia guarda más de una escena: Jesús dice que se le devuelva a César su moneda, y las parteras de Egipto y los apóstoles no obedecen cuando les mandan matar o callar. El pasaje se ha usado para exigir obediencia ciega, y es bueno saberlo. De los impuestos Pablo salta a la única deuda que nunca se termina de pagar, el amor. Y acaba de madrugada: ya clarea, y toca vestirse.",
+      "preguntas": [
+        "¿Para qué está la autoridad según los versículos 3 y 4, y qué hace el faraón en Éxodo 1?",
+        "¿Qué contesta Jesús sobre la moneda, y qué deja sin decir?",
+        "¿De dónde toma Pablo el mandamiento que resume a los demás, y qué lo rodea en Levítico 19?",
+        "¿Qué deuda de cariño tienes pendiente con alguien cercano?"
+      ],
+      "oracion": "Señor, tuya es toda autoridad. Dame respeto por quienes gobiernan, valor para no hacer el mal aunque alguien me lo mande, y memoria para las deudas de cariño. Ya amanece: que hoy me vista de ti. Amén.",
+      "accion": "Salda hoy una deuda pequeña: devuelve lo prestado, paga lo que quedó a medias o da esas gracias que se te pasaron."
+    },
+    "en": {
+      "titulo": "What I owe others",
+      "texto": "Paul speaks about the authorities to people who live in the capital of the empire and pay taxes. Some Christians read here a general duty to respect those who govern. Others stress that he’s describing authority when it protects what is good, and that he doesn’t bless just any order. The Bible keeps more than one scene: Jesus says to give Caesar back his coin, and the midwives of Egypt and the apostles don’t obey when they’re told to kill or to keep quiet. The passage has been used to demand blind obedience, and it’s good to know that. From taxes Paul jumps to the one debt that is never fully paid, love. And he ends before dawn: it’s getting light, and it’s time to get dressed.",
+      "preguntas": [
+        "What is authority for, according to verses 3 and 4, and what does Pharaoh do in Exodus 1?",
+        "What does Jesus answer about the coin, and what does he leave unsaid?",
+        "Where does Paul get the commandment that sums up the rest, and what surrounds it in Leviticus 19?",
+        "What debt of love do you still owe to someone close to you?"
+      ],
+      "oracion": "Lord, all authority is yours. Give me respect for those who govern, courage not to do wrong even if someone orders it, and a memory for debts of love. Day is breaking: let me clothe myself with you today. Amen.",
+      "accion": "Settle one small debt today: return what you borrowed, pay what was left half done, or give the thanks that slipped your mind."
+    }
+  },
+  {
+    "leer": ["ROM 14", "1CO 8", "ACT 10:9-28", "MRK 7:14-23"],
+    "corto": "ROM 14:1-8",
+    "hondo": ["ISA 45:18-25", "LUK 5:27-39"],
+    "es": {
+      "titulo": "Dos en la misma mesa",
+      "texto": "En Roma hay quien come de todo y quien solo come verduras, quien guarda unos días y quien no. El texto no explica quiénes eran, y se han propuesto varias respuestas. Pablo dice lo que él piensa, pero no busca un ganador. A cada parte le señala su propia tentación: a quien se siente libre, despreciar; a quien se cuida más, juzgar. Y les reconoce lo mismo a los dos: lo hacen para el Señor y dan gracias. Luego le pide un paso más a quien tiene más libertad, que mire quién está sentado al lado. En Corinto el asunto era otro, la carne ofrecida a ídolos, y la pregunta se parece. Cuidar la conciencia de otro, eso sí, no es entregarle el mando de la tuya.",
+      "preguntas": [
+        "¿Qué tentación tiene cada parte en el versículo 3, y cuál se parece más a la tuya?",
+        "¿Qué ve Pedro en la azotea, y cuándo descubre que no se trataba solo de comida?",
+        "¿En qué se parecen y en qué cambian Romanos 14 y 1 Corintios 8?",
+        "¿En qué asunto podría tu iglesia pensar distinto y seguir sentada a la misma mesa?"
+      ],
+      "oracion": "Señor de quien come y de quien no come, baja mi tono cuando defiendo lo mío. Que no gane una discusión a costa de una persona por la que diste la vida. Danos paz y alegría en la misma mesa. Amén.",
+      "accion": "Pregúntale a alguien que vive la fe de otra manera por qué hace lo que hace, y dale las gracias al final en vez de una respuesta."
+    },
+    "en": {
+      "titulo": "Two at the same table",
+      "texto": "In Rome some eat everything and some eat only vegetables, some keep certain days and some don’t. The text doesn’t explain who they were, and several answers have been suggested. Paul says what he thinks, but he isn’t looking for a winner. He shows each side its own temptation: for those who feel free, to despise; for those who are more careful, to judge. And he grants both of them the same thing: they do it for the Lord and give thanks. Then he asks one more step of the one with more freedom, to look at who is sitting beside them. In Corinth the issue was another, meat offered to idols, and the question is similar. Caring for someone’s conscience, though, isn’t handing them control of yours.",
+      "preguntas": [
+        "What temptation does each side have in verse 3, and which one is more like yours?",
+        "What does Peter see on the roof, and when does he realize it wasn’t only about food?",
+        "How are Romans 14 and 1 Corinthians 8 alike, and how are they different?",
+        "What could your church disagree about and still share a table?"
+      ],
+      "oracion": "Lord of those who eat and of those who don’t, lower my tone when I defend what’s mine. Don’t let me win an argument at the cost of a person you gave your life for. Give us peace and joy at the same table. Amen.",
+      "accion": "Ask someone who lives out their faith differently why they do what they do, and at the end give them thanks instead of an answer."
+    }
+  },
+  {
+    "leer": ["ROM 15", "ISA 11:1-10", "PSA 117", "PSA 69:1-13", "PHP 2:1-11"],
+    "corto": "ROM 15:1-7",
+    "hondo": ["ACT 21:17-33", "PSA 67"],
+    "es": {
+      "titulo": "Que canten todos juntos",
+      "texto": "Pablo cierra el asunto de la mesa con un gesto: hacerse sitio unos a otros, como Cristo nos lo hizo. Y para que se vea que no es ocurrencia suya junta cuatro citas, de la Ley, de los Salmos y de Isaías, con otros pueblos vueltos hacia el Dios de Israel. Hacia ese canto iba la carta entera. Fíjate también en cómo llama a Dios, según lo que hace falta: Dios de la paciencia y del consuelo, de la esperanza, de la paz. Después enseña sus planes: llevar a Jerusalén una colecta para los pobres y luego viajar a España, con una parada en Roma. Pide que oren, porque teme cómo lo van a recibir. Llegará a Roma, sí, pero preso. Mañana lo verás.",
+      "preguntas": [
+        "¿Qué tienen en común las cuatro citas de los versículos 9 a 12?",
+        "¿Con qué nombres llama Pablo a Dios en este capítulo, y cuál necesitas hoy?",
+        "¿Qué hizo Cristo en lugar de buscar lo suyo, según este capítulo y Filipenses 2?",
+        "¿Qué plan tuyo necesita que otros oren contigo, y a quién se lo pedirías?"
+      ],
+      "oracion": "Dios de la paciencia y del consuelo, haznos sitio a unos junto a otros. Te traigo mis planes, con sus fechas y sus miedos. Guíame también si cambia la ruta, y que no me falte la esperanza. Amén.",
+      "accion": "Propón a alguien de confianza juntar a medias comida, ropa o dinero para una persona que lo está pasando mal. Decide hoy mismo para quién."
+    },
+    "en": {
+      "titulo": "Let them all sing together",
+      "texto": "Paul closes the matter of the table with a gesture: making room for one another, as Christ made room for us. And to show it isn’t just his own idea he gathers four quotes, from the Law, the Psalms and Isaiah, with other nations turning to the God of Israel. The whole letter was heading toward that song. Notice too what he calls God, depending on what is needed: God of patience and comfort, of hope, of peace. Then he shares his plans: to take a collection for the poor to Jerusalem and then travel to Spain, with a stop in Rome. He asks for prayer, because he’s worried about how he’ll be received. He does get to Rome, but as a prisoner. Tomorrow’s reading tells it.",
+      "preguntas": [
+        "What do the four quotes in verses 9 to 12 have in common?",
+        "What names does Paul use for God in this chapter, and which one do you need today?",
+        "What did Christ do instead of looking out for himself, according to this chapter and Philippians 2?",
+        "What plan of yours needs others praying with you, and who would you ask?"
+      ],
+      "oracion": "God of patience and comfort, make room for us beside one another. I bring you my plans, with their dates and their fears. Guide me even if the route changes, and don’t let me run out of hope. Amen.",
+      "accion": "Suggest to someone you trust that the two of you gather food, clothes or money for a person who’s having a hard time. Decide today who it is."
+    }
+  },
+  {
+    "tipo": "repaso",
+    "leer": ["ROM 16", "ACT 28:11-31", "ROM 1:1-17"],
+    "corto": "ROM 16:1-7",
+    "hondo": ["ACT 18:1-11", "MRK 15:21"],
+    "es": {
+      "titulo": "Una lista de nombres",
+      "texto": "La carta de las grandes ideas acaba en más de veinte nombres. Febe, a quien Pablo recomienda; Priscila y Aquila, que se jugaron la vida por él; una María que trabajó mucho; Rufo y su madre, a la que Pablo llama también suya. Hasta Tercio, que la escribía al dictado, se asoma a saludar. La gracia de la que hablaban once capítulos tenía estas caras. Vuelve ahora al principio: lo que Pablo soñaba, llegar a Roma, ocurre en Hechos 28. Llega con una cadena, y unos hermanos salen al camino a recibirlo; al verlos, cobra ánimo. Quizá alguno había oído leer esta carta. Mira tú también hacia atrás: has recorrido dieciséis capítulos.",
+      "preguntas": [
+        "¿Qué frase de la carta te ha acompañado más estos días, y por qué crees que fue esa?",
+        "¿Qué cuenta Pablo de la gente que saluda, y qué iglesia imaginas detrás?",
+        "Relee tus respuestas del primer día. ¿Qué entiendes hoy de otra manera?",
+        "¿Qué nombres pondrías en una lista así, y qué dirías de cada uno?"
+      ],
+      "oracion": "Señor, gracias por esta carta y por quienes la llevaron y la leyeron antes que yo. Te nombro a mi gente, de una en una. Tú puedes sostenernos cuando se acaben las palabras. A ti la gloria, por Jesús. Amén.",
+      "accion": "Haz tu propia lista de saludos: cinco personas y una línea de gracias para cada una. Mándale hoy la suya a una de ellas."
+    },
+    "en": {
+      "titulo": "A list of names",
+      "texto": "The letter of big ideas ends in more than twenty names. Phoebe, whom Paul recommends; Priscilla and Aquila, who risked their lives for him; a Mary who worked hard; Rufus and his mother, whom Paul calls his mother too. Even Tertius, who was writing it down, leans in to say hello. The grace that eleven chapters talked about had these faces. Now go back to the beginning: what Paul dreamed of, getting to Rome, happens in Acts 28. He arrives with a chain on him, and some believers come out along the road to meet him; when he sees them, he takes heart. Maybe one of them had heard this letter read. Look back yourself, too: you’ve walked through sixteen chapters.",
+      "preguntas": [
+        "Which line of the letter has stayed with you most these days, and why do you think it was that one?",
+        "What does Paul say about the people he greets, and what kind of church do you picture behind them?",
+        "Reread your answers from the first day. What do you understand differently now?",
+        "What names would you put in a list like this, and what would you say about each one?"
+      ],
+      "oracion": "Lord, thank you for this letter and for those who carried it and read it before me. I name my people to you, one by one. You can hold us up when the words run out. To you be the glory, through Jesus. Amen.",
+      "accion": "Make your own list of greetings: five people and one line of thanks for each. Send one of them their line today."
+    }
+  }
+]

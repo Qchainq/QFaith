@@ -37,7 +37,7 @@ import {
   type BorradorHabito,
   type Habito,
 } from '../models/habito';
-import type { Idea } from '../models/ideas';
+import { ideaDeHabito, type Idea } from '../models/ideas';
 import type { ResumenHabito } from '../use-cases/gestionHabitos';
 import { PantallaComoFue } from './PantallaComoFue';
 import { PantallaDetalleHabito, type PropsPantallaDetalleHabito } from './PantallaDetalleHabito';
@@ -111,10 +111,11 @@ export function HabitosContenedor({
 
   // Si solo se estaba mirando otro, se cambia por el que se pide.
   const abierto = vista.nombre === 'formulario' || vista.nombre === 'comoFue';
-  const abrirLoPedido = (clave: string, { escribir }: PorSeguir): void => {
+  const abrirLoPedido = (clave: string, { escribir, idea }: PorSeguir): void => {
     const suDia = diaDeComoFue(clave);
     if (suDia !== null) setVista({ nombre: 'comoFue', ...suDia });
-    else if (clave === CLAVE_NUEVO || escribir === true) setVista({ nombre: 'formulario', clave });
+    else if (clave === CLAVE_NUEVO || escribir === true)
+      setVista({ nombre: 'formulario', clave, idea: ideaDeHabito(idea) });
     else setVista({ nombre: 'detalle', habitoId: clave });
   };
   usePorSeguir(porSeguir, abrirLoPedido, { abierto, sinGuardar });

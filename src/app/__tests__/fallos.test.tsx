@@ -350,9 +350,20 @@ async function conUnProposito(): Promise<void> {
 }
 
 const leerElDia = (dia: number): string => planes.leerElDia.replace('{{dia}}', String(dia));
-async function empezarPlan(): Promise<void> {
+/** Antes de empezarlo se mira de qué va. */
+async function anteLaFicha(): Promise<void> {
   montar(<PlanesContenedor />);
+  await pulsar(new RegExp(`^${PLAN.title}`));
+  await screen.findByRole('button', { name: planes.empezar });
+}
+/** Al empezarlo se abre su primer día. De ahí se vuelve al plan, y a la lista. */
+async function empezarPlan(): Promise<void> {
+  await anteLaFicha();
   await pulsar(planes.empezar);
+  await screen.findByText('Texto del día 1.');
+  await pulsar(comun.volver);
+  await screen.findByText(planes.propio.plan.todas);
+  await pulsar(comun.volver);
   await screen.findByRole('button', { name: leerElDia(1) });
 }
 async function terminarPlan(): Promise<void> {
@@ -565,11 +576,11 @@ const ACCIONES: readonly {
   },
   {
     que: 'empezar un plan',
-    llegar: async () => void montar(<PlanesContenedor />),
+    llegar: anteLaFicha,
     hacer: () => pulsar(planes.empezar),
     aviso: errores.cambio,
     intacto: () => expect(screen.getByRole('button', { name: planes.empezar })).toBeTruthy(),
-    hecho: () => screen.getByRole('button', { name: leerElDia(1) }),
+    hecho: () => screen.getByText('Texto del día 1.'),
   },
   {
     que: 'pausar un plan',
@@ -890,8 +901,7 @@ describe('lo que se pulsa y no sale', () => {
   );
 
   it('el detalle técnico no se enseña nunca', async () => {
-    montar(<PlanesContenedor />);
-    await screen.findByRole('button', { name: planes.empezar });
+    await anteLaFicha();
     sinSitio();
     await pulsar(planes.empezar);
     await screen.findByText(errores.cambio);
@@ -1035,12 +1045,12 @@ describe('lo que se dejó atrás', () => {
     sinSitio();
     await pulsar(planes.empezar);
     await screen.findByText(errores.cambio);
-
-    await pulsar(leerElDia(1));
-    await screen.findByText('Texto del día 1.');
     await pulsar(comun.volver);
 
     expect(await screen.findByRole('button', { name: leerElDia(1) })).toBeTruthy();
+    expect(screen.queryByText(errores.cambio)).toBeNull();
+    await pulsar(leerElDia(1));
+    expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
     expect(screen.queryByText(errores.cambio)).toBeNull();
   });
 });
@@ -1052,7 +1062,7 @@ describe('lo que no se puede abrir no parece vacío', () => {
     { donde: 'hábitos', pantalla: <HabitosContenedor />, vacio: habitos.sinHabitos },
     { donde: 'metas', pantalla: lasMetas(), vacio: metas.lista.queEs },
     { donde: 'pulso', pantalla: elPulso, vacio: pulso.pregunta },
-    { donde: 'planes', pantalla: <PlanesContenedor />, vacio: planes.empezar },
+    { donde: 'planes', pantalla: <PlanesContenedor />, vacio: planes.encontrar.titulo },
     { donde: 'memorial', pantalla: <MemorialContenedor />, vacio: memorial.sinMemoriales },
     { donde: 'biblioteca', pantalla: <BibliotecaContenedor />, vacio: biblioteca.sinElementos },
     { donde: 'sermones', pantalla: <SermonesContenedor />, vacio: sermones.sinNotas },
@@ -1114,7 +1124,7 @@ describe('lo que falla a medias no se da por sabido', () => {
     montar(<PlanesContenedor />);
 
     expect(await screen.findByText(errores.cargar)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: planes.empezar })).toBeNull();
+    expect(screen.queryByText(planes.encontrar.titulo)).toBeNull();
   });
 
   it('un día cuya reflexión no se puede leer no se abre en blanco', async () => {

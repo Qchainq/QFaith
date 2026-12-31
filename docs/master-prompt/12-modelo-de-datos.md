@@ -639,6 +639,10 @@ created_at    TIMESTAMPTZ NOT NULL
 updated_at    TIMESTAMPTZ NOT NULL
 ```
 
+Los planes que publica una iglesia. **Los de Agenda de Líder no están aquí: van dentro de la
+aplicación**, para que se lean sin conexión y el servidor no sepa cuál sigue nadie. Los dieciocho
+primeros sí se publicaron: quien ya seguía uno lo conserva, y se abre con el de dentro.
+
 ## 23. `reading_plan_days`
 
 ```sql
@@ -676,6 +680,9 @@ updated_at         TIMESTAMPTZ NOT NULL
 
 **Contenido cifrado:**
 
+- **Uno de los que trae la aplicación:** cuál es (`guia`), sus lecturas, los días, el aviso, el grupo,
+  las semanas cuyo objetivo se cumplió y el recuerdo del Memorial. También va sin `plan_id`: para el
+  servidor no se distingue de uno a medida.
 - **A medida:** nombre, qué se eligió leer, las lecturas ya repartidas (`GEN 1-3|MAT 1`), el
   orden, los días de la semana, desde cuándo, la hora del aviso, el grupo con el que se lee,
   de qué plan es otra vuelta y en qué recuerdo del Memorial se guardó al terminarlo.
@@ -683,7 +690,8 @@ updated_at         TIMESTAMPTZ NOT NULL
   eso no hay sobre.
 
 **Restricciones:** una sola inscripción viva a un mismo plan del catálogo; a medida se pueden
-llevar varios. Sin `plan_id` tiene que haber sobre, y un sobre lleva su clave y su nonce.
+llevar varios. De uno de los que trae la aplicación, una viva: como el servidor no lo sabe, el
+identificador sale de su número, y empezarlo en dos teléfonos sin conexión es empezarlo una vez. Sin `plan_id` tiene que haber sobre, y un sobre lleva su clave y su nonce.
 
 **Reglas:**
 
@@ -707,8 +715,10 @@ created_at           TIMESTAMPTZ NOT NULL
 updated_at           TIMESTAMPTZ NOT NULL
 ```
 
-**Contenido cifrado:** la reflexión, qué capítulos del día van marcados (`hechos`) y el ánimo
-que se dijo al grupo al marcarlo (`animo`).
+**Contenido cifrado:** la reflexión, qué capítulos o pasajes del día van marcados (`hechos`), el
+ánimo que se dijo al grupo al marcarlo (`animo`) y qué se hizo con la acción de un día guiado
+(`practica`). Lo contestado a cada pregunta va en la misma reflexión, debajo de su pregunta: así se
+busca, se copia y se compara entre teléfonos como siempre, y se entiende leído fuera.
 
 **Restricciones:** `UNIQUE(user_plan_id, day_number)`
 
@@ -1278,8 +1288,12 @@ weekdays              SMALLINT[] NOT NULL         -- 1 lunes … 7 domingo
 pauses                JSONB NOT NULL DEFAULT '[]' -- [{desde, hasta}], 12 como mucho
 join_code             VARCHAR(8) NULL UNIQUE      -- solo con invitación
 status                VARCHAR(20) NOT NULL        -- active | finished
+guide_number          SMALLINT NULL               -- cuál de los que trae la aplicación (0049)
 created_at, updated_at, finished_at, deleted_at
 ```
+
+De un plan guiado se guarda su número y sus capítulos, nunca lo que dice: una versión que no lo
+conozca sigue pudiendo leer con el grupo.
 
 **Reglas:** la ficha la ve quien participa, las personas del grupo o de la iglesia a las que se
 ofrece, y quien lidera la iglesia, que puede retirarla. `join_code` y `title_author_user_id` no
@@ -1506,6 +1520,25 @@ Cada fila es una de estas cosas, y cuál es **va cifrado**:
 - Todo lleva `espacio`, que hoy es siempre `personal`. Está desde el primer día para que lo de una
   familia o un negocio no se mezcle nunca con lo propio.
 - Los ajustes y los presupuestos no van sueltos a la papelera. Lo demás, sí, y vuelve con sus recibos.
+
+## 66. `group_reading_goals`
+
+Lo que quien organiza propone al grupo para una semana, en vez de lo que trae el plan (0049):
+`reading_id`, `week` desde 1, `goal` (1 a 200 letras), `author_user_id`, `created_at`, `updated_at`,
+`deleted_at`. Uno por semana. Solo están los que se cambian.
+
+**Reglas:** va en claro, como el título, porque es del grupo y no de una persona. **Solo lo lee quien
+participa: ni la iglesia ni quien la lidera.** Quién lo escribió no se puede leer, y sirve para saber de
+quién es un aviso (`abuse_reports`, con `group_goal`). Quitarlo deja la fila treinta días, o hasta que
+se mire el aviso. Una semana son siete lecturas en un plan guiado y, en los demás, las que se leen en
+una semana: la misma cuenta en el servidor y en `planes/models/guia.ts`, que cambian juntas.
+
+## 67. `group_reading_goal_marks`
+
+Quién ha dicho que cumplió el objetivo de una semana (0049): `reading_id`, `user_id` y `week`, sin
+fecha. Se guarda solo si se comparte el avance, y **se borra al dejar de compartirlo o al salir**. De
+quien no aparece no se sabe si no lo hizo, no lo dijo o no lo comparte. A quien no recibe de una persona
+no se le enseña.
 
 ## Relaciones principales
 

@@ -75,6 +75,8 @@ export interface LoQueSeEscribe {
   readonly abierto: boolean;
   /** Y tiene algo escrito. Sin decirlo, se cuenta como que sí. */
   readonly sinGuardar?: boolean;
+  /** Eso que se pide es lo que ya está delante: no hay nada que abrir, ni que esperar. */
+  readonly yaEsta?: (clave: string) => boolean;
 }
 
 /**
@@ -90,12 +92,16 @@ export interface LoQueSeEscribe {
 export function usePorSeguir(
   porSeguir: PorSeguir | undefined,
   abrir: (clave: string, porSeguir: PorSeguir) => void,
-  { abierto, sinGuardar = true }: LoQueSeEscribe = { abierto: false },
+  { abierto, sinGuardar = true, yaEsta }: LoQueSeEscribe = { abierto: false },
 ): void {
   const [atendida, setAtendida] = useState<PorSeguir | undefined>(undefined);
   const [enEspera, setEnEspera] = useState<PorSeguir | undefined>(undefined);
   if (porSeguir === atendida) return;
   if (porSeguir !== undefined && abierto) {
+    if (yaEsta?.(porSeguir.clave) === true) {
+      setAtendida(porSeguir);
+      return;
+    }
     if (porSeguir === enEspera) return;
     if (sinGuardar) {
       setEnEspera(porSeguir);

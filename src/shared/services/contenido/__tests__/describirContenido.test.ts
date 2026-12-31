@@ -5,6 +5,7 @@ import type { Metadatos } from '@shared/database/tipos';
 import es from '@shared/i18n/locales/es.json';
 import { cifrar, crearClaveContenido } from '@shared/services/crypto/servicioCriptografia';
 import { MAPEO_ENTIDADES } from '@shared/services/supabase/puertoRemotoSupabase';
+import { ANIMOS } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
 import { AMBITOS, BLOQUES, PRIORIDADES } from '../agenda';
 import { abrirContenido, cerrarConOtroId } from '../abrirContenido';
@@ -251,6 +252,37 @@ describe('un plan de lectura', () => {
       aviso: { clase: 'vacio' },
     });
     expect(rotuloDe(describir('user_reading_plans', {}))).toBeNull();
+  });
+
+  it('con las semanas cumplidas, si las hay', () => {
+    expect(valoresDe({ nombre: 'Una vida de oración', lecturas: [], objetivos: [1, 3] })).toEqual(
+      expect.objectContaining({ semanasCumplidas: { clase: 'literal', texto: '1, 3' } }),
+    );
+    expect(es.contenido.campos).toHaveProperty('semanasCumplidas');
+    expect(valoresDe({ lecturas: [], objetivos: [] })).not.toHaveProperty('semanasCumplidas');
+  });
+
+  it('de un día, la acción y el ánimo que se dejó; de la que se pasó no se dice nada', () => {
+    const delDia = (contenido: unknown) =>
+      describir('reading_progress', { reflexion: '', ...(contenido as object) }).escritos;
+    for (const practica of ['propuesta', 'hecha']) {
+      expect(delDia({ practica })).toEqual([
+        { campo: 'practica', valor: expect.objectContaining({ clase: 'clave' }) },
+      ]);
+      expect(es).toHaveProperty(`planes.guiado.practica.${practica}`);
+    }
+    for (const animo of ANIMOS) {
+      expect(delDia({ animo })).toEqual([
+        {
+          campo: 'animo',
+          valor: { clase: 'clave', clave: `planes.grupo.animo.${animo}`, siFalta: '' },
+        },
+      ]);
+      expect(es).toHaveProperty(`planes.grupo.animo.${animo}`);
+    }
+    for (const campo of ['practica', 'animo']) expect(es.contenido.campos).toHaveProperty(campo);
+    expect(delDia({ practica: 'paso' })).toEqual([]);
+    expect(delDia({})).toEqual([]);
   });
 });
 

@@ -27,7 +27,7 @@ export interface PropsAlAcabarElCapitulo {
   /** Lo deja leído también en la Biblia. */
   readonly alDarPorLeido: () => Promise<void>;
   readonly alSeguir: (parada: Parada) => void;
-  /** Se acabó la lectura: de vuelta al plan. */
+  /** Se acabó la lectura: de vuelta al plan, o a su día si es uno guiado. */
   readonly alAcabar: () => void;
 }
 
@@ -40,7 +40,7 @@ export function AlAcabarElCapitulo({
 }: PropsAlAcabarElCapitulo) {
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
-  const { inscripcionId, numero, parada, deHoy, leida } = lectura;
+  const { inscripcionId, numero, parada, deHoy, leida, guiada } = lectura;
   const { datos } = usePlanPorDentro(inscripcionId, hoy);
   const marcar = useMarcarPasaje();
   const completar = useAlternarLectura();
@@ -57,6 +57,9 @@ export function AlAcabarElCapitulo({
         capitulo,
       });
     }
+    if (guiada) {
+      return t(yaEstaba ? 'planes.enLaBiblia.volverAlDia' : 'planes.enLaBiblia.leidoYVolver');
+    }
     if (leida) return t('planes.enLaBiblia.volver');
     return t(deHoy ? 'planes.enLaBiblia.terminarHoy' : 'planes.enLaBiblia.terminar');
   };
@@ -66,7 +69,7 @@ export function AlAcabarElCapitulo({
       if (leida) return;
       // Primero en la Biblia: si falla lo del plan, volver a pulsar no lo apunta dos veces.
       if (!yaEstaba) await alDarPorLeido();
-      if (siguiente === null) {
+      if (siguiente === null && !guiada) {
         await completar.mutateAsync({ clave: claveDeDia(inscripcionId, numero), leida: false });
       } else if (!yaEstaba) {
         for (const pasaje of parada.claves) {

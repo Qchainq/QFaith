@@ -11,24 +11,31 @@ import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
 import { QuienesLeen } from '../components/QuienesLeen';
+import { planDeLaCasa } from '../contenido/planesDeLaCasa';
 import { PantallaCodigoDelGrupo } from '../screens/PantallaCodigoDelGrupo';
 import { PantallaConQuienLeer } from '../screens/PantallaConQuienLeer';
 import { PantallaDescansosDelGrupo } from '../screens/PantallaDescansosDelGrupo';
+import { PantallaObjetivosDelGrupo } from '../screens/PantallaObjetivosDelGrupo';
+import { PantallaPonerObjetivo } from '../screens/PantallaPonerObjetivo';
+import { PantallaProponerGuiado } from '../screens/PantallaProponerGuiado';
 import { PantallaNombreDelGrupo } from '../screens/PantallaNombreDelGrupo';
 import { PantallaPensamientoDelGrupo } from '../screens/PantallaPensamientoDelGrupo';
 import { PantallaReunionDelGrupo } from '../screens/PantallaReunionDelGrupo';
 import { PantallaUnaDelGrupo } from '../screens/PantallaUnaDelGrupo';
 import { PantallaUnirseAlGrupo } from '../screens/PantallaUnirseAlGrupo';
+import { semanaDelGrupo } from '../use-cases/guiaDelGrupo';
 import { HOY } from './grupoDePrueba';
 import {
   delServidor,
   deUna,
+  guiadaDePrueba,
   LaLectura,
   LaPuerta,
   lecturaDePrueba,
   loDePrueba,
   PANTALLAS_DEL_GRUPO,
 } from './pantallasDelGrupo';
+import { AVISOS } from './pantallasDelPlan';
 
 const { grupo } = es.planes;
 const nada = () => undefined;
@@ -49,7 +56,9 @@ it.each(PANTALLAS_DEL_GRUPO)(
     renderizar(pantalla());
     await act(async () => undefined);
     // «Nunca verán cuáles te faltan» y «Falta que te contesten» no hablan de nadie más.
-    const dicho = loQueDice().replace(grupo.compartir.explicacion, '');
+    // Y de qué va el plan lo dice el plan.
+    const { descripcion } = planDeLaCasa(19, 'es')!.plan;
+    const dicho = loQueDice().replace(grupo.compartir.explicacion, '').replace(descripcion!, '');
     expect(dicho).not.toMatch(/%|racha|atrasad|falta|debes|pendiente|no ha leído|no han leído/i);
     expect(dicho).not.toMatch(/\d+ de \d+/);
   },
@@ -182,7 +191,9 @@ describe('la lectura, por dentro', () => {
   it('si nadie lo ha contado, invita sin contar a nadie', () => {
     renderizar(
       <LaLectura
-        deUna={deUna({ lo: delServidor({ hanLeido: [], pensamientos: [], ilegibles: 0 }) })}
+        deUna={deUna({
+          lo: delServidor({ hanLeido: [], pensamientos: [], ilegibles: 0, hanCumplido: [] }),
+        })}
       />,
     );
     expect(screen.getByText(grupo.quienes.nadie)).toBeTruthy();
@@ -197,6 +208,7 @@ describe('la lectura, por dentro', () => {
             hanLeido: loDePrueba.hanLeido.filter(({ soyYo }) => soyYo),
             pensamientos: [],
             ilegibles: 0,
+            hanCumplido: [],
           }),
         })}
       />,
@@ -306,7 +318,7 @@ describe('la lectura, por dentro', () => {
         })}
         mio={null}
         deUna={deUna({
-          lo: delServidor({ hanLeido: [], pensamientos: [], ilegibles: 0 }),
+          lo: delServidor({ hanLeido: [], pensamientos: [], ilegibles: 0, hanCumplido: [] }),
           sePuedeEscribir: false,
           animo: null,
         })}
@@ -371,7 +383,8 @@ describe('una de sus lecturas', () => {
   it('sin el plan en este teléfono se ve lo del grupo, y no un botón que no hace nada', () => {
     renderizar(
       <PantallaUnaDelGrupo
-        lectura="RUT 1"
+        titulo="Rut 1"
+        leer="Leer Rut 1"
         dia="2026-12-28"
         hoy={HOY}
         fallo={null}
@@ -659,4 +672,192 @@ it('quien no está en ningún grupo puede empezar una igual, con invitación', a
   renderizar(<PantallaConQuienLeer sitios={[invitacion]} alElegir={alElegir} alVolver={nada} />);
   await tocar(new RegExp(`^${grupo.proponer.invited}`));
   expect(alElegir).toHaveBeenCalledWith(invitacion);
+});
+
+describe('un plan guiado en grupo', () => {
+  const { plan } = planDeLaCasa(19, 'es')!;
+  const OBJETIVO = plan.guia.semanas[0]!.objetivo;
+  const mio = (extra = {}) => ({ cumplido: false, comparto: true, alMarcar: nada, ...extra });
+  const elObjetivo = (extra: object = {}) => ({
+    semana: semanaDelGrupo(guiadaDePrueba(), 1, 'es'),
+    mio: mio(),
+    hanCumplido: [],
+    ...extra,
+  });
+
+  it('cada día se dice por su título y con lo que lleva, no por sus capítulos', () => {
+    renderizar(<LaLectura lectura={guiadaDePrueba()} objetivo={elObjetivo()} />);
+    // La de hoy, y la misma en su semana.
+    expect(screen.getAllByRole('button', { name: /Aprender a agradecer/ })).toHaveLength(2);
+    expect(screen.queryByText(/libros/)).toBeNull();
+  });
+
+  it('el objetivo se marca aquí mismo, y antes se sabe quién lo va a ver', async () => {
+    const alMarcar = jest.fn();
+    const { rerender } = renderizar(
+      <LaLectura
+        lectura={guiadaDePrueba()}
+        objetivo={elObjetivo({ mio: mio({ comparto: false, alMarcar }) })}
+      />,
+    );
+    expect(screen.getByText(grupo.objetivo.marcarSoloTu)).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox', { name: new RegExp(OBJETIVO.slice(0, 20)) }));
+    expect(alMarcar).toHaveBeenCalledWith(true);
+    rerender(
+      <LaLectura
+        lectura={guiadaDePrueba()}
+        objetivo={elObjetivo({ mio: mio({ cumplido: true, alMarcar }) })}
+      />,
+    );
+    expect(screen.getByText(grupo.objetivo.hechoElGrupo)).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox'));
+    expect(alMarcar).toHaveBeenLastCalledWith(false);
+  });
+
+  it('nombra a quien lo ha dicho; si nadie más, no lo dice', () => {
+    const luis = { usuarioId: 'luis', nombre: 'Luis', soyYo: false };
+    const { rerender } = renderizar(
+      <LaLectura
+        lectura={guiadaDePrueba()}
+        objetivo={elObjetivo({ hanCumplido: [luis, { ...luis, usuarioId: 'ana', soyYo: true }] })}
+      />,
+    );
+    expect(screen.getByText('Luis ya lo hizo')).toBeTruthy();
+    rerender(
+      <LaLectura
+        lectura={guiadaDePrueba()}
+        objetivo={elObjetivo({ hanCumplido: [{ ...luis, usuarioId: 'ana', soyYo: true }] })}
+      />,
+    );
+    expect(screen.queryByText(/ya lo hi/)).toBeNull();
+    expect(screen.queryByText(/nadie/i)).toBeNull();
+  });
+
+  it('sin el plan en este teléfono se lee, y no hay casilla que no hace nada', () => {
+    renderizar(
+      <LaLectura lectura={guiadaDePrueba()} mio={null} objetivo={elObjetivo({ mio: null })} />,
+    );
+    expect(screen.getByText(OBJETIVO)).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('sin objetivo, quien organiza puede poner uno; al resto no se le dice nada', async () => {
+    const alPoner = jest.fn();
+    const semana = semanaDelGrupo(lecturaDePrueba(), 1, 'es');
+    const { rerender } = renderizar(<LaLectura objetivo={elObjetivo({ semana, alPoner })} />);
+    await tocar(new RegExp(grupo.objetivo.poner));
+    expect(alPoner).toHaveBeenCalled();
+    rerender(<LaLectura objetivo={elObjetivo({ semana })} />);
+    expect(screen.queryByText(new RegExp(grupo.objetivo.poner))).toBeNull();
+    expect(screen.queryByText(grupo.objetivo.titulo)).toBeNull();
+  });
+
+  describe('los de todas las semanas', () => {
+    const Lista = (extra: Partial<Parameters<typeof PantallaObjetivosDelGrupo>[0]>) => (
+      <PantallaObjetivosDelGrupo
+        lectura={guiadaDePrueba()}
+        hoy={HOY}
+        ahora={2}
+        organizo={false}
+        cumplidos={[1]}
+        hecho={null}
+        fallo={null}
+        alAbrir={nada}
+        alVolver={nada}
+        {...extra}
+      />
+    );
+
+    it('empiezan por la de ahora, y las de antes van debajo, sin decir cuál quedó sin hacer', () => {
+      renderizar(<Lista />);
+      const dicho = loQueDice();
+      expect(dicho.indexOf('Semana 2')).toBeLessThan(dicho.indexOf('Semana 3'));
+      expect(dicho.indexOf('Semana 3')).toBeLessThan(dicho.indexOf(grupo.objetivos.antes));
+      expect(dicho.indexOf(grupo.objetivos.antes)).toBeLessThan(dicho.indexOf('Semana 1'));
+      expect(screen.getByText(new RegExp(grupo.objetivos.hecho))).toBeTruthy();
+      expect(dicho).not.toMatch(/sin hacer|no lo hiciste|pendiente/i);
+    });
+
+    it('a la que no se ha llegado no hay nada que hacerle, salvo quien organiza', async () => {
+      const alAbrir = jest.fn();
+      const { rerender } = renderizar(<Lista alAbrir={alAbrir} />);
+      expect(screen.queryByRole('button', { name: /Semana 3/ })).toBeNull();
+      await tocar(/Semana 2/);
+      rerender(<Lista alAbrir={alAbrir} organizo />);
+      await tocar(/Semana 3/);
+      expect(alAbrir.mock.calls.map(([{ cual }]) => cual as number)).toEqual([2, 3]);
+    });
+
+    it('por capítulos, quien participa solo ve las que tienen uno', () => {
+      const lectura = lecturaDePrueba({
+        dias: [1, 4],
+        objetivos: [{ id: 'o1', semana: 1, texto: 'Llamar a alguien' }],
+      });
+      const { rerender } = renderizar(<Lista lectura={lectura} ahora={1} />);
+      expect(screen.getByText('Llamar a alguien')).toBeTruthy();
+      expect(screen.queryByText(grupo.objetivos.sin)).toBeNull();
+      rerender(<Lista lectura={lectura} ahora={1} organizo />);
+      expect(screen.getAllByText(grupo.objetivos.sin).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('ponerlo', () => {
+    const conOtro = guiadaDePrueba({
+      objetivos: [{ id: 'o1', semana: 1, texto: 'Orar por Luis' }],
+    });
+
+    it('con una idea basta; vacío o sin cambiar no se guarda', async () => {
+      const alGuardar = jest.fn(async () => undefined);
+      const semana = semanaDelGrupo(guiadaDePrueba(), 1, 'es');
+      renderizar(<PantallaPonerObjetivo semana={semana} alGuardar={alGuardar} alVolver={nada} />);
+      const guardar = () => screen.getByRole('button', { name: es.comun.guardar });
+      expect(guardar().props.accessibilityState).toMatchObject({ disabled: true });
+      // Se dice cuál es el del plan, y que esto lo lee todo el grupo.
+      expect(screen.getByText(new RegExp(OBJETIVO.slice(0, 20)))).toBeTruthy();
+      expect(screen.getByText(grupo.ponerObjetivo.ayuda)).toBeTruthy();
+      await tocar(grupo.ponerObjetivo.idea.llamar);
+      await act(async () => void fireEvent.press(guardar()));
+      expect(alGuardar).toHaveBeenCalledWith(grupo.ponerObjetivo.idea.llamar);
+    });
+
+    it('se vuelve al del plan preguntando antes', async () => {
+      const alGuardar = jest.fn(async () => undefined);
+      renderizar(
+        <PantallaPonerObjetivo
+          semana={semanaDelGrupo(conOtro, 1, 'es')}
+          alGuardar={alGuardar}
+          alVolver={nada}
+        />,
+      );
+      await tocar(grupo.ponerObjetivo.volver);
+      expect(screen.getByText(grupo.ponerObjetivo.volverPregunta)).toBeTruthy();
+      expect(alGuardar).not.toHaveBeenCalled();
+      const si = screen.getAllByRole('button', { name: grupo.ponerObjetivo.volver }).at(-1)!;
+      await act(async () => void fireEvent.press(si));
+      expect(alGuardar).toHaveBeenCalledWith(null);
+    });
+  });
+
+  it('proponerlo es decir cuándo: el lunes, todos los días, y sin aviso si no se pide', async () => {
+    const alProponer = jest.fn(async () => undefined);
+    renderizar(
+      <PantallaProponerGuiado
+        plan={plan}
+        lecturas={guiadaDePrueba().lecturas}
+        hoy={HOY}
+        avisos={AVISOS}
+        conQuien={null}
+        alProponer={alProponer}
+        alVolver={nada}
+      />,
+    );
+    expect(screen.getByText(plan.titulo)).toBeTruthy();
+    expect(screen.getByText(/^Terminan hacia el/)).toBeTruthy();
+    await tocar(grupo.proponer.enviar);
+    expect(alProponer).toHaveBeenCalledWith({
+      empieza: '2027-01-04',
+      dias: [1, 2, 3, 4, 5, 6, 7],
+      aviso: null,
+    });
+  });
 });

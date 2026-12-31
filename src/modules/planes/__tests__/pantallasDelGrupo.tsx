@@ -2,8 +2,11 @@
 // es una suite: la usan las del grupo y las que recorren todas las pantallas.
 import type { ReactElement } from 'react';
 
-import type { PropsLoDeUnaDelGrupo } from '../components/LoDeUnaDelGrupo';
 import type { LoDelServidor } from '@modules/sincronizacion/hooks/useLoDelServidor';
+
+import { ConQuienSeLee } from '../components/ConQuienSeLee';
+import type { PropsLoDeUnaDelGrupo } from '../components/LoDeUnaDelGrupo';
+import { lecturasDelPlan, planDeLaCasa } from '../contenido/planesDeLaCasa';
 import { dondeVaElGrupo } from '../models/grupo';
 import type {
   LecturaDelGrupo,
@@ -21,11 +24,16 @@ import {
 } from '../screens/PantallaLecturaEnGrupo';
 import { PantallaLeerEnGrupo, type PropsPantallaLeerEnGrupo } from '../screens/PantallaLeerEnGrupo';
 import { PantallaNombreDelGrupo } from '../screens/PantallaNombreDelGrupo';
+import { PantallaObjetivosDelGrupo } from '../screens/PantallaObjetivosDelGrupo';
 import { PantallaPensamientoDelGrupo } from '../screens/PantallaPensamientoDelGrupo';
+import { PantallaPonerObjetivo } from '../screens/PantallaPonerObjetivo';
+import { PantallaProponerGuiado } from '../screens/PantallaProponerGuiado';
 import { PantallaReunionDelGrupo } from '../screens/PantallaReunionDelGrupo';
 import { PantallaUnaDelGrupo } from '../screens/PantallaUnaDelGrupo';
 import { PantallaUnirseAlGrupo } from '../screens/PantallaUnirseAlGrupo';
+import { semanaDelGrupo } from '../use-cases/guiaDelGrupo';
 import { HOY } from './grupoDePrueba';
+import { AVISOS } from './pantallasDelPlan';
 import { RUT_Y_JUDAS } from './planesDePrueba';
 
 const nada = (): undefined => undefined;
@@ -55,8 +63,19 @@ export const lecturaDePrueba = (extra: Partial<LecturaDelGrupo> = {}): LecturaDe
   grupo: 'Los jueves en casa',
   organiza: 'Luis',
   seReune: null,
+  guia: null,
+  objetivos: [],
   ...extra,
 });
+
+/** Veintiún días de oración, con los jueves. Hoy van por el tercero. */
+export const guiadaDePrueba = (extra: Partial<LecturaDelGrupo> = {}): LecturaDelGrupo =>
+  lecturaDePrueba({
+    titulo: planDeLaCasa(19, 'es')!.plan.titulo,
+    guia: 19,
+    lecturas: lecturasDelPlan(19),
+    ...extra,
+  });
 
 const pensamiento = (usuarioId: string, nombre: string, texto: string): Pensamiento => ({
   id: `de-${usuarioId}`,
@@ -78,6 +97,7 @@ export const loDePrueba: LoDeUnaLectura = {
     pensamiento('luis', 'Luis', 'Noemí también vuelve.'),
   ],
   ilegibles: 1,
+  hanCumplido: [{ usuarioId: 'luis', nombre: 'Luis', soyYo: false }],
 };
 
 export const delServidor = <T,>(
@@ -140,8 +160,12 @@ export function LaPuerta({
   );
 }
 
-export function LaLectura({ lectura, ...extra }: Partial<PropsPantallaLecturaEnGrupo>) {
-  const cual = lectura ?? lecturaDePrueba();
+export function LaLectura({
+  lectura: cual = lecturaDePrueba(),
+  ...extra
+}: Partial<Omit<PropsPantallaLecturaEnGrupo, 'lectura'>> & {
+  readonly lectura?: LecturaDelGrupo | undefined;
+}) {
   return (
     <PantallaLecturaEnGrupo
       lectura={cual}
@@ -157,6 +181,13 @@ export function LaLectura({ lectura, ...extra }: Partial<PropsPantallaLecturaEnG
       trabajando={false}
       menu={[]}
       deUna={deUna()}
+      objetivo={{
+        semana: semanaDelGrupo(cual, 1, 'es'),
+        mio: { cumplido: false, comparto: true, alMarcar: nada },
+        hanCumplido: loDePrueba.hanCumplido,
+        alVerTodos: nada,
+        alPoner: nada,
+      }}
       alLeer={nada}
       alAbrirUna={nada}
       alIrConElGrupo={nada}
@@ -264,7 +295,8 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
     'Una de las lecturas del grupo',
     () => (
       <PantallaUnaDelGrupo
-        lectura="RUT 2"
+        titulo="Rut 2"
+        leer="Leer Rut 2"
         dia="2026-12-29"
         hoy={HOY}
         fallo={null}
@@ -298,6 +330,76 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
         fallo={null}
         alPoner={nada}
         alQuitar={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Unirse a un plan guiado en grupo',
+    () => (
+      <PantallaUnirseAlGrupo
+        lectura={guiadaDePrueba({ participo: false })}
+        hoy={HOY}
+        trabajando={false}
+        fallo={null}
+        menu={[]}
+        alUnirse={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Un plan guiado en grupo',
+    () => (
+      <LaLectura
+        lectura={guiadaDePrueba({
+          objetivos: [{ id: 'o1', semana: 1, texto: 'Orar cada día por otra persona del grupo' }],
+        })}
+      />
+    ),
+  ],
+  [
+    'Los objetivos de cada semana, para quien organiza',
+    () => (
+      <PantallaObjetivosDelGrupo
+        lectura={guiadaDePrueba()}
+        hoy={HOY}
+        ahora={2}
+        organizo
+        cumplidos={[1]}
+        hecho="Objetivo guardado."
+        fallo={null}
+        alAbrir={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Ponerle un objetivo a una semana',
+    () => (
+      <PantallaPonerObjetivo
+        semana={semanaDelGrupo(
+          guiadaDePrueba({
+            objetivos: [{ id: 'o2', semana: 2, texto: 'Llamar a alguien que lo pase mal' }],
+          }),
+          2,
+          'es',
+        )}
+        alGuardar={nadaPronto}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Proponer un plan guiado',
+    () => (
+      <PantallaProponerGuiado
+        plan={planDeLaCasa(19, 'es')!.plan}
+        lecturas={guiadaDePrueba().lecturas}
+        hoy={HOY}
+        avisos={AVISOS}
+        conQuien={<ConQuienSeLee sitio={SITIOS[0]!} comparto={false} alCompartir={nada} />}
+        alProponer={nadaPronto}
         alVolver={nada}
       />
     ),

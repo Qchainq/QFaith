@@ -33,6 +33,10 @@ export const renglon = (
 export const lectura = (id: string, titulo: string, hecho = false): Renglon =>
   renglon('lectura', titulo, { id, hecho, deQue: 'Un año con la Biblia' });
 
+/** El día de un plan guiado: pide unos minutos, y se abre en su plan. */
+export const diaGuiado = (id: string, titulo: string, hecho = false): Renglon =>
+  renglon('lectura', titulo, { id, hecho, deQue: 'Una vida de oración', guiada: 10 });
+
 export const vaPor = (capitulo: number, mas: Partial<PorDondeVa> = {}): PorDondeVa => ({
   pasaje: { libro: 'GEN', capitulo, versiculoInicio: null, versiculoFin: null },
   aMedias: false,

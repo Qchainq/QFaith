@@ -1,7 +1,7 @@
 // Las lecturas en grupo del servidor, sin red. Para las pruebas.
 //
-// Hace lo justo de lo que hacen las migraciones 0038 y 0044, que tienen las suyas en SQL: quién
-// ve qué, con qué motivo se dice que no, y que repetir no cambia nada.
+// Hace lo justo de lo que hacen las migraciones 0038, 0044 y 0049, que tienen las suyas en SQL:
+// quién ve qué, con qué motivo se dice que no, y que repetir no cambia nada.
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
@@ -20,7 +20,7 @@ type Iglesia = ReturnType<typeof crearIglesiaEnMemoria>;
 type Editable<T> = { -readonly [K in keyof T]: T[K] };
 
 type Fila = Editable<
-  Omit<FichaDeLectura, 'personas' | 'participo' | 'comparto' | 'puedoRetirarla'>
+  Omit<FichaDeLectura, 'personas' | 'participo' | 'comparto' | 'puedoRetirarla' | 'objetivos'>
 >;
 
 interface Copia extends Editable<Omit<CopiaSellada, 'destinatarioId'>> {
@@ -41,6 +41,10 @@ const dice = (codigoPostgrest: string): ErrorApp =>
     puedeReintentarse: false,
     contexto: { codigoPostgrest },
   });
+
+/** `fn_semanas_de_lectura`, que es la misma cuenta que la de la aplicación. */
+const cuantasSemanas = (lecturas: number, deCuantas: number): number =>
+  Math.max(1, Math.round(lecturas / deCuantas));
 
 /** Cuántas le tocan al grupo hasta ese día, contándolo. */
 function lecturasHasta({ empieza, dias, descansos }: Fila, hasta: string): number {
@@ -67,9 +71,11 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
     }[],
     copias: [] as Copia[],
     quitadas: new Set<string>(),
+    objetivos: [] as { id: string; lecturaId: string; semana: number; texto: string; de: string }[],
+    cumplidos: [] as { lecturaId: string; usuarioId: string; semana: number }[],
     avisos: [] as { readonly de: string; readonly sobre: string; readonly motivo: Motivo }[],
-    /** Cómo está la conexión, y si el servidor ya sabe de esto. */
-    red: 'bien' as 'bien' | 'cortada' | 'sinMigracion',
+    /** Cómo está la conexión, y si el servidor ya sabe de esto. `sinObjetivos`: sin la 0049. */
+    red: 'bien' as 'bien' | 'cortada' | 'sinMigracion' | 'sinObjetivos',
   };
 
   const miembro = (yo: string, iglesiaId: string) =>
@@ -89,6 +95,14 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
     datos.personas.find((una) => una.usuarioId === yo && una.lecturaId === lecturaId);
   const quita = <T>(lista: T[], sobra: (uno: T) => boolean): T[] =>
     lista.filter((uno) => !sobra(uno));
+
+  /** Lo que se borra al salir y al dejar de compartir. */
+  const olvidarLoLeido = (yo: string, lecturaId: string): void => {
+    const suyo = (una: { readonly usuarioId: string; readonly lecturaId: string }): boolean =>
+      una.usuarioId === yo && una.lecturaId === lecturaId;
+    datos.marcas = quita(datos.marcas, suyo);
+    datos.cumplidos = quita(datos.cumplidos, suyo);
+  };
 
   const cerrar = (fila: Fila): void => {
     fila.cerrada = true;
@@ -112,6 +126,15 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
       if (datos.red === 'cortada') throw errorDeRed();
       if (datos.red === 'sinMigracion') throw dice('PGRST202');
     };
+    /** Las que llegaron con la 0049. */
+    const pasaConObjetivos = (): void => {
+      pasa();
+      if (datos.red === 'sinObjetivos') throw dice('PGRST202');
+    };
+    const esDeSusSemanas = (fila: Fila, semana: number): void => {
+      const de = cuantasSemanas(fila.lecturas.length, fila.guia === null ? fila.dias.length : 7);
+      if (semana < 1 || semana > de) throw dice('22023');
+    };
     const ficha = (fila: Fila): FichaDeLectura => ({
       ...fila,
       codigo: dentro(yo, fila.id) === undefined ? null : fila.codigo,
@@ -119,6 +142,13 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
       participo: dentro(yo, fila.id) !== undefined,
       comparto: dentro(yo, fila.id)?.comparto ?? false,
       puedoRetirarla: fila.organizadorId === yo || lidera(yo, fila.iglesiaId),
+      objetivos:
+        datos.red === 'sinObjetivos'
+          ? null
+          : datos.objetivos
+              .filter(({ lecturaId }) => lecturaId === fila.id && dentro(yo, fila.id) !== undefined)
+              .map(({ id, semana, texto }) => ({ id, semana, texto }))
+              .sort((a, b) => a.semana - b.semana),
     });
     const esta = (id: string): Fila => {
       const fila = datos.lecturas.find((una) => una.id === id);
@@ -176,8 +206,9 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
             }
           : { clase: 'encontrada', iglesia: iglesia?.name ?? '', ficha: ficha(fila) };
       },
-      crear: async ({ id, donde, titulo, lecturas, empieza, dias, comparto }) => {
-        pasa();
+      crear: async ({ id, donde, titulo, lecturas, empieza, dias, comparto, guia = null }) => {
+        if (guia === null) pasa();
+        else pasaConObjetivos();
         const ya = datos.lecturas.find((una) => una.id === id);
         if (ya !== undefined) return { codigo: ya.codigo };
         puedoCompartir();
@@ -209,6 +240,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
           terminadaEn: null,
           creadaEn: new Date().toISOString(),
           codigo,
+          guia,
         });
         datos.personas.push({ lecturaId: id, usuarioId: yo, comparto, desde: `${(cuenta += 1)}` });
         return { codigo };
@@ -239,10 +271,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
           datos.personas,
           (una) => una.usuarioId === yo && una.lecturaId === lecturaId,
         );
-        datos.marcas = quita(
-          datos.marcas,
-          (una) => una.usuarioId === yo && una.lecturaId === lecturaId,
-        );
+        olvidarLoLeido(yo, lecturaId);
         datos.copias = quita(datos.copias, (una) => una.de === yo && una.lecturaId === lecturaId);
         const fila = datos.lecturas.find((una) => una.id === lecturaId);
         if (fila !== undefined) pasarLaOrganizacion(fila);
@@ -257,12 +286,7 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
       compartirAvance: async ({ lecturaId, comparto }) => {
         pasa();
         participo(lecturaId).comparto = comparto;
-        if (!comparto) {
-          datos.marcas = quita(
-            datos.marcas,
-            (una) => una.usuarioId === yo && una.lecturaId === lecturaId,
-          );
-        }
+        if (!comparto) olvidarLoLeido(yo, lecturaId);
       },
       quienHaLeido: async ({ lecturaId, numero }) => {
         pasa();
@@ -302,6 +326,69 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
           datos.marcas,
           (una) => una.lecturaId === lecturaId && una.usuarioId === yo && una.numero === numero,
         );
+      },
+      ponerObjetivo: async ({ lecturaId, semana, texto }) => {
+        pasaConObjetivos();
+        const fila = organizo(lecturaId);
+        esDeSusSemanas(fila, semana);
+        const suyo = datos.objetivos.find(
+          (uno) => uno.lecturaId === lecturaId && uno.semana === semana,
+        );
+        const escrito = texto?.trim() ?? '';
+        if (escrito === '') {
+          datos.objetivos = quita(datos.objetivos, (uno) => uno === suyo);
+          return;
+        }
+        puedoCompartir();
+        if (fila.cerrada) throw dice('PT410');
+        if (suyo === undefined) {
+          const id = `objetivo-${(cuenta += 1)}`;
+          datos.objetivos.push({ id, lecturaId, semana, texto: escrito, de: yo });
+        } else Object.assign(suyo, { texto: escrito, de: yo });
+      },
+      quienHaCumplido: async ({ lecturaId, semana }) => {
+        pasaConObjetivos();
+        if (dentro(yo, lecturaId) === undefined) return [];
+        return datos.cumplidos
+          .filter(
+            (una) =>
+              una.lecturaId === lecturaId &&
+              una.semana === semana &&
+              !sinRecibir(yo, una.usuarioId),
+          )
+          .map(({ usuarioId }) => usuarioId);
+      },
+      misObjetivos: async ({ lecturaId, usuarioId }) => {
+        pasaConObjetivos();
+        return datos.cumplidos
+          .filter((una) => una.lecturaId === lecturaId && una.usuarioId === usuarioId)
+          .map(({ semana }) => semana);
+      },
+      marcarObjetivos: async ({ lecturaId, semanas }) => {
+        pasaConObjetivos();
+        if (!participo(lecturaId).comparto) throw dice('PT412');
+        for (const semana of semanas) {
+          esDeSusSemanas(esta(lecturaId), semana);
+          const ya = datos.cumplidos.some(
+            (una) => una.lecturaId === lecturaId && una.usuarioId === yo && una.semana === semana,
+          );
+          if (!ya) datos.cumplidos.push({ lecturaId, usuarioId: yo, semana });
+        }
+      },
+      desmarcarObjetivo: async ({ lecturaId, semana }) => {
+        pasaConObjetivos();
+        datos.cumplidos = quita(
+          datos.cumplidos,
+          (una) => una.lecturaId === lecturaId && una.usuarioId === yo && una.semana === semana,
+        );
+      },
+      avisarDeObjetivo: async ({ objetivoId, motivo }) => {
+        pasaConObjetivos();
+        const suyo = datos.objetivos.find(({ id }) => id === objetivoId);
+        if (suyo === undefined || suyo.de === yo || dentro(yo, suyo.lecturaId) === undefined) {
+          throw dice('PT404');
+        }
+        datos.avisos.push({ de: yo, sobre: suyo.de, motivo });
       },
       ponerDescanso: async ({ lecturaId, desde, hasta }) => {
         pasa();
@@ -438,6 +525,12 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
         leida: diaDe(new Date().toISOString()),
         animo,
       });
+    },
+    /** Alguien que ya ha dicho que cumplió el objetivo de esa semana. */
+    cumple: (usuarioId: string, lecturaId: string, semana: number) => {
+      const suyo = dentro(usuarioId, lecturaId);
+      if (suyo !== undefined) suyo.comparto = true;
+      datos.cumplidos.push({ lecturaId, usuarioId, semana });
     },
   };
 }

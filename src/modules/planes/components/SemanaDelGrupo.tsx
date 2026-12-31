@@ -19,10 +19,10 @@ import {
   lecturasDelGrupoEntre,
   type CalendarioDelGrupo,
 } from '../models/grupo';
-import { textoDeLectura } from '../models/lectura';
+import type { LoQueSeLee } from '../use-cases/guiaDelGrupo';
 
 export interface PropsSemanaDelGrupo {
-  readonly calendario: CalendarioDelGrupo;
+  readonly calendario: CalendarioDelGrupo & LoQueSeLee;
   readonly hoy: string;
   /** Las que ha leído quien mira. */
   readonly leidas: ReadonlySet<number>;
@@ -93,7 +93,7 @@ export function SemanaDelGrupo({ calendario, hoy, leidas, alAbrir }: PropsSemana
                 key={numero}
                 icono={leida ? 'hecho' : dia === hoy ? 'amanecer' : 'lectura'}
                 tinte={leida ? 'oliva' : dia === hoy ? 'dorado' : 'neutro'}
-                titulo={textoDeLectura(t, calendario.lecturas[numero - 1] ?? '')}
+                titulo={frases.lectura(calendario, numero)}
                 detalle={leida ? t('planes.grupo.semana.leida', { dia: escrito }) : escrito}
                 alPulsar={() => alAbrir(numero)}
               />

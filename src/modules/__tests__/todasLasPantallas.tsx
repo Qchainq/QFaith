@@ -57,6 +57,7 @@ import { PANTALLAS_DE_PERSONAS } from '@modules/personas/__tests__/pantallasDePe
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PANTALLAS_DEL_GRUPO } from '@modules/planes/__tests__/pantallasDelGrupo';
 import { PANTALLAS_DE_UN_PLAN } from '@modules/planes/__tests__/pantallasDelPlan';
+import { PANTALLAS_GUIADAS } from '@modules/planes/__tests__/pantallasGuiadas';
 import { AlAcabarElCapitulo } from '@modules/planes/components/AlAcabarElCapitulo';
 import { PlanesContenedor } from '@modules/planes/screens/PlanesContenedor';
 import { PANTALLAS_DEL_TALLER } from '@modules/predicaciones/__tests__/pantallasDelTaller';
@@ -225,6 +226,7 @@ const porUnPlan = () => {
               cual: 1,
               deHoy: true,
               leida: false,
+              guiada: false,
             }}
             hoy="2026-12-29"
             alDarPorLeido={nadaPronto}
@@ -464,6 +466,7 @@ export const PANTALLAS = [
   ['Planes', PlanesContenedor],
   ['Crear mi plan', () => <PlanesContenedor porSeguir={{ clave: CLAVE_NUEVO }} />],
   ...PANTALLAS_DE_UN_PLAN,
+  ...PANTALLAS_GUIADAS,
   ...PANTALLAS_DEL_GRUPO,
   ['Perfil', () => <PerfilContenedor {...ACCIONES_DEL_PERFIL} />],
   [

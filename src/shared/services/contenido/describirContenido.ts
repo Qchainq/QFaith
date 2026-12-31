@@ -227,6 +227,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     texto: 'reflexion',
     identidad: ['day_number'],
     pertenece: { campo: 'user_plan_id', tipo: 'user_reading_plans' },
+    dentro: datosDeUnDiaDelPlan,
     datos: { day_number: 'numero', completed_at: 'fecha' },
     internos: ['user_plan_id'],
   },
@@ -971,13 +972,14 @@ function datosDeUnaPredicacion(contenido: Contenido): readonly Dato[] {
 }
 
 function datosDeUnPlan(contenido: Contenido): readonly Dato[] {
-  const { lecturas, orden, empieza, dias, aviso } = z
+  const { lecturas, orden, empieza, dias, aviso, objetivos } = z
     .object({
       lecturas: z.array(z.unknown()).nullable().catch(null),
       orden: z.string().catch(''),
       empieza: esquemaDia.nullable().catch(null),
       dias: diasElegidos.shape.dias.catch([]),
       aviso: esquemaHora.nullable().catch(null),
+      objetivos: z.array(z.number()).catch([]),
     })
     .parse(contenido);
   return enumerar({
@@ -991,6 +993,28 @@ function datosDeUnPlan(contenido: Contenido): readonly Dato[] {
         }),
     dias: { clase: 'dias', dias: dias.length === 7 ? [] : dias },
     aviso: literal(aviso),
+    ...(objetivos.length === 0 ? {} : { semanasCumplidas: literal(objetivos.join(', ')) }),
+  });
+}
+
+/** Lo que se apuntó de un día, además de lo que se escribió. De lo que no se hizo no se dice nada. */
+function datosDeUnDiaDelPlan(contenido: Contenido): readonly Dato[] {
+  const { practica, animo } = z
+    .object({ practica: z.string().catch(''), animo: z.string().catch('') })
+    .parse(contenido);
+  return enumerar({
+    ...(practica === 'propuesta' || practica === 'hecha'
+      ? {
+          practica: {
+            clase: 'clave',
+            clave: `planes.guiado.practica.${practica}`,
+            siFalta: '',
+          },
+        }
+      : {}),
+    ...(animo === ''
+      ? {}
+      : { animo: { clase: 'clave', clave: `planes.grupo.animo.${animo}`, siFalta: '' } }),
   });
 }
 
