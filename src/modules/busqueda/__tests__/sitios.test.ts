@@ -30,6 +30,9 @@ it.each([
   ['mi horario', 'horario'],
   ['bosquejo', 'predicaciones'],
   ['testimonios', 'memorial'],
+  ['finanzas', 'finanzas'],
+  ['gastos', 'finanzas'],
+  ['mayordomía', 'mayordomia'],
 ] as const)('«%s» lleva a su sitio', (escrito, modulo) => {
   expect(buscar(escrito)[0]).toBe(modulo);
 });
@@ -47,7 +50,7 @@ it('todas las palabras cuentan, y pocos a la vez', () => {
 });
 
 it('lo que no existe, o hoy no se puede abrir, no sale', () => {
-  expect(buscar('finanzas')).toEqual([]);
+  expect(buscar('acuarelas')).toEqual([]);
   const hay = modulosQueHay({ acompanante: false, leAcompanan: false });
   expect(buscar('asistente', hay)).toEqual([]);
   expect(buscar('mentor')).toEqual(['miProceso', 'personas']);
@@ -58,5 +61,6 @@ it('en inglés, por sus nombres en inglés', () => {
   const find = buscarEn(en as typeof es);
   expect(find('journal')).toEqual(['diario']);
   expect(find('goals')[0]).toBe('metas');
-  expect(find('finances')).toEqual([]);
+  expect(find('finances')[0]).toBe('finanzas');
+  expect(find('watercolors')).toEqual([]);
 });
