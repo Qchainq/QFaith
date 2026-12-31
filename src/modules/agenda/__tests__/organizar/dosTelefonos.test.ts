@@ -9,8 +9,10 @@ import { clavesDerivadas, claveDeDominio } from '@shared/services/keys/servicioC
 import {
   esquemaOrganizacion,
   HORARIO_SUPUESTO,
+  MI_INICIO_SUPUESTO,
   type ContenidoDiaPreparado,
   type ContenidoHorario,
+  type ContenidoMiInicio,
   type ContenidoOrganizacion,
   type ContenidoSemana,
 } from '../../models/organizacion';
@@ -146,6 +148,23 @@ it('una semana preparada en los dos guarda lo que se apuntó en cada uno', () =>
       semana({ preparadaEl: MARTES, apuntes: ['y'] }),
     ),
   ).toEqual(semana({ preparadaEl: MARTES, apuntes: ['x', 'y'] }));
+});
+
+it('Inicio cambiado en los dos se junta sin preguntar: son ajustes, y no hay nada escrito', async () => {
+  const cambiar = (aparato: Aparato, cambio: Partial<ContenidoMiInicio>) =>
+    repo(aparato).cambiar(MI_INICIO_SUPUESTO, (antes) => ({ ...antes, ...cambio }));
+  await cambiar(telefono, { experiencia: 'espiritual' });
+  await igualar();
+  await cambiar(telefono, { experiencia: 'liderazgo', ritmo: 'breve' });
+  await cambiar(tableta, { experiencia: 'discipulado', accesos: ['diario'] });
+
+  await igualar();
+
+  expect(await porDecidir()).toEqual([0, 0]);
+  const [aqui, alli] = await enCadaUno(MI_INICIO_SUPUESTO);
+  expect(alli).toEqual(aqui);
+  expect(aqui).toMatchObject({ ritmo: 'breve', accesos: ['diario'] });
+  expect(['liderazgo', 'discipulado']).toContain(aqui?.clase === 'inicio' && aqui.experiencia);
 });
 
 it('dos cosas distintas no se juntan', () => {

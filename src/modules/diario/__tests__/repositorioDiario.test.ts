@@ -163,6 +163,30 @@ describe('el sermón del que habla', () => {
   });
 });
 
+describe('de qué es una reflexión', () => {
+  const REFLEXION = {
+    de: 'pasaje' as const,
+    pasaje: { libro: 'PSA', capitulo: 91, versiculoInicio: 1, versiculoFin: 1 },
+  };
+
+  it('va dentro del sobre, y corregir la entrada no lo quita', async () => {
+    const { repositorio, almacen } = montar();
+    const { id } = await repositorio.guardar({ ...BORRADOR, reflexion: REFLEXION });
+    const crudo = JSON.stringify(await almacen.obtener(TIPO_ENTIDAD, id));
+    expect(crudo).not.toContain('reflexion');
+    expect(crudo).not.toContain('versiculoInicio');
+    expect((await repositorio.guardar({ ...BORRADOR, id })).reflexion).toEqual(REFLEXION);
+  });
+
+  it('una entrada cualquiera no lo lleva, y si no se entiende se abre sin ello', () => {
+    const escrito = { titulo: 'Hoy', cuerpo: 'Texto', etiquetas: [], sermon: null };
+    expect(esquemaContenidoPrivado.parse(escrito)).toEqual(escrito);
+    expect(
+      esquemaContenidoPrivado.parse({ ...escrito, reflexion: { de: 'pasaje' } }).reflexion,
+    ).toBeUndefined();
+  });
+});
+
 describe('listar', () => {
   it('ordena de más reciente a más antigua por la fecha del diario', async () => {
     const { repositorio } = montar();

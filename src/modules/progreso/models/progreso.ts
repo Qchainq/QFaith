@@ -1,8 +1,9 @@
 // Lo que la persona ha ido haciendo, contado.
 //
-// Solo lo hecho. Nada de lo que falta, ni porcentajes, ni comparar un tiempo con otro: eso
-// sería una nota, y aquí no se ponen notas (invariante 12). Los estados del Pulso tampoco
-// entran: cómo ha estado alguien no es un progreso.
+// Solo lo hecho. Nada de lo que falta, ni porcentajes, ni que esta semana fue peor que la otra:
+// eso sería una nota, y aquí no se ponen notas (invariante 12). Un tiempo solo se pone al lado
+// de otro para decir lo que ha crecido (`loQueCrece`). Los estados del Pulso tampoco entran:
+// cómo ha estado alguien no es un progreso.
 import { moverDia } from '@shared/i18n/calendario';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
 import type { Referencia } from '@shared/services/contenido/referencia';

@@ -55,6 +55,7 @@ import {
   leerClaveDeOrganizar,
   leerQueSeEscribe,
   type Herramienta,
+  VER_LAS_TAREAS,
 } from '../models/clave';
 import type { Renglon } from '../models/renglon';
 import { diasEnQueCae, proximaVez } from '../models/repeticion';
@@ -263,8 +264,9 @@ export function AgendaContenedor({
 
   const loPedido = (
     clave: string,
-    { dia: delAviso, escribir, con, regresar }: PorSeguir,
+    { dia: delAviso, escribir, con, tarea, regresar }: PorSeguir,
   ): Abierto => {
+    if (clave === VER_LAS_TAREAS) return NADA;
     const deEncuentro = leerClaveDeEncuentro(clave);
     if (deEncuentro !== null) {
       const suelto = leerQueSeEscribe(deEncuentro).que === 'charla';
@@ -274,6 +276,14 @@ export function AgendaContenedor({
     }
     const deOrganizar = leerClaveDeOrganizar(clave);
     if (deOrganizar !== null) return { nombre: 'organizar', ...deOrganizar };
+    if (clave === CLAVE_NUEVO && tarea !== undefined) {
+      return {
+        nombre: 'formulario',
+        clave,
+        partida: { clase: 'tarea', fecha: hoy },
+        yaSabido: { titulo: tarea },
+      };
+    }
     if (clave === CLAVE_NUEVO) return abrirNuevo(regresar === true, con);
     const deUnaVez = leerClaveDeFormulario(clave);
     return deUnaVez === null
@@ -284,6 +294,7 @@ export function AgendaContenedor({
     porSeguir,
     (clave, pedido) => {
       setRecienQuitado(null);
+      if (clave === VER_LAS_TAREAS) setVista('tareas');
       setAbierto(loPedido(clave, pedido));
     },
     {

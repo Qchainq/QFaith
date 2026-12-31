@@ -5,6 +5,7 @@ import {
   HORARIO_SUPUESTO,
   jornadaDe,
   lunesDe,
+  MI_INICIO_SUPUESTO,
   nombreDe,
   semanaPorPreparar,
 } from '../../models/organizacion';
@@ -81,6 +82,39 @@ it('cada cosa tiene un nombre, y de cada una hay una sola', () => {
   expect(
     nombreDe({ clase: 'dia', dia: MARTES, importantes: [], preparado: false, repasado: false }),
   ).toBe(`dia/${MARTES}`);
+  expect(nombreDe(MI_INICIO_SUPUESTO)).toBe('inicio');
+});
+
+describe('cómo acompaña Inicio', () => {
+  it('mientras no se diga nada no se da por elegido nada', () => {
+    expect(MI_INICIO_SUPUESTO).toEqual({
+      clase: 'inicio',
+      experiencia: null,
+      pasos: null,
+      ritmo: 'normal',
+      accesos: null,
+    });
+  });
+
+  it.each([
+    ['una experiencia que no se conoce', { experiencia: 'otra' }, { experiencia: null }],
+    ['un camino sin pasos', { pasos: [] }, { pasos: null }],
+    ['un paso que no se conoce', { pasos: ['lee', 'baila'] }, { pasos: null }],
+    ['un ritmo que no se conoce', { ritmo: 'veloz' }, { ritmo: 'normal' }],
+    ['más accesos de los que caben', { accesos: ['a', 'b', 'c', 'd', 'e'] }, { accesos: null }],
+  ])('%s no deja sin abrir lo demás', (_que, escrito, leido) => {
+    const elegido = {
+      experiencia: 'liderazgo',
+      pasos: ['ora'],
+      ritmo: 'breve',
+      accesos: ['diario'],
+    };
+    expect(esquemaOrganizacion.parse({ clase: 'inicio', ...elegido, ...escrito })).toEqual({
+      clase: 'inicio',
+      ...elegido,
+      ...leido,
+    });
+  });
 });
 
 it('desde fuera se llega a cada herramienta, y lo desconocido lleva a todas', () => {

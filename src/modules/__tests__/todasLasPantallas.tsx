@@ -63,6 +63,10 @@ import { PANTALLAS_DEL_TALLER } from '@modules/predicaciones/__tests__/pantallas
 import { tallerVacio } from '@modules/predicaciones/models/predicacion';
 import { PantallaTaller } from '@modules/predicaciones/screens/PantallaTaller';
 import { PredicacionesContenedor } from '@modules/predicaciones/screens/PredicacionesContenedor';
+import { ExplorarContenedor } from '@modules/inicio/screens/ExplorarContenedor';
+import { MiInicioContenedor } from '@modules/inicio/screens/MiInicioContenedor';
+import { CaminoContenedor } from '@modules/camino/screens/CaminoContenedor';
+import { ReflexionContenedor } from '@modules/reflexion/screens/ReflexionContenedor';
 import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { PulsoContenedor } from '@modules/pulso/screens/PulsoContenedor';
 import { SermonesContenedor } from '@modules/sermones/screens/SermonesContenedor';
@@ -261,11 +265,44 @@ export const PANTALLAS = [
         alIrA={nada}
         alAbrirProgreso={nada}
         alAbrirMetas={nada}
-        alLeerDelPlan={nada}
-        alAbrirPlan={nada}
+        alExplorar={nada}
+        alPersonalizar={nada}
+        alComenzar={nada}
+        alReflexionar={nada}
       />
     ),
   ],
+  [
+    'Tu camino de hoy',
+    () => (
+      <CaminoContenedor
+        alCerrar={nada}
+        alLeerDelPlan={nada}
+        alLeer={nada}
+        alAbrirPersona={nada}
+        alAbrirDelDia={nada}
+        alAbrirEntrada={nada}
+      />
+    ),
+  ],
+  [
+    'Reflexionar sobre un pasaje',
+    () => (
+      <ReflexionContenedor
+        que={{
+          de: 'pasaje',
+          pasaje: { libro: 'PSA', capitulo: 91, versiculoInicio: 1, versiculoFin: 1 },
+        }}
+        alTerminar={nada}
+      />
+    ),
+  ],
+  [
+    'Reflexionar sobre la semana',
+    () => <ReflexionContenedor que={{ de: 'semana' }} alTerminar={nada} />,
+  ],
+  ['Explorar', () => <ExplorarContenedor alAbrir={nada} alBuscar={nada} alPersonalizar={nada} />],
+  ['Mi Inicio', () => <MiInicioContenedor />],
   [
     'Agenda',
     () => <AgendaContenedor porSeguir={undefined} alRegresar={nada} alAbrirFuera={nada} />,
@@ -440,7 +477,23 @@ export const PANTALLAS = [
   ['Por decidir', () => <PorDecidirContenedor alVolver={nada} />],
   ['Papelera', () => <PapeleraContenedor alVolver={nada} />],
   ['Exportar', () => <ExportarContenedor alVolver={nada} />],
-  ['Progreso', () => <ProgresoContenedor alAbrir={nada} alVolver={nada} />],
+  [
+    'Progreso',
+    () => (
+      <ProgresoContenedor
+        alAbrir={nada}
+        alVerMetas={nada}
+        alAbrirMeta={nada}
+        alPonerMeta={nada}
+        alLeerDelPlan={nada}
+        alAbrirPersona={nada}
+        alApuntarPaso={nada}
+        alReflexionar={nada}
+        alAbrirEntrada={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
   ['Suscripción', () => <SuscripcionContenedor alVolver={nada} />],
   ['Ayuda', () => <AyudaContenedor correo="ayuda@ejemplo.invalid" alVolver={nada} />],
   // Antes de entrar.

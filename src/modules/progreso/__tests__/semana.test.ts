@@ -12,7 +12,7 @@ import { fingirHoy } from '@shared/testing/fingirHoy';
 import type { CosaHecha, Hecho } from '../models/progreso';
 import { contarLaSemana, COSAS_DE_LA_SEMANA } from '../models/semana';
 import { crearRepositorioProgreso } from '../repositories/repositorioProgreso';
-import { fraseDeLaSemana, fraseDelIndicador } from '../use-cases/frasesDeLaSemana';
+import { fraseDelIndicador } from '../use-cases/frasesDeLaSemana';
 import { loHechoEnLaAgenda } from '../use-cases/loHechoEnLaAgenda';
 
 const HOY = '2026-08-15';
@@ -111,19 +111,6 @@ describe('cómo se dice', () => {
         expect(fraseDelIndicador(t, { que, cuantos: 5 })).toMatch(/^5 [^{.]+$/);
       }
     }
-  });
-
-  it('los días, con su nombre: es lo que el dibujo no dice en voz alta', () => {
-    const { dias } = contarLaSemana(
-      [...hechos('habitos', HOY, AYER), ...hechos('encuentros', HOY)],
-      HOY,
-    );
-    expect(fraseDeLaSemana(traductor.getFixedT('es'), 'es', dias)).toBe(
-      'Tu semana: 2 días con algo tuyo, viernes y hoy',
-    );
-    expect(fraseDeLaSemana(traductor.getFixedT('en'), 'en', dias)).toBe(
-      'Your week: 2 days with something of yours, Friday and today',
-    );
   });
 });
 

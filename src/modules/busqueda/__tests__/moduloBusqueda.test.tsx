@@ -265,6 +265,22 @@ describe('lo propio', () => {
     expect(screen.queryByRole('button', { name: busqueda.borrar })).toBeNull();
   });
 
+  it('una parte de la aplicación se encuentra por su nombre, y se va a ella', async () => {
+    montar();
+    await escribir('habitos');
+    expect(await screen.findByRole('header', { name: busqueda.sitios })).toBeTruthy();
+    // Ya tiene a dónde ir: que no haya nada suyo no le dice nada.
+    expect(screen.queryByText(busqueda.nada)).toBeNull();
+    // «Hábitos» también es un filtro: se distingue por lo que dice de sí.
+    fireEvent.press(screen.getByA11yHint(es.explorar.paraQue.habitos));
+    expect(alAbrir).toHaveBeenCalledWith({ a: 'modulo', modulo: 'habitos' });
+
+    // Mirando solo en el diario se busca lo escrito en él.
+    await pulsar(busqueda.soloEn.replace('{{donde}}', busqueda.filtros.diario));
+    expect(screen.queryByRole('header', { name: busqueda.sitios })).toBeNull();
+    expect(await screen.findByText(busqueda.nada)).toBeTruthy();
+  });
+
   it('si algo no se puede abrir se dice, y lo demás sale', async () => {
     await escribirEntrada('El río', 'De siempre');
     const { id } = await escribirEntrada('Otro río', 'Más lejos');

@@ -13,7 +13,7 @@ import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { Ficha, Fichas } from '@shared/components/Ficha';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
-import { Icono } from '@shared/components/Icono';
+import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Seccion } from '@shared/components/Seccion';
@@ -21,7 +21,7 @@ import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import type { Trozo } from '@shared/services/contenido/palabras';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, type NombreTinte } from '@shared/theme/tokens';
 
 import { FilaHallada } from '../components/FilaHallada';
 import { GRUPOS, type Filtro, type Grupo } from '../models/busqueda';
@@ -66,6 +66,16 @@ export interface BibliaALaVista {
   readonly alBuscar: () => void;
 }
 
+/** Una parte de la aplicación. Todo ya traducido. */
+export interface SitioALaVista {
+  readonly id: string;
+  readonly titulo: string;
+  readonly detalle: string;
+  readonly icono: NombreIcono;
+  readonly tinte: NombreTinte;
+  readonly alAbrir: () => void;
+}
+
 export interface PropsPantallaBusqueda {
   readonly escrito: string;
   readonly alEscribir: (texto: string) => void;
@@ -81,6 +91,8 @@ export interface PropsPantallaBusqueda {
   readonly total: number;
   /** Hay algo donde no se está mirando. */
   readonly hayFuera?: boolean;
+  /** Las partes de la aplicación que se llaman así. */
+  readonly sitios?: readonly SitioALaVista[];
   readonly grupos: readonly GrupoALaVista[];
   readonly biblia: BibliaALaVista | null;
   readonly ilegibles?: number;
@@ -96,6 +108,7 @@ export function PantallaBusqueda({
   sinCargar = null,
   total,
   hayFuera = false,
+  sitios = [],
   grupos,
   biblia,
   ilegibles = 0,
@@ -105,9 +118,10 @@ export function PantallaBusqueda({
   const { pasajes = [], libros = [] } = biblia ?? {};
   const irA = pasajes.length > 0 ? pasajes : libros;
   const enLaBiblia = filtro === 'notas';
-  // Quien ha escrito un pasaje ya lo tiene: que no haya nada suyo no le dice nada.
+  // Quien ha escrito un pasaje, o el nombre de un sitio, ya lo tiene: que no haya nada suyo no
+  // le dice nada.
   const elNada =
-    irA.length > 0 && !hayFuera ? null : (
+    irA.length + sitios.length > 0 && !hayFuera ? null : (
       <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
         {t(hayFuera ? 'busqueda.nadaAqui' : 'busqueda.nada')}
       </Texto>
@@ -180,6 +194,16 @@ export function PantallaBusqueda({
           </EstadoVacio>
         ) : (
           <>
+            {sitios.length === 0 ? null : (
+              <Seccion titulo={t('busqueda.sitios')}>
+                <GrupoFilas>
+                  {sitios.map(({ id, alAbrir, ...sitio }) => (
+                    <Fila key={id} {...sitio} alPulsar={alAbrir} />
+                  ))}
+                </GrupoFilas>
+              </Seccion>
+            )}
+
             {irA.length === 0 ? null : (
               <Seccion titulo={t(irA === pasajes ? 'busqueda.pasajes' : 'busqueda.libros')}>
                 <GrupoFilas>

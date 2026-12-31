@@ -33,9 +33,7 @@ export interface LoDeHoy {
   readonly habitos: readonly Renglon[];
 }
 
-/** Lo que en Inicio va en su propia sección, y no entre lo de la agenda. */
-const CON_SU_SITIO: ReadonlySet<Renglon['de']> = new Set(['habito', 'lectura']);
-const EN_INICIO = 3;
+const NINGUNA: ReadonlySet<string> = new Set();
 const ACABA_EL_DIA = '24:00';
 
 const pasaDeMedianoche = ({ hora, horaFin }: Renglon): boolean =>
@@ -56,11 +54,23 @@ export function loDeHoy(
   ahora: Date,
   /** La vigilia de diez a dos está solo en el día en que empieza, y a las doce y media sigue. */
   deAyer: readonly Renglon[] = [],
-  /** Lo que más importa, si se eligió. */
-  elegidas: readonly Renglon[] = [],
+  {
+    elegidas = [],
+    yaEstan = NINGUNA,
+    cuantas = 3,
+  }: {
+    /** Lo que más importa, si se eligió. */
+    readonly elegidas?: readonly Renglon[];
+    /** Las claves de lo que ya sale en el camino de hoy: dos veces parecerían dos cosas. */
+    readonly yaEstan?: ReadonlySet<string>;
+    /** De lo demás, cuántas se enseñan. */
+    readonly cuantas?: number;
+  } = {},
 ): LoDeHoy {
+  // Los hábitos tienen su sitio en «Tu semana».
+  const cabe = (uno: Renglon): boolean => uno.de !== 'habito' && !yaEstan.has(claveDe(uno));
   const habitos = deHoy.filter(({ de }) => de === 'habito');
-  const resto = deHoy.filter(({ de }) => !CON_SU_SITIO.has(de));
+  const resto = deHoy.filter(cabe);
   const claves = new Set(elegidas.map(claveDe));
   // La tarjeta no se marca: lo elegido que se marca va con su círculo, aunque sea lo próximo.
   const siguiente = siguienteDe(
@@ -68,14 +78,11 @@ export function loDeHoy(
     ahora,
   );
   const importan = elegidas.filter(
-    (uno) => siguiente === null || claveDe(uno) !== claveDe(siguiente.renglon),
+    (uno) => cabe(uno) && (siguiente === null || claveDe(uno) !== claveDe(siguiente.renglon)),
   );
   const minuto = aHora(ahora.getHours() * 60 + ahora.getMinutes());
   const deAnoche = deAyer.filter(
-    (renglon) =>
-      !CON_SU_SITIO.has(renglon.de) &&
-      pasaDeMedianoche(renglon) &&
-      (renglon.horaFin ?? '') >= minuto,
+    (renglon) => cabe(renglon) && pasaDeMedianoche(renglon) && (renglon.horaFin ?? '') >= minuto,
   );
   const enTotal = [
     ...deAnoche,
@@ -89,7 +96,7 @@ export function loDeHoy(
     ),
   ];
   // Tres cosas elegidas entre otras tres dejan de distinguirse: lo demás se cuenta.
-  const lista = importan.length === 0 ? enTotal.slice(0, EN_INICIO) : [];
+  const lista = importan.length === 0 ? enTotal.slice(0, cuantas) : [];
   return { siguiente, importan, habitos, lista, mas: enTotal.length - lista.length };
 }
 

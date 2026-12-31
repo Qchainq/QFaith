@@ -1,11 +1,12 @@
 // Lo que se ve en Inicio según lo que haya, y a dónde lleva cada cosa.
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 import type { ReactElement } from 'react';
 
 import type { Renglon } from '@modules/agenda/models/renglon';
 import type { Pendiente } from '@modules/borradores/models/borrador';
-import { configuracion } from '@shared/constants/configuracion';
+import type { CaminoDeHoy, Paso } from '@modules/camino/models/camino';
+import type { EnInicio } from '@modules/personas/use-cases/enInicio';
 import es from '@shared/i18n/locales/es.json';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 import {
@@ -15,42 +16,101 @@ import {
   sinRol,
 } from '@shared/testing/accesibilidad';
 import { renderizar } from '@shared/testing/renderizar';
+import { persona } from '@modules/personas/__tests__/deEjemplo';
+import { predicacion } from '@modules/predicaciones/__tests__/predicacionDePrueba';
 
 import { PantallaInicio, type PropsPantallaInicio } from '../screens/PantallaInicio';
 
-const { biblia, borradores, inicio, porDecidir, pulso } = es;
+const { biblia, borradores, camino, inicio, metas, miInicio, porDecidir, pulso } = es;
 const acciones = {
   alAbrirPerfil: jest.fn(),
   alAbrirPorDecidir: jest.fn(),
+  alElegirExperiencia: jest.fn(),
+  alComenzar: jest.fn(),
+  alPersonalizar: jest.fn(),
   alSeguir: jest.fn(),
   alPermitirAvisos: jest.fn(),
   alAbrirPulso: jest.fn(),
   alBuscar: jest.fn(),
   alMarcar: jest.fn(),
   alAbrirDelDia: jest.fn(),
+  alAbrirPersona: jest.fn(),
   alVerAgenda: jest.fn(),
   alLeer: jest.fn(),
+  alReflexionar: jest.fn(),
   alGuardarVersiculo: jest.fn(),
   alCompartirVersiculo: jest.fn(),
   alAbrir: jest.fn(),
-  alAbrirProgreso: jest.fn(),
+  alExplorar: jest.fn(),
+  alVerSemana: jest.fn(),
+  alReflexionarSobreLaSemana: jest.fn(),
   alAbrirCifra: jest.fn(),
   alAbrirMeta: jest.fn(),
   alMarcarMeta: jest.fn(),
-  alVerMetas: jest.fn(),
   alPonerMeta: jest.fn(),
 };
 beforeEach(() => jest.clearAllMocks());
 
 // Un miércoles, a las nueve de la mañana en Bogotá.
 const AHORA = new Date('2026-07-15T14:00:00.000Z');
+const PASAJE = { libro: 'JHN', capitulo: 3, versiculoInicio: 16, versiculoFin: 16 };
+const LEE: Paso = {
+  que: 'lee',
+  clave: 'lee',
+  hecho: false,
+  saltado: false,
+  minutos: 3,
+  origen: 'pasaje',
+  pasaje: PASAJE,
+};
+const ORA: Paso = {
+  que: 'ora',
+  clave: 'ora',
+  hecho: false,
+  saltado: false,
+  minutos: 4,
+  tema: 'agradecer',
+  momentos: ['mira', 'habla', 'quedate'],
+  estado: null,
+};
+const REFLEXIONA: Paso = {
+  que: 'reflexiona',
+  clave: 'reflexiona',
+  hecho: false,
+  saltado: false,
+  minutos: 3,
+  pasaje: PASAJE,
+  esElQueSeLee: true,
+  soloUna: false,
+};
+const ver = (de: Renglon, quien: { readonly id: string; readonly nombre: string }): Paso => ({
+  que: 'acompana',
+  clave: 'acompana',
+  hecho: false,
+  saltado: false,
+  persona: quien,
+  seNombra: true,
+  hora: de.hora,
+  renglon: de,
+});
+const caminoCon = (...pasos: readonly Paso[]): CaminoDeHoy => ({
+  pasos,
+  minutos: 10,
+  quedan: 10,
+  empezado: false,
+  acabado: false,
+});
+const SIN_METAS = { enInicio: [], enMarcha: [], cabeOtra: true, vacia: true };
 const pantalla = (cambio: Partial<PropsPantallaInicio> = {}): ReactElement => (
   <PantallaInicio
     fecha="miércoles, 15 de julio"
     deHoy={[]}
     hoy="2026-07-15"
+    experiencia="discipulado"
+    camino={caminoCon(LEE, ORA, REFLEXIONA)}
     semana={null}
     metas={null}
+    accesos={['diario', 'planes']}
     versiculo={null}
     ahora={AHORA}
     {...acciones}
@@ -151,90 +211,217 @@ describe('cómo está el corazón', () => {
   });
 });
 
-describe('la agenda de hoy', () => {
+describe('el orden', () => {
+  it('primero Dios, después el camino, el corazón, el día, la semana y, al final, lo demás', () => {
+    renderizar(
+      pantalla({ versiculo: VERSICULO, deHoy: [renglon({ hora: '09:50' })], metas: SIN_METAS }),
+    );
+    const todo = JSON.stringify(screen.toJSON());
+    const donde = [
+      VERSICULO.texto,
+      camino.titulo,
+      pulso.pregunta,
+      inicio.tuDia,
+      es.semana.titulo,
+      inicio.accesos.titulo,
+    ].map((texto) => todo.indexOf(`"${texto}"`));
+    expect(donde.every((sitio) => sitio >= 0)).toBe(true);
+    expect([...donde].sort((a, b) => a - b)).toEqual(donde);
+  });
+
+  it('el versículo invita a reflexionar sobre él', () => {
+    renderizar(pantalla({ versiculo: VERSICULO }));
+    pulsar(biblia.delDia.reflexionar);
+    expect(acciones.alReflexionar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('el camino de hoy', () => {
+  it('se comienza, y se puede poner a la manera de cada quien', () => {
+    renderizar(pantalla());
+    pulsar(camino.comenzar);
+    expect(acciones.alComenzar).toHaveBeenCalledWith();
+    pulsar(camino.personalizarNombre);
+    expect(acciones.alPersonalizar).toHaveBeenCalledTimes(1);
+  });
+
+  it('una sola pregunta cada vez: primero para qué, y después qué cuidar', () => {
+    const { rerender } = renderizar(pantalla({ porElegir: true, metas: SIN_METAS }));
+    expect(screen.getByText(miInicio.pregunta.titulo)).toBeTruthy();
+    expect(screen.queryByText(metas.invita.titulo)).toBeNull();
+    pulsar(new RegExp(`^${miInicio.experiencias.liderazgo.nombre}`));
+    expect(acciones.alElegirExperiencia).toHaveBeenLastCalledWith('liderazgo');
+
+    rerender(pantalla({ porElegir: false, metas: SIN_METAS }));
+    expect(screen.queryByText(miInicio.pregunta.titulo)).toBeNull();
+    pulsar('Meta: Leer la Biblia');
+    expect(acciones.alPonerMeta).toHaveBeenLastCalledWith('leer');
+    pulsar(metas.invita.otra);
+    expect(acciones.alPonerMeta).toHaveBeenLastCalledWith();
+  });
+
+  it('dejarlo como está también es contestar: se guarda la que se le propone', () => {
+    renderizar(pantalla({ porElegir: true }));
+    pulsar(miInicio.pregunta.dejarlo);
+    expect(acciones.alElegirExperiencia).toHaveBeenCalledWith('discipulado');
+  });
+
+  it('mientras no se sepa si ya contestó, no se le pregunta nada', () => {
+    renderizar(pantalla({ porElegir: null, metas: SIN_METAS }));
+    expect(screen.queryByText(miInicio.pregunta.titulo)).toBeNull();
+    expect(screen.queryByText(metas.invita.titulo)).toBeNull();
+  });
+});
+
+describe('el día en orden', () => {
   it('sin nada no ocupa sitio, y sin saberse tampoco se dice que no hay', () => {
     const { rerender } = renderizar(pantalla());
-    expect(screen.queryByText(inicio.tuAgenda)).toBeNull();
+    expect(screen.queryByText(inicio.tuDia)).toBeNull();
     rerender(pantalla({ deHoy: null }));
-    expect(screen.queryByText(inicio.tuAgenda)).toBeNull();
-    expect(screen.queryByText(inicio.sinHabitos.titulo)).toBeNull();
+    expect(screen.queryByText(inicio.tuDia)).toBeNull();
   });
 
-  it('y si queda algo por tratar en ella, cuánto', () => {
+  it('lo próximo va delante, con lo que falta, dónde es y cuánto queda por tratar', () => {
     const cafe = renglon({ hora: '09:50', lugar: 'La Esquina', porTratar: 3 });
-    renderizar(pantalla({ deHoy: [cafe] }));
-    expect(screen.getByText('En 50 minutos · La Esquina · 3 puntos por tratar')).toBeTruthy();
-  });
-
-  it('lo que no cabe se dice, y lleva a la agenda', () => {
-    const horas = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00'];
-    renderizar(pantalla({ deHoy: horas.map((hora) => renglon({ hora, id: hora })) }));
-    pulsar('Y 2 cosas más');
-    expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
-  });
-
-  it('lo próximo va delante, con lo que falta y dónde es', () => {
-    const cafe = renglon({ hora: '09:50', lugar: 'La Esquina' });
     const tarea = renglon({ de: 'tarea', id: 't1', titulo: 'Llamar a Luis', hecho: false });
     renderizar(pantalla({ deHoy: [cafe, tarea] }));
-    expect(screen.getByText('En 50 minutos · La Esquina')).toBeTruthy();
+    expect(screen.getByText('En 50 minutos · La Esquina · 3 puntos por tratar')).toBeTruthy();
     pulsar('Café con Marta');
     expect(acciones.alAbrirDelDia).toHaveBeenCalledWith(cafe);
-    fireEvent.press(screen.getByRole('checkbox', { name: /Llamar a Luis/ }));
+    pulsar(/Llamar a Luis/, 'checkbox');
     expect(acciones.alMarcar).toHaveBeenCalledWith(tarea);
     pulsar(inicio.verAgenda);
     expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
   });
+
+  it('lo que ya está en el camino no se dice otra vez', () => {
+    const cafe = renglon({ hora: '09:50' });
+    const recibo = renglon({ de: 'tarea', id: 'r1', titulo: 'Mandar el recibo', hecho: false });
+    const lectura = renglon({ de: 'lectura', id: 'i1:4', titulo: 'Rut 4', hecho: false });
+    const conCafe = ver(cafe, { id: 'p1', nombre: 'Marta' });
+    const conRut: Paso = {
+      que: 'lee',
+      clave: 'lee',
+      hecho: false,
+      saltado: false,
+      minutos: 4,
+      origen: 'plan',
+      lecturaId: 'i1:4',
+      titulo: 'Rut 4',
+      plan: 'Rut despacio',
+      pasaje: null,
+      aMedias: false,
+      renglon: lectura,
+    };
+    const { rerender } = renderizar(
+      pantalla({ deHoy: [cafe, recibo, lectura], camino: caminoCon(conRut, ORA, conCafe) }),
+    );
+    expect(screen.getByRole('checkbox', { name: /Mandar el recibo/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Café con Marta' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Rut 4/ })).toBeNull();
+
+    rerender(
+      pantalla({
+        deHoy: [recibo],
+        camino: caminoCon(LEE, {
+          que: 'atiende',
+          clave: 'atiende',
+          hecho: false,
+          saltado: false,
+          renglon: recibo,
+        }),
+      }),
+    );
+    expect(screen.queryByText(inicio.tuDia)).toBeNull();
+  });
+
+  it('a quien viene a cuidar su relación con Dios se le dice lo próximo, y poco más', () => {
+    const deHoy = ['10:00', '11:00', '12:00', '13:00'].map((hora) =>
+      renglon({ hora, id: hora, titulo: `A las ${hora}` }),
+    );
+    const { rerender } = renderizar(pantalla({ deHoy, experiencia: 'espiritual' }));
+    expect(screen.getByText('A las 11:00')).toBeTruthy();
+    expect(screen.queryByText('A las 12:00')).toBeNull();
+    pulsar('Y 2 cosas más');
+    expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
+
+    rerender(pantalla({ deHoy, experiencia: 'liderazgo' }));
+    expect(screen.getByText('A las 13:00')).toBeTruthy();
+  });
+
+  it('lo que más importa hoy se dice, y se marca ahí mismo', () => {
+    const recibo = renglon({ de: 'tarea', id: 'r1', titulo: 'Mandar el recibo', hecho: false });
+    const pan = renglon({ de: 'tarea', id: 'r2', titulo: 'Comprar pan', hecho: false });
+    renderizar(pantalla({ deHoy: [recibo, pan], importantes: [recibo] }));
+    expect(screen.getByText(es.agenda.ver.importa.hoy)).toBeTruthy();
+    pulsar('Mandar el recibo', 'checkbox');
+    expect(acciones.alMarcar).toHaveBeenCalledWith(recibo);
+    expect(screen.queryByText('Comprar pan')).toBeNull();
+    pulsar('Y 1 cosa más');
+    expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
+  });
 });
 
-describe('los hábitos de hoy', () => {
-  it('se marcan ahí mismo, y se dice cuál está hecho', () => {
-    const leer = habito('h1', 'Leer');
-    renderizar(pantalla({ deHoy: [leer, habito('h2', 'Orar', true)] }));
-    expect(screen.getByRole('checkbox', { name: 'Orar' }).props.accessibilityState.checked).toBe(
-      true,
+describe('las personas', () => {
+  const quien = (nombre: string, dice: EnInicio['dice']): EnInicio => ({
+    persona: persona(nombre),
+    dice,
+  });
+  const fila = (nombre: string) => inicio.personas.abrir.replace('{{nombre}}', nombre);
+  const TRES = [
+    quien('Ana', { que: 'seVen', dia: 'hoy', hora: '17:00' }),
+    quien('Luz', { que: 'cumple', dia: 'manana' }),
+    quien('Teo', { que: 'escribirle' }),
+  ];
+
+  it('con quien se ve hoy ya está su cita; las demás, a su ficha', () => {
+    renderizar(pantalla({ personas: TRES }));
+    expect(screen.queryByRole('button', { name: fila('Ana') })).toBeNull();
+    expect(screen.getByRole('button', { name: fila('Teo') })).toBeTruthy();
+    pulsar(fila('Luz'));
+    expect(acciones.alAbrirPersona).toHaveBeenCalledWith(TRES[1]!.persona.id);
+  });
+
+  it('quien ya está en el camino no sale dos veces', () => {
+    const paso = ver(renglon({ id: 'c9', hora: '17:00' }), TRES[1]!.persona);
+    renderizar(pantalla({ personas: TRES, camino: caminoCon(LEE, ORA, paso) }));
+    expect(screen.queryByRole('button', { name: fila('Luz') })).toBeNull();
+    expect(screen.getByRole('button', { name: fila('Teo') })).toBeTruthy();
+  });
+});
+
+describe('lo que se predica', () => {
+  // Hoy es miércoles 15.
+  const domingo = predicacion({ id: 'domingo', fecha: '2026-07-19', idea: '' });
+  const despues = predicacion({ id: 'otra', titulo: 'La viña', fecha: '2026-07-22' });
+
+  it('a quien lidera se le dice lo de esta semana, cuándo es y por dónde va', () => {
+    renderizar(pantalla({ experiencia: 'liderazgo', predicaciones: [despues, domingo] }));
+    const fila = screen.getByRole('button', { name: /El buen pastor/ });
+    expect(
+      screen.getByText(/Domingo, 19 de julio, 11:00.* · Por aquí vas: El estudio/),
+    ).toBeTruthy();
+    expect(screen.queryByText('La viña')).toBeNull();
+    fireEvent.press(fila);
+    expect(acciones.alAbrirDelDia).toHaveBeenCalledWith(
+      expect.objectContaining({ de: 'predicacion', id: 'domingo' }),
     );
-    pulsar('Leer', 'checkbox');
-    expect(acciones.alMarcar).toHaveBeenCalledWith(leer);
-    // Los hábitos no salen además en la agenda de hoy.
-    expect(screen.queryByText(inicio.tuAgenda)).toBeNull();
   });
 
-  it('con más de tres se deslizan, y están todos', () => {
-    const nombres = ['Leer', 'Orar', 'Caminar', 'Agradecer', 'Servir'];
-    renderizar(pantalla({ deHoy: nombres.map((nombre, i) => habito(`h${i}`, nombre)) }));
-    expect(screen.getAllByRole('checkbox')).toHaveLength(nombres.length);
-    const deLado = screen.UNSAFE_getAllByType(ScrollView).filter((uno) => uno.props.horizontal);
-    expect(deLado).toHaveLength(1);
-  });
-
-  it('sin ninguno se ofrece empezar, sin reproches', () => {
-    renderizar(pantalla());
-    pulsar(inicio.sinHabitos.titulo);
-    expect(acciones.alAbrir).toHaveBeenCalledWith('habitos');
+  it('a los demás no, que la tienen en su sitio', () => {
+    renderizar(pantalla({ experiencia: 'espiritual', predicaciones: [domingo] }));
+    expect(screen.queryByText('El buen pastor')).toBeNull();
   });
 });
 
 describe('los accesos', () => {
-  const { ia, ...losDemas } = inicio.accesos;
-  const acompanante = (encendido: boolean) =>
-    jest.replaceProperty(configuracion, 'acompanante', encendido);
-  afterEach(() => jest.restoreAllMocks());
-
-  it('con el Acompañante encendido, está y lleva a él', () => {
-    acompanante(true);
+  it('pocos, los suyos, y detrás está todo lo demás', () => {
     renderizar(pantalla());
-    pulsar(ia);
-    expect(acciones.alAbrir).toHaveBeenCalledWith('ia');
-  });
-
-  it('apagado no se nombra, y los demás siguen todos', () => {
-    acompanante(false);
-    renderizar(pantalla());
-    expect(screen.queryByText(ia)).toBeNull();
-    for (const nombre of [losDemas.personas, losDemas.diario, losDemas.biblioteca]) {
-      expect(screen.getByRole('button', { name: nombre })).toBeTruthy();
-    }
+    pulsar(inicio.accesos.diario);
+    expect(acciones.alAbrir).toHaveBeenCalledWith('diario');
+    expect(screen.queryByText(inicio.accesos.memorial)).toBeNull();
+    pulsar(inicio.accesos.verTodosNombre);
+    expect(acciones.alExplorar).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -292,22 +479,11 @@ describe('lo que se ofrece organizar', () => {
     ['algo por decidir', { porDecidir: 1 }],
     ['quien espera en la iglesia', { esperanRespuesta: 1 }],
     ['los avisos sin permiso', { faltaPermiso: true }],
+    ['para qué usa Inicio por elegir', { porElegir: true }],
   ] as const)('espera su turno si hay %s', (_que, cambio) => {
     renderizar(pantalla({ ofrecimiento, ...cambio }));
     expect(screen.queryByText('Lo que toca')).toBeNull();
   });
-});
-
-it('lo que más importa hoy se dice, y se marca ahí mismo', () => {
-  const recibo = renglon({ de: 'tarea', id: 'r1', titulo: 'Mandar el recibo', hecho: false });
-  const pan = renglon({ de: 'tarea', id: 'r2', titulo: 'Comprar pan', hecho: false });
-  renderizar(pantalla({ deHoy: [recibo, pan], importantes: [recibo] }));
-  expect(screen.getByText(es.agenda.ver.importa.hoy)).toBeTruthy();
-  pulsar('Mandar el recibo', 'checkbox');
-  expect(acciones.alMarcar).toHaveBeenCalledWith(recibo);
-  expect(screen.queryByText('Comprar pan')).toBeNull();
-  pulsar('Y 1 cosa más');
-  expect(acciones.alVerAgenda).toHaveBeenCalledTimes(1);
 });
 
 it('buscar y el retrato están arriba, y lo que falla se dice', () => {

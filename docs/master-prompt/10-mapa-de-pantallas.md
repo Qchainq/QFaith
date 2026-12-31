@@ -41,21 +41,54 @@ Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 
 ### 1. Inicio
 
-Saludo, buscar y retrato · tu semana · versículo del día · tus metas (la primera vez, «¿Qué
-te gustaría cuidar?») · la agenda de hoy · tus personas · la lectura de hoy · hábitos de hoy ·
-cómo está tu corazón · accesos a Personas, Predicaciones, Acompañante, Diario, Planes, Memorial,
-Sermones, Iglesia y Biblioteca de Vida, y a Mi proceso si alguien acompaña a quien la usa. También
-lo que está a medias: algo sin terminar de escribir, cambios por decidir.
+Inicio no es un catálogo: acompaña el día. Contesta a «¿qué es lo más importante que puedo hacer
+hoy?», y **no todo lo que existe sale en él**. De arriba abajo:
 
-**Tus personas**: tres como mucho, y se pueden quitar de ahí. Solo dice que se ven hoy o mañana
-(las citas a solas, no las de grupo), que cumple años o que quizá sea buen momento para escribirle.
-Nunca por qué: Inicio se tiene abierto con alguien al lado.
+1. **El encuentro con Dios** — Fecha, saludo, buscar y retrato, y una sola tarjeta de la Biblia: el
+   versículo del día, con guardar, compartir y *Reflexionar sobre este versículo*.
+2. **Tu camino de hoy** — Lo principal. Hasta tres pasos (*Lee*, *Ora*, y *Reflexiona* o a quien se
+   acompaña), cuántos minutos son y «Comenzar». Sale de lo que cada quien ha elegido: su plan de
+   lectura, cómo está su corazón, con quién se ve hoy o lo que marcó como importante. Nada inventado.
+   Las metas también cuentan: con varios planes toca el que es su meta, a quien se ha propuesto
+   escribir no se le quita *Reflexiona*, y cada paso dice para qué meta suma, si de verdad suma.
+   Dentro, y sin estorbar, lo que quedó a medio escribir y, si aún no hay metas, «¿Qué te gustaría
+   cuidar?».
+3. **¿Cómo está tu corazón hoy?** — Paz, gratitud, ansiedad o más respuestas.
+4. **Tu día en orden** — Lo próximo, lo que más importa y con quién se tiene algo. Sin nada, no sale.
+   A quien lidera, además, lo que predica en los siete días que vienen y por dónde va.
+5. **Tu semana** — Hasta tres columnas, lo que queda por hacer hoy, y *Tu reflexión de la semana*.
+6. **Accesos** — Cuatro, y «Ver todos», que abre *Explorar*.
+
+Lo que espera una decisión (cambios por decidir, personas que esperan respuesta, el permiso de los
+avisos) va en líneas finas bajo el camino.
+
+**Las personas**: solo dice que se ven mañana (las citas a solas, no las de grupo), que cumplen años
+o que quizá sea buen momento para escribirles. Nunca por qué: Inicio se tiene abierto con alguien al
+lado. Se pueden quitar desde *Mi Inicio* y desde Personas.
+
+**El camino, por dentro** — Un paso cada vez, a pantalla completa: el pasaje · la oración, momento a
+momento, y las peticiones propias · la persona o la tarea, y un momento para orar por ello · la
+reflexión · y el final, con el versículo y lo siguiente del día. Cualquier paso se salta y se sale
+cuando se quiere. Al terminar una lectura abierta desde aquí se vuelve al camino. No se guarda qué
+días se anduvo: no hay racha que perder.
+
+**Reflexionar** — ¿Qué me enseña? · ¿Qué puedo aprender? · ¿Cómo lo aplico hoy?, las tres opcionales.
+O la de la semana: ¿Qué has aprendido durante estos días? Quedan en el Diario.
+
+**Explorar** — Todos los módulos, por categorías: Mi fe · Mi crecimiento · Mi liderazgo · Mi
+comunidad · Mi organización.
+
+**Mi Inicio** — Para qué se quiere (*Mi vida espiritual*, *Mi crecimiento y discipulado* o *Mi vida
+de liderazgo*), qué pasos lleva el camino, con cuánta calma, los cuatro accesos y si salen las
+personas. Es la misma aplicación para todos: cambia lo que se propone primero. Se abre desde
+Explorar, desde el camino y desde el Perfil. Sin elegir, se propone la que encaja con lo que se usa.
 
 **Tus metas** — Las que tienes en marcha, las que has dejado por ahora y las cumplidas · Nueva
 meta (qué, y cuánto) · Una meta (cómo va, sus días y por qué la quieres). Se abren desde Inicio,
-el «+», el buscador y Tu progreso.
+el «+», el buscador, Explorar y Tu progreso.
 
-**Tu progreso** — 7 días, 30 días o todo. Se abre desde «Tu semana» y desde el Perfil. Cada
+**Tu progreso** — 7 días, 30 días o todo. Los 7 días son *Mi semana*: qué estás cultivando, qué has
+vivido, qué has aprendido y tu siguiente paso. Se abre desde «Tu semana», Explorar y el Perfil. Cada
 cifra de la semana abre lo suyo: Hábitos, la Biblia o el plan que se lee, Personas, la Agenda,
 Oración o el Diario.
 
@@ -136,7 +169,11 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | --- | --- |
 | **Buscar** | Todo, o solo un módulo |
 | **Mi proceso**, desde Personas, Iglesia y Perfil | Tengo un código: de quién es, tus derechos y aceptar · Quién te acompaña: sus palabras, lo que te propone y qué contestas · Proponer algo · Contar un avance · Qué ve de mí · Dejar de compartir, terminar, dejar de recibir y avisar de un abuso · Lo de antes |
-| **Pulso** | Cómo está tu corazón · Lo que se propone después |
+| **Tu camino de hoy** | Un paso cada vez · El final |
+| **Reflexionar** | Sobre un versículo · Sobre la semana |
+| **Explorar** | Los módulos por categorías |
+| **Mi Inicio**, también desde el Perfil | Para qué lo quieres, tu camino, tu ritmo, tus accesos y tus personas |
+| **Pulso** | Cómo está tu corazón · Un pasaje, una reflexión, una oración guiada y un paso pequeño · Cómo estás ahora |
 | **Diario** | Entradas · Nueva y editar · Calendario · Etiquetas · Arca |
 | **Hábitos** | Los de hoy · Nuevo y editar, con ideas para empezar · El mes de un hábito · Cómo fue un día |
 | **Memorial** | Recuerdos por fecha · Recuerdo · Nuevo y editar |
@@ -154,6 +191,7 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | Pantalla | Dentro |
 | --- | --- |
 | **Editar perfil** | Nombre, idioma, país y año de nacimiento |
+| **Mi Inicio** | El mismo que se abre desde Inicio |
 | **Progreso** | 7 días, 30 días o todo |
 | **Configuración** | Tema · Avisos · Bloqueo · Copia y datos |
 | **Tu cuenta** | Correo · Contraseña · Dispositivos · Cerrar sesión · Eliminar la cuenta |

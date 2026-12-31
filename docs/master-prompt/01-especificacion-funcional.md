@@ -51,9 +51,9 @@ La aplicación estará dividida en diez grandes módulos:
 
 ### Módulo 1 — Inicio
 
-Será la pantalla principal. Mostrará: saludo, versículo diario, estado
-espiritual, tiempo devocional recomendado, hábitos pendientes, última oración,
-recordatorio importante, acceso rápido, resumen del crecimiento semanal.
+Será la pantalla principal, y acompañará el día de la persona en lugar de enseñarle módulos:
+versículo diario, un camino de hoy con pocos pasos, estado espiritual, lo que hoy pide atención,
+resumen del crecimiento semanal y acceso rápido. Qué sale exactamente está en el Documento 10.
 
 ### Módulo 2 — Biblia
 

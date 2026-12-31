@@ -20,7 +20,6 @@ import { diasHastaElBorrado, type Perfil, type SolicitudEliminacion } from '../m
 
 export type DestinoDelPerfil =
   | 'editar'
-  | 'progreso'
   | 'configuracion'
   | 'cuenta'
   | 'eliminar'
@@ -50,8 +49,11 @@ export interface PropsPantallaPerfil {
   /** `undefined` mientras no se sepa. */
   readonly enPapelera?: number | undefined;
   readonly alAbrir: (destino: DestinoDelPerfil) => void;
+  readonly alAbrirProgreso: () => void;
   /** Lo que se tiene con quien acompaña a esta persona. */
   readonly alAbrirMiProceso?: (() => void) | undefined;
+  /** Cómo quiere que le acompañe la portada de la aplicación. */
+  readonly alAbrirMiInicio?: (() => void) | undefined;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
 }
@@ -67,7 +69,9 @@ export function PantallaPerfil({
   suscripcion,
   enPapelera,
   alAbrir,
+  alAbrirProgreso,
   alAbrirMiProceso,
+  alAbrirMiInicio,
   ahora = new Date(),
 }: PropsPantallaPerfil) {
   const { t } = useTranslation();
@@ -125,7 +129,7 @@ export function PantallaPerfil({
             tinte="oliva"
             titulo={t('progreso.titulo')}
             detalle={progreso}
-            alPulsar={() => alAbrir('progreso')}
+            alPulsar={alAbrirProgreso}
           />
           {alAbrirMiProceso === undefined ? null : (
             <Fila
@@ -134,6 +138,14 @@ export function PantallaPerfil({
               titulo={t('miProceso.titulo')}
               detalle={t('perfil.detalles.miProceso')}
               alPulsar={alAbrirMiProceso}
+            />
+          )}
+          {alAbrirMiInicio === undefined ? null : (
+            <Fila
+              icono="inicio"
+              titulo={t('miInicio.titulo')}
+              detalle={t('perfil.detalles.miInicio')}
+              alPulsar={alAbrirMiInicio}
             />
           )}
           <Fila

@@ -51,6 +51,9 @@ export function leerQueSeEscribe(clave: string): QueSeEscribe {
   return { que: leerClaveDeFormulario(clave) === null ? 'charla' : 'notas', cual: clave };
 }
 
+/** No nombra nada apuntado: es la lista de tareas, vista desde fuera de la agenda. */
+export const VER_LAS_TAREAS = 'ver:tareas';
+
 /** Lo que hay para organizar el tiempo. Cada una es una pantalla. */
 export const HERRAMIENTAS = [
   'indice',

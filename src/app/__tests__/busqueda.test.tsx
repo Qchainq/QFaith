@@ -551,7 +551,7 @@ describe('de un módulo a otro', () => {
     await escribir(habitos.campoTitulo, 'Leer un salmo');
     await pulsar(`${habitos.campoCategoria}: ${habitos.categorias.lectura}`);
     await pulsar(comun.guardar);
-    await pulsar(inicio.verTodos);
+    await abrir('habitos');
     await pulsar('Leer un salmo');
     await pulsar(habitos.abrirBiblia);
     await estaEn('biblia');

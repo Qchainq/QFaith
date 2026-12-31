@@ -138,14 +138,15 @@ quita al escribir y en los momentos de leer u orar sin distracciones.
 
 ## Pantalla de inicio
 
-El cielo de la hora que es, con el saludo, y en él **la semana**: los últimos siete días
-suben por el arco hasta el sol, que es «Hoy» y de noche es la luna llena. Un día con algo es
-un sol pequeño; uno sin nada, un cristal con su letra, nunca un hueco ni una cruz. En la
-ladera, hasta tres cifras de lo hecho. Montado en ella, el versículo del día.
+**Una pantalla, una intención principal.** La de Inicio es acompañar el día: Dios, un propósito y un
+paso claro. No es un tablero de herramientas.
 
-Debajo, las metas, la agenda de hoy, la lectura de hoy, los hábitos, cómo está el corazón y
-los accesos a los demás módulos. Lo que no hay no ocupa sitio. Todo sin saturar la pantalla:
-en un teléfono corriente, sin deslizar, se ven enteros la semana, el versículo y las metas.
+Arriba, bajo, el cielo de la hora que es con el saludo y una frase breve; el sol asoma por detrás de
+las cumbres, y de noche es la luna llena. Montado en la ladera, el versículo del día.
+
+Debajo, **el camino de hoy**, que es lo que más pesa de la pantalla: ninguna otra tarjeta lleva
+paisaje ni botón entero. Después, cómo está el corazón, el día en orden, la semana y cuatro accesos.
+Lo que no hay no ocupa sitio. En un teléfono corriente, sin deslizar, se ven el versículo y el camino.
 
 ## Biblia
 

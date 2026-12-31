@@ -397,7 +397,9 @@ const Inicio = () => (
     alIrA={nada}
     alAbrirProgreso={nada}
     alAbrirMetas={nada}
-    alLeerDelPlan={nada}
-    alAbrirPlan={nada}
+    alExplorar={nada}
+    alPersonalizar={nada}
+    alComenzar={nada}
+    alReflexionar={nada}
   />
 );

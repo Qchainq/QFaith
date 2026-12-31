@@ -279,7 +279,8 @@ deleted_at     TIMESTAMPTZ NULL
 
 **Reglas:** `mood_code` usará valores generales. Las explicaciones personales
 deberán cifrarse. No utilizar estos datos para publicidad. No convertirlos
-automáticamente en diagnósticos médicos.
+automáticamente en diagnósticos médicos. Cómo se siente la persona después (`mejor`, `igual` o
+`pesa`) va cifrado, con la nota: no se cuenta ni se compara.
 
 ## 10. `prayers`
 
@@ -456,6 +457,9 @@ last_modified_device_id UUID NULL
 vez que se abra. Fuera de ella solo se verá el día: ni en la lista, ni en la
 Biblioteca de Vida, ni en una búsqueda aparecerá nada de lo que dice.
 El servidor no podrá distinguir el contenido de una confesión privada.
+
+Una reflexión es una entrada más. De qué es —de qué pasaje, o de la semana— va dentro de lo cifrado:
+no hay columna que diga qué lee nadie.
 
 **Índices:** `user_id, entry_date` · `user_id, entry_type` ·
 `user_id, updated_at`
@@ -1388,13 +1392,16 @@ miniatura y 4 KB lo demás (0045).
 ## 61. `agenda_plans`
 
 Cómo organiza alguien su tiempo (0046): con qué horas cuenta cada día y cuál descansa, las semanas
-que ha preparado, y lo que más le importa de un día. Los mismos campos que `encounters`, y ninguno
+que ha preparado, lo que más le importa de un día y cómo quiere que le acompañe Inicio (para qué lo
+quiere, los pasos de su camino, su ritmo y sus accesos). Los mismos campos que `encounters`, y ninguno
 suelto.
 
 **Reglas:**
 
-- **Una tabla para las tres cosas, y cuál es cada fila va cifrado.** Una columna con la clase diría
-  quién prepara su semana y quién no; otra con el día, cuáles.
+- **Una tabla para las cuatro cosas, y cuál es cada fila va cifrado.** Una columna con la clase
+  diría quién prepara su semana y quién no; otra con el día, cuáles.
+- Lo de Inicio va aquí y no en `user_settings`, que va en claro: diría quién lidera a otros y quién no.
+  Al juntar dos teléfonos no se pregunta: son ajustes, y no hay nada escrito que perder.
 - El identificador sale de un código con clave, como el de `encounters`: dos teléfonos sin conexión
   hablan de la misma semana, y sin la clave no se sabe de cuál.
 - Las citas y las tareas que salen de preparar la semana son de `agenda_items`. Aquí no se copian.

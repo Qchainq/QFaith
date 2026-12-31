@@ -220,7 +220,7 @@ export function PantallaBase({
   const enRuta = useContext(NavigationRouteContext) !== undefined;
 
   const [conMenu, setConMenu] = useState(false);
-  const botones: readonly BotonDeCabecera[] =
+  const todosLosBotones: readonly BotonDeCabecera[] =
     menu.length === 0
       ? aLaVista
       : [
@@ -260,6 +260,10 @@ export function PantallaBase({
   );
   // Se guardó mientras se preguntaba: ya no hay nada que perder.
   if (pendiente !== null && !sinGuardar) setPendiente(null);
+
+  const botones = todosLosBotones.map((boton) =>
+    boton.saca === true ? { ...boton, alPulsar: () => salir(boton.alPulsar) } : boton,
+  );
 
   const unPasoAtras = (): boolean => {
     if (pendiente !== null) setPendiente(null);

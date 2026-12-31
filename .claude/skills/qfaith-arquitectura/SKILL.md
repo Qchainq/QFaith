@@ -81,8 +81,9 @@ proveedores de contexto, respectivamente.
 Módulos:
 
 - **Contenido de la persona:** `agenda` · `personas` · `predicaciones` · `diario` ·
-  `oracion` · `habitos` · `metas` · `memorial` · `pulso` · `biblia` · `planes` · `sermones` · `biblioteca-vida` · `archivos`
-- **Resto de pantallas:** `inicio` · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
+  `oracion` · `habitos` · `metas` · `memorial` · `pulso` · `reflexion` · `biblia` · `planes` ·
+  `sermones` · `biblioteca-vida` · `archivos`
+- **Resto de pantallas:** `inicio` · `camino` (el recorrido de «Tu camino de hoy») · `busqueda` · `ia` · `iglesia` · `perfil` (incluye la
   configuración) · `progreso` · `suscripcion` · `exportacion` · `papelera` · `ayuda` ·
   `sincronizacion` (cambios por decidir) · `autenticacion`
 - **Sin pantalla propia:** `borradores` · `notificaciones` · `analitica`
@@ -145,8 +146,13 @@ antes de subirlo.
 
 Una barra flotante con cuatro pestañas y el «+» de crear en medio: **Inicio · Agenda
 · (+) · Biblia · Oración**. No se añade otra: con seis cosas se amontonaba. El Perfil se
-abre desde el retrato de Inicio, y los demás módulos, desde sus accesos. Todo lo demás es navegación interna. Están en `src/app/BarraDePestanas.tsx`,
-`MenuCrear.tsx` y `NavegacionRaiz.tsx`; las rutas, en `src/shared/navigation/tipos.ts`.
+abre desde el retrato de Inicio, y los demás módulos, desde **Explorar**, la búsqueda y los
+cuatro accesos que cada quien elige. Todo lo demás es navegación interna. Están en
+`src/app/BarraDePestanas.tsx`, `MenuCrear.tsx` y `NavegacionRaiz.tsx`; las rutas, en
+`src/shared/navigation/tipos.ts`.
+
+**Un módulo nuevo se da de alta en `src/modules/inicio/models/modulos.ts`**, con su categoría.
+No se añade a Inicio: Inicio acompaña el día, y no todo lo que existe debe aparecer en él.
 
 **Lo que crea algo se añade al menú «+»**, no a la cabecera del módulo.
 

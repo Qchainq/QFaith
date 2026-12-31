@@ -1,10 +1,10 @@
-// Cómo organiza alguien su tiempo: con qué horas cuenta, la semana que preparó y lo que más
-// le importa de un día.
+// Cómo organiza alguien su tiempo: con qué horas cuenta, la semana que preparó, lo que más le
+// importa de un día y cómo quiere que Inicio le acompañe.
 //
 // **Va cifrado entero.** A qué hora se levanta alguien, qué noche guarda para su familia y qué
 // día descansa cuentan su vida tanto como sus citas (migración 0046).
 //
-// De cada cosa hay una sola: un horario, una semana de cada lunes, un día de cada fecha. Por
+// De cada cosa hay una sola: un horario, un Inicio, una semana de cada lunes, un día de cada fecha. Por
 // eso su identificador sale de lo que es, y dos teléfonos sin conexión hablan de lo mismo.
 import { z } from 'zod';
 
@@ -100,10 +100,46 @@ export const esquemaDiaPreparado = z.object({
 });
 export type ContenidoDiaPreparado = Readonly<z.infer<typeof esquemaDiaPreparado>>;
 
+/** Para qué quiere que le ayude Inicio. Es la misma aplicación: cambia lo que se propone primero. */
+export const EXPERIENCIAS = ['espiritual', 'discipulado', 'liderazgo'] as const;
+export type Experiencia = (typeof EXPERIENCIAS)[number];
+
+/** Lo que puede haber en «Tu camino de hoy», en el orden en que se recorre. */
+export const PASOS_DEL_CAMINO = ['lee', 'ora', 'atiende', 'reflexiona'] as const;
+export type PasoElegible = (typeof PASOS_DEL_CAMINO)[number];
+
+/** Con cuánta calma se quiere ir. */
+export const RITMOS = ['breve', 'normal', 'conCalma'] as const;
+export type Ritmo = (typeof RITMOS)[number];
+
+export const ACCESOS_A_LA_VISTA = 4;
+
+/** Cómo quiere que le acompañe Inicio. */
+export const esquemaMiInicio = z.object({
+  clase: z.literal('inicio'),
+  /** `null` mientras no lo ha dicho: se propone una por lo que usa. */
+  experiencia: z.enum(EXPERIENCIAS).nullable().catch(null),
+  /** Lo que quiere en su camino. `null`: lo de su experiencia. */
+  pasos: z
+    .array(z.enum(PASOS_DEL_CAMINO))
+    .min(1)
+    .max(PASOS_DEL_CAMINO.length)
+    .nullable()
+    .catch(null),
+  ritmo: z.enum(RITMOS).catch('normal'),
+  /** Los módulos que tiene a mano (`Modulo`, en Inicio). `null`: los de su experiencia. */
+  accesos: z.array(z.string().min(1).max(30)).max(ACCESOS_A_LA_VISTA).nullable().catch(null),
+});
+export type ContenidoMiInicio = Readonly<z.infer<typeof esquemaMiInicio>>;
+
+/** El que vale mientras nadie diga otra cosa. */
+export const MI_INICIO_SUPUESTO: ContenidoMiInicio = esquemaMiInicio.parse({ clase: 'inicio' });
+
 export const esquemaOrganizacion = z.discriminatedUnion('clase', [
   esquemaHorario,
   esquemaSemana,
   esquemaDiaPreparado,
+  esquemaMiInicio,
 ]);
 export type ContenidoOrganizacion = z.infer<typeof esquemaOrganizacion>;
 export type Organizacion = Readonly<Guardado<ContenidoOrganizacion>>;
@@ -117,6 +153,8 @@ export const nombreDe = (contenido: ContenidoOrganizacion): string => {
       return `semana/${contenido.lunes}`;
     case 'dia':
       return `dia/${contenido.dia}`;
+    case 'inicio':
+      return 'inicio';
   }
 };
 

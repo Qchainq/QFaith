@@ -99,7 +99,7 @@ export function PlanesContenedor({
   const mios = useMisPlanes();
   const leidos = useDiasLeidos();
   const conRecorrido = usePlanesConRecorrido(hoy);
-  const porDondeVan = usePorDondeVan(conRecorrido.datos);
+  const { porDondeVan } = usePorDondeVan(conRecorrido.datos);
   const empezar = useEmpezarPlan();
   const crear = useCrearPlan();
   const repetir = useRepetirPlan();

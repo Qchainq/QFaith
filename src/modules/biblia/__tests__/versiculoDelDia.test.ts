@@ -64,4 +64,12 @@ describe('el texto', () => {
     expect(textoDelPasaje(pasaje, [1, 2, 4].map(versiculo))).toBeNull();
     expect(textoDelPasaje(pasaje, [])).toBeNull();
   });
+
+  it('sin decir hasta dónde es uno solo, y sin versículo es el capítulo entero', () => {
+    const capitulo = [1, 2, 3].map(versiculo);
+    expect(textoDelPasaje({ versiculoInicio: 2, versiculoFin: null }, capitulo)).toBe('El 2.');
+    const entero = { versiculoInicio: null, versiculoFin: null };
+    expect(textoDelPasaje(entero, capitulo)).toBe('El 1. El 2. El 3.');
+    expect(textoDelPasaje(entero, [])).toBeNull();
+  });
 });

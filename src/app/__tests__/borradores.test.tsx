@@ -83,6 +83,14 @@ const pasarASegundoPlano = async (): Promise<void> => {
   await act(async () => oyentes.forEach((oyente) => oyente('background')));
   await waitFor(() => expect(enElTelefono().length).toBeGreaterThan(antes));
 };
+/** El botón que lleva a terminarlo, al pie del camino. */
+const ofrecido = (tipo: Pendiente['tipo']) =>
+  screen.queryByRole('button', { name: borradores.seguir[tipo] });
+const loOfrece = (tipo: Pendiente['tipo']) =>
+  screen.findByRole('button', { name: borradores.seguir[tipo] });
+const variasAMedias = (cuantas: number): string =>
+  es.camino.aMedias_other.replace('{{count}}', String(cuantas));
+
 async function dejarAMedias(enDiario: boolean, enOracion: boolean): Promise<void> {
   const abierta = abrirDesdeCero();
   await enInicio();
@@ -106,7 +114,7 @@ it('Inicio lo ofrece sin contar qué es, y lleva derecho a terminarlo', async ()
   expect(JSON.stringify(enElTelefono())).not.toContain('Un día largo');
 
   abrirDesdeCero();
-  expect(await screen.findByText(borradores.pendiente)).toBeTruthy();
+  await loOfrece('journal_entries');
   expect(screen.queryByText(/Un día largo/)).toBeNull();
   await pulsar(borradores.seguir.journal_entries);
 
@@ -118,7 +126,7 @@ it('Inicio lo ofrece sin contar qué es, y lleva derecho a terminarlo', async ()
   expect(await screen.findByText('Un día largo')).toBeTruthy();
   await pulsar(comun.volver);
   await enInicio();
-  await esperarQueSeVaya(() => screen.queryByText(borradores.pendiente));
+  await esperarQueSeVaya(() => ofrecido('journal_entries'));
   expect(enElTelefono()).toEqual([]);
 });
 
@@ -207,7 +215,7 @@ it.each<{ tipo: Pendiente['tipo']; clave: string; valores: Record<string, unknow
   }).guardar({ tipo, clave }, { partida: vacio, valores });
 
   abrirDesdeCero();
-  await screen.findByText(borradores.pendiente);
+  await loOfrece(tipo);
   expect(screen.queryByText(/semana larga/)).toBeNull();
   await pulsar(borradores.seguir[tipo]);
 
@@ -244,6 +252,7 @@ it('a un hábito y a un avance de una petición también', async () => {
   abierta.cerrar();
 
   abrirDesdeCero();
+  await pulsar(variasAMedias(2));
   await pulsar(borradores.seguir.prayer_updates);
   expect((await screen.findByLabelText(oracion.campoAvance)).props.value).toBe('Ya tiene fecha');
 });
@@ -275,14 +284,17 @@ it('una semana a medio preparar sigue por la pregunta en que se dejó', async ()
   expect(await screen.findByText('Dentista')).toBeTruthy();
 });
 
-it('con varias cosas a medias hay un botón para cada una', async () => {
+it('con varias cosas a medias dice cuántas son, y al tocarlo hay un botón para cada una', async () => {
   await dejarAMedias(true, true);
 
   abrirDesdeCero();
 
-  expect(await screen.findByRole('button', { name: borradores.seguir.prayers })).toBeTruthy();
-  expect(screen.getByRole('button', { name: borradores.seguir.journal_entries })).toBeTruthy();
-  expect(screen.getAllByText(borradores.pendiente)).toHaveLength(1);
+  // En una línea: lo principal es el camino.
+  await screen.findByRole('button', { name: variasAMedias(2) });
+  expect(ofrecido('prayers')).toBeNull();
+  await pulsar(variasAMedias(2));
+  await loOfrece('prayers');
+  await loOfrece('journal_entries');
 });
 
 it('sin nada a medias, Inicio no dice nada', async () => {
@@ -290,7 +302,7 @@ it('sin nada a medias, Inicio no dice nada', async () => {
   await enInicio();
   await act(async () => new Promise((seguir) => setTimeout(seguir, 50)));
 
-  expect(screen.queryByText(borradores.pendiente)).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Seguir con|Tienes \d+ cosas?) / })).toBeNull();
 });
 
 it('quien sale sin guardar deja de verlo en Inicio', async () => {
@@ -304,7 +316,7 @@ it('quien sale sin guardar deja de verlo en Inicio', async () => {
   await pulsar(comun.volver);
 
   await enInicio();
-  await esperarQueSeVaya(() => screen.queryByText(borradores.pendiente));
+  await esperarQueSeVaya(() => ofrecido('journal_entries'));
   expect(enElTelefono()).toEqual([]);
 });
 

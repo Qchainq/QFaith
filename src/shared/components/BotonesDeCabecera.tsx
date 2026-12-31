@@ -18,6 +18,8 @@ export interface BotonDeCabecera {
   readonly inactivo?: boolean;
   /** Es de los que se quedan puestos: un filtro. */
   readonly puesto?: boolean;
+  /** Saca de la pantalla, como la flecha: si hay algo a medio escribir se pregunta antes. */
+  readonly saca?: boolean;
 }
 
 export function BotonesDeCabecera({ botones }: { readonly botones: readonly BotonDeCabecera[] }) {

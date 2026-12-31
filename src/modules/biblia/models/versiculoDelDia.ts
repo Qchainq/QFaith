@@ -159,15 +159,17 @@ export function pasajeDelDia(dia: string): PasajeDelDia {
   return leerPasaje(PASAJES_DEL_DIA[cuantosDias % PASAJES_DEL_DIA.length] ?? PASAJES_DEL_DIA[0]);
 }
 
-/** `null` si a la traducción le falta algún versículo: a medias diría otra cosa. */
+/**
+ * `null` si a la traducción le falta algún versículo: a medias diría otra cosa. Sin decir
+ * versículo, es el capítulo entero.
+ */
 export function textoDelPasaje(
-  { versiculoInicio, versiculoFin }: PasajeDelDia,
+  { versiculoInicio, versiculoFin }: Pick<Referencia, 'versiculoInicio' | 'versiculoFin'>,
   capitulo: readonly Versiculo[],
 ): string | null {
-  const suyos = capitulo.filter(
-    ({ numero }) => numero >= versiculoInicio && numero <= versiculoFin,
-  );
-  return suyos.length === versiculoFin - versiculoInicio + 1
-    ? suyos.map(({ texto }) => texto).join(' ')
-    : null;
+  const juntos = (cuales: readonly Versiculo[]) => cuales.map(({ texto }) => texto).join(' ');
+  if (versiculoInicio === null) return capitulo.length === 0 ? null : juntos(capitulo);
+  const hasta = versiculoFin ?? versiculoInicio;
+  const suyos = capitulo.filter(({ numero }) => numero >= versiculoInicio && numero <= hasta);
+  return suyos.length === hasta - versiculoInicio + 1 ? juntos(suyos) : null;
 }

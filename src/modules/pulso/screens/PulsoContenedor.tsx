@@ -7,7 +7,6 @@ import { usePorSeguir } from '@modules/borradores/hooks/useBorradores';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { cargaFallida } from '@shared/errores/fallos';
 import type { PorSeguir } from '@shared/navigation/tipos';
-import type { Referencia } from '@shared/services/contenido/referencia';
 
 import {
   ESTADOS_PULSO,
@@ -19,22 +18,26 @@ import {
 } from '../models/pulso';
 import { useBuscarPulso, useGuardarPulso, useIdDelPulso, usePulsoDeHoy } from '../hooks/usePulso';
 import { PantallaPulso } from './PantallaPulso';
+import type { HaciaFuera } from './PantallaRecorrido';
+import { RecorridoContenedor } from './RecorridoContenedor';
 
-export interface PropsPulsoContenedor {
+export interface PropsPulsoContenedor extends HaciaFuera {
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly hoy?: string;
   /** Lo que se dejó a medias y se quiere terminar. Su clave es el día. */
   readonly porSeguir?: PorSeguir | undefined;
   /** La respuesta que se tocó en Inicio. */
   readonly elegido?: string | undefined;
-  readonly alLeer: (pasaje: Referencia) => void;
+  /** Se ha acabado lo que se preparó. Sin decirlo, se vuelve a la pantalla de antes. */
+  readonly alTerminar?: (() => void) | undefined;
 }
 
 export function PulsoContenedor({
   hoy = fechaDeHoy(),
   porSeguir,
   elegido,
-  alLeer,
+  alTerminar,
+  ...haciaFuera
 }: PropsPulsoContenedor) {
   const { t } = useTranslation();
   // También al empezar a responder: si entonces llega lo que se respondió en otro
@@ -43,7 +46,11 @@ export function PulsoContenedor({
   // El día de lo que se está escribiendo. Sin fijarlo, a medianoche se abriría el
   // siguiente en blanco y la nota desaparecería de la pantalla.
   const [fijado, setFijado] = useState<string | null>(null);
-  const dia = fijado ?? hoy;
+  // El día de lo que ya se respondió, mientras se lee y se ora con ello. A medianoche no se
+  // corta para volver a preguntar, y sigue siendo «hoy» para quien está en ello.
+  const [andando, setAndando] = useState<string | null>(null);
+  const dia = fijado ?? andando ?? hoy;
+  const otroDia = dia === hoy || dia === andando ? null : dia;
 
   usePorSeguir(porSeguir, (clave) => {
     setFijado(clave);
@@ -69,20 +76,33 @@ export function PulsoContenedor({
   }
 
   const respondido = pulso.data ?? null;
+  if (respondido !== null && !editando) {
+    return (
+      <RecorridoContenedor
+        key={`${respondido.id}/${respondido.estado}`}
+        {...haciaFuera}
+        pulso={respondido}
+        otroDia={otroDia}
+        alCambiar={() => setEditando(true)}
+        alAndar={() => {
+          if (otroDia === null) setAndando(dia);
+        }}
+        alTerminar={alTerminar}
+      />
+    );
+  }
+
   // Lo que se corrige es lo que había al abrirlo, y no lo que llegue mientras tanto.
   const pantalla = (abierto?: Abierto<FormularioPulso, Pulso>) => (
     <PantallaPulso
-      pulso={abierto === undefined ? respondido : (abierto.registro ?? null)}
-      otroDia={dia === hoy ? null : dia}
+      pulso={abierto?.registro ?? null}
+      otroDia={otroDia}
       cargando={pulso.isPending}
-      editando={editando}
       elegido={ESTADOS_PULSO.find((estado) => estado === elegido) ?? null}
       {...(abierto === undefined ? {} : { aMedias: abierto.aMedias })}
-      alLeer={alLeer}
-      alCambiar={() => setEditando(true)}
+      alEmpezar={() => setEditando(true)}
       alDejarDeEditar={() => setEditando(false)}
       alResponder={async (estado: EstadoPulso, nota: string) => {
-        // Sin formulario abierto solo se enseña lo que se respondió.
         if (abierto === undefined) return;
         await guardar.mutateAsync({ fecha: dia, estado, nota, marca: abierto.marca });
         // Se sale del editor solo cuando quedó guardado. Si algo falla, lo elegido
@@ -92,7 +112,7 @@ export function PulsoContenedor({
       }}
     />
   );
-  if (pulso.isPending || (respondido !== null && !editando)) return pantalla();
+  if (pulso.isPending) return pantalla();
 
   return (
     <FormularioAbierto<FormularioPulso, Pulso>

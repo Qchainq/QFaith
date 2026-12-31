@@ -1,101 +1,115 @@
-// Las puertas a lo que no tiene pestaña, cada una con el color de su módulo.
+// Lo que cada quien tiene a mano, y la puerta a todo lo demás.
 //
-// Tres por línea y con la letra de siempre. Seis en una línea cabían, pero con la letra
-// encogida y sin aire entre ellas.
+// Cuatro, y no todo lo que hay: Inicio acompaña el día y no es un catálogo. Lo demás se alcanza
+// desde «Ver todos», ordenado por para qué sirve.
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 
-import { EmblemaLleno } from '@shared/components/Emblema';
-import type { NombreIcono } from '@shared/components/Icono';
+import { EmblemaLleno, MEDIDAS } from '@shared/components/Emblema';
 import { Pulsable } from '@shared/components/Pulsable';
+import { Seccion } from '@shared/components/Seccion';
 import { Texto } from '@shared/components/Texto';
-import { configuracion } from '@shared/constants/configuracion';
+import { anchoEscrito } from '@shared/theme/anchoDeLetra';
 import { medidaDe } from '@shared/theme/dimensiones';
-import { useTema } from '@shared/theme/ProveedorTema';
-import type { NombreTono } from '@shared/theme/tokens';
+import { espaciado, tipografia } from '@shared/theme/tokens';
 
-export type Acceso =
-  | 'personas'
-  | 'miProceso'
-  | 'predicaciones'
-  | 'ia'
-  | 'diario'
-  | 'habitos'
-  | 'memorial'
-  | 'biblioteca'
-  | 'planes'
-  | 'sermones'
-  | 'iglesia';
+import type { Modulo } from '../models/modulos';
+import { ASPECTO_DE_MODULO, claveDelNombre } from './aspectoDeModulos';
 
-/** Los hábitos no están: ya tienen su sitio en Inicio, con «Ver todos». */
-const ACCESOS: readonly {
-  readonly acceso: Exclude<Acceso, 'habitos'>;
-  readonly icono: NombreIcono;
-  readonly tono: NombreTono;
-}[] = [
-  // Primero lo de quien lleva a otros, que es para quien está hecha la aplicación.
-  { acceso: 'personas', icono: 'persona', tono: 'arcilla' },
-  { acceso: 'miProceso', icono: 'hoja', tono: 'arcilla' },
-  { acceso: 'predicaciones', icono: 'predicacion', tono: 'azul' },
-  { acceso: 'ia', icono: 'ia', tono: 'marino' },
-  { acceso: 'diario', icono: 'diario', tono: 'azul' },
-  { acceso: 'planes', icono: 'planes', tono: 'oliva' },
-  { acceso: 'memorial', icono: 'memorial', tono: 'dorado' },
-  { acceso: 'sermones', icono: 'sermones', tono: 'azul' },
-  { acceso: 'iglesia', icono: 'iglesia', tono: 'arcilla' },
-  { acceso: 'biblioteca', icono: 'biblioteca', tono: 'dorado' },
-];
-
-/** Por debajo de esto «Predicaciones» no cabe ni encogiéndose un poco. */
-const COLUMNA_MINIMA = 88;
+/** Lo que se puede encoger un nombre sin que se note. */
 const LO_QUE_ENCOGE = 0.85;
 
-export function columnasDeAccesos(ancho: number, fontScale: number): 2 | 3 {
-  return ancho / 3 / Math.max(1, fontScale) < COLUMNA_MINIMA ? 2 : 3;
-}
-
-export interface PropsAccesos {
-  /** Alguien le acompaña a él. Sin nadie, esa puerta no daría a ninguna parte. */
-  readonly conMiProceso?: boolean;
-  readonly alAbrir: (acceso: Acceso) => void;
-}
-
-export function Accesos({ conMiProceso = false, alAbrir }: PropsAccesos) {
-  const { t } = useTranslation();
-  const { espaciado } = useTema();
-  const { width, height, fontScale } = useWindowDimensions();
-  const porLinea = columnasDeAccesos(medidaDe(width, height).anchoDeContenido, fontScale);
-  const accesos = ACCESOS.filter(
-    ({ acceso }) =>
-      (acceso !== 'ia' || configuracion.acompanante) && (acceso !== 'miProceso' || conMiProceso),
+/**
+ * Lo que mide cada uno puestos en una línea, o `null` si así no caben enteros: van entonces de
+ * dos en dos. Todos iguales, menos el que tenga un nombre que pida más: «Predicaciones» cortada
+ * no dice a dónde va, y a los demás no les hace falta tanto.
+ */
+export function anchosDeAccesos(
+  nombres: readonly string[],
+  ancho: number,
+  fontScale: number,
+): readonly number[] | null {
+  const letra = tipografia.escala.etiqueta.tamano * Math.max(1, fontScale) * LO_QUE_ENCOGE;
+  const pide = nombres.map(
+    (nombre) => Math.max(MEDIDAS.grande.lado, anchoEscrito(nombre) * letra) + espaciado.sm,
   );
+  if (pide.reduce((suma, uno) => suma + uno, 0) > ancho) return null;
+  // Del que más pide al que menos: cada uno, su parte de lo que queda, o lo que pida si es más.
+  const anchos = [...pide];
+  let libre = ancho;
+  let quedan = pide.length;
+  const delMayor = pide.map((suyo, cual) => ({ suyo, cual })).sort((a, b) => b.suyo - a.suyo);
+  for (const { suyo, cual } of delMayor) {
+    const leToca = Math.max(suyo, libre / quedan);
+    anchos[cual] = leToca;
+    libre -= leToca;
+    quedan -= 1;
+  }
+  return anchos;
+}
 
+export interface PropsFilaDeAccesos {
+  readonly accesos: readonly Modulo[];
+  readonly alAbrir: (modulo: Modulo) => void;
+}
+
+export function Accesos({
+  accesos,
+  alAbrir,
+  alVerTodos,
+}: PropsFilaDeAccesos & { readonly alVerTodos: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Seccion
+      titulo={t('inicio.accesos.titulo')}
+      accion={{
+        etiqueta: t('inicio.accesos.verTodos'),
+        nombre: t('inicio.accesos.verTodosNombre'),
+        alPulsar: alVerTodos,
+      }}
+    >
+      <FilaDeAccesos accesos={accesos} alAbrir={alAbrir} />
+    </Seccion>
+  );
+}
+
+function FilaDeAccesos({ accesos, alAbrir }: PropsFilaDeAccesos) {
+  const { t } = useTranslation();
+  const { width, height, fontScale } = useWindowDimensions();
+  const nombres = accesos.map((acceso) => t(`inicio.accesos.${acceso}`));
+  const anchos = anchosDeAccesos(nombres, medidaDe(width, height).anchoDeContenido, fontScale);
   return (
     <View
       style={{
         flexDirection: 'row',
-        flexWrap: 'wrap',
-        // La última línea no siempre se llena: en medio no parece que falte uno.
+        // En una línea ya suman lo justo: por un redondeo, el último bajaría solo.
+        flexWrap: anchos === null ? 'wrap' : 'nowrap',
         justifyContent: 'center',
         rowGap: espaciado.ml,
+        // Mientras no se sepan se les guarda el sitio.
+        minHeight: MEDIDAS.grande.lado + espaciado.sm + tipografia.escala.etiqueta.alturaLinea,
       }}
     >
-      {accesos.map(({ acceso, icono, tono }) => (
+      {accesos.map((acceso, posicion) => (
         <Pulsable
           key={acceso}
           onPress={() => alAbrir(acceso)}
-          accessibilityLabel={t(`${acceso}.titulo`)}
-          estilo={{ width: `${100 / porLinea}%` }}
-          estiloInterior={{ alignItems: 'center', gap: espaciado.sm }}
+          accessibilityLabel={t(claveDelNombre(acceso))}
+          estilo={{ width: anchos?.[posicion] ?? '50%' }}
+          estiloInterior={{
+            alignItems: 'center',
+            gap: espaciado.sm,
+            paddingHorizontal: espaciado.xs,
+          }}
         >
-          <EmblemaLleno icono={icono} tono={tono} tamano="grande" />
+          <EmblemaLleno {...ASPECTO_DE_MODULO[acceso]} tamano="grande" />
           <Texto
             nivel="etiqueta"
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={LO_QUE_ENCOGE}
           >
-            {t(`inicio.accesos.${acceso}`)}
+            {nombres[posicion]}
           </Texto>
         </Pulsable>
       ))}

@@ -224,6 +224,7 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
     const existente = previo === null ? null : aEntrada(previo);
     // `null` es que se ha quitado. Lo que no se dice se queda como estaba.
     const sermon = borrador.sermon === undefined ? existente?.sermon : borrador.sermon;
+    const reflexion = borrador.reflexion ?? existente?.reflexion;
 
     const registro = await motor.registrarCambioLocal({
       id,
@@ -235,6 +236,7 @@ export function crearRepositorioDiario(dependencias: DependenciasRepositorio) {
           cuerpo: borrador.cuerpo,
           etiquetas: [...borrador.etiquetas],
           sermon: sermon ?? null,
+          ...(reflexion === undefined ? {} : { reflexion }),
         },
         habia: await sobreQueSeCorrige(almacen, TIPO_ENTIDAD, id, borrador.marca),
         clave: dependencias.claveDiario(),

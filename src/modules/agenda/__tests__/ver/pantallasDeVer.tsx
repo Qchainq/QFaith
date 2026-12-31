@@ -10,7 +10,7 @@ import { LosChoques } from '../../components/ver/LoQueSeJunta';
 import type { AgendaEntera } from '../../hooks/useAgenda';
 import type { Organizado } from '../../hooks/useOrganizar';
 import { useVista } from '../../hooks/useVista';
-import { HORARIO_SUPUESTO } from '../../models/organizacion';
+import { HORARIO_SUPUESTO, MI_INICIO_SUPUESTO } from '../../models/organizacion';
 import { Compromisos } from '../../screens/organizar/Compromisos';
 import { CuandoPuedo } from '../../screens/organizar/CuandoPuedo';
 import type { PropsHerramienta } from '../../screens/organizar/herramienta';
@@ -68,6 +68,7 @@ const organizado: Organizado = {
   conHorario: false,
   semanas: new Map(),
   dias: new Map(),
+  inicio: MI_INICIO_SUPUESTO,
   ilegibles: 0,
   cargando: false,
   sinCargar: null,

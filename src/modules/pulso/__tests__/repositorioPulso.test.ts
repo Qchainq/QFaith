@@ -13,6 +13,7 @@ import {
 import { crearMotorSincronizacion } from '@shared/services/sync/motorSincronizacion';
 import { crearServidorEnMemoria } from '@shared/services/sync/__tests__/servidorEnMemoria';
 
+import { esquemaContenidoPulso } from '../models/pulso';
 import { crearRepositorioPulso, TIPO_PULSO } from '../repositories/repositorioPulso';
 
 const USUARIO = 'usuario-1';
@@ -111,6 +112,83 @@ describe('la nota', () => {
       repositorio.guardar({ fecha: '2026-08-03', estado: 'enPaz', nota: 'Otra' }),
     ).rejects.toThrow();
     expect((await almacen.obtener(TIPO_PULSO, guardado.id))?.sobre).toEqual(sobre);
+  });
+});
+
+describe('cómo se está después', () => {
+  const FECHA = '2026-08-03';
+
+  it('va dentro del sobre, y no se lleva nada de lo que ya había', async () => {
+    const { almacen, repositorio } = montar();
+    await repositorio.guardar({
+      fecha: FECHA,
+      estado: 'cansado',
+      nota: 'Una semana larga',
+      intensidad: 4,
+    });
+
+    expect(await repositorio.anotarDespues(FECHA, 'mejor')).toMatchObject({
+      estado: 'cansado',
+      nota: 'Una semana larga',
+      intensidad: 4,
+      despues: 'mejor',
+    });
+    const registro = await almacen.obtener(TIPO_PULSO, repositorio.idDelDia(FECHA));
+    expect(JSON.stringify(registro)).not.toMatch(/mejor|despues/);
+    expect(Object.keys(registro?.metadatos ?? {}).sort()).toEqual([
+      'intensity',
+      'mood_code',
+      'pulse_date',
+    ]);
+  });
+
+  it('sin decirlo es null, y se puede cambiar', async () => {
+    const { repositorio } = montar();
+    expect((await repositorio.guardar({ fecha: FECHA, estado: 'triste' })).despues).toBeNull();
+    await repositorio.anotarDespues(FECHA, 'igual');
+    expect((await repositorio.anotarDespues(FECHA, 'pesa'))?.despues).toBe('pesa');
+    expect(await repositorio.listar()).toHaveLength(1);
+  });
+
+  it('corregir la nota lo conserva; responder otra cosa lo quita', async () => {
+    const { repositorio } = montar();
+    await repositorio.guardar({ fecha: FECHA, estado: 'triste', nota: 'Uno' });
+    await repositorio.anotarDespues(FECHA, 'pesa');
+
+    expect(
+      await repositorio.guardar({ fecha: FECHA, estado: 'triste', nota: 'Dos' }),
+    ).toMatchObject({ nota: 'Dos', despues: 'pesa' });
+    // Era de lo que se respondió antes.
+    expect(await repositorio.guardar({ fecha: FECHA, estado: 'enPaz', nota: 'Dos' })).toMatchObject(
+      {
+        nota: 'Dos',
+        despues: null,
+      },
+    );
+  });
+
+  it('si la nota no se abre no se toca, y un día sin responder no se inventa', async () => {
+    const { almacen, repositorio } = montar();
+    expect(await repositorio.anotarDespues(FECHA, 'mejor')).toBeNull();
+    expect(await almacen.listar(TIPO_PULSO)).toEqual([]);
+
+    const { id } = await repositorio.guardar({ fecha: FECHA, estado: 'triste', nota: 'Algo' });
+    const registro = (await almacen.obtener(TIPO_PULSO, id))!;
+    const sobre = { ...registro.sobre, encryptedPayload: 'ZGF0b3MtcXVlLW5vLWFicmVu' };
+    await almacen.guardar({ ...registro, sobre });
+
+    expect(await repositorio.anotarDespues(FECHA, 'mejor')).toMatchObject({
+      ilegible: true,
+      despues: null,
+    });
+    expect((await almacen.obtener(TIPO_PULSO, id))?.sobre).toEqual(sobre);
+  });
+
+  it('lo que diga una versión que aquí no se conoce no estropea la nota', () => {
+    expect(esquemaContenidoPulso.parse({ nota: 'Algo', despues: 'renovado' })).toEqual({
+      nota: 'Algo',
+    });
+    expect(esquemaContenidoPulso.parse({ nota: 'Algo' })).toEqual({ nota: 'Algo' });
   });
 });
 

@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { CAMPOS_DE_ADJUNTOS } from '@modules/archivos/models/formulario';
 import type { ConMarca } from '@shared/database/tipos';
+import { reflexionGuardada } from '@shared/services/contenido/reflexionGuardada';
 import { sermonGuardado, type SermonEnlazado } from '@shared/services/contenido/sermonEnlazado';
 
 /** Tipos del Documento 11. Coinciden con el enum `journal_type` del esquema. */
@@ -34,6 +35,7 @@ export const esquemaContenidoPrivado = z.object({
   cuerpo: z.string(),
   etiquetas: z.array(z.string().max(60)).max(20),
   sermon: sermonGuardado,
+  reflexion: reflexionGuardada,
 });
 
 export type ContenidoPrivado = z.infer<typeof esquemaContenidoPrivado>;

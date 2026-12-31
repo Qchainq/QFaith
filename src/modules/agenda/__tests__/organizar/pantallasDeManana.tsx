@@ -10,7 +10,7 @@ import { LasQueMasImportan } from '../../components/manana/LasQueMasImportan';
 import { LoQueQuedo } from '../../components/manana/LoQueQuedo';
 import { TarjetaDeLoQueToca } from '../../components/organizar/TarjetaDeLoQueToca';
 import type { Decididas } from '../../hooks/useDecidir';
-import { HORARIO_SUPUESTO } from '../../models/organizacion';
+import { HORARIO_SUPUESTO, MI_INICIO_SUPUESTO } from '../../models/organizacion';
 import { claveDe } from '../../models/renglon';
 import type { PropsHerramienta } from '../../screens/organizar/herramienta';
 import { Indice } from '../../screens/organizar/Indice';
@@ -57,6 +57,7 @@ const conAlgo: PropsHerramienta = {
     conHorario: false,
     semanas: new Map(),
     dias: new Map(),
+    inicio: MI_INICIO_SUPUESTO,
     ilegibles: 0,
     cargando: false,
     sinCargar: null,

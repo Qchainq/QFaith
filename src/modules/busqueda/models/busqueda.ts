@@ -5,6 +5,7 @@
 // lo escrito, y habría que protegerla igual que la primera.
 import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
 import type { Pendiente } from '@modules/borradores/models/borrador';
+import type { Modulo } from '@modules/inicio/models/modulos';
 import type { TipoContenido } from '@shared/services/contenido/catalogo';
 import type { Referencia } from '@shared/services/contenido/referencia';
 
@@ -85,8 +86,8 @@ export type Destino =
     }
   /** Un libro de la Biblia, para elegir en él el capítulo. */
   | { readonly a: 'libro'; readonly traduccionId: string; readonly libro: string }
-  /** Lo que no se abre suelto: su lista. */
-  | { readonly a: 'modulo'; readonly modulo: 'sermones' | 'planes' | 'miProceso' };
+  /** Una parte de la aplicación: porque se busca por su nombre, o por algo que no se abre suelto. */
+  | { readonly a: 'modulo'; readonly modulo: Modulo };
 
 /** Algo que se puede encontrar. */
 export interface Documento {

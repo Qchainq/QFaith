@@ -1,4 +1,5 @@
-// Lo que se ha ido haciendo, en el Perfil. Pantalla pura.
+// Lo que se ha ido haciendo: la semana contada, y un mes o todo de un vistazo. Pantalla pura.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Desplazable } from '@shared/components/Desplazable';
@@ -8,11 +9,9 @@ import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Segmentos } from '@shared/components/Segmentos';
-import { diaDesdeHoy } from '@shared/i18n/fechas';
-import { tituloDeCapitulo } from '@shared/services/contenido/referencia';
 
 import { ArcoDeDias } from '../components/ArcoDeDias';
-import { ASPECTO } from '../components/aspecto';
+import { LoHecho } from '../components/LoHecho';
 import type { CuentaConNombre } from '../hooks/useLoHecho';
 import { diasDelPeriodo, PERIODOS, type CosaHecha, type Periodo } from '../models/progreso';
 
@@ -22,13 +21,15 @@ export interface PropsPantallaProgreso {
   readonly cuentas: readonly CuentaConNombre[] | undefined;
   readonly dias: ReadonlySet<string> | undefined;
   readonly hoy: string;
+  /** «Mi semana», que va con todo lo suyo. En los demás periodos no sale. */
+  readonly miSemana: ReactNode;
   /** Si no se ha podido leer. */
   readonly alReintentar?: (() => void) | undefined;
   readonly alElegir: (periodo: Periodo) => void;
   /** Al módulo donde vive. */
   readonly alAbrir: (que: CosaHecha) => void;
   /** Lo que se propone, al lado de lo que ha hecho. */
-  readonly alVerMetas?: (() => void) | undefined;
+  readonly alVerMetas: () => void;
   readonly alVolver: () => void;
 }
 
@@ -37,25 +38,14 @@ export function PantallaProgreso({
   cuentas,
   dias,
   hoy,
+  miSemana,
   alReintentar,
   alElegir,
   alAbrir,
   alVerMetas,
   alVolver,
 }: PropsPantallaProgreso) {
-  const { t, i18n } = useTranslation();
-
-  /** Cuál fue lo último, o cuándo si no se puede decir su nombre. */
-  const detalleDe = ({ veces, ultimo, ...suyo }: CuentaConNombre): string => {
-    const nombre =
-      ultimo.capitulo === undefined ? suyo.nombre : tituloDeCapitulo(t, ultimo.capitulo);
-    if (nombre !== null) return veces === 1 ? nombre : t('progreso.loUltimo', { nombre });
-    const dia = diaDesdeHoy(ultimo.dia, i18n.language, hoy);
-    return dia.cual === 'otro'
-      ? t('progreso.ultimaVez.otro', { dia: dia.escrito })
-      : // Mañana solo puede salir de un reloj que se cambió.
-        t(`progreso.ultimaVez.${dia.cual === 'ayer' ? 'ayer' : 'hoy'}`);
-  };
+  const { t } = useTranslation();
 
   return (
     <PantallaBase
@@ -77,48 +67,42 @@ export function PantallaProgreso({
         />
       }
     >
-      {alReintentar === undefined ? (
+      {alReintentar !== undefined ? (
+        <ErrorDePantalla alReintentar={alReintentar} />
+      ) : (
         <Desplazable separacion="md">
-          {cuentas === undefined || dias === undefined ? null : cuentas.length === 0 ? (
-            <EstadoVacio
-              loTuyo
-              icono="progreso"
-              tinte="oliva"
-              mensaje={t(periodo === 'todo' ? 'progreso.vacio' : 'progreso.vacioEnEstosDias')}
-            />
+          {cuentas === undefined || dias === undefined ? null : periodo === 'semana' ? (
+            miSemana
           ) : (
             <>
-              <ArcoDeDias
-                dias={periodo === 'todo' ? null : diasDelPeriodo(periodo, hoy)}
-                conAlgo={dias}
-              />
-              <GrupoFilas>
-                {cuentas.map((cuenta) => (
-                  <Fila
-                    key={cuenta.que}
-                    {...ASPECTO[cuenta.que]}
-                    titulo={t(`progreso.hecho.${cuenta.que}`, { count: cuenta.veces })}
-                    detalle={detalleDe(cuenta)}
-                    alPulsar={() => alAbrir(cuenta.que)}
+              {cuentas.length === 0 ? (
+                <EstadoVacio
+                  loTuyo
+                  icono="progreso"
+                  tinte="oliva"
+                  mensaje={t(periodo === 'todo' ? 'progreso.vacio' : 'progreso.vacioEnEstosDias')}
+                />
+              ) : (
+                <>
+                  <ArcoDeDias
+                    dias={periodo === 'todo' ? null : diasDelPeriodo(periodo, hoy)}
+                    conAlgo={dias}
                   />
-                ))}
+                  <LoHecho cuentas={cuentas} hoy={hoy} alAbrir={alAbrir} />
+                </>
+              )}
+              <GrupoFilas>
+                <Fila
+                  icono="metas"
+                  tinte="oliva"
+                  titulo={t('metas.titulo')}
+                  detalle={t('metas.enElProgreso')}
+                  alPulsar={alVerMetas}
+                />
               </GrupoFilas>
             </>
           )}
-          {alVerMetas === undefined || cuentas === undefined ? null : (
-            <GrupoFilas>
-              <Fila
-                icono="metas"
-                tinte="oliva"
-                titulo={t('metas.titulo')}
-                detalle={t('metas.enElProgreso')}
-                alPulsar={alVerMetas}
-              />
-            </GrupoFilas>
-          )}
         </Desplazable>
-      ) : (
-        <ErrorDePantalla alReintentar={alReintentar} />
       )}
     </PantallaBase>
   );

@@ -8,6 +8,9 @@
 // La tabla es explícita a propósito. Una ruta que no esté aquí **no se
 // cuenta**, que es el valor seguro: una pantalla nueva no empieza a medirse
 // sola, alguien tiene que decidirlo y añadir su línea.
+//
+// `Camino` y `Reflexion` faltan a propósito: son el rato de alguien con Dios, y
+// para saber si Inicio se usa basta con contar Inicio.
 import type { Pantalla } from '@shared/services/analitica/eventos';
 
 const POR_RUTA: Readonly<Record<string, Pantalla>> = {

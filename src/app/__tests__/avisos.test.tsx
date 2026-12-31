@@ -95,6 +95,8 @@ it('el de lo que alguien se propuso abre justo eso, y al volver se está en Serm
   await escribir(sermones.acciones.campoTexto, 'Llamar a mi hermano');
   await pulsar(comun.guardar);
   await screen.findByText('Llamar a mi hermano');
+  // Primero a Explorar, por donde se entró.
+  await pulsar(comun.volver);
   await pulsar(comun.volver);
   await enInicio();
 

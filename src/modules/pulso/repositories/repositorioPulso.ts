@@ -26,6 +26,7 @@ import {
   ESTADOS_PULSO,
   esquemaContenidoPulso,
   type BorradorPulso,
+  type Despues,
   type EstadoPulso,
   type Pulso,
 } from '../models/pulso';
@@ -61,13 +62,21 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
    */
   const idDelDia = (fecha: string): string => generarUuidDesde(`pulso/${usuarioId}/${fecha}`);
 
-  const notaDe = (registro: RegistroLocal): TextoOpcional =>
-    abrirTextoOpcional({
+  /** La nota y cómo se está después, que van en el mismo sobre. */
+  function abrir(registro: RegistroLocal): TextoOpcional & { readonly despues: Despues | null } {
+    const dentro: { despues: Despues | null } = { despues: null };
+    const nota = abrirTextoOpcional({
       sobre: registro.sobre,
       clave: dependencias.clavePulso,
       vinculo: vinculo(registro.id),
-      leer: (contenido) => esquemaContenidoPulso.parse(contenido).nota,
+      leer: (contenido) => {
+        const leido = esquemaContenidoPulso.parse(contenido);
+        dentro.despues = leido.despues ?? null;
+        return leido.nota;
+      },
     });
+    return { ...nota, ...dentro };
+  }
 
   function aPulso(registro: RegistroLocal): Pulso | null {
     const estado = registro.metadatos.mood_code;
@@ -76,15 +85,16 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
 
     // Una nota que no abre no invalida el pulso: el estado y el día siguen siendo
     // legibles y son lo que la pantalla necesita.
-    const nota = notaDe(registro);
+    const { texto, ilegible, despues } = abrir(registro);
     const intensidad = registro.metadatos.intensity;
     return {
       id: registro.id,
       fecha,
       estado,
       intensidad: typeof intensidad === 'number' ? intensidad : null,
-      nota: nota.texto,
-      ilegible: nota.ilegible,
+      nota: texto,
+      ilegible,
+      despues,
       creadoEn: registro.creadoEn,
     };
   }
@@ -94,7 +104,7 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
    * versión no conoce y el día parecía sin contestar.
    */
   function noSeEnseno(registro: RegistroLocal): boolean {
-    const { texto, ilegible } = notaDe(registro);
+    const { texto, ilegible } = abrir(registro);
     return ilegible || (texto !== '' && aPulso(registro) === null);
   }
 
@@ -124,6 +134,7 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
       });
     }
     const previo = await obtenerVigente(almacen, TIPO_PULSO, id);
+    const antes = previo === null ? null : aPulso(previo);
     const habia = await sobreQueSeCorrige(almacen, TIPO_PULSO, id, borrador.marca);
 
     const registro = await motor.registrarCambioLocal({
@@ -137,7 +148,12 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
             esquema: esquemaContenidoPulso,
             // Sin nota se cifra una nota vacía en lugar de omitir el sobre: así
             // el motor trata todas las filas igual y no hay dos formas de leerlas.
-            contenido: contenido.data,
+            contenido: {
+              nota: contenido.data.nota,
+              // Cómo se estaba después era de lo que se respondió: con otra respuesta, se quita.
+              // Si es la misma no se dice nada, y se queda como estuviera.
+              ...(antes !== null && antes.estado !== borrador.estado ? { despues: undefined } : {}),
+            },
             habia,
             clave: dependencias.clavePulso(),
             claveHash: dependencias.claveHash(),
@@ -157,11 +173,36 @@ export function crearRepositorioPulso(dependencias: DependenciasRepositorioPulso
     return guardado;
   }
 
+  /**
+   * Cómo se está después. Lo demás se queda como estaba, y si el sobre no se abre no se toca:
+   * guardar esto ahí se llevaría la nota por delante.
+   */
+  async function anotarDespues(fecha: string, despues: Despues): Promise<Pulso | null> {
+    const registro = await obtenerVigente(almacen, TIPO_PULSO, idDelDia(fecha));
+    const pulso = registro === null ? null : aPulso(registro);
+    if (registro === null || pulso === null || pulso.ilegible) return pulso;
+    return aPulso(
+      await motor.registrarCambioLocal({
+        id: registro.id,
+        tipoEntidad: TIPO_PULSO,
+        sobre: cifrarConservando({
+          esquema: esquemaContenidoPulso,
+          contenido: { nota: pulso.nota, despues },
+          habia: registro.sobre,
+          clave: dependencias.clavePulso(),
+          claveHash: dependencias.claveHash(),
+          vinculo: vinculo(registro.id),
+        }),
+        metadatos: registro.metadatos,
+      }),
+    );
+  }
+
   async function eliminar(fecha: string): Promise<void> {
     await motor.registrarEliminacionLocal(TIPO_PULSO, idDelDia(fecha));
   }
 
-  return { listar, deLaFecha, guardar, eliminar, idDelDia };
+  return { listar, deLaFecha, guardar, anotarDespues, eliminar, idDelDia };
 }
 
 export type RepositorioPulso = ReturnType<typeof crearRepositorioPulso>;

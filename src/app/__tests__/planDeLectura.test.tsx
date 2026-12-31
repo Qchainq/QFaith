@@ -1,7 +1,7 @@
 // Un plan de lectura con la aplicación entera: del «+» a la Biblia, y todo lo que lo enseña.
 import { DatabaseSync } from 'node:sqlite';
 
-import { act, screen } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import * as AlmacenSeguro from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 
@@ -19,7 +19,7 @@ import { renderizar } from '@shared/testing/renderizar';
 import { Arranque } from '../Arranque';
 import { crear, desbloquear, enInicio, escribir, estaEn, irA, pulsar } from './laAppEntera';
 
-const { busqueda, comun, inicio, metas, planes } = es;
+const { busqueda, camino, comun, inicio, metas, planes } = es;
 const { propio, enLaBiblia } = planes;
 const mockUsuario = { id: 'usuario-1', correo: 'ana@ejemplo.invalid' };
 
@@ -142,6 +142,21 @@ async function crearUnPlan(): Promise<void> {
 }
 const elPlan = 'Los cuatro Evangelios en 30 días';
 const LECTURA = /^Mateo 1–5/;
+/** El paso de leer, en la tarjeta del camino. */
+const enElCamino = (queDice: string): RegExp =>
+  new RegExp(`^${camino.pasos.lee}\\. ${queDice} · \\d+ min`);
+const LEE = enElCamino('Mateo 1–5');
+const yaLeida = async (): Promise<void> =>
+  waitFor(() =>
+    expect(
+      (
+        screen.getByRole('button', { name: new RegExp(`^${camino.pasos.lee}\\. `) }).props as {
+          accessibilityValue?: { text?: string };
+        }
+      ).accessibilityValue?.text,
+    ).toBe(camino.hecho),
+  );
+const leer = (capitulo: string) => pulsar(propio.lectura.leer.replace('{{capitulo}}', capitulo));
 
 const hasta = (cual: number) => `Lectura de hoy · ${cual} de 5`;
 /** Lo que hay debajo del texto, con la lectura por ese capítulo. */
@@ -165,22 +180,28 @@ async function leerDeUnTiron(): Promise<void> {
 }
 
 describe('de principio a fin', () => {
-  it('se crea con el «+», se lee desde Inicio de un tirón, y se vuelve al plan', async () => {
+  it('se crea con el «+», se lee desde el camino de un tirón, y se sigue el camino', async () => {
     await crearUnPlan();
     await atras.pulsar();
     await atras.pulsar();
     await enInicio();
 
-    expect(await screen.findByRole('header', { name: inicio.lecturaDeHoy.titulo })).toBeTruthy();
-    await pulsar(LECTURA);
+    await pulsar(LEE);
+    await leer('Mateo 1');
     await leerDeUnTiron();
 
-    // El plan estaba debajo, con lo que viene, y al cerrarlo se está donde se empezó.
-    await enElPlan();
-    expect(await screen.findByText(/^La siguiente es Mateo 6–8, mañana/)).toBeTruthy();
-    await atras.pulsar();
+    // El camino estaba debajo, y lo leído ya cuenta: lo siguiente es orar.
+    expect(await screen.findByText(camino.recorrido.leida)).toBeTruthy();
+    await pulsar(camino.recorrido.seguir);
+    expect(
+      await screen.findByLabelText(
+        camino.recorrido.paso.replace('{{numero}}', '2').replace('{{total}}', '3'),
+      ),
+    ).toBeTruthy();
+    await pulsar(comun.cerrar);
     await enInicio();
-    expect(await screen.findByText(inicio.lecturaDeHoy.leida)).toBeTruthy();
+    await yaLeida();
+    expect(await screen.findByRole('button', { name: camino.seguir })).toBeTruthy();
   });
 
   it('desde el plan, «Leer» abre la Biblia de un toque, y al dejarla dice por dónde se va', async () => {
@@ -195,7 +216,9 @@ describe('de principio a fin', () => {
     await atras.pulsar();
     await atras.pulsar();
     await enInicio();
-    expect(await screen.findByText(/^Vas por Mateo 2 · Unos \d+ minutos$/)).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: enElCamino('Sigue en Mateo 2') }),
+    ).toBeTruthy();
   });
 
   it('desde la propia lectura también se acaba en el plan, que dice lo que viene', async () => {
@@ -233,16 +256,18 @@ describe('de principio a fin', () => {
     await atras.pulsar();
     await atras.pulsar();
     await enInicio();
-    await pulsar(LECTURA);
+    await pulsar(LEE);
+    await leer('Mateo 1');
     await vaPor(1);
     await seguirCon('Mateo 2');
     await vaPor(2);
     // Se deja la Biblia y se vuelve a empezar desde Inicio.
     await pulsar(comun.volver);
-    await enElPlan();
-    await atras.pulsar();
+    await screen.findByText(camino.detalle.sigueEn.replace('{{capitulo}}', 'Mateo 2'));
+    await pulsar(comun.cerrar);
     await enInicio();
-    await pulsar(LECTURA);
+    await pulsar(enElCamino('Sigue en Mateo 2'));
+    await leer('Mateo 2');
     await vaPor(2);
   });
 });
@@ -265,7 +290,7 @@ describe('lo que lleva a él', () => {
 
     await pulsar(LECTURA, 'checkbox');
     await irA('inicio');
-    expect(await screen.findByText(inicio.lecturaDeHoy.leida)).toBeTruthy();
+    await yaLeida();
   });
 
   it('buscarlo por su nombre', async () => {

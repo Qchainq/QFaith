@@ -1,0 +1,96 @@
+// Para qué le ayuda Inicio a cada quien, y lo que se le propone por ello.
+//
+// Es la misma aplicación para todos: la experiencia no esconde nada, solo decide qué va primero
+// mientras la persona no elija otra cosa.
+import {
+  ACCESOS_A_LA_VISTA,
+  PASOS_DEL_CAMINO,
+  type Experiencia,
+  type PasoElegible,
+} from '@modules/agenda/models/organizacion';
+
+import { puedeSerAcceso, type Modulo } from '../models/modulos';
+
+/** Con estas ya no es que acompañe a alguien: lleva un grupo. */
+export const PERSONAS_DE_QUIEN_LIDERA = 3;
+
+export interface LoQueUsa {
+  /** A cuántas acompaña. */
+  readonly personas: number;
+  /** Cuántas ha preparado, o está preparando. */
+  readonly predicaciones: number;
+  /** Alguien le acompaña a él. */
+  readonly leAcompanan: boolean;
+}
+
+/** La que eligió o, mientras no elija, la que se parece a lo que hace. */
+export function experienciaDe(elegida: Experiencia | null, usa: LoQueUsa): Experiencia {
+  if (elegida !== null) return elegida;
+  if (usa.predicaciones > 0 || usa.personas >= PERSONAS_DE_QUIEN_LIDERA) return 'liderazgo';
+  return usa.personas > 0 || usa.leAcompanan ? 'discipulado' : 'espiritual';
+}
+
+/** Los que se proponen, y detrás los que ocupan el sitio del que no esté. */
+const ACCESOS_DE: Readonly<Record<Experiencia, readonly Modulo[]>> = {
+  espiritual: ['diario', 'planes', 'habitos', 'memorial', 'iglesia'],
+  discipulado: ['personas', 'planes', 'diario', 'iglesia', 'habitos'],
+  liderazgo: ['personas', 'predicaciones', 'iglesia', 'diario', 'planes'],
+};
+
+/** En «Mi crecimiento», quien es acompañado y no acompaña a nadie entra por su proceso. */
+const propuestosEn = (experiencia: Experiencia, { personas, leAcompanan }: LoQueUsa) =>
+  ACCESOS_DE[experiencia].map((modulo): Modulo =>
+    experiencia === 'discipulado' && modulo === 'personas' && personas === 0 && leAcompanan
+      ? 'miProceso'
+      : modulo,
+  );
+
+export interface ParaLosAccesos {
+  readonly experiencia: Experiencia;
+  /** Los que eligió, como estén guardados. `null`: los de su experiencia. */
+  readonly elegidos: readonly string[] | null;
+  readonly hay: readonly Modulo[];
+  readonly usa: LoQueUsa;
+}
+
+/**
+ * Los que van en Inicio. De lo que eligió, lo que hoy no se pueda abrir —o lo que ponga una
+ * versión más nueva en otro teléfono— deja su sitio a uno de los propuestos: no queda un hueco.
+ * Quien eligió dos tiene dos.
+ */
+export function accesosDe({ experiencia, elegidos, hay, usa }: ParaLosAccesos): readonly Modulo[] {
+  const seAbren = hay.filter(puedeSerAcceso);
+  const suyos = (elegidos ?? []).flatMap((elegido) => seAbren.filter((uno) => uno === elegido));
+  const propuestos = propuestosEn(experiencia, usa).filter((uno) => seAbren.includes(uno));
+  const cuantos = elegidos === null || elegidos.length === 0 ? ACCESOS_A_LA_VISTA : elegidos.length;
+  return [...new Set([...suyos, ...propuestos])].slice(0, cuantos);
+}
+
+const PASOS_DE: Readonly<Record<Experiencia, readonly PasoElegible[]>> = {
+  espiritual: ['lee', 'ora', 'reflexiona'],
+  discipulado: PASOS_DEL_CAMINO,
+  liderazgo: PASOS_DEL_CAMINO,
+};
+
+/** Lo que quiere en «Tu camino de hoy»: lo que eligió, o lo de su experiencia. */
+export const pasosDe = (
+  experiencia: Experiencia,
+  elegidos: readonly PasoElegible[] | null,
+): readonly PasoElegible[] => elegidos ?? PASOS_DE[experiencia];
+
+/** Lo pone si no está, o lo quita, en el orden en que se recorren. El último no se quita. */
+export function alternarPaso(
+  puestos: readonly PasoElegible[],
+  paso: PasoElegible,
+): readonly PasoElegible[] {
+  const quedan = PASOS_DEL_CAMINO.filter((uno) => puestos.includes(uno) !== (uno === paso));
+  return quedan.length === 0 ? puestos : quedan;
+}
+
+/** Lo pone al final si cabe, o lo quita. Si no cabe otro, o es el último, no cambia nada. */
+export function alternarAcceso(puestos: readonly Modulo[], modulo: Modulo): readonly Modulo[] {
+  if (!puestos.includes(modulo)) {
+    return puestos.length < ACCESOS_A_LA_VISTA ? [...puestos, modulo] : puestos;
+  }
+  return puestos.length === 1 ? puestos : puestos.filter((uno) => uno !== modulo);
+}

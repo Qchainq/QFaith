@@ -70,7 +70,8 @@
       "teachings": "Seguir con lo que preparabas",
       "user_reading_plans": "Seguir con tu plan de lectura",
       "agenda_plans": "Seguir preparando la semana",
-      "accompaniment_records": "Seguir con lo de un acompañamiento"
+      "accompaniment_records": "Seguir con lo de un acompañamiento",
+      "reflexion": "Seguir con tu reflexión"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -94,47 +95,16 @@
       "tarde": "Buenas tardes, {{nombre}}",
       "noche": "Buenas noches, {{nombre}}"
     },
-    "verPreparado": "Ver lo que hay para hoy",
     "verAgenda": "Ver agenda",
     "buscar": "Buscar en lo tuyo",
     "ahora": "Ahora",
     "enMinutos_one": "En {{count}} minuto",
     "enMinutos_other": "En {{count}} minutos",
     "aLas": "A las {{hora}}",
-    "tuAgenda": "Tu agenda de hoy",
     "yMas_one": "Y {{count}} cosa más",
     "yMas_other": "Y {{count}} cosas más",
-    "lecturaDeHoy": {
-      "titulo": "Tu lectura de hoy",
-      "verPlan": "Ver el plan",
-      "verPlanes": "Ver planes",
-      "leida": "Leída"
-    },
     "esperanRespuesta_one": "{{count}} persona espera tu respuesta en la iglesia",
     "esperanRespuesta_other": "{{count}} personas esperan tu respuesta en la iglesia",
-    "semana": {
-      "verProgreso": "Abre tu progreso",
-      "que": {
-        "habitos_one": "hábito marcado",
-        "habitos_other": "hábitos marcados",
-        "lectura_one": "día de lectura",
-        "lectura_other": "días de lectura",
-        "personas_one": "encuentro",
-        "personas_other": "encuentros",
-        "tareas_one": "tarea",
-        "tareas_other": "tareas",
-        "respondidas_one": "respondida",
-        "respondidas_other": "respondidas",
-        "diario_one": "en tu diario",
-        "diario_other": "en tu diario"
-      }
-    },
-    "habitosDeHoy": "Tus hábitos de hoy",
-    "verTodos": "Ver todos",
-    "sinHabitos": {
-      "titulo": "Hoy no te toca ninguno",
-      "detalle": "Mira los que tienes, o empieza uno"
-    },
     "accesos": {
       "personas": "Personas",
       "predicaciones": "Predicaciones",
@@ -145,13 +115,20 @@
       "iglesia": "Iglesia",
       "sermones": "Sermones",
       "biblioteca": "Biblioteca",
-      "miProceso": "Mi proceso"
+      "miProceso": "Mi proceso",
+      "titulo": "Accesos",
+      "verTodos": "Ver todos",
+      "verTodosNombre": "Ver todo lo que hay en la aplicación",
+      "habitos": "Hábitos",
+      "metas": "Metas",
+      "progreso": "Progreso",
+      "pulso": "Pulso",
+      "semana": "Planear semana",
+      "tareas": "Tareas",
+      "horario": "Horario"
     },
     "abrirPerfil": "Tu perfil",
     "personas": {
-      "titulo": "Tus personas",
-      "verTodas": "Ver todas",
-      "verTodasNombre": "Ver a todas tus personas",
       "abrir": "Abrir la ficha de {{nombre}}",
       "seVen": {
         "hoy": {
@@ -169,11 +146,13 @@
         "hoy": "Cumple años hoy",
         "manana": "Cumple años mañana"
       },
-      "escribirle": "Quizá sea buen momento para escribirle",
-      "quitar": "No mostrarlas aquí",
-      "quitarNombre": "No mostrar a tus personas en Inicio",
-      "quitadas": "Tus personas ya no salen en Inicio. Puedes volver a ponerlas desde Personas.",
-      "volverAPonerlas": "Volver a ponerlas"
+      "escribirle": "Quizá sea buen momento para escribirle"
+    },
+    "tuDia": "Tu día en orden",
+    "frase": {
+      "manana": "Una nueva oportunidad para crecer, servir y vivir con propósito.",
+      "tarde": "Todavía hay día para lo que de verdad importa.",
+      "noche": "Un buen momento para dar gracias y descansar."
     }
   },
   "busqueda": {
@@ -181,7 +160,7 @@
     "campo": "Qué quieres encontrar",
     "ejemplo": "Una palabra o Juan 3:16",
     "borrar": "Borrar lo escrito",
-    "queSeBusca": "Busca en tu agenda, tus personas, tus predicaciones, tu diario, tus oraciones, tus hábitos, tus metas, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia.",
+    "queSeBusca": "Busca en tu agenda, tus personas, tus predicaciones, tu diario, tus oraciones, tus hábitos, tus metas, tu memorial, tus notas, tus sermones y tus planes. También puedes ir a un pasaje de la Biblia o a cualquier parte de la aplicación.",
     "queSeBuscaEnLaBiblia": "Escribe un pasaje, como «Juan 3:16», el nombre de un libro o una palabra. También salen tus notas de la Biblia.",
     "privacidad": "Se busca dentro de este teléfono. Lo que guardas en el Arca no sale aquí.",
     "pasajes": "Ir al pasaje",
@@ -237,7 +216,8 @@
     "soloEn": "Buscar solo en {{donde}}",
     "enTodo": "Buscar en todo",
     "nadaAqui": "Aquí no hay nada con esas palabras. En otros sitios, sí: míralo en «Todo».",
-    "verMas": "Ver más"
+    "verMas": "Ver más",
+    "sitios": "Ir a"
   },
   "sincronizacion": {
     "apagada": "Lo que escribes está solo en este teléfono: la copia en la nube está apagada.",
@@ -723,7 +703,6 @@
   "metas": {
     "titulo": "Tus metas",
     "verTodas": "Ver todas",
-    "verLas": "Ver las {{cuantas}}",
     "otra": "Otra meta",
     "hoySi": "Hoy sí: {{nombre}}",
     "breve": {
@@ -902,7 +881,7 @@
       },
       "paraQueDia": "¿Para qué día?",
       "porque": "¿Por qué la quieres?",
-      "porqueAyuda": "Lo leerás al abrirla. En Inicio no sale.",
+      "porqueAyuda": "Lo leerás al abrirla y en Mi semana. En Inicio no sale.",
       "lecturas_one": "{{count}} lectura",
       "lecturas_other": "{{count}} lecturas",
       "cual": {
@@ -1214,7 +1193,9 @@
     },
     "delDia": {
       "cita": "{{cita}} · {{traduccion}}",
-      "leido": "Versículo del día. {{texto}} {{cita}}."
+      "leido": "Versículo del día. {{texto}} {{cita}}.",
+      "reflexionar": "Reflexionar sobre este versículo",
+      "reflexionado": "Ver tu reflexión de hoy"
     },
     "alCitar": {
       "PSA": "Salmo"
@@ -2074,7 +2055,8 @@
       "cuenta": "Correo, contraseña y dispositivos",
       "exportacion": "Una copia de todo lo tuyo",
       "ayuda": "Preguntas y con quién hablar",
-      "miProceso": "Lo que llevas con quien te acompaña"
+      "miProceso": "Lo que llevas con quien te acompaña",
+      "miInicio": "Qué te propone y qué tienes a mano"
     },
     "cuenta": {
       "titulo": "Tu cuenta",
@@ -2122,7 +2104,7 @@
     "descripcion": "Se cuenta en tu teléfono y solo lo ves tú",
     "periodo": "Cuánto tiempo",
     "periodos": {
-      "semana": "7 días",
+      "semana": "Mi semana",
       "mes": "30 días",
       "todo": "Todo"
     },
@@ -2626,7 +2608,7 @@
   },
   "compartir": {
     "titulo": "Compartir petición",
-    "sinSitios": "Para compartir una oración hace falta pertenecer a una iglesia. Puedes unirte a la tuya desde Inicio, en «Iglesia».",
+    "sinSitios": "Para compartir una oración hace falta pertenecer a una iglesia. Puedes unirte a la tuya en «Iglesia»: está en Inicio, dentro de «Ver todos».",
     "enTodas": "Ya la tienes compartida en todos los sitios en los que estás.",
     "conQuien": "Con quién",
     "con": {
@@ -2950,49 +2932,67 @@
     "cambiar": "Cambiar mi respuesta",
     "acompanamiento": {
       "enPaz": {
-        "reflexion": "La paz también se cuida. Hoy puede ser un buen día para agradecerla.",
-        "oracion": "Gracias por este descanso. Ayúdame a no darlo por hecho.",
-        "accion": "Escribe una línea sobre por qué hoy estás en paz."
+        "reflexion": "Este salmo también pasa por un valle oscuro. La paz de la que habla no es que no ocurra nada: es no ir a solas ni siquiera por ahí. Si hoy la sientes, no hace falta preguntarte cuánto va a durar. Quédate un rato en ella.",
+        "oracion": "Señor, gracias por este descanso. No quiero pasarlo de largo ni darlo por hecho. Quédate conmigo también cuando el día se complique, y ayúdame a llevar un poco de esta paz a los míos.",
+        "accion": "Escribe una línea sobre por qué hoy estás en paz. Te servirá un día que cueste más.",
+        "pregunta": "¿Qué te ha traído hoy esta calma?",
+        "paso": "Escribir por qué hoy estoy en paz"
       },
       "agradecido": {
-        "reflexion": "Lo que se agradece se recuerda mejor. Nombrarlo lo hace concreto.",
-        "oracion": "Gracias por lo que hoy sí ha ido bien.",
-        "accion": "Dile a alguien que se lo agradeces."
+        "reflexion": "En este salmo alguien se habla a sí mismo para no olvidar. Lo bueno se nos escapa antes que lo difícil, y por eso ayuda ponerle nombre: qué fue, quién estuvo, cuándo te diste cuenta.",
+        "oracion": "Señor, gracias por lo que hoy ha ido bien: lo grande, y lo que casi no se nota. Gracias por las personas que han tenido que ver. No dejes que me acostumbre a lo bueno.",
+        "accion": "Dile a alguien qué le agradeces. Con una frase basta.",
+        "pregunta": "¿Qué no quieres que se te olvide de hoy?",
+        "paso": "Darle las gracias a alguien"
       },
       "ansioso": {
-        "reflexion": "La ansiedad no es falta de fe. Es una señal de que algo importa mucho.",
-        "oracion": "No sé cómo va a salir esto. Acompáñame mientras espero.",
-        "accion": "Escribe qué es exactamente lo que te preocupa. A veces se encoge al mirarlo."
+        "reflexion": "La ansiedad no es falta de fe. Quien escribió esto estaba preso y no sabía cómo iba a terminar lo suyo. No dice que tu preocupación no importe: dice que se puede contar, con detalle, y no cargarla a solas.",
+        "oracion": "Señor, no sé cómo va a salir esto, y me cuesta soltarlo. Te cuento lo que me da vueltas en la cabeza. Ayúdame con lo que hoy me toca, y acompáñame en lo que no está en mis manos mientras espero.",
+        "accion": "Escribe qué es exactamente lo que te preocupa. A veces se encoge al mirarlo de frente.",
+        "pregunta": "De lo que te preocupa, ¿qué está hoy en tus manos y qué no?",
+        "paso": "Escribir qué es lo que me preocupa"
       },
       "triste": {
-        "reflexion": "La tristeza no hay que arreglarla hoy. Se puede simplemente estar en ella.",
-        "oracion": "Estoy triste y no tengo mucho más que decir. Quédate.",
-        "accion": "Descansa. No hace falta nada más."
+        "reflexion": "La tristeza no hay que arreglarla hoy, ni esconderla para poder orar. Este salmo no pide que nadie se anime primero: habla de un Dios que está cerca de quien tiene el corazón roto, tal como está.",
+        "oracion": "Señor, hay tristeza en mí y no tengo mucho más que decir. No me hace falta una explicación ahora mismo. Quédate cerca, y dame a alguien con quien no tenga que disimular.",
+        "accion": "Haz una sola cosa que te cuide: comer algo, salir un poco al aire o acostarte antes.",
+        "pregunta": "Si tu tristeza pudiera decir una sola frase, ¿cuál sería?",
+        "paso": "Hacer una cosa que me cuide"
       },
       "cansado": {
-        "reflexion": "El cansancio no se resuelve con más esfuerzo.",
-        "oracion": "Me faltan las fuerzas. Enséñame a parar sin sentirme culpable.",
-        "accion": "Elige una sola cosa que puedas dejar para mañana."
+        "reflexion": "El cansancio no se resuelve con más esfuerzo. Aquí Jesús no les pide nada nuevo a quienes ya no pueden más: les ofrece descanso. Parar también es confiar en que no todo depende de ti.",
+        "oracion": "Señor, me faltan las fuerzas. Enséñame a parar sin sentir culpa. Dejo en tus manos lo que hoy no he podido terminar, y te pido un descanso de verdad.",
+        "accion": "Elige una sola cosa que puedas dejar para mañana, y déjala.",
+        "pregunta": "¿Qué estás cargando que hoy no te toca llevar?",
+        "paso": "Dejar una cosa para mañana"
       },
       "tentado": {
-        "reflexion": "Que algo te tiente no dice quién eres. Lo que hagas después tampoco lo decide todo.",
-        "oracion": "Ayúdame a no estar solo con esto.",
-        "accion": "Cambia de sitio o de actividad durante diez minutos."
+        "reflexion": "Que algo te tiente no dice quién eres. Pablo recuerda aquí que a los demás también les pasa, y que hay una salida. Buscarla no es debilidad. Y si ya ha pasado, se puede volver hoy mismo.",
+        "oracion": "Señor, no quiero quedarme a solas con esto. Tú sabes lo que me pasa y no tengo que fingir. Enséñame la salida, y dame valor para tomarla hoy.",
+        "accion": "Cambia de sitio o de actividad durante diez minutos. Y si puedes, cuéntaselo a alguien de confianza.",
+        "pregunta": "¿Cuándo suele pasarte, y qué hay justo antes?",
+        "paso": "Hablar con alguien de confianza"
       },
       "confundido": {
-        "reflexion": "No siempre hay que decidir hoy. Esperar también es una decisión.",
-        "oracion": "No veo claro. Dame paciencia mientras se aclara.",
-        "accion": "Escribe las dos opciones sin elegir ninguna todavía."
+        "reflexion": "No siempre hay que decidir hoy. Este proverbio no promete verlo todo claro: invita a confiar mientras el camino se va viendo. Esperar con calma también es una forma de avanzar.",
+        "oracion": "Señor, no veo claro. Dame paciencia mientras se aclara, y sabiduría para no decidir por miedo ni por prisa. Pon a mi lado a alguien que me ayude a pensar.",
+        "accion": "Escribe las opciones que tienes, una al lado de otra, sin elegir ninguna todavía.",
+        "pregunta": "¿Qué sabes ya con seguridad, aunque sea poco?",
+        "paso": "Escribir mis opciones, sin elegir todavía"
       },
       "necesitoDireccion": {
-        "reflexion": "Pedir dirección no es debilidad; es lo que hace cualquiera que va en serio.",
-        "oracion": "Muéstrame el siguiente paso. Con uno me basta.",
-        "accion": "Habla con alguien que ya haya pasado por algo parecido."
+        "reflexion": "Pedir dirección no es debilidad. Quien escribió este salmo tampoco sabía por dónde ir, y lo dijo. Casi nunca se ve el camino entero; suele bastar con ver el paso siguiente.",
+        "oracion": "Señor, muéstrame el siguiente paso. Con uno me basta. Quita el ruido que no me deja escuchar, y dame humildad si la respuesta no es la que yo esperaba.",
+        "accion": "Habla con alguien que ya haya pasado por algo parecido, y pregúntale qué le ayudó.",
+        "pregunta": "¿Cuál sería ese paso, aunque sea pequeño?",
+        "paso": "Preguntar a alguien que ya pasó por algo parecido"
       },
       "alejadoDeDios": {
-        "reflexion": "La distancia que sientes no es la que hay. Y volver nunca es tarde ni humillante.",
-        "oracion": "Hace tiempo que no hablo contigo. Aquí estoy.",
-        "accion": "No hace falta ponerse al día de golpe. Empieza por hoy."
+        "reflexion": "El hijo vuelve con un discurso preparado, y el padre no le deja terminarlo: ya había salido corriendo a abrazarlo. La distancia que sientes no es la que hay. Volver nunca es tarde ni humillante.",
+        "oracion": "Señor, hace tiempo que no hablo contigo y no sé bien por dónde empezar. No traigo un discurso. Aquí estoy.",
+        "accion": "No hace falta ponerse al día de golpe. Elige un momento de mañana y cuéntale cómo te ha ido.",
+        "pregunta": "¿Qué es lo que más te cuesta de volver?",
+        "paso": "Hablar un rato con Dios"
       }
     },
     "etiquetas": {
@@ -3000,7 +3000,8 @@
       "reflexion": "Para pensar",
       "oracion": "Para orar",
       "accion": "Algo pequeño",
-      "memorizar": "Para memorizar"
+      "memorizar": "Para llevar contigo",
+      "despues": "Antes de terminar"
     },
     "hablarConAlguien": "Hablar con alguien de confianza ayuda más de lo que parece. No hace falta que sea hoy, pero tenlo cerca.",
     "errores": {
@@ -3031,7 +3032,73 @@
     "mas": "Más",
     "masRespuestas": "Más respuestas",
     "soloTu": "Solo lo ves tú. Nunca se usa para publicidad.",
-    "noEsDiagnostico": "Tu iglesia no lo ve, y no es un diagnóstico."
+    "noEsDiagnostico": "Tu iglesia no lo ve, y no es un diagnóstico.",
+    "hablar": "Hablar con alguien",
+    "tarjeta": {
+      "linea": "Toca lo que más se parezca, y seguimos desde ahí.",
+      "seguir": "Sigue donde lo dejaste, sin prisa",
+      "cerrado": "Ya te has tomado este rato. Puedes volver"
+    },
+    "recorrido": {
+      "cual": "Parte {{cual}} de {{de}}",
+      "seguir": "Seguir",
+      "todoJunto": "Verlo todo junto",
+      "buscando": "Buscando el pasaje…",
+      "sinTexto": "Ahora mismo no tenemos el texto aquí. Puedes abrirlo en la Biblia, o seguir sin él.",
+      "enLaBiblia": "Leerlo en la Biblia",
+      "paraQuedarse": "Para quedarte pensando",
+      "enElDiario": "Escribirlo en mi diario",
+      "escribirlo": "Escribirlo ahora",
+      "apuntarlo": "Apuntarlo en mi agenda",
+      "siNoSale": "Con eso basta. Y si hoy no sale, no pasa nada.",
+      "paraLlevar": "Unas palabras cortas, para volver a ellas cuando las necesites."
+    },
+    "orar": {
+      "quietud": {
+        "titulo": "Un momento de calma",
+        "texto": "Suelta los hombros y respira despacio. Todavía no hace falta decir nada."
+      },
+      "propias": {
+        "titulo": "Ahora, a tu manera",
+        "texto": "Cuéntale lo que traes, con tus palabras. O quédate en silencio: eso también es orar."
+      },
+      "amen": "Amén",
+      "ahoraNo": "Ahora no"
+    },
+    "ahora": {
+      "pregunta": "¿Cómo estás ahora?",
+      "cual": "La que más se parezca, o ninguna",
+      "opciones": {
+        "mejor": "Un poco mejor",
+        "igual": "Más o menos igual",
+        "pesa": "Me pesa",
+        "sinDecir": "Si quieres decirlo"
+      },
+      "respuesta": {
+        "mejor": {
+          "titulo": "Qué bien",
+          "texto": "Quédate un momento con esto. Si te sale dar las gracias, hazlo con tus palabras."
+        },
+        "igual": {
+          "titulo": "Está bien",
+          "texto": "No todo cambia en un rato, y no quiere decir que no haya servido. Lo que has leído sigue aquí para cuando quieras volver."
+        },
+        "pesa": {
+          "titulo": "No tienes que llevarlo a solas",
+          "texto": "Que siga pesando no dice nada malo de ti ni de tu fe. Ahora, antes que leer más, ayuda que alguien te escuche."
+        }
+      },
+      "miProceso": "Decírselo a quien me acompaña",
+      "saltar": "Prefiero no decirlo",
+      "terminar": "Terminar"
+    },
+    "todo": {
+      "sinDecir": "Todo lo de hoy, para ir a lo que quieras.",
+      "mejor": "Ya te has tomado este rato. Sigue todo aquí, por si quieres volver a algo.",
+      "igual": "Sigue todo aquí. Vuelve a lo que te ayude, o déjalo descansar.",
+      "pesa": "No tienes que llevarlo a solas. Lo demás puede esperar.",
+      "oracion": "Unas palabras, y luego las tuyas"
+    }
   },
   "archivos": {
     "titulo": "Fotos y archivos",
@@ -3963,7 +4030,8 @@
       "acompanamiento_nota": "Nota protegida",
       "acompanamiento_vinculo": "Lo que compartes con una persona",
       "acompanamiento_atencion": "Persona a la que cuidar más",
-      "acompanamiento_mio": "Mi proceso"
+      "acompanamiento_mio": "Mi proceso",
+      "agenda_inicio": "Mi Inicio"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -4068,7 +4136,9 @@
       "propuestos": "Lo que has propuesto",
       "avances": "Lo que has contado",
       "despedida": "Lo que le dices al terminar",
-      "miNombre": "Con qué nombre te ve"
+      "miNombre": "Con qué nombre te ve",
+      "experiencia": "Para qué te ayuda Inicio",
+      "despues": "Cómo estabas después"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -4256,7 +4326,7 @@
       },
       "crearIglesia": {
         "pregunta": "¿Cómo creo mi iglesia?",
-        "respuesta": "Entra en Iglesia desde Inicio y pulsa «Crear el espacio de mi iglesia». Con su nombre basta. Te dará un código: compártelo con tu gente, y quien lo escriba pedirá entrar. En «Organizar» respondes a quien llega, abres grupos, anuncias eventos, publicas sermones y das encargos a quien te ayude."
+        "respuesta": "En Inicio, pulsa «Ver todos» y entra en Iglesia. Ahí está «Crear el espacio de mi iglesia»: con su nombre basta. Te dará un código: compártelo con tu gente, y quien lo escriba pedirá entrar. En «Organizar» respondes a quien llega, abres grupos, anuncias eventos, publicas sermones y das encargos a quien te ayude."
       },
       "quienLidera": {
         "pregunta": "¿Qué ve quien lidera?",
@@ -7227,5 +7297,588 @@
       "otra": "Es otra persona",
       "terminarDetalle": "Dejará de ver lo que le enseñas, y tú lo que te cuenta"
     }
+  },
+  "miInicio": {
+    "experiencias": {
+      "espiritual": {
+        "nombre": "Mi vida espiritual",
+        "breve": "Fortalecer tu relación con Dios",
+        "paraQuien": "Para fortalecer tu relación con Dios y formar buenos hábitos."
+      },
+      "discipulado": {
+        "nombre": "Mi crecimiento y discipulado",
+        "breve": "Crecer y acompañar a otros",
+        "paraQuien": "Para quien está creciendo y acompaña a otras personas."
+      },
+      "liderazgo": {
+        "nombre": "Mi vida de liderazgo",
+        "breve": "Servir y organizar tu ministerio",
+        "paraQuien": "Para líderes, mentores y pastores que organizan lo que lleva su ministerio."
+      }
+    },
+    "titulo": "Mi Inicio",
+    "descripcion": "Que te acompañe a tu manera. Se guarda al tocarlo.",
+    "pregunta": {
+      "titulo": "¿En qué quieres que te acompañe?",
+      "detalle": "Inicio se ordena según lo que elijas. Puedes cambiarlo cuando quieras en tu Perfil, en «Mi Inicio».",
+      "dejarlo": "Dejarlo como está"
+    },
+    "experiencia": {
+      "titulo": "En qué te acompaña",
+      "elige": "Elige la que más se parezca a lo que vives hoy",
+      "propuesta": "Todavía no has elegido. Por lo que usas, ahora te acompaña «{{nombre}}».",
+      "nada": "Es la misma aplicación, y no se esconde nada: cambia lo que ves primero."
+    },
+    "camino": {
+      "titulo": "Tu camino de hoy",
+      "descripcion": "Qué quieres encontrar en él. Cada día son tres pasos como mucho.",
+      "alMenosUno": "Deja al menos uno: es por donde empieza tu camino."
+    },
+    "pasos": {
+      "lee": {
+        "nombre": "Leer",
+        "detalle": "Tu plan de lectura o el pasaje del día"
+      },
+      "ora": {
+        "nombre": "Orar",
+        "detalle": "Un momento guiado, distinto cada día"
+      },
+      "atiende": {
+        "nombre": "Atender",
+        "detalle": "A quien ves hoy, o lo más importante del día"
+      },
+      "reflexiona": {
+        "nombre": "Reflexionar",
+        "detalle": "Llevar a tu vida lo que leíste"
+      }
+    },
+    "ritmo": {
+      "titulo": "Con cuánta calma",
+      "breve": {
+        "nombre": "Breve",
+        "detalle": "Para los días llenos: lo justo para empezar con Dios."
+      },
+      "normal": {
+        "nombre": "Normal",
+        "detalle": "Un rato tranquilo, que cabe en casi cualquier día."
+      },
+      "conCalma": {
+        "nombre": "Con calma",
+        "detalle": "Para quedarte más tiempo, sobre todo al orar."
+      }
+    },
+    "accesos": {
+      "titulo": "Tus accesos",
+      "descripcion": "Hasta cuatro, al final de Inicio. Lo demás sigue en «Ver todos».",
+      "llenos": "Ya tienes cuatro. Quita uno para poner otro.",
+      "alMenosUno": "Deja al menos uno.",
+      "volver": "Volver a los propuestos"
+    },
+    "personas": {
+      "nombre": "Tus personas en Inicio",
+      "detalle": "Con quién te ves y quién cumple años. Solo en este teléfono."
+    },
+    "privado": "Lo que eliges aquí va cifrado a tus otros teléfonos. Solo lo ves tú."
+  },
+  "explorar": {
+    "titulo": "Explorar",
+    "descripcion": "Todo lo que tienes aquí, y para qué sirve",
+    "buscar": {
+      "nombre": "Buscar",
+      "donde": "Algo tuyo, o una parte de la aplicación"
+    },
+    "miInicio": "Elige qué te propone y qué quieres tener a mano",
+    "categorias": {
+      "fe": {
+        "titulo": "Mi fe",
+        "detalle": "Tu tiempo a solas con Dios"
+      },
+      "crecimiento": {
+        "titulo": "Mi crecimiento",
+        "detalle": "Lo que vives, lo que aprendes y lo que cultivas"
+      },
+      "liderazgo": {
+        "titulo": "Mi liderazgo",
+        "detalle": "Para cuidar de otros y preparar lo que les llevas"
+      },
+      "comunidad": {
+        "titulo": "Mi comunidad",
+        "detalle": "La iglesia con la que caminas"
+      },
+      "organizacion": {
+        "titulo": "Mi organización",
+        "detalle": "Para que haya tiempo para lo que importa"
+      }
+    },
+    "paraQue": {
+      "biblia": "Léela, subráyala y anota lo que descubras",
+      "oracion": "Por quién y por qué oras, y lo que ya tuvo respuesta",
+      "planes": "Leer la Biblia un poco cada día, a tu ritmo",
+      "pulso": "Di cómo está tu corazón y encuentra compañía",
+      "memorial": "Lo que Dios ha hecho en tu vida, para no olvidarlo",
+      "ia": "Una IA que te ayuda a estudiar la Biblia",
+      "diario": "Un lugar privado para escribir lo que vives",
+      "habitos": "Las cosas pequeñas que quieres hacer a menudo",
+      "metas": "Lo que quieres cuidar, y cómo va",
+      "progreso": "Mira con calma lo que has ido cultivando",
+      "biblioteca": "Lo que has escrito, reunido por temas",
+      "miProceso": "Lo que llevas con quien te acompaña",
+      "personas": "A quién acompañas, y por dónde va su camino",
+      "predicaciones": "Del pasaje al púlpito, paso a paso",
+      "iglesia": "Tus grupos, los eventos y las peticiones que comparten",
+      "sermones": "Anota lo que escuchas y llévalo a la práctica",
+      "agenda": "Tus citas, tus reuniones y lo que trae cada día",
+      "semana": "Decide con calma qué va primero",
+      "tareas": "Lo que tienes por hacer, con fecha o sin ella",
+      "horario": "Con qué horas cuentas, y cuándo descansas"
+    },
+    "tambien": {
+      "biblia": "palabra escritura versículos libros favoritos subrayados",
+      "oracion": "orar peticiones pedir rezar",
+      "planes": "plan lectura leer",
+      "pulso": "corazón ánimo sentir emociones",
+      "memorial": "recuerdos testimonios gratitud",
+      "ia": "inteligencia artificial asistente preguntar",
+      "diario": "escribir reflexiones aprendizajes arca",
+      "habitos": "rutina disciplina costumbres",
+      "metas": "objetivos propósitos",
+      "progreso": "avance estadísticas crecimiento resumen",
+      "biblioteca": "temas",
+      "miProceso": "discipulado mentor acompañamiento",
+      "personas": "discípulos discipulado mentoría acompañar contactos",
+      "predicaciones": "sermón prédica mensaje bosquejo púlpito",
+      "iglesia": "grupos eventos ministerios pastor",
+      "sermones": "apuntes notas mensaje",
+      "agenda": "calendario citas reuniones",
+      "semana": "organizar planificar",
+      "tareas": "pendientes por hacer",
+      "horario": "horas descanso disponibilidad"
+    }
+  },
+  "reflexion": {
+    "paso": "Paso {{numero}} de {{total}}",
+    "privacidad": "Se guarda en tu diario, cifrada en este teléfono. Solo tú puedes leerla.",
+    "seguir": {
+      "guardando": "Guardar y seguir",
+      "enBlanco": "Seguir sin escribir",
+      "sinMas": "Seguir"
+    },
+    "pasaje": {
+      "pantalla": "Reflexiona",
+      "titulo": "Reflexión sobre {{cita}}",
+      "opcionales": "Contesta las que quieras. Con una basta.",
+      "preguntas": {
+        "ensena": "¿Qué me enseña?",
+        "aprende": "¿Qué puedo aprender?",
+        "aplica": "¿Cómo lo aplico hoy?"
+      },
+      "pistas": {
+        "ensena": "Lo que dice de Dios, o de las personas",
+        "aprende": "Algo que no habías visto, o que quieres recordar",
+        "aplica": "Un paso pequeño, para hoy"
+      },
+      "lasOtras": "Ver las otras dos preguntas",
+      "entero": "Leerlo entero",
+      "recoger": "Ver menos",
+      "yaEscrita": "Esto es lo que ya has escrito sobre este pasaje.",
+      "abrirEnElDiario": "Abrir en el diario"
+    },
+    "semana": {
+      "pantalla": "Tu reflexión",
+      "pregunta": "¿Qué has aprendido durante estos días?",
+      "pista": "Un momento, una conversación, algo que leíste, algo que ha cambiado en ti…",
+      "fechas": "Del {{desde}} al {{hasta}}",
+      "titulo": "Mi semana, del {{desde}} al {{hasta}}"
+    },
+    "titulo": "Reflexión"
+  },
+  "semana": {
+    "titulo": "Tu semana",
+    "verDetalle": "Ver detalle",
+    "verDetalleNombre": "Ver el detalle de tu semana",
+    "que": {
+      "habitos_one": "hábito marcado",
+      "habitos_other": "hábitos marcados",
+      "lectura_one": "día de lectura",
+      "lectura_other": "días de lectura",
+      "personas_one": "encuentro",
+      "personas_other": "encuentros",
+      "tareas_one": "tarea hecha",
+      "tareas_other": "tareas hechas",
+      "respondidas_one": "oración respondida",
+      "respondidas_other": "oraciones respondidas",
+      "diario_one": "vez en tu diario",
+      "diario_other": "veces en tu diario"
+    },
+    "vacia": "Aquí irás viendo cómo crece lo que cuidas: lo que lees, con quién te ves, lo que vas aprendiendo.",
+    "elegirQueCuidar": "Elegir algo que cuidar",
+    "porMarcar": {
+      "titulo": "Para marcar hoy",
+      "mas_one": "Ver {{count}} más",
+      "mas_other": "Ver {{count}} más",
+      "yaEsta": "Lo de hoy ya está."
+    },
+    "reflexion": {
+      "titulo": "Tu reflexión de la semana",
+      "pregunta": "¿Qué has aprendido durante estos días?",
+      "detalle": "Puedes revisar tus avances y escribir una reflexión.",
+      "escrita": "Ya la escribiste",
+      "volver": "Puedes volver a ella cuando quieras.",
+      "escribir": "Escribir mi reflexión",
+      "cambiar": "Seguir escribiendo",
+      "paraQue": "Unas líneas bastan. Escribirlo ayuda a que se quede."
+    },
+    "verMiSemana": "Ver mi semana",
+    "vivido": {
+      "titulo": "Lo que has vivido",
+      "frase": "Estos días {{lista}}.",
+      "partes": {
+        "lectura_one": "abriste la Biblia un día",
+        "lectura_other": "abriste la Biblia {{count}} días",
+        "personas_one": "estuviste con alguien",
+        "personas_other": "estuviste con alguien {{count}} veces",
+        "habitos_one": "cuidaste tus hábitos un día",
+        "habitos_other": "cuidaste tus hábitos {{count}} días",
+        "diario_one": "escribiste en tu diario",
+        "diario_other": "escribiste {{count}} veces en tu diario",
+        "respondidas_one": "viste respondida una oración",
+        "respondidas_other": "viste respondidas {{count}} oraciones",
+        "planes_one": "terminaste un plan de lectura",
+        "planes_other": "terminaste {{count}} planes de lectura",
+        "sermones_one": "tomaste nota de un sermón",
+        "sermones_other": "tomaste nota de {{count}} sermones",
+        "tareas_one": "terminaste una tarea",
+        "tareas_other": "terminaste {{count}} tareas",
+        "memoriales_one": "guardaste un recuerdo",
+        "memoriales_other": "guardaste {{count}} recuerdos",
+        "metas_one": "diste un paso en tus metas",
+        "metas_other": "diste pasos en tus metas {{count}} días"
+      }
+    },
+    "cultivas": {
+      "titulo": "Lo que estás cultivando"
+    },
+    "aprendido": {
+      "titulo": "Lo que has aprendido",
+      "sobre": "Sobre {{cita}}",
+      "mas_one": "Ver {{count}} más",
+      "mas_other": "Ver {{count}} más"
+    },
+    "crece": {
+      "titulo": "Lo que va creciendo",
+      "mas": {
+        "lectura": "Lees la Biblia más a menudo",
+        "habitos": "Cuidas tus hábitos más días",
+        "personas": "Te ves con alguien más a menudo",
+        "diario": "Escribes más a menudo"
+      },
+      "vuelve": {
+        "lectura": "Has vuelto a la Biblia",
+        "habitos": "Has vuelto a tus hábitos",
+        "personas": "Has vuelto a estar con alguien",
+        "diario": "Has vuelto a escribir en tu diario"
+      },
+      "sigue": {
+        "lectura": "Sigues leyendo la Biblia",
+        "habitos": "Sigues cuidando tus hábitos",
+        "personas": "Sigues cerca de las personas",
+        "diario": "Sigues escribiendo en tu diario"
+      },
+      "detalle": {
+        "mas_one": "{{count}} día; en los siete de antes, {{antes}}",
+        "mas_other": "{{count}} días; en los siete de antes, {{antes}}",
+        "vuelve": "Volver también es crecer.",
+        "sigue_one": "{{count}} día, igual que en los siete de antes",
+        "sigue_other": "{{count}} días, igual que en los siete de antes"
+      }
+    },
+    "paso": {
+      "titulo": "Tu siguiente paso",
+      "unoMas": {
+        "dias": "Con un día más llegas a los {{cuanto}} que querías",
+        "encuentros": "Con un encuentro más llegas a los {{cuanto}} que querías",
+        "veces": "Con una vez más llegas a las {{cuanto}} que querías",
+        "lecturas": "Con una lectura más terminas el plan",
+        "pasos": "Con un paso más la tienes lista"
+      },
+      "lectura": "Seguir con {{cita}}",
+      "persona": {
+        "seVen": "Verte con {{nombre}}",
+        "cumple": "Felicitar a {{nombre}}",
+        "escribirle": "Escribirle a {{nombre}}"
+      },
+      "elegir": {
+        "titulo": "Un paso pequeño para estos días",
+        "detalle": "Algo que te ayude a vivir lo que has aprendido"
+      },
+      "ir": {
+        "unoMas": "Ver mi meta",
+        "lectura": "Leer ahora",
+        "persona": "Abrir su ficha",
+        "empezar": "Ver mi meta",
+        "ponerMeta": "Ponerme una meta"
+      },
+      "apuntar": "Apuntar un paso en mi agenda"
+    }
+  },
+  "camino": {
+    "titulo": "Tu camino de hoy",
+    "llegando": "Preparando tu camino de hoy",
+    "frase": {
+      "minutos_one": "Dedica {{count}} minuto a estar con Dios.",
+      "minutos_other": "Dedica {{count}} minutos a estar con Dios.",
+      "sinMinutos": "Cultiva tu interior: dedica hoy un momento a tu relación con Dios.",
+      "soloAtender": "Hoy alguien, o algo, te espera. Puedes empezar pidiendo por ello.",
+      "empezado": "Puedes seguir donde lo dejaste, o quedarte aquí por hoy.",
+      "acabado": "Ya lo has recorrido. Que te acompañe en lo que queda del día.",
+      "suficiente": "Por hoy es suficiente. Lo que dejaste sigue aquí, por si te apetece.",
+      "vacio": "Hoy no hay nada señalado. Puedes añadir un rato para leer, orar o reflexionar."
+    },
+    "cuantos_one": "{{count}} paso",
+    "cuantos_other": "{{count}} pasos",
+    "comenzar": "Comenzar mi camino",
+    "seguir": "Seguir mi camino",
+    "personalizar": "Personalizar",
+    "personalizarNombre": "Personalizar tu camino",
+    "hecho": "Hecho",
+    "aMedias_one": "Tienes {{count}} cosa a medio escribir",
+    "aMedias_other": "Tienes {{count}} cosas a medio escribir",
+    "pasos": {
+      "lee": "Lee",
+      "ora": "Ora",
+      "reflexiona": "Reflexiona",
+      "acompana": "Acompaña",
+      "atiende": "Atiende"
+    },
+    "detalle": {
+      "sigueEn": "Sigue en {{capitulo}}",
+      "estePasaje": "Escribe qué significa este pasaje para tu día",
+      "unPasaje": "Escribe qué significa para tu día {{cita}}",
+      "con": "Hoy te ves con {{nombre}}",
+      "conAlguien": "Hoy te ves con alguien"
+    },
+    "recorrido": {
+      "paso": "Paso {{numero}} de {{total}}",
+      "saltar": "Saltar este paso",
+      "seguir": "Seguir",
+      "volver": "Volver atrás",
+      "yaLoLei": "Ya lo leí",
+      "yaLaLei": "Ya la leí",
+      "leida": "Ya has leído lo de hoy.",
+      "abrirLectura": "Abrir la lectura",
+      "enLaBiblia": "Abrirlo en la Biblia",
+      "yaEsta": "Ya está hecho",
+      "abrir": "Abrirlo",
+      "suFicha": "Ver su ficha"
+    },
+    "acompana": {
+      "titulo": "Hoy te ves con {{nombre}}",
+      "ora": "Antes de verse, pide por {{nombre}}: por lo que está viviendo, y para saber escuchar."
+    },
+    "atiende": {
+      "tarea": "Pide claridad para hacerlo, y ánimo para empezar.",
+      "conOtros": "Pide por quienes van a estar, y para estar presente de verdad.",
+      "ensenar": "Pide por quienes van a escuchar, y por quien va a hablar.",
+      "otro": "Pide por este rato antes de que llegue."
+    },
+    "peticiones": {
+      "titulo": "¿Quieres pedir también por esto?",
+      "detalle": "Lo tienes apuntado en tus oraciones."
+    },
+    "final": {
+      "acabado": "Este ha sido tu camino de hoy",
+      "suficiente": "Por hoy es suficiente",
+      "llevate": "¿Qué te llevas de este rato? Con una cosa basta.",
+      "siguiente": "Lo siguiente de tu día",
+      "queda": "Seguir con «{{paso}}»",
+      "inicio": "Volver a Inicio"
+    },
+    "oracion": {
+      "agradecer": {
+        "detalle": "Dedica un momento a agradecer",
+        "pausa": {
+          "titulo": "Antes de pedir nada",
+          "texto": "Respira despacio. Durante un momento no hay nada que resolver."
+        },
+        "mira": {
+          "titulo": "Mira hacia atrás",
+          "texto": "Repasa las últimas horas. ¿Qué hubo de bueno, aunque fuera pequeño?"
+        },
+        "habla": {
+          "titulo": "Dale gracias a Dios",
+          "texto": "Nombra tres cosas, con tus palabras. Una comida, una persona, un rato de descanso."
+        },
+        "quedate": {
+          "titulo": "Quédate con una",
+          "texto": "La que más te haya tocado. Vuelve a ella despacio."
+        },
+        "sigue": {
+          "titulo": "Llévatelo contigo",
+          "texto": "Si hay alguien detrás de algo de esto, hoy puedes decírselo."
+        }
+      },
+      "pedirPorLosTuyos": {
+        "detalle": "Pide por los tuyos",
+        "pausa": {
+          "titulo": "Haz silencio un momento",
+          "texto": "Deja que vayan llegando los nombres de los tuyos."
+        },
+        "mira": {
+          "titulo": "Piensa en cada uno",
+          "texto": "¿Quién necesita hoy descanso, ánimo o compañía?"
+        },
+        "habla": {
+          "titulo": "Pide por ellos por su nombre",
+          "texto": "Habla con Dios de lo que les preocupa, de lo que esperan y de lo que agradeces de su vida."
+        },
+        "quedate": {
+          "titulo": "Detente en una persona",
+          "texto": "La que más te preocupa, o la que hace tiempo que no nombras."
+        },
+        "sigue": {
+          "titulo": "Acércate a alguien",
+          "texto": "Un mensaje, una llamada o una visita también son una forma de cuidar."
+        }
+      },
+      "escuchar": {
+        "detalle": "Quédate un momento en silencio",
+        "pausa": {
+          "titulo": "Baja el ruido",
+          "texto": "Deja el teléfono quieto y respira. No hace falta decir nada."
+        },
+        "mira": {
+          "titulo": "Vuelve a una frase",
+          "texto": "Una de la Biblia, de hoy o de otro día. Repítela despacio."
+        },
+        "habla": {
+          "titulo": "Quédate en silencio ante Dios",
+          "texto": "Un rato sin pedir nada. Si te distraes, vuelve sin reñirte."
+        },
+        "quedate": {
+          "titulo": "¿Qué se ha quedado contigo?",
+          "texto": "Quizá una idea, quizá una persona, quizá nada en concreto. Cualquiera de las tres está bien."
+        },
+        "sigue": {
+          "titulo": "Sigue con calma",
+          "texto": "Si algo te parece importante, míralo a la luz de la Biblia y háblalo con alguien de confianza."
+        }
+      },
+      "interceder": {
+        "detalle": "Pide por quienes lo pasan mal",
+        "pausa": {
+          "titulo": "Abre la mirada",
+          "texto": "Por un momento, sal de lo tuyo."
+        },
+        "mira": {
+          "titulo": "¿Quién lo está pasando mal?",
+          "texto": "Una persona enferma, una familia en duelo, un país en guerra."
+        },
+        "habla": {
+          "titulo": "Pide por quienes sufren",
+          "texto": "Ponlos delante de Dios, aunque no sepas todos sus nombres."
+        },
+        "quedate": {
+          "titulo": "Pide por tu ciudad",
+          "texto": "Por tu iglesia, por quienes gobiernan, por quienes cuidan de otros."
+        },
+        "sigue": {
+          "titulo": "¿Hay algo que puedas hacer?",
+          "texto": "A veces la oración acaba en un gesto pequeño. Si se te ocurre uno, apúntalo."
+        }
+      },
+      "soltar": {
+        "detalle": "Cuéntale a Dios lo que te pesa",
+        "pausa": {
+          "titulo": "Suelta los hombros",
+          "texto": "Toma aire, y déjalo salir despacio."
+        },
+        "mira": {
+          "titulo": "Nombra lo que te pesa",
+          "texto": "Eso a lo que llevas días dando vueltas. Basta con ponerle nombre."
+        },
+        "habla": {
+          "titulo": "Ponlo en manos de Dios",
+          "texto": "Dile lo que te preocupa y lo que no depende de ti. Con tus palabras, como salga."
+        },
+        "quedate": {
+          "titulo": "Deja que repose",
+          "texto": "No hace falta que todo quede resuelto ahora."
+        },
+        "sigue": {
+          "titulo": "Vuelve a lo de hoy",
+          "texto": "¿Cuál es el siguiente paso que sí está en tus manos? Con uno basta."
+        }
+      },
+      "perdonar": {
+        "detalle": "Un momento para perdonar y pedir perdón",
+        "pausa": {
+          "titulo": "Empieza despacio",
+          "texto": "Perdonar lleva tiempo. Hoy puede ser solo un paso."
+        },
+        "mira": {
+          "titulo": "¿Qué te viene a la memoria?",
+          "texto": "Quizá alguien que te hizo daño. Quizá alguien a quien se lo hiciste tú."
+        },
+        "habla": {
+          "titulo": "Pide perdón, y ayuda para perdonar",
+          "texto": "Habla con Dios de lo que hiciste y de lo que te hicieron, sin fingir que ya está todo bien."
+        },
+        "quedate": {
+          "titulo": "Sin prisa",
+          "texto": "Perdonar no es decir que no importó, ni volver a donde te hacen daño."
+        },
+        "sigue": {
+          "titulo": "Un paso, si lo hay",
+          "texto": "Quizá una conversación, quizá esperar. Si es algo grave, cuéntaselo a alguien de confianza."
+        }
+      },
+      "alabar": {
+        "detalle": "Alaba a Dios por quien es",
+        "pausa": {
+          "titulo": "Levanta la mirada",
+          "texto": "Busca algo hermoso cerca: la luz, una voz, un árbol."
+        },
+        "mira": {
+          "titulo": "Recuerda quién es Dios",
+          "texto": "Su paciencia, su fidelidad, su ternura. ¿Qué es lo que más admiras?"
+        },
+        "habla": {
+          "titulo": "Díselo a Dios",
+          "texto": "Con tus palabras, o con una canción que te sepas."
+        },
+        "quedate": {
+          "titulo": "Quédate un poco",
+          "texto": "Sin pedir nada. Solo estar."
+        },
+        "sigue": {
+          "titulo": "Que te acompañe",
+          "texto": "Puedes volver a esa canción, o a esa idea, a lo largo del día."
+        }
+      },
+      "comoEstas": {
+        "detalle": "Cuéntale a Dios cómo estás",
+        "pausa": {
+          "titulo": "Empieza como estás",
+          "texto": "No hace falta arreglar nada antes de hablar con Dios."
+        },
+        "mira": {
+          "titulo": "Ponle nombre",
+          "texto": "¿Qué es lo que más notas hoy por dentro?"
+        },
+        "habla": {
+          "titulo": "Cuéntaselo a Dios",
+          "texto": "Con tus palabras, o con estas:"
+        },
+        "quedate": {
+          "titulo": "Quédate un poco más",
+          "texto": "También puedes callar. Eso también es orar."
+        },
+        "sigue": {
+          "titulo": "Compártelo con alguien",
+          "texto": "Contarle a una persona de confianza cómo estás hace bien, en un buen día y en uno difícil."
+        }
+      }
+    },
+    "paraTuMeta": "Para tu meta: {{nombre}}"
   }
 }

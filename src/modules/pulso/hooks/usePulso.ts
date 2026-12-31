@@ -6,7 +6,7 @@ import { useSincronizacion } from '@modules/sincronizacion/services/contextoSinc
 import type { DesdeFormulario } from '@shared/database/tipos';
 import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioClaves';
 
-import { fechaDeHoy, type BorradorPulso, type Pulso } from '../models/pulso';
+import { fechaDeHoy, type BorradorPulso, type Despues, type Pulso } from '../models/pulso';
 import { crearRepositorioPulso, type RepositorioPulso } from '../repositories/repositorioPulso';
 
 export const clavesConsulta = {
@@ -61,6 +61,22 @@ export function useGuardarPulso() {
 
   return useMutation({
     mutationFn: (borrador: DesdeFormulario<BorradorPulso>) => repositorio.guardar(borrador),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['pulso', usuarioId] });
+    },
+  });
+}
+
+/** Cómo se está después, en lo que se respondió ese día. */
+export function useAnotarDespues(fecha: string) {
+  const repositorio = useRepositorioPulso();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+
+  return useMutation({
+    // De una en una: quien cambia de idea enseguida deja la última, y no la que tarde más.
+    scope: { id: `pulso/${fecha}` },
+    mutationFn: (despues: Despues) => repositorio.anotarDespues(fecha, despues),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['pulso', usuarioId] });
     },

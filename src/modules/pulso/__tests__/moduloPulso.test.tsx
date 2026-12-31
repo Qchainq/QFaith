@@ -30,6 +30,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import es from '@shared/i18n/locales/es.json';
 
+import { olvidarPorDondeSeIba } from '../hooks/usePorDondeSeVa';
 import { acompanamientoDe, ESTADOS_PULSO, fechaDeHoy } from '../models/pulso';
 import { PulsoContenedor } from '../screens/PulsoContenedor';
 
@@ -39,6 +40,7 @@ let servidor: ServidorEnMemoria;
 let sincronizacion: Sincronizacion;
 
 beforeEach(async () => {
+  olvidarPorDondeSeIba();
   bloquear();
   await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
@@ -120,7 +122,7 @@ describe('responder', () => {
     expect(await seRespondio('cansado')).toBeTruthy();
   });
 
-  it('guarda y muestra el acompañamiento de ese estado', async () => {
+  it('guarda y empieza por el pasaje de ese estado', async () => {
     montar();
 
     await elegir('Cansancio');
@@ -128,10 +130,6 @@ describe('responder', () => {
 
     expect(await seRespondio('cansado')).toBeTruthy();
     expect(screen.getByText('Mateo 11:28')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Isaías 40:29' }).props.accessibilityHint).toBe(
-      es.pulso.etiquetas.memorizar,
-    );
-    expect(screen.getByText(/El cansancio no se resuelve con más esfuerzo/)).toBeTruthy();
   });
 
   it('responder otra vez corrige, no acumula', async () => {
@@ -248,13 +246,34 @@ describe('responder', () => {
   });
 });
 
-describe('lo que se prepara', () => {
-  it('la lectura se abre en la Biblia', async () => {
+describe('lo que se cuenta puede pedir ayuda', () => {
+  const { ahora } = es.ayuda;
+  const FRASE = 'ya no quiero seguir viviendo';
+
+  it('sale al lado mientras se escribe, no impide guardar, y no deja rastro', async () => {
     montar();
-    await elegir('Cansancio');
+    await elegir('Tristeza');
+    const campo = screen.getByLabelText(es.pulso.campoNota);
+    fireEvent.changeText(campo, 'Ha sido una semana larga.');
+    expect(screen.queryByRole('button', { name: ahora.titulo })).toBeNull();
+
+    fireEvent.changeText(campo, FRASE);
+    await pulsar(ahora.titulo);
+    expect(screen.getByText(ahora.peligro.titulo)).toBeTruthy();
+
+    // Borrarlo no quiere decir que ya haya pasado.
+    fireEvent.changeText(campo, '');
+    expect(screen.getByRole('button', { name: ahora.titulo })).toBeTruthy();
+    fireEvent.changeText(campo, FRASE);
     await pulsar('Guardar');
-    await pulsar('Mateo 11:28');
-    expect(alLeer).toHaveBeenCalledWith(acompanamientoDe('cansado').lectura);
+    await seRespondio('triste');
+
+    await sincronizacion.motor.sincronizar();
+    const crudo = JSON.stringify([
+      servidor.filas(),
+      await sincronizacion.almacen.listar('spiritual_pulses'),
+    ]);
+    expect(crudo).not.toMatch(/crisis|viviendo|ayuda/i);
   });
 });
 
@@ -523,6 +542,19 @@ describe('el modelo', () => {
       expect(acompanamiento.claveReflexion).toContain(estado);
       expect(acompanamiento.claveOracion).toContain(estado);
       expect(acompanamiento.claveAccion).toContain(estado);
+      for (const idioma of ['es', 'en']) {
+        for (const clave of [
+          acompanamiento.claveReflexion,
+          acompanamiento.clavePregunta,
+          acompanamiento.claveOracion,
+          acompanamiento.claveAccion,
+          acompanamiento.clavePaso,
+        ]) {
+          expect(i18next.exists(clave, { lng: idioma, fallbackLng: [] })).toBe(true);
+        }
+      }
+      // Es el título de una tarea: ha de caber en la agenda.
+      expect(i18next.t(acompanamiento.clavePaso).length).toBeLessThanOrEqual(60);
     }
   });
 

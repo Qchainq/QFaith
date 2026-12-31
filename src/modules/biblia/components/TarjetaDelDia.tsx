@@ -1,6 +1,10 @@
-// El versículo del día. Al tocar lo escrito se abre su capítulo; debajo se guarda entre
-// los favoritos o se comparte. No lleva rótulo: una cita se reconoce sola, y sin él deja
-// sitio a lo que hay detrás.
+// El versículo del día. Al tocar lo escrito se abre su capítulo; debajo se reflexiona sobre él,
+// se guarda entre los favoritos o se comparte. No lleva rótulo: una cita se reconoce sola, y sin
+// él deja sitio a lo que viene después.
+//
+// Lo que se haya escrito sobre él no se enseña aquí, solo que está: Inicio se tiene abierto con
+// alguien al lado.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -9,29 +13,50 @@ import { Icono, type NombreIcono } from '@shared/components/Icono';
 import { Pulsable } from '@shared/components/Pulsable';
 import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
-import { esLetraGrande } from '@shared/theme/dimensiones';
+import { letraQueCabe } from '@shared/theme/anchoDeLetra';
+import { esLetraGrande, medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
-import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
+import { AREA_TACTIL_MINIMA, tipografia } from '@shared/theme/tokens';
 
 import type { VersiculoDelDia } from '../hooks/useVersiculoDelDia';
 
 /** Ni un pasaje largo ni una letra grande se quedan con toda la pantalla: tocándolo se abre. */
-const RENGLONES = 5;
+const RENGLONES = 4;
 /** Uno largo va en una letra algo menor: así cabe entero y deja ver lo que tiene debajo. */
 const LARGO = 100;
 const LETRA = {
-  corto: { fontSize: 19, lineHeight: 27 },
-  largo: { fontSize: 17, lineHeight: 24 },
+  corto: { fontSize: 18.5, lineHeight: 26 },
+  largo: { fontSize: 16.5, lineHeight: 23 },
 } as const;
+
+/** Lo que se salen los botones, para que su dibujo quede a la altura del borde de lo escrito. */
+const SOBRESALEN = 12;
+const ICONO = 17;
+/** Con menos, la acción se parte en dos renglones. */
+const LETRA_MINIMA = 12;
+
+/** Lo de dentro llega casi al borde: es una tarjeta baja, y la fila de abajo ya trae su aire. */
+function Tarjeta({ children }: { readonly children: ReactNode }) {
+  const { colores, espaciado } = useTema();
+  return (
+    <Superficie
+      separacion="xs"
+      estilo={{
+        paddingTop: espaciado.md,
+        paddingBottom: espaciado.xs,
+        boxShadow: colores.sombraFlotante,
+      }}
+    >
+      {children}
+    </Superficie>
+  );
+}
 
 /** Mientras se busca: el sitio de uno de tres renglones, que es lo corriente. */
 export function SitioDelVersiculo() {
   const { colores, espaciado, radios } = useTema();
   return (
-    <Superficie
-      separacion="xs"
-      estilo={{ paddingBottom: espaciado.md - 2, boxShadow: colores.sombraFlotante }}
-    >
+    <Tarjeta>
       <View {...CALLADO}>
         {(['92%', '86%', '58%'] as const).map((ancho) => (
           <View key={ancho} style={{ height: LETRA.corto.lineHeight, justifyContent: 'center' }}>
@@ -45,9 +70,14 @@ export function SitioDelVersiculo() {
             />
           </View>
         ))}
-        <View style={{ height: AREA_TACTIL_MINIMA + espaciado.xs }} />
+        {/* La cita, y debajo lo que se puede hacer con él. */}
+        <View
+          style={{
+            height: tipografia.escala.nota.alturaLinea + espaciado.xs * 2 + AREA_TACTIL_MINIMA,
+          }}
+        />
       </View>
-    </Superficie>
+    </Tarjeta>
   );
 }
 
@@ -55,7 +85,10 @@ export interface PropsTarjetaDelDia {
   readonly versiculo: Pick<VersiculoDelDia, 'texto' | 'cita' | 'atribucion'>;
   /** Si ya está entre los favoritos. `null` si todavía no se sabe. */
   readonly guardado: boolean | null;
+  /** Hoy ya se ha escrito sobre él: se ofrece verlo, y no volver a empezar. */
+  readonly reflexionado?: boolean;
   readonly alPulsar: () => void;
+  readonly alReflexionar: () => void;
   readonly alGuardar: () => void;
   readonly alCompartir: () => void;
 }
@@ -63,13 +96,29 @@ export interface PropsTarjetaDelDia {
 export function TarjetaDelDia({
   versiculo: { texto, cita, atribucion },
   guardado,
+  reflexionado = false,
   alPulsar,
+  alReflexionar,
   alGuardar,
   alCompartir,
 }: PropsTarjetaDelDia) {
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
-  const { fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const accion = t(`biblia.delDia.${reflexionado ? 'reflexionado' : 'reflexionar'}`);
+  // En un teléfono estrecho encoge un poco antes que partirse: dos renglones harían crecer la
+  // tarjeta. Con la letra grande no, que sería quitársela a quien la pidió.
+  const paraLaAccion =
+    medidaDe(width, height).anchoDeContenido -
+    espaciado.ml * 2 -
+    AREA_TACTIL_MINIMA * 2 +
+    SOBRESALEN -
+    (reflexionado ? ICONO + espaciado.xs + 2 : 0);
+  const letra = Math.min(
+    tipografia.escala.etiqueta.tamano,
+    letraQueCabe(accion, paraLaAccion) / Math.max(1, fontScale),
+  );
+  const enUna = !esLetraGrande(fontScale) && letra >= LETRA_MINIMA;
   const boton = (
     icono: NombreIcono,
     nombre: string,
@@ -92,11 +141,12 @@ export function TarjetaDelDia({
     </Pulsable>
   );
   return (
-    <Superficie
-      separacion="xs"
-      estilo={{ paddingBottom: espaciado.md - 2, boxShadow: colores.sombraFlotante }}
-    >
-      <Pulsable onPress={alPulsar} accessibilityLabel={t('biblia.delDia.leido', { texto, cita })}>
+    <Tarjeta>
+      <Pulsable
+        onPress={alPulsar}
+        accessibilityLabel={t('biblia.delDia.leido', { texto, cita })}
+        estiloInterior={{ gap: espaciado.xs }}
+      >
         <Texto
           nivel="lectura"
           serif
@@ -105,21 +155,40 @@ export function TarjetaDelDia({
         >
           {texto}
         </Texto>
+        <Texto nivel="nota" tono="secundario" numberOfLines={esLetraGrande(fontScale) ? 4 : 2}>
+          {t('biblia.delDia.cita', { cita, traduccion: atribucion })}
+        </Texto>
       </Pulsable>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          // El dibujo de los botones queda a la altura del borde de lo escrito.
-          marginRight: -espaciado.sm - espaciado.xs,
-          marginBottom: -espaciado.sm,
+          marginRight: -SOBRESALEN,
         }}
       >
-        {/* En dos renglones es más alto que los botones, y tocaría el borde. */}
-        <View style={{ flex: 1, paddingVertical: espaciado.sm }}>
-          <Texto nivel="nota" tono="secundario" numberOfLines={esLetraGrande(fontScale) ? 4 : 2}>
-            {t('biblia.delDia.cita', { cita, traduccion: atribucion })}
-          </Texto>
+        <View style={{ flex: 1, alignItems: 'flex-start' }}>
+          <Pulsable
+            onPress={alReflexionar}
+            accessibilityLabel={accion}
+            estiloInterior={{
+              minHeight: AREA_TACTIL_MINIMA,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: espaciado.xs + 2,
+            }}
+          >
+            {reflexionado ? <Icono nombre="hecho" color={colores.acento} tamano={ICONO} /> : null}
+            <Texto
+              nivel="etiqueta"
+              style={{
+                color: colores.acento,
+                flexShrink: 1,
+                ...(enUna ? { fontSize: letra } : {}),
+              }}
+            >
+              {accion}
+            </Texto>
+          </Pulsable>
         </View>
         {boton(
           guardado === true ? 'guardadoLleno' : 'guardado',
@@ -129,6 +198,6 @@ export function TarjetaDelDia({
         )}
         {boton('compartir', t('biblia.compartir.compartir'), alCompartir)}
       </View>
-    </Superficie>
+    </Tarjeta>
   );
 }

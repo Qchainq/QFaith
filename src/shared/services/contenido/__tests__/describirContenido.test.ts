@@ -405,9 +405,22 @@ describe('cómo se organiza el tiempo', () => {
     }
     // Uno que traiga una versión más nueva sigue diciendo de qué va.
     expect(claveDeQueEs(contar({ clase: 'mes' }))).toBe('contenido.tipos.agenda_plans');
-    ['agenda_horario', 'agenda_semana', 'agenda_dia', 'agenda_plans'].forEach((que) =>
-      expect(es.contenido.tipos).toHaveProperty(que),
+    ['agenda_horario', 'agenda_semana', 'agenda_dia', 'agenda_inicio', 'agenda_plans'].forEach(
+      (que) => expect(es.contenido.tipos).toHaveProperty(que),
     );
+  });
+
+  it('de Inicio, para qué se quiere', () => {
+    const inicio = { clase: 'inicio', experiencia: 'liderazgo', ritmo: 'breve' };
+    expect(claveDeQueEs(contar(inicio))).toBe('contenido.tipos.agenda_inicio');
+    expect(datosDe(inicio)).toEqual({
+      experiencia: {
+        clase: 'clave',
+        clave: 'miInicio.experiencias.liderazgo.nombre',
+        siFalta: 'liderazgo',
+      },
+    });
+    expect(datosDe({ ...inicio, experiencia: null })).toEqual({ experiencia: { clase: 'vacio' } });
   });
 
   it('del horario, sus horas, su descanso y sus avisos', () => {
@@ -590,6 +603,17 @@ describe('el rótulo para una lista', () => {
 
   it('si no se escribió nada, no hay', () => {
     expect(rotuloDe(describir('spiritual_pulses', { nota: '' }))).toBeNull();
+  });
+
+  it('del pulso, cómo se sentía después si lo dijo: sin ello dos versiones serían iguales', () => {
+    const despuesDe = (contenido: object) =>
+      describir('spiritual_pulses', contenido).datos.find(({ campo }) => campo === 'despues');
+    expect(despuesDe({ nota: '' })).toBeUndefined();
+    expect(despuesDe({ nota: '', despues: 'pesa' })?.valor).toEqual({
+      clase: 'clave',
+      clave: 'pulso.ahora.opciones.pesa',
+      siFalta: 'pesa',
+    });
   });
 
   it('un texto largo se corta sin partir un emoji', () => {

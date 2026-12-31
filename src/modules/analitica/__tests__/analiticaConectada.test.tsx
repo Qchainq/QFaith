@@ -186,4 +186,9 @@ describe('de rutas a pantallas', () => {
     expect(pantallaDeRuta('PantallaNueva')).toBeNull();
     expect(pantallaDeRuta(undefined)).toBeNull();
   });
+
+  it('el rato a solas con Dios no se cuenta', () => {
+    expect(pantallaDeRuta('Camino')).toBeNull();
+    expect(pantallaDeRuta('Reflexion')).toBeNull();
+  });
 });

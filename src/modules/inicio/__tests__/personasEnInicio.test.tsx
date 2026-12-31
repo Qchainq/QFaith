@@ -1,6 +1,6 @@
 // Las personas en Inicio. Se tiene abierto con alguien al lado: lo que se comprueba, sobre todo,
 // es lo que no dice.
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { mioDe, objetivoDe, procesoDe } from '@modules/acompanamiento/__tests__/registrosDeEjemplo';
 import {
@@ -21,6 +21,7 @@ import {
 import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 
 import { InicioContenedor } from '../screens/InicioContenedor';
+import { MiInicioContenedor } from '../screens/MiInicioContenedor';
 
 const mockAjustes = AJUSTES_POR_DEFECTO;
 jest.mock('@modules/perfil/hooks/usePerfil', () => ({
@@ -33,7 +34,7 @@ jest.mock('@shared/services/auth/servicioAutenticacion', () => ({
   tokenAcceso: async (usuarioId: string) => usuarioId,
 }));
 
-const { personas, accesos } = es.inicio;
+const { personas, accesos, tuDia } = es.inicio;
 const sinIglesia = { misIglesias: async () => [], misMembresias: async () => [] } as never;
 const nada = () => undefined;
 const HOY = '2026-12-29';
@@ -65,12 +66,14 @@ const abrirInicio = async () => {
       alIrA={nada}
       alAbrirProgreso={nada}
       alAbrirMetas={nada}
-      alLeerDelPlan={nada}
-      alAbrirPlan={nada}
+      alExplorar={nada}
+      alPersonalizar={nada}
+      alComenzar={nada}
+      alReflexionar={nada}
       {...acciones}
     />,
   );
-  await screen.findByRole('button', { name: es.personas.titulo });
+  await screen.findByRole('button', { name: es.inicio.accesos.verTodosNombre });
   // Lo que se lee del teléfono llega enseguida, y no todo a la vez.
   await act(async () => new Promise((ya) => setTimeout(ya, 60)));
   return { ...acciones, unmount: montado.unmount };
@@ -83,8 +86,8 @@ const loQueSeLee = (): string => JSON.stringify(screen.toJSON());
 
 it('sin nadie no sale nada', async () => {
   await abrirInicio();
-  expect(screen.queryByRole('header', { name: personas.titulo })).toBeNull();
-  expect(boton(personas.quitarNombre)).toBeNull();
+  // Ni el apartado: sin nada que atender, el día no se anuncia.
+  expect(screen.queryByRole('header', { name: tuDia })).toBeNull();
 });
 
 it('dice cuándo se ven y quién cumple años, y lleva a su ficha', async () => {
@@ -98,8 +101,8 @@ it('dice cuándo se ven y quién cumple años, y lleva a su ficha', async () => 
     hora: '17:00',
   });
   await todo.ponerApunte({ titulo: 'Café', personas: ['Teo'], fecha: '2027-01-08' });
-  const { alAbrirPersona, alAbrir } = await abrirInicio();
-  expect(await cabecera(personas.titulo)).toBeTruthy();
+  const { alAbrirPersona } = await abrirInicio();
+  expect(await cabecera(tuDia)).toBeTruthy();
   expect(loQueDice('Ana')).toMatch(/^Se ven mañana a las 17:00$/);
   expect(loQueDice('Luz')).toBe(personas.cumple.manana);
   expect(loQueDice('Teo')).toBeUndefined();
@@ -113,8 +116,6 @@ it('dice cuándo se ven y quién cumple años, y lleva a su ficha', async () => 
 
   await pulsar(fila('Ana'));
   expect(alAbrirPersona).toHaveBeenCalledWith(ana);
-  await pulsar(personas.verTodasNombre);
-  expect(alAbrir).toHaveBeenCalledWith('personas');
 });
 
 describe('de quien se lleva algo delicado', () => {
@@ -156,22 +157,21 @@ describe('de quien se lleva algo delicado', () => {
   });
 });
 
-it('se quitan de Inicio y no vuelven solas; se ponen otra vez aquí mismo o desde Personas', async () => {
+it('se quitan desde «Mi Inicio» y no vuelven solas; se ponen otra vez ahí o desde Personas', async () => {
   await todo.ponerPersona('Luz', { cumple: '12-30' });
   const primera = await abrirInicio();
-  await pulsar(personas.quitarNombre);
-  expect(await screen.findByText(personas.quitadas)).toBeTruthy();
-  expect(boton(fila('Luz'))).toBeNull();
-  await pulsar(personas.volverAPonerlas);
   expect(await screen.findByRole('button', { name: fila('Luz') })).toBeTruthy();
-  await pulsar(personas.quitarNombre);
-  await screen.findByText(personas.quitadas);
-  await act(async () => undefined);
   primera.unmount();
+
+  const mio = todo.montarOtra(<MiInicioContenedor />);
+  const salen = () => screen.findByRole('switch', { name: es.miInicio.personas.nombre });
+  const interruptor = await salen();
+  await act(async () => void fireEvent(interruptor, 'valueChange', false));
+  await waitFor(async () => expect((await salen()).props.value).toBe(false));
+  mio.unmount();
 
   const segunda = await abrirInicio();
   expect(boton(fila('Luz'))).toBeNull();
-  expect(screen.queryByText(personas.quitadas)).toBeNull();
   segunda.unmount();
 
   const lista = todo.montar();

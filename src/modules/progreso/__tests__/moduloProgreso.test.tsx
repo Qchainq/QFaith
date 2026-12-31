@@ -1,4 +1,4 @@
-// El versículo del día, en Inicio, y el progreso, en el Perfil.
+// El versículo del día, en Inicio, y el progreso, con su resumen en el Perfil.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
@@ -36,6 +36,8 @@ import { esperarQueSeVaya } from '@shared/testing/desaparicion';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
+
+import { ProgresoContenedor } from '../screens/ProgresoContenedor';
 
 const { errores, progreso } = es;
 const HOY = '2026-12-28';
@@ -124,8 +126,10 @@ const montarInicio = () =>
       alIrA={() => undefined}
       alAbrirProgreso={() => undefined}
       alAbrirMetas={() => undefined}
-      alLeerDelPlan={() => undefined}
-      alAbrirPlan={() => undefined}
+      alExplorar={() => undefined}
+      alPersonalizar={() => undefined}
+      alComenzar={() => undefined}
+      alReflexionar={() => undefined}
     />,
   );
 
@@ -266,8 +270,25 @@ describe('el versículo del día', () => {
   });
 });
 
-describe('el progreso, en el Perfil', () => {
-  const alAbrirModulo = jest.fn();
+describe('el progreso', () => {
+  const nada = (): void => undefined;
+  const alAbrir = jest.fn();
+  const alVolver = jest.fn();
+  const elProgreso = (
+    <ProgresoContenedor
+      ahora={AHORA}
+      alAbrir={alAbrir}
+      alVolver={alVolver}
+      alVerMetas={nada}
+      alAbrirMeta={nada}
+      alPonerMeta={nada}
+      alLeerDelPlan={nada}
+      alAbrirPersona={nada}
+      alApuntarPaso={nada}
+      alReflexionar={nada}
+      alAbrirEntrada={nada}
+    />
+  );
   const comun = { claveHash: () => clavesDerivadas().claveHash };
   const EN_LA_AGENDA = { ...CITA, saltadas: [], hechas: [] };
   /** Un encuentro el 24, una tarea hecha hoy y un capítulo de hoy: ni hábitos, ni diario, ni nada más. */
@@ -300,10 +321,7 @@ describe('el progreso, en el Perfil', () => {
     jest.useRealTimers();
   }
   const abrir = async (): Promise<void> => {
-    montar(
-      <PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} alAbrirModulo={alAbrirModulo} />,
-    );
-    fireEvent.press(await screen.findByRole('button', { name: progreso.titulo }));
+    montar(elProgreso);
     await screen.findByText(progreso.descripcion);
   };
   const elegir = (periodo: string) =>
@@ -323,7 +341,7 @@ describe('el progreso, en el Perfil', () => {
     expect(screen.queryByText(es.pulso.titulo)).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
-    expect(await screen.findByRole('button', { name: es.perfil.configuracion })).toBeTruthy();
+    expect(alVolver).toHaveBeenCalled();
   });
 
   it('dice en qué días hubo algo, sin contar los que no', async () => {
@@ -335,11 +353,14 @@ describe('el progreso, en el Perfil', () => {
     expect(await screen.findByLabelText('2 días con algo tuyo')).toBeTruthy();
   });
 
-  it('cuenta los mismos días que Inicio, también con solo la agenda y la Biblia', async () => {
+  it('cuenta lo mismo que Inicio, también con solo la agenda y la Biblia', async () => {
     await soloAgendaYBiblia();
     montarInicio();
     expect(
-      await screen.findByRole('button', { name: 'Tu semana: 2 días con algo tuyo, jueves y hoy' }),
+      await screen.findByRole('button', { name: '1 día de lectura en los últimos siete días' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: '1 encuentro en los últimos siete días' }),
     ).toBeTruthy();
     await act(async () => cleanup());
 
@@ -359,7 +380,7 @@ describe('el progreso, en el Perfil', () => {
     const deLaBiblia = screen.getByRole('button', { name: '1 capítulo de la Biblia' });
     expect(deLaBiblia.props.accessibilityHint).toBe('Juan 3');
     fireEvent.press(deLaBiblia);
-    expect(alAbrirModulo).toHaveBeenLastCalledWith('capitulos');
+    expect(alAbrir).toHaveBeenLastCalledWith('capitulos');
   });
 
   it('cada cosa dice cuál fue la última, y lleva a lo suyo', async () => {
@@ -368,14 +389,19 @@ describe('el progreso, en el Perfil', () => {
     const fila = await screen.findByRole('button', { name: '2 hábitos marcados' });
     expect(fila.props.accessibilityHint).toBe('Lo último: Leer un salmo');
     fireEvent.press(fila);
-    expect(alAbrirModulo).toHaveBeenCalledWith('habitos');
+    expect(alAbrir).toHaveBeenCalledWith('habitos');
   });
 
   it('en la portada del Perfil se resume lo de la semana, y sin nada también se dice algo', async () => {
-    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
+    const alAbrirProgreso = jest.fn();
+    montar(
+      <PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} alAbrirProgreso={alAbrirProgreso} />,
+    );
     const pista = async () =>
       (await screen.findByRole('button', { name: progreso.titulo })).props.accessibilityHint;
     await waitFor(async () => expect(await pista()).toBe(progreso.sinNada));
+    fireEvent.press(screen.getByRole('button', { name: progreso.titulo }));
+    expect(alAbrirProgreso).toHaveBeenCalled();
     cleanup();
     await unHabitoHecho(HOY);
     montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
@@ -387,19 +413,14 @@ describe('el progreso, en el Perfil', () => {
     const cliente = new QueryClient({
       defaultOptions: { queries: { staleTime: 60_000, gcTime: Infinity, retry: false } },
     });
-    montar(
-      <QueryClientProvider client={cliente}>
-        <PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />
-      </QueryClientProvider>,
-    );
-    const pulsar = async (name: string) =>
-      fireEvent.press(await screen.findByRole('button', { name }));
+    const entrar = () =>
+      montar(<QueryClientProvider client={cliente}>{elProgreso}</QueryClientProvider>);
 
-    await pulsar(progreso.titulo);
+    entrar();
     expect(await screen.findByText('1 hábito marcado')).toBeTruthy();
-    await pulsar('Volver');
+    cleanup();
     await habitos().marcarCumplido({ habitoId: id, fecha: '2026-12-27' });
-    await pulsar(progreso.titulo);
+    entrar();
     expect(await screen.findByText('2 hábitos marcados')).toBeTruthy();
     cleanup();
     cliente.clear();
@@ -416,10 +437,7 @@ describe('el progreso, en el Perfil', () => {
     await unHabitoHecho(HOY);
     const listar = jest.spyOn(sincronizacion.almacen, 'listar');
     listar.mockRejectedValue(new Error('disco'));
-    montar(<PerfilContenedor {...ACCIONES_DEL_PERFIL} ahora={AHORA} />);
-    // En la portada no se avisa: no es a lo que se venía.
-    const fila = await screen.findByRole('button', { name: progreso.titulo });
-    fireEvent.press(fila);
+    montar(elProgreso);
     const reintentar = await screen.findByRole('button', { name: 'Reintentar' });
     listar.mockRestore();
     await act(async () => void fireEvent.press(reintentar));

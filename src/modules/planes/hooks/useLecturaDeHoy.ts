@@ -7,7 +7,7 @@ import { useMisPlanes, usePlanesConRecorrido } from './usePlanes';
 import { usePorDondeVan } from './usePorDondeVan';
 
 export interface LecturaDeHoyPorAbrir {
-  /** Hay un plan al que hoy le toca, y todavía no se sabe qué: se le guarda el sitio. */
+  /** Hay un plan al que hoy le toca, y todavía no se sabe qué o por dónde se iba. */
   readonly porSaber: boolean;
   /**
    * Por qué capítulo se sigue cada lectura (`claveDeDia`). La que no está se abre en su plan:
@@ -24,10 +24,11 @@ const leToca = (inscripcion: Inscripcion, hoy: string): boolean =>
 export function useLecturaDeHoy(hoy: string): LecturaDeHoyPorAbrir {
   const mios = useMisPlanes().data;
   const { datos, cargando, sinCargar } = usePlanesConRecorrido(hoy);
-  const porDondeVan = usePorDondeVan(datos);
+  const { porDondeVan, porSaber } = usePorDondeVan(datos);
 
   return {
-    porSaber: cargando && sinCargar === null && (mios ?? []).some((uno) => leToca(uno, hoy)),
+    porSaber:
+      porSaber || (cargando && sinCargar === null && (mios ?? []).some((uno) => leToca(uno, hoy))),
     porDondeVan,
   };
 }

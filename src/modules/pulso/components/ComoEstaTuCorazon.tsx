@@ -1,5 +1,8 @@
 // La pregunta del día, en Inicio. Tocar una respuesta no la guarda: la lleva puesta a la
 // pantalla donde se puede contar algo más, o cambiar de idea.
+//
+// Ya respondida, es la puerta para seguir con lo que se preparó. De cómo se está después solo
+// se dice que ese rato ya se ha tenido: Inicio se abre con alguien al lado.
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -11,7 +14,7 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import type { EstadoPulso } from '../models/pulso';
+import type { Despues, EstadoPulso } from '../models/pulso';
 import { TONO_DE } from './aspecto';
 import { DibujoDelAnimo } from './DibujoDelAnimo';
 
@@ -21,6 +24,8 @@ const A_LA_VISTA: readonly EstadoPulso[] = ['enPaz', 'agradecido', 'ansioso'];
 export interface PropsComoEstaTuCorazon {
   /** Lo que ya se ha respondido hoy. */
   readonly pulso: EstadoPulso | null;
+  /** Cómo se está después. Aquí solo cuenta si se ha dicho. */
+  readonly despues?: Despues | null;
   /** En su propia tarjeta. */
   readonly enTarjeta?: boolean;
   readonly alResponder: (estado: EstadoPulso | null) => void;
@@ -29,6 +34,7 @@ export interface PropsComoEstaTuCorazon {
 
 export function ComoEstaTuCorazon({
   pulso,
+  despues = null,
   enTarjeta = false,
   alResponder,
   alVer,
@@ -38,11 +44,12 @@ export function ComoEstaTuCorazon({
 
   if (pulso !== null) {
     const { fondo, color } = colores.tintes[TONO_DE[pulso]];
+    const linea = t(despues === null ? 'pulso.tarjeta.seguir' : 'pulso.tarjeta.cerrado');
     return (
       <Pulsable
         onPress={alVer}
         accessibilityLabel={t(`pulso.hoy.${pulso}`)}
-        accessibilityHint={t('inicio.verPreparado')}
+        accessibilityHint={linea}
       >
         <Superficie relleno="md">
           <View
@@ -67,7 +74,7 @@ export function ComoEstaTuCorazon({
             <View style={{ flex: 1 }}>
               <Texto nivel="boton">{t(`pulso.hoy.${pulso}`)}</Texto>
               <Texto nivel="nota" tono="secundario">
-                {t('inicio.verPreparado')}
+                {linea}
               </Texto>
             </View>
             <Icono nombre="seguir" color={colores.textoTenue} tamano={20} />
@@ -78,7 +85,7 @@ export function ComoEstaTuCorazon({
   }
 
   const pregunta = (
-    <Seccion titulo={t('pulso.pregunta')}>
+    <Seccion titulo={t('pulso.pregunta')} descripcion={t('pulso.tarjeta.linea')}>
       <Fichas>
         {A_LA_VISTA.map((estado) => (
           <Ficha

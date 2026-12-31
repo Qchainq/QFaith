@@ -13,7 +13,7 @@ import { PreguntaFamilia } from '../../components/semana/PreguntaFamilia';
 import { PreguntaPendientes } from '../../components/semana/PreguntaPendientes';
 import { PreguntaPersonas } from '../../components/semana/PreguntaPersonas';
 import { Propuesta } from '../../components/semana/Propuesta';
-import { HORARIO_SUPUESTO } from '../../models/organizacion';
+import { HORARIO_SUPUESTO, MI_INICIO_SUPUESTO } from '../../models/organizacion';
 import type { PropsHerramienta } from '../../screens/organizar/herramienta';
 import { MiHorario } from '../../screens/organizar/MiHorario';
 import { PrepararSemana } from '../../screens/organizar/PrepararSemana';
@@ -60,6 +60,7 @@ const conAlgo: PropsHerramienta = {
     conHorario: false,
     semanas: new Map(),
     dias: new Map(),
+    inicio: MI_INICIO_SUPUESTO,
     ilegibles: 0,
     cargando: false,
     sinCargar: null,

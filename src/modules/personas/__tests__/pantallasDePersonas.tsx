@@ -7,7 +7,7 @@ import { reunirAcompanamientos } from '@modules/acompanamiento/use-cases/reunir'
 
 import { PantallaBase } from '@shared/components/PantallaBase';
 
-import { LasDeInicio } from '../components/PersonasEnInicio';
+import { PersonasEnInicio } from '../components/PersonasEnInicio';
 import { FilasPorEnlazar } from '../components/PorEnlazar';
 import type { PorAcompanar } from '../use-cases/acompanar';
 import type { EnLaLista } from '../use-cases/loQueViene';
@@ -156,15 +156,13 @@ export const PANTALLAS_DE_PERSONAS = [
     'Las personas en Inicio',
     () => (
       <PantallaBase titulo="Inicio">
-        <LasDeInicio
+        <PersonasEnInicio
           quienes={[
             { persona: persona('Marta Ruiz'), dice: { que: 'seVen', dia: 'hoy', hora: '17:00' } },
             { persona: persona('Julián Peña'), dice: { que: 'cumple', dia: 'manana' } },
             { persona: persona('Noa'), dice: { que: 'escribirle' } },
           ]}
           alAbrir={nada}
-          alVerTodas={nada}
-          alQuitarlas={nada}
         />
       </PantallaBase>
     ),

@@ -53,6 +53,7 @@ import {
   escribir,
   irA,
   pulsar,
+  vieneDeExplorar,
 } from './laAppEntera';
 
 // Con los parámetros de verdad cada contraseña cuesta segundos.
@@ -626,16 +627,16 @@ it('una Biblia a medio descargar se termina sola al abrir, y se lee sin red', as
 it('en un teléfono pequeño se puede llegar a lo último de Inicio', async () => {
   abrirDesdeCero();
   await enInicio();
-  let nodo = screen.getByRole('button', { name: es.biblioteca.titulo }).parent;
+  let nodo = screen.getByRole('button', { name: es.inicio.accesos.verTodosNombre }).parent;
   while (nodo !== null && nodo.type !== ScrollView) nodo = nodo.parent;
   expect(nodo).not.toBeNull();
 });
 
-it('Inicio enseña los hábitos de hoy, y lo que se marca ahí queda marcado', async () => {
+it('Inicio enseña los hábitos por marcar hoy, y lo que se marca ahí queda marcado', async () => {
   const primera = abrirDesdeCero();
   await enInicio();
-  // Sin ninguno no hay nada que reprochar: se ofrece empezar.
-  expect(await screen.findByText(es.inicio.sinHabitos.titulo)).toBeTruthy();
+  // Sin ninguno no hay nada que reprochar, ni se dice que falten.
+  expect(await screen.findByText(es.semana.vacia)).toBeTruthy();
 
   await unHabitoNuevo('Leer un capítulo');
   await pulsar(comun.guardar);
@@ -651,8 +652,12 @@ it('Inicio enseña los hábitos de hoy, y lo que se marca ahí queda marcado', a
   primera.cerrar();
 
   abrirDesdeCero();
+  // Aquí solo sale lo que queda por marcar: lo hecho, en la lista.
+  expect(await screen.findByText(es.semana.porMarcar.yaEsta)).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Leer un capítulo' })).toBeNull();
+  await abrir('habitos');
   expect(
-    (await screen.findByRole('checkbox', { name: 'Leer un capítulo' })).props.accessibilityState,
+    (await screen.findByRole('checkbox', { name: /Leer un capítulo/ })).props.accessibilityState,
   ).toEqual({ checked: true });
 });
 
@@ -669,6 +674,10 @@ it.each(['diario', 'memorial', 'planes', 'iglesia', 'sermones', 'biblioteca'] as
     await pulsar(comun.volver);
 
     await esperarQueSeVaya(() => screen.queryByRole('header', { name: titulo }));
+    if (vieneDeExplorar(modulo)) {
+      expect(await screen.findByRole('header', { name: es.explorar.titulo })).toBeTruthy();
+      await pulsar(comun.volver);
+    }
     expect(await enInicio()).toBeTruthy();
   },
 );
@@ -759,7 +768,7 @@ it('un recordatorio se pone, se cambia sin red y desaparece al salir', async () 
 
   mockServidor.red = false;
   abrirDesdeCero();
-  await pulsar(es.inicio.verTodos);
+  await abrir('habitos');
   await pulsar('Leer');
   await pulsar(habitos.editar);
   expect(cuando()).toEqual(cadaDia(8));
@@ -787,7 +796,7 @@ describe('tocar el aviso de un hábito', () => {
       await pulsar(comun.guardar);
       await conHabitoGuardado();
     }
-    await pulsar(es.inicio.verTodos);
+    await abrir('habitos');
     await enLaLista();
     const titulo = titulos()[1] ?? '';
     await waitFor(() => expect(mockAvisos.programados.size).toBe(2));

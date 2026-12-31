@@ -17,6 +17,8 @@ export interface PorSeguir {
   readonly dia?: string;
   /** Lo nuevo es con esta persona: se propone su nombre. */
   readonly con?: string;
+  /** Lo nuevo es una tarea para hoy, y esto es lo que hay que hacer. */
+  readonly tarea?: string;
   /** El capítulo es de esta lectura de un plan (`claveDeDia`): al acabarlo se sigue con ella. */
   readonly lectura?: string;
 }
@@ -39,6 +41,14 @@ export interface ParametrosDeEscritura extends VolverA {
  */
 export type InicioParamList = {
   Portada: undefined;
+  /** «Tu camino de hoy», por dentro. `desde`: el paso que se ha tocado. */
+  Camino: { readonly desde?: number } | undefined;
+  /** Sobre qué se reflexiona lo dice la clave: ver `claveDeReflexion`. */
+  Reflexion: ParametrosDeEscritura;
+  /** Todos los módulos, por categorías. */
+  Explorar: undefined;
+  /** Cómo quiere cada quien que le acompañe Inicio. */
+  MiInicio: undefined;
   /** Se abre encima de lo que hubiera en Inicio. Si se pide desde otra pestaña, se vuelve a ella. */
   Busqueda: VolverA | undefined;
   Personas: Partial<ParametrosDeEscritura> | undefined;

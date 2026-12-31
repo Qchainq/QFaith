@@ -12,8 +12,10 @@ import { claveDeDominio, clavesDerivadas } from '@shared/services/keys/servicioC
 
 import {
   HORARIO_SUPUESTO,
+  MI_INICIO_SUPUESTO,
   type ContenidoDiaPreparado,
   type ContenidoHorario,
+  type ContenidoMiInicio,
   type ContenidoOrganizacion,
   type ContenidoSemana,
 } from '../models/organizacion';
@@ -57,6 +59,8 @@ export interface Organizado {
   readonly semanas: ReadonlyMap<string, ContenidoSemana>;
   /** Por su fecha. */
   readonly dias: ReadonlyMap<string, ContenidoDiaPreparado>;
+  /** Cómo quiere que le acompañe Inicio, o lo que vale mientras no lo diga. */
+  readonly inicio: ContenidoMiInicio;
   readonly ilegibles: number;
   readonly cargando: boolean;
   readonly sinCargar: CargaFallida | null;
@@ -80,12 +84,20 @@ export function useOrganizado(): Organizado {
     const semanas = new Map<string, ContenidoSemana>();
     const dias = new Map<string, ContenidoDiaPreparado>();
     let horario: ContenidoHorario | null = null;
+    let inicio: ContenidoMiInicio = MI_INICIO_SUPUESTO;
     for (const uno of todos) {
       if (uno.clase === 'horario') horario = uno;
+      else if (uno.clase === 'inicio') inicio = uno;
       else if (uno.clase === 'semana') semanas.set(uno.lunes, uno);
       else dias.set(uno.dia, uno);
     }
-    return { horario: horario ?? HORARIO_SUPUESTO, conHorario: horario !== null, semanas, dias };
+    return {
+      horario: horario ?? HORARIO_SUPUESTO,
+      conHorario: horario !== null,
+      semanas,
+      dias,
+      inicio,
+    };
   }, [todos]);
   return {
     ...suyo,
@@ -110,6 +122,17 @@ export function useGuardarHorario() {
   return useMutation({
     mutationFn: (cambio: SinClase<ContenidoHorario>) =>
       repositorio.cambiar(HORARIO_SUPUESTO, (suyo) => ({ ...suyo, ...cambio })),
+    onSuccess: refrescar,
+  });
+}
+
+/** Cambia de «Mi Inicio» solo lo que se diga. */
+export function useCambiarMiInicio() {
+  const repositorio = useRepositorioOrganizacion();
+  const refrescar = useRefresco();
+  return useMutation({
+    mutationFn: (cambio: SinClase<ContenidoMiInicio>) =>
+      repositorio.cambiar(MI_INICIO_SUPUESTO, (suyo) => ({ ...suyo, ...cambio })),
     onSuccess: refrescar,
   });
 }

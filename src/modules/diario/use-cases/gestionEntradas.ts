@@ -77,6 +77,7 @@ export async function guardarEntrada(
     esFavorita: borrador.esFavorita ?? false,
     protegidaConArca: borrador.protegidaConArca ?? false,
     ...(borrador.sermon === undefined ? {} : { sermon: borrador.sermon }),
+    ...(borrador.reflexion === undefined ? {} : { reflexion: borrador.reflexion }),
     marca: borrador.marca,
   });
 }

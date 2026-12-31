@@ -45,9 +45,19 @@ const DIFICILES: readonly EstadoPulso[] = [
 
 export const esDificil = (estado: EstadoPulso): boolean => DIFICILES.includes(estado);
 
-/** Lo que viaja cifrado: el «por qué», si la persona quiere escribirlo. */
+/**
+ * Cómo se está después de leer, pensar y orar, si se quiere decir.
+ *
+ * Decide con qué se cierra ese rato, y nada más: no se compara con lo de otros días ni se
+ * cuenta en ningún sitio. Va dentro del sobre: el servidor no lo sabe.
+ */
+export const DESPUES = ['mejor', 'igual', 'pesa'] as const;
+export type Despues = (typeof DESPUES)[number];
+
+/** Lo que viaja cifrado: el «por qué», si la persona quiere escribirlo, y cómo está después. */
 export const esquemaContenidoPulso = z.object({
   nota: z.string().max(2000, 'pulso.errores.notaLarga'),
+  despues: z.enum(DESPUES).optional().catch(undefined),
 });
 
 /** Lo que hay en el formulario. El estado va en claro al guardarlo; aquí, no. */
@@ -68,6 +78,8 @@ export interface Pulso {
   readonly nota: string;
   /** Hay una nota que aquí no se puede abrir. No es lo mismo que no tenerla. */
   readonly ilegible: boolean;
+  /** `null` si no lo ha dicho. Tampoco se sabe si no se abre. */
+  readonly despues: Despues | null;
   readonly creadoEn: string;
 }
 
@@ -83,17 +95,23 @@ export interface BorradorPulso extends ConMarca {
  *
  * La lectura y lo que se puede memorizar son pasajes, para poder abrirlos. Lo demás son
  * **claves de i18n**, no texto: lo que se muestra pasa por traducción y por revisión, como
- * todo lo que lee el usuario. Y son cinco cosas fijas por estado porque el Documento 6 lo
- * pide así y porque una respuesta que varía cada día invita a volver a mirar, que es justo
- * lo que no se busca.
+ * todo lo que lee el usuario. Y son siempre las mismas en cada estado porque el Documento 6
+ * lo pide así y porque una respuesta que varía cada día invita a volver a mirar, que es
+ * justo lo que no se busca.
  */
 export interface Acompanamiento {
   readonly lectura: Referencia;
   /** Un versículo corto, y distinto de lo que ya se propone leer cuando eso es uno solo. */
   readonly memorizar: Referencia;
   readonly claveReflexion: string;
+  /** Una pregunta para quedarse pensando. No se contesta en ningún sitio. */
+  readonly clavePregunta: string;
   readonly claveOracion: string;
   readonly claveAccion: string;
+  /** Lo mismo, tan corto como se apuntaría en una agenda. */
+  readonly clavePaso: string;
+  /** Lo que se propone es escribir: se puede hacer aquí mismo, en el diario. */
+  readonly seEscribe: boolean;
   /**
    * Recordar que hablar con alguien ayuda.
    *
@@ -135,13 +153,18 @@ const PARA_MEMORIZAR: Readonly<Record<EstadoPulso, Referencia>> = {
   alejadoDeDios: pasaje('JER', 31, 3),
 };
 
+const SE_ESCRIBEN: readonly EstadoPulso[] = ['enPaz', 'ansioso', 'confundido'];
+
 export function acompanamientoDe(estado: EstadoPulso): Acompanamiento {
   return {
     lectura: LECTURAS[estado],
     memorizar: PARA_MEMORIZAR[estado],
     claveReflexion: `pulso.acompanamiento.${estado}.reflexion`,
+    clavePregunta: `pulso.acompanamiento.${estado}.pregunta`,
     claveOracion: `pulso.acompanamiento.${estado}.oracion`,
     claveAccion: `pulso.acompanamiento.${estado}.accion`,
+    clavePaso: `pulso.acompanamiento.${estado}.paso`,
+    seEscribe: SE_ESCRIBEN.includes(estado),
     sugerirHablarConAlguien: esDificil(estado),
   };
 }

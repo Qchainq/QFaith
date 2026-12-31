@@ -42,7 +42,7 @@ import {
 } from '@shared/testing/accesibilidad';
 
 import type { BorradorApunte } from '../models/apunte';
-import { CHARLA_NUEVA, claveDeEncuentro, claveDeFormulario } from '../models/clave';
+import { CHARLA_NUEVA, claveDeEncuentro, claveDeFormulario, VER_LAS_TAREAS } from '../models/clave';
 import { crearRepositorioAgenda } from '../repositories/repositorioAgenda';
 import { crearRepositorioEncuentros } from '../repositories/repositorioEncuentros';
 import { AgendaContenedor } from '../screens/AgendaContenedor';
@@ -494,6 +494,22 @@ describe('desde fuera', () => {
     expect((await laAgenda().leer()).apuntes).toMatchObject([
       { titulo: 'Café', fecha: HOY, personas: ['Marta'] },
     ]);
+  });
+
+  it('una tarea llega ya escrita, para hoy, y no se mezcla con lo que hubiera a medias', async () => {
+    montar({ clave: 'nuevo', tarea: 'Salir a caminar diez minutos', regresar: true });
+    await screen.findByDisplayValue('Salir a caminar diez minutos');
+    await pulsar('Guardar');
+    await waitFor(() => expect(alRegresar).toHaveBeenCalledTimes(1));
+    expect(await lasTareas()).toMatchObject([
+      { titulo: 'Salir a caminar diez minutos', fecha: HOY, hora: null },
+    ]);
+  });
+
+  it('se puede llegar derecho a la lista de tareas', async () => {
+    montar({ clave: VER_LAS_TAREAS });
+    expect(await screen.findByText(agenda.vacio.tareas.titulo)).toBeTruthy();
+    expect(alRegresar).not.toHaveBeenCalled();
   });
 
   it('lo de una cita se abre en ella, en su día', async () => {

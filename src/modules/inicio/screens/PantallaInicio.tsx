@@ -1,58 +1,64 @@
-// Pantalla de inicio (Documento 3). Sin deslizar: el saludo, la semana en el cielo, el
-// versículo del día y las metas. Debajo, la agenda, los hábitos, cómo está el corazón y las
-// puertas a lo demás. Todo sin saturar.
+// Pantalla de inicio (Documento 3 y 10). No es un catálogo: acompaña el día. De arriba abajo, el
+// encuentro con Dios, el camino de hoy, cómo está el corazón, el día en orden y la semana. No
+// todo lo que existe sale aquí: lo demás está en Explorar.
 //
 // No conoce la navegación: recibe las acciones. Así se puede montar y probar
 // sola, igual que las demás pantallas del proyecto.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 
-import { Renglones } from '@modules/agenda/components/RenglonDeAgenda';
-import type { Renglon } from '@modules/agenda/models/renglon';
+import { claveDe, type Renglon } from '@modules/agenda/models/renglon';
+import type { Experiencia } from '@modules/agenda/models/organizacion';
 import type { Pendiente } from '@modules/borradores/models/borrador';
 import { SitioDelVersiculo, TarjetaDelDia } from '@modules/biblia/components/TarjetaDelDia';
 import type { VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
+import { TarjetaDelCamino } from '@modules/camino/components/TarjetaDelCamino';
+import type { CaminoDeHoy } from '@modules/camino/models/camino';
 import { QueTeGustariaCuidar } from '@modules/metas/components/QueTeGustariaCuidar';
-import {
-  SitioDePonerUna,
-  SitioDeTusMetas,
-  TusMetas,
-  type PropsTusMetas,
-} from '@modules/metas/components/TusMetas';
 import type { ClaseDeMeta } from '@modules/metas/models/meta';
 import type { MetaContada } from '@modules/metas/use-cases/avance';
+import type { EnInicio } from '@modules/personas/use-cases/enInicio';
+import type { Predicacion } from '@modules/predicaciones/models/predicacion';
+import { TuSemana, type PropsTuSemana } from '@modules/progreso/components/TuSemana';
 import type { CosaDeLaSemana, Semana } from '@modules/progreso/models/semana';
 import { ComoEstaTuCorazon } from '@modules/pulso/components/ComoEstaTuCorazon';
-import type { EstadoPulso } from '@modules/pulso/models/pulso';
+import type { Despues, EstadoPulso } from '@modules/pulso/models/pulso';
 import { PermitirAvisos } from '@modules/notificaciones/components/PermitirAvisos';
-import { Aviso } from '@shared/components/Aviso';
 import { AvisoPorTraer } from '@shared/components/AvisoPorTraer';
 import { AvisoPulsable } from '@shared/components/AvisoPulsable';
-import { Boton } from '@shared/components/Boton';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
-import { Rotulo } from '@shared/components/Rotulo';
-import { Seccion } from '@shared/components/Seccion';
-import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
 import { momentoDelDia } from '@shared/i18n/momentoDelDia';
-import { useHoraLegible } from '@shared/i18n/useHoraLegible';
 import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import { Accesos, type Acceso } from '../components/Accesos';
+import { Accesos } from '../components/Accesos';
 import { CabeceraDeInicio } from '../components/CabeceraDeInicio';
-import { HabitosDeHoy } from '../components/HabitosDeHoy';
+import { ElegirExperiencia } from '../components/ElegirExperiencia';
+import { TuDia } from '../components/TuDia';
+import type { Modulo } from '../models/modulos';
 import { horaDelCielo } from '../use-cases/horaDelCielo';
-import { cuantoFalta, loDeHoy } from '../use-cases/loSiguiente';
+import { loDeHoy } from '../use-cases/loSiguiente';
+import { proximaPredicacion } from '../use-cases/proximaPredicacion';
 
 export interface PropsPantallaInicio {
   /** `null` si no lo ha puesto o este teléfono todavía no lo tiene. */
   readonly nombre?: string | null;
   /** Ya escrita como se lee: «domingo, 27 de diciembre». */
   readonly fecha: string;
+  /** El día que es. */
+  readonly hoy: string;
+  /** La elegida o, mientras no se elija, la que se parece a lo que hace. */
+  readonly experiencia: Experiencia;
+  /** Todavía no la ha elegido. `null` mientras no se sepa: no se pregunta lo ya contestado. */
+  readonly porElegir?: boolean | null;
+  /** `undefined` mientras se prepara: se le guarda el sitio. */
+  readonly camino: CaminoDeHoy | undefined;
   /** Solo el de hoy. Aquí no hay historial, ni debe haberlo. */
   readonly pulso?: EstadoPulso | null;
+  /** Cómo dijo que se sentía después. */
+  readonly despues?: Despues | null;
   /**
    * Todo lo de hoy: citas, tareas, hábitos, oraciones y eventos. `null` si todavía no se
    * sabe: «no hay nada» dicho antes de tiempo sería mentira.
@@ -60,34 +66,32 @@ export interface PropsPantallaInicio {
   readonly deHoy?: readonly Renglon[] | null;
   /**
    * Ya se sabe qué hábitos tocan y cuáles están hechos. Hasta entonces, o si no se han podido
-   * leer, no se dice nada de ellos: «no te toca ninguno» sería mentira.
+   * leer, no se dice nada de ellos.
    */
   readonly conHabitos?: boolean;
   /** Lo de ayer, por si algo de anoche sigue en marcha. */
   readonly deAyer?: readonly Renglon[];
   /** Lo que más importa hoy, si se eligió al preparar el día. */
   readonly importantes?: readonly Renglon[];
-  /** El día que es. */
-  readonly hoy: string;
+  /** Algunas de las personas a las que se acompaña. */
+  readonly personas?: readonly EnInicio[];
+  /** Lo que se prepara para predicar. Solo sale lo de esta semana, y a quien lidera. */
+  readonly predicaciones?: readonly Predicacion[];
   /**
    * Los últimos siete días. `null` si aún no hay nada que contar o no se ha podido, y
    * `undefined` mientras se cuentan: se les guarda el sitio.
    */
   readonly semana: Semana | null | undefined;
   /** `null` si no se han podido leer, y `undefined` mientras se leen. */
-  readonly metas: PropsTusMetas['metas'] | null | undefined;
-  /**
-   * «Tu lectura de hoy», ya hecha: la del plan lector. Va aquí, entre la agenda y los hábitos.
-   */
-  readonly lecturaDeHoy?: ReactNode;
-  /** Algunas de las personas a las que se acompaña, ya pintadas. */
-  readonly personas?: ReactNode;
-  /** Alguien le acompaña: tiene por dónde entrar a su proceso. */
-  readonly conMiProceso?: boolean;
+  readonly metas: PropsTuSemana['metas'];
+  /** Si ya escribió la reflexión de estos días. `null` si no se sabe. */
+  readonly reflexionDeLaSemana?: PropsTuSemana['reflexion'];
   /** `null` si no hay texto que enseñar, y `undefined` mientras se busca. */
   readonly versiculo: VersiculoDelDia | null | undefined;
   /** Si está entre los favoritos. `null` si todavía no se sabe. */
   readonly versiculoGuardado?: boolean | null;
+  /** Hoy ya escribió sobre él. */
+  readonly reflexionado?: boolean;
   /** Cuántas cosas cambiaron en dos dispositivos y esperan a que elija. */
   readonly porDecidir?: number;
   /** Cuántas personas esperan respuesta de quien lleva una iglesia o un grupo. */
@@ -101,10 +105,15 @@ export interface PropsPantallaInicio {
    * cosa que pida algo: con dos tarjetas que piden, ninguna se lee.
    */
   readonly ofrecimiento?: ReactNode;
+  readonly accesos: readonly Modulo[];
   /** Clave de i18n de lo último que se pulsó y no salió. */
   readonly fallo?: string | null;
   readonly alAbrirPerfil: () => void;
   readonly alAbrirPorDecidir: () => void;
+  readonly alElegirExperiencia: (experiencia: Experiencia) => void;
+  /** Empieza el camino, o lo sigue por el paso que se ha tocado. */
+  readonly alComenzar: (desde?: number) => void;
+  readonly alPersonalizar: () => void;
   readonly alSeguir: (pendiente: Pendiente) => void;
   readonly alPermitirAvisos: () => void;
   /** Con la respuesta que se haya tocado, si se ha tocado una. */
@@ -112,18 +121,21 @@ export interface PropsPantallaInicio {
   readonly alBuscar: () => void;
   readonly alMarcar: (renglon: Renglon) => void;
   readonly alAbrirDelDia: (renglon: Renglon) => void;
+  readonly alAbrirPersona: (id: string) => void;
   readonly alVerAgenda: () => void;
   readonly alLeer: (versiculo: VersiculoDelDia) => void;
+  readonly alReflexionar: () => void;
   readonly alGuardarVersiculo: () => void;
   readonly alCompartirVersiculo: () => void;
-  readonly alAbrir: (acceso: Acceso) => void;
-  readonly alAbrirProgreso: () => void;
+  readonly alAbrir: (modulo: Modulo) => void;
+  readonly alExplorar: () => void;
+  readonly alVerSemana: () => void;
+  readonly alReflexionarSobreLaSemana: () => void;
   /** Lo que hay detrás de una cifra de la semana. */
   readonly alAbrirCifra: (que: CosaDeLaSemana) => void;
   readonly alAbrirMeta: (contada: MetaContada) => void;
   /** Pone lo de hoy en una de las que se apuntan a mano, o lo quita. */
   readonly alMarcarMeta: (contada: MetaContada) => void;
-  readonly alVerMetas: () => void;
   /** Con la sugerencia que se haya tocado, si se ha tocado una. */
   readonly alPonerMeta: (clase?: ClaseDeMeta) => void;
   /** Inyectable para que la prueba no dependa de la hora en que se ejecute. */
@@ -131,55 +143,90 @@ export interface PropsPantallaInicio {
 }
 
 /** Lo que lo primero se mete en el paisaje. */
-const MONTADO = 72;
-const MONTADO_JUSTO = 44;
+const MONTADO = 64;
+const MONTADO_JUSTO = 40;
 const ALTO_JUSTO = 600;
+
+/**
+ * Cuántas cosas del día caben, por lo que cada quien lleva encima. A quien viene a cuidar su
+ * relación con Dios se le dice lo próximo y poco más: el día entero está en la agenda.
+ */
+const DEL_DIA: Readonly<
+  Record<Experiencia, { readonly cosas: number; readonly personas: number }>
+> = {
+  espiritual: { cosas: 1, personas: 1 },
+  discipulado: { cosas: 3, personas: 2 },
+  liderazgo: { cosas: 3, personas: 3 },
+};
+
+/** Lo que el camino ya enseña, para no decirlo dos veces. */
+function loDelCamino(camino: CaminoDeHoy | undefined) {
+  const claves = new Set<string>();
+  const personas = new Set<string>();
+  for (const paso of camino?.pasos ?? []) {
+    if ('renglon' in paso) claves.add(claveDe(paso.renglon));
+    if (paso.que === 'acompana') personas.add(paso.persona.id);
+  }
+  return { claves, personas };
+}
 
 export function PantallaInicio({
   nombre = null,
   fecha,
+  hoy: dia,
+  experiencia,
+  porElegir = null,
+  camino,
   pulso = null,
+  despues = null,
   deHoy = null,
   conHabitos = true,
   deAyer = [],
   importantes = [],
-  hoy: dia,
+  personas = [],
+  predicaciones = [],
   semana,
   metas,
-  lecturaDeHoy = null,
-  personas = null,
-  conMiProceso = false,
+  reflexionDeLaSemana = null,
   versiculo,
   versiculoGuardado = null,
+  reflexionado = false,
   porDecidir = 0,
   esperanRespuesta = 0,
   aMedias = [],
   faltaPermiso = false,
   ofrecimiento = null,
+  accesos,
   fallo = null,
   alAbrirPerfil,
   alAbrirPorDecidir,
+  alElegirExperiencia,
+  alComenzar,
+  alPersonalizar,
   alSeguir,
   alPermitirAvisos,
   alAbrirPulso,
   alBuscar,
   alMarcar,
   alAbrirDelDia,
+  alAbrirPersona,
   alVerAgenda,
   alLeer,
+  alReflexionar,
   alGuardarVersiculo,
   alCompartirVersiculo,
   alAbrir,
-  alAbrirProgreso,
+  alExplorar,
+  alVerSemana,
+  alReflexionarSobreLaSemana,
   alAbrirCifra,
   alAbrirMeta,
   alMarcarMeta,
-  alVerMetas,
   alPonerMeta,
   ahora = new Date(),
 }: PropsPantallaInicio) {
   const { t } = useTranslation();
-  const { escena, espaciado } = useTema();
+  const { escena } = useTema();
   const { width, height } = useWindowDimensions();
 
   const momento = momentoDelDia(ahora);
@@ -193,21 +240,42 @@ export function PantallaInicio({
   const tumbado = orientacion === 'horizontal' && tamano !== 'amplio';
   const montado = tumbado ? 0 : height < ALTO_JUSTO ? MONTADO_JUSTO : MONTADO;
 
-  const hoy = deHoy === null ? null : loDeHoy(deHoy, ahora, deAyer, importantes);
-  const siguiente = hoy?.siguiente ?? null;
-  const legible = useHoraLegible();
+  const yaSalen = loDelCamino(camino);
+  const caben = DEL_DIA[experiencia];
+  const hoy =
+    deHoy === null
+      ? null
+      : loDeHoy(deHoy, ahora, deAyer, {
+          elegidas: importantes,
+          yaEstan: yaSalen.claves,
+          cuantas: caben.cosas,
+        });
+  const lasDeHoy = personas
+    .filter(
+      ({ persona, dice }) =>
+        // Con quien se ve hoy ya está su cita, en la agenda o en el camino.
+        !yaSalen.personas.has(persona.id) && !(dice.que === 'seVen' && dice.dia === 'hoy'),
+    )
+    .slice(0, caben.personas);
+
+  // Una sola pregunta cada vez, y dentro del camino: primero para qué lo quiere; después, qué
+  // le gustaría cuidar.
   const sinMetasAun = metas?.vacia === true && semana === null;
+  const invitacion =
+    porElegir === true ? (
+      <ElegirExperiencia
+        alElegir={alElegirExperiencia}
+        alDejarlo={() => alElegirExperiencia(experiencia)}
+      />
+    ) : porElegir === false && sinMetasAun ? (
+      <QueTeGustariaCuidar alElegir={alPonerMeta} alElegirOtra={() => alPonerMeta()} />
+    ) : null;
   const algoPide =
-    porDecidir > 0 || esperanRespuesta > 0 || faltaPermiso || aMedias.length > 0 || sinMetasAun;
-  // Lo primero va sobre el paisaje, y ha de ser una tarjeta.
-  const corazon = (
-    <ComoEstaTuCorazon
-      pulso={pulso}
-      enTarjeta={versiculo === null}
-      alResponder={(estado) => (estado === null ? alAbrirPulso() : alAbrirPulso(estado))}
-      alVer={() => alAbrirPulso()}
-    />
-  );
+    porDecidir > 0 ||
+    esperanRespuesta > 0 ||
+    faltaPermiso ||
+    aMedias.length > 0 ||
+    invitacion !== null;
 
   return (
     <PantallaBase
@@ -220,14 +288,12 @@ export function PantallaInicio({
           <CabeceraDeInicio
             saludo={saludo}
             fecha={fecha}
+            frase={t(`inicio.frase.${momento}`)}
             nombre={nombre}
             hora={hora}
-            semana={semana}
             montado={montado}
             alBuscar={alBuscar}
             alAbrirPerfil={alAbrirPerfil}
-            alAbrirSemana={alAbrirProgreso}
-            alAbrirCifra={alAbrirCifra}
           />
         ),
       }}
@@ -235,19 +301,28 @@ export function PantallaInicio({
       <Desplazable separacion="lg">
         {versiculo === undefined ? (
           <SitioDelVersiculo />
-        ) : versiculo === null ? (
-          corazon
-        ) : (
+        ) : versiculo === null ? null : (
           <TarjetaDelDia
             versiculo={versiculo}
             guardado={versiculoGuardado}
+            reflexionado={reflexionado}
             alPulsar={() => alLeer(versiculo)}
+            alReflexionar={alReflexionar}
             alGuardar={alGuardarVersiculo}
             alCompartir={alCompartirVersiculo}
           />
         )}
 
         <AvisoPorTraer alAbrirPerfil={alAbrirPerfil} />
+
+        <TarjetaDelCamino
+          camino={camino}
+          aMedias={aMedias}
+          invitacion={invitacion}
+          alComenzar={alComenzar}
+          alPersonalizar={alPersonalizar}
+          alSeguir={alSeguir}
+        />
 
         {porDecidir > 0 ? (
           <AvisoPulsable
@@ -268,110 +343,44 @@ export function PantallaInicio({
 
         {faltaPermiso ? <PermitirAvisos alPermitir={alPermitirAvisos} /> : null}
 
-        {/* No dice nada de lo que hay escrito, solo dónde: Inicio es lo que se
-            tiene abierto cuando hay alguien al lado. */}
-        {aMedias.length === 0 ? null : (
-          <Aviso icono="diario" texto={t('borradores.pendiente')}>
-            {aMedias.map((pendiente) => (
-              <Boton
-                key={pendiente.tipo}
-                compacto
-                variante="texto"
-                etiqueta={t(`borradores.seguir.${pendiente.tipo}`)}
-                onPress={() => alSeguir(pendiente)}
-              />
-            ))}
-          </Aviso>
+        <ComoEstaTuCorazon
+          pulso={pulso}
+          despues={despues}
+          alResponder={(estado) => (estado === null ? alAbrirPulso() : alAbrirPulso(estado))}
+          alVer={() => alAbrirPulso()}
+        />
+
+        {hoy === null ? null : (
+          <TuDia
+            hoy={hoy}
+            personas={lasDeHoy}
+            predica={experiencia === 'liderazgo' ? proximaPredicacion(predicaciones, dia) : null}
+            dia={dia}
+            alAbrir={alAbrirDelDia}
+            alMarcar={alMarcar}
+            alAbrirPersona={alAbrirPersona}
+            alVerAgenda={alVerAgenda}
+          />
         )}
 
         {algoPide ? null : ofrecimiento}
 
-        {/* Sin metas aún no se sabe qué toca hasta contar la semana: si hay algo, una línea. */}
-        {metas === null ? null : metas === undefined ? (
-          <SitioDeTusMetas />
-        ) : metas.vacia && semana === undefined ? (
-          <SitioDePonerUna />
-        ) : sinMetasAun ? (
-          <QueTeGustariaCuidar alElegir={alPonerMeta} alElegirOtra={() => alPonerMeta()} />
-        ) : (
-          <TusMetas
-            metas={metas}
-            hoy={dia}
-            alAbrir={alAbrirMeta}
-            alMarcarHoy={alMarcarMeta}
-            alVerTodas={alVerMetas}
-            alPonerUna={() => alPonerMeta()}
-          />
-        )}
+        <TuSemana
+          semana={semana}
+          metas={metas}
+          habitos={hoy === null || !conHabitos ? null : hoy.habitos}
+          hoy={dia}
+          reflexion={reflexionDeLaSemana}
+          alMarcar={alMarcar}
+          alMarcarMeta={alMarcarMeta}
+          alAbrirMeta={alAbrirMeta}
+          alAbrirCifra={alAbrirCifra}
+          alVerSemana={alVerSemana}
+          alReflexionar={alReflexionarSobreLaSemana}
+          alPonerMeta={() => alPonerMeta()}
+        />
 
-        {/* Sin nada apuntado no se dice: la agenda ya tiene su pestaña. */}
-        {hoy === null ||
-        (siguiente === null && hoy.importan.length === 0 && hoy.lista.length === 0) ? null : (
-          <Seccion
-            titulo={t('inicio.tuAgenda')}
-            accion={{ etiqueta: t('inicio.verAgenda'), alPulsar: alVerAgenda }}
-          >
-            {siguiente === null ? null : (
-              <TarjetaDestacada
-                titulo={siguiente.renglon.titulo}
-                detalle={[
-                  cuantoFalta(t, siguiente, legible),
-                  siguiente.renglon.lugar,
-                  siguiente.renglon.porTratar === undefined
-                    ? null
-                    : t('agenda.porTratar', { count: siguiente.renglon.porTratar }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                alPulsar={() => alAbrirDelDia(siguiente.renglon)}
-              />
-            )}
-            {hoy.importan.length === 0 ? null : (
-              <>
-                <Rotulo texto={t('agenda.ver.importa.hoy')} />
-                <Renglones
-                  renglones={hoy.importan}
-                  // Con hora de acabar ya se dice entera.
-                  cuando={({ hora, horaFin }) =>
-                    hora === null || horaFin !== null ? null : legible(hora)
-                  }
-                  alAbrir={alAbrirDelDia}
-                  alMarcar={alMarcar}
-                />
-              </>
-            )}
-            {hoy.lista.length === 0 ? null : (
-              <Renglones renglones={hoy.lista} alAbrir={alAbrirDelDia} alMarcar={alMarcar} />
-            )}
-            {hoy.mas === 0 ? null : (
-              // El aire que trae el botón ya separa: con el de la sección sobraría.
-              <View style={{ marginTop: -espaciado.sm, marginBottom: -espaciado.md }}>
-                <Boton
-                  compacto
-                  variante="texto"
-                  etiqueta={t('inicio.yMas', { count: hoy.mas })}
-                  onPress={alVerAgenda}
-                />
-              </View>
-            )}
-          </Seccion>
-        )}
-
-        {personas}
-
-        {lecturaDeHoy}
-
-        {hoy === null || !conHabitos ? null : (
-          <HabitosDeHoy
-            habitos={hoy.habitos}
-            alMarcar={alMarcar}
-            alVerTodos={() => alAbrir('habitos')}
-          />
-        )}
-
-        {versiculo === null ? null : corazon}
-
-        <Accesos conMiProceso={conMiProceso} alAbrir={alAbrir} />
+        <Accesos accesos={accesos} alAbrir={alAbrir} alVerTodos={alExplorar} />
       </Desplazable>
     </PantallaBase>
   );

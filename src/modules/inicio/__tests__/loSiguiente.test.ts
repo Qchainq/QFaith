@@ -1,5 +1,5 @@
 // Lo próximo del día, y cómo se dice cuánto falta.
-import type { Renglon } from '@modules/agenda/models/renglon';
+import { claveDe, type Renglon } from '@modules/agenda/models/renglon';
 import { inicializarI18n } from '@shared/i18n';
 
 import { horaDelCielo } from '../use-cases/horaDelCielo';
@@ -69,7 +69,9 @@ describe('loDeHoy', () => {
     const recibo = tarea('recibo', false);
     const pan = tarea('pan', true);
     const cafe = renglon('17:00', { id: 'cafe' });
-    const dia = loDeHoy([cafe, tarea('regar', false), recibo, pan], a('09:00'), [], [pan, recibo]);
+    const dia = loDeHoy([cafe, tarea('regar', false), recibo, pan], a('09:00'), [], {
+      elegidas: [pan, recibo],
+    });
     expect(dia.siguiente?.renglon).toBe(cafe);
     expect(dia.importan).toEqual([pan, recibo]);
     expect(dia.lista).toEqual([]);
@@ -79,9 +81,9 @@ describe('loDeHoy', () => {
   it('si lo próximo es lo que más importa, sale una vez: donde se pueda marcar', () => {
     const cafe = renglon('17:00', { id: 'cafe' });
     const recibo = tarea('recibo', false, '10:00');
-    const conCita = loDeHoy([cafe], a('09:00'), [], [cafe]);
+    const conCita = loDeHoy([cafe], a('09:00'), [], { elegidas: [cafe] });
     expect([conCita.siguiente?.renglon, conCita.importan]).toEqual([cafe, []]);
-    const conTarea = loDeHoy([recibo, cafe], a('09:00'), [], [recibo]);
+    const conTarea = loDeHoy([recibo, cafe], a('09:00'), [], { elegidas: [recibo] });
     expect([conTarea.siguiente?.renglon, conTarea.importan]).toEqual([cafe, [recibo]]);
   });
 
@@ -92,6 +94,25 @@ describe('loDeHoy', () => {
     expect(lista.map(({ id }) => id)).toEqual(['11:00', '12:00', '13:00']);
     expect(mas).toBe(2);
     expect(loDeHoy(citas.slice(0, 4), a('09:00')).mas).toBe(0);
+  });
+
+  it('se pueden pedir menos: lo que no se enseña se sigue contando', () => {
+    const muchas = ['1', '2', '3', '4'].map((id) => tarea(id, false));
+    const { lista, mas } = loDeHoy(muchas, a('09:00'), [], { cuantas: 1 });
+    expect([lista.map(({ id }) => id), mas]).toEqual([['1'], 3]);
+  });
+
+  it('lo que ya sale en el camino de hoy no sale otra vez, ni se cuenta', () => {
+    const cafe = renglon('17:00', { id: 'cafe' });
+    const ensayo = renglon('19:00', { id: 'ensayo' });
+    const sinCafe = loDeHoy([cafe, ensayo], a('09:00'), [], { yaEstan: new Set([claveDe(cafe)]) });
+    expect([sinCafe.siguiente?.renglon, sinCafe.lista, sinCafe.mas]).toEqual([ensayo, [], 0]);
+    const recibo = tarea('recibo', false);
+    const elegida = loDeHoy([recibo], a('09:00'), [], {
+      elegidas: [recibo],
+      yaEstan: new Set([claveDe(recibo)]),
+    });
+    expect([elegida.siguiente, elegida.importan, elegida.lista]).toEqual([null, [], []]);
   });
 
   it('una cita que ya acabó se quita; la que sigue en marcha, no', () => {

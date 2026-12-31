@@ -6,6 +6,8 @@ import { useBuscarEnLaBiblia } from '@modules/biblia/hooks/useBuscarEnLaBiblia';
 import { vieneDeFuera } from '@modules/biblia/models/biblia';
 import { MAXIMO_DE_VERSICULOS } from '@modules/biblia/use-cases/buscarVersiculos';
 import type { Tema } from '@modules/biblioteca-vida/models/biblioteca';
+import { ASPECTO_DE_MODULO, claveDelNombre } from '@modules/inicio/components/aspectoDeModulos';
+import { useModulosQueHay } from '@modules/inicio/hooks/useModulosQueHay';
 import { diaDe } from '@shared/i18n/fechas';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { fragmento } from '@shared/services/contenido/palabras';
@@ -14,6 +16,7 @@ import { nombreDeLibro, referenciaLegible } from '@shared/services/contenido/ref
 import { useLoQueSeEncuentra } from '../hooks/useBusqueda';
 import type { Destino, Documento, Filtro, Grupo } from '../models/busqueda';
 import { aResultado, buscar, loQueSeBusca } from '../use-cases/buscar';
+import { sitiosQueSeEncuentran } from '../use-cases/sitios';
 import { PantallaBusqueda } from './PantallaBusqueda';
 
 const DE_ENTRADA = 3;
@@ -44,6 +47,15 @@ export function BusquedaContenedor({ alAbrir, donde = null }: PropsBusquedaConte
   );
 
   const [filtro, setFiltro] = useState<Filtro>(donde);
+  const hay = useModulosQueHay();
+  const sitios = useMemo(
+    () =>
+      sitiosQueSeEncuentran(hay, palabras, {
+        nombreDe: (modulo) => t(claveDelNombre(modulo)),
+        tambien: (modulo) => t(`explorar.tambien.${modulo}`),
+      }),
+    [hay, palabras, t],
+  );
   const total = grupos.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0);
   const aLaVista = filtro === null ? grupos : grupos.filter(({ grupo }) => grupo === filtro);
   const deLaVista = aLaVista.reduce((suma, { documentos: suyos }) => suma + suyos.length, 0);
@@ -93,6 +105,15 @@ export function BusquedaContenedor({ alAbrir, donde = null }: PropsBusquedaConte
       alFiltrar={setFiltro}
       total={deLaVista}
       hayFuera={total > deLaVista}
+      // Quien mira solo en un sitio busca lo que guardó en él, y no cómo llegar a otro.
+      sitios={(filtro === null ? sitios : []).map((modulo) => ({
+        id: modulo,
+        titulo: t(claveDelNombre(modulo)),
+        detalle: t(`explorar.paraQue.${modulo}`),
+        icono: ASPECTO_DE_MODULO[modulo].icono,
+        tinte: ASPECTO_DE_MODULO[modulo].tono,
+        alAbrir: () => alAbrir({ a: 'modulo', modulo }),
+      }))}
       grupos={aLaVista.map(({ grupo, documentos: suyos }) => ({
         grupo,
         // Desde «Todo» se va a lo de ese sitio, que es donde se puede seguir mirando.

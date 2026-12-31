@@ -236,8 +236,10 @@ const inicio = (
     alIrA={() => undefined}
     alAbrirProgreso={() => undefined}
     alAbrirMetas={() => undefined}
-    alLeerDelPlan={() => undefined}
-    alAbrirPlan={() => undefined}
+    alExplorar={() => undefined}
+    alPersonalizar={() => undefined}
+    alComenzar={() => undefined}
+    alReflexionar={() => undefined}
   />
 );
 const elPulso = <PulsoContenedor alLeer={() => undefined} />;

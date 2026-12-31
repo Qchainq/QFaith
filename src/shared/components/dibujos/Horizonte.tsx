@@ -2,8 +2,9 @@
 // apoyan en lo alto de la ladera. La ladera la pone quien escribe encima, y crece con lo
 // que lleve: por eso no es un solo dibujo.
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Path, Rect } from 'react-native-svg';
+import { useId } from 'react';
+import { StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { CALLADO } from '@shared/components/dibujos/adornos';
 import { useTema } from '@shared/theme/ProveedorTema';
@@ -71,6 +72,66 @@ export function Cielo({ hora, alto, horizonte }: PropsCielo) {
             />
           ))
         : null}
+    </View>
+  );
+}
+
+/** Los mares de la luna, en partes de su radio. */
+const MARES = [
+  { x: -0.42, y: -0.3, r: 0.2 },
+  { x: 0.38, y: -0.45, r: 0.13 },
+  { x: 0.3, y: 0.36, r: 0.24 },
+  { x: -0.36, y: 0.5, r: 0.12 },
+] as const;
+/** Lo que alcanza su resplandor, en radios. */
+const HALO = 3;
+
+/**
+ * El sol, o de noche la luna llena, con su resplandor. Ocupa solo lo que mide el astro: el
+ * resplandor se sale.
+ */
+export function Astro({
+  hora,
+  radio,
+  style,
+}: {
+  readonly hora: HoraDelCielo;
+  readonly radio: number;
+  readonly style?: ViewStyle;
+}) {
+  const { escena } = useTema();
+  // Sin los dos puntos que lleva: rompen la referencia dentro del dibujo.
+  const id = `${useId().replace(/\W/g, '')}halo`;
+  const noche = deNoche(hora);
+  const medio = radio * HALO;
+  return (
+    <View {...CALLADO} style={[{ width: radio * 2, height: radio * 2 }, style]}>
+      <Svg
+        width={medio * 2}
+        height={medio * 2}
+        style={{ position: 'absolute', left: radio - medio, top: radio - medio }}
+      >
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0.28" stopColor={escena.sol} stopOpacity={noche ? 0.3 : 0.55} />
+            <Stop offset="0.62" stopColor={escena.sol} stopOpacity={noche ? 0.1 : 0.18} />
+            <Stop offset="1" stopColor={escena.sol} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={medio} cy={medio} r={medio} fill={`url(#${id})`} />
+        <Circle cx={medio} cy={medio} r={radio} fill={noche ? escena.lunaLlena.luz : escena.sol} />
+        {noche
+          ? MARES.map(({ x, y, r }) => (
+              <Circle
+                key={x}
+                cx={medio + x * radio}
+                cy={medio + y * radio}
+                r={r * radio}
+                fill={escena.lunaLlena.mares}
+              />
+            ))
+          : null}
+      </Svg>
     </View>
   );
 }

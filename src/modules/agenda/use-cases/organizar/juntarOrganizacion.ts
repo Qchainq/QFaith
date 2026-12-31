@@ -1,4 +1,4 @@
-// Juntar lo que dos teléfonos sin conexión hicieron con el mismo horario, semana o día.
+// Juntar lo que dos teléfonos sin conexión hicieron con el mismo horario, semana, día o Inicio.
 //
 // Cambiar el sábado en uno y el aviso en el otro no es un desacuerdo. Si los dos cambiaron lo
 // mismo y no igual, decide la persona (invariante 5).
@@ -9,10 +9,12 @@ import type { DependenciasDeSesion } from '@shared/services/contenido/repositori
 import {
   esquemaDiaPreparado,
   esquemaHorario,
+  esquemaMiInicio,
   esquemaOrganizacion,
   esquemaSemana,
   type ContenidoDiaPreparado,
   type ContenidoHorario,
+  type ContenidoMiInicio,
   type ContenidoOrganizacion,
   type ContenidoSemana,
 } from '../../models/organizacion';
@@ -59,6 +61,12 @@ const JUNTADORES = {
     preparado: (_antes, aqui, alli) => ({ valor: aqui || alli, choca: false }),
     repasado: (_antes, aqui, alli) => ({ valor: aqui || alli, choca: false }),
   }),
+  // Son ajustes, como el tema o el tamaño de la letra: de cada uno vale uno, y no hay nada
+  // escrito que perder. Preguntar cuál sería dar más trabajo que volver a ponerlo.
+  inicio: ((antes, aqui, alli) => ({
+    valor: juntarCampos<ContenidoMiInicio>()(antes, aqui, alli).valor,
+    choca: false,
+  })) satisfies Juntador<ContenidoMiInicio>,
 } as const;
 
 /** Las dos juntas, o `null` si tiene que decidir la persona. */
@@ -81,8 +89,13 @@ export function juntarOrganizacionDeOtroTelefono(
   return juntarPorDecidir<ContenidoOrganizacion>(dependencias, {
     tipo: TIPO_ORGANIZACION,
     esquema: {
-      // Lo que se conoce es lo de las tres.
-      shape: { ...esquemaHorario.shape, ...esquemaSemana.shape, ...esquemaDiaPreparado.shape },
+      // Lo que se conoce es lo de las cuatro.
+      shape: {
+        ...esquemaHorario.shape,
+        ...esquemaSemana.shape,
+        ...esquemaDiaPreparado.shape,
+        ...esquemaMiInicio.shape,
+      },
       safeParse: (valor) => esquemaOrganizacion.safeParse(valor),
     },
     juntar: juntarOrganizacion,

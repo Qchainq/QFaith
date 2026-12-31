@@ -181,7 +181,7 @@ afterAll(() => {
 
 const alCambiarContrasena = jest.fn(async () => 'hecho' as const);
 
-const alAbrirModulo = jest.fn();
+const alAbrirProgreso = jest.fn();
 let telefono: ReturnType<typeof puertoDePrueba>;
 let sincronizacion: Sincronizacion;
 
@@ -201,7 +201,10 @@ const conLoDemas = (nodo: ReactNode) => (
 const montar = (
   alCerrarSesion?: (quitarLaClave: boolean) => Promise<void>,
   repo: RepositorioPerfil = repositorio(),
-  conectado: Pick<PropsPerfilContenedor, 'pagos' | 'analitica' | 'alAbrirMiProceso'> = {},
+  conectado: Pick<
+    PropsPerfilContenedor,
+    'pagos' | 'analitica' | 'alAbrirMiProceso' | 'alAbrirMiInicio'
+  > = {},
 ) =>
   renderizar(
     conLoDemas(
@@ -210,7 +213,7 @@ const montar = (
         ahora={AHORA}
         {...ACCIONES_DEL_PERFIL}
         alCambiarContrasena={alCambiarContrasena}
-        alAbrirModulo={alAbrirModulo}
+        alAbrirProgreso={alAbrirProgreso}
         {...(alCerrarSesion === undefined ? {} : { alCerrarSesion })}
         {...conectado}
       />,
@@ -246,6 +249,8 @@ describe('portada', () => {
     montar();
     expect(await pista('Papelera')).toBe('Vacía');
     expect(await pista(es.progreso.titulo)).toBeTruthy();
+    await pulsar(es.progreso.titulo);
+    expect(alAbrirProgreso).toHaveBeenCalledTimes(1);
   });
 
   it('«Mi proceso» está a mano, sin decir si se tiene o no', async () => {
@@ -253,6 +258,18 @@ describe('portada', () => {
     montar(undefined, undefined, { alAbrirMiProceso });
     await pulsar(es.miProceso.titulo);
     expect(alAbrirMiProceso).toHaveBeenCalledTimes(1);
+  });
+
+  it('desde aquí se cambia cómo acompaña Inicio, y sin a dónde ir no hay puerta', async () => {
+    const alAbrirMiInicio = jest.fn();
+    const { unmount } = montar(undefined, undefined, { alAbrirMiInicio });
+    expect(await pista(es.miInicio.titulo)).toBe(es.perfil.detalles.miInicio);
+    await pulsar(es.miInicio.titulo);
+    expect(alAbrirMiInicio).toHaveBeenCalledTimes(1);
+    unmount();
+    montar();
+    await screen.findByRole('button', { name: es.progreso.titulo });
+    expect(screen.queryByRole('button', { name: es.miInicio.titulo })).toBeNull();
   });
 
   it('sin tienda conectada la suscripción no se nombra, ni se pregunta por ella', async () => {

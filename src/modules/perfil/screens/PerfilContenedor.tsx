@@ -18,8 +18,6 @@ import { useCuantoEnPapelera } from '@modules/papelera/hooks/usePapelera';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { progresoEnBreve } from '@modules/progreso/components/enBreve';
 import { useLoHecho } from '@modules/progreso/hooks/useLoHecho';
-import type { CosaHecha } from '@modules/progreso/models/progreso';
-import { ProgresoContenedor } from '@modules/progreso/screens/ProgresoContenedor';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { useSituacionDeSincronizacion } from '@modules/sincronizacion/hooks/useSituacionDeSincronizacion';
 import { PorDecidirContenedor } from '@modules/sincronizacion/screens/PorDecidirContenedor';
@@ -72,12 +70,12 @@ export interface PropsPerfilContenedor {
   /** Cambiarla toca la sesión y las claves, que son del arranque. */
   readonly alCambiarContrasena: PropsPantallaCambiarContrasena['alCambiar'];
   readonly cambioDeCorreo: AccionesDelCambioDeCorreo;
-  /** Al módulo donde vive lo que cuenta el progreso. */
-  readonly alAbrirModulo?: (que: CosaHecha) => void;
-  /** Desde el progreso, a lo que se propone. */
-  readonly alVerMetas?: () => void;
+  /** A lo que se ha ido haciendo: es la misma pantalla a la que lleva Inicio. */
+  readonly alAbrirProgreso: () => void;
   /** A lo que se tiene con quien acompaña a esta persona. */
   readonly alAbrirMiProceso?: () => void;
+  /** A cómo quiere que le acompañe Inicio. */
+  readonly alAbrirMiInicio?: () => void;
   readonly ahora?: Date;
 }
 
@@ -88,9 +86,9 @@ export function PerfilContenedor({
   alCerrarSesion,
   alCambiarContrasena,
   cambioDeCorreo,
-  alAbrirModulo,
-  alVerMetas,
+  alAbrirProgreso,
   alAbrirMiProceso,
+  alAbrirMiInicio,
   ahora,
 }: PropsPerfilContenedor) {
   const { t, i18n } = useTranslation();
@@ -151,15 +149,6 @@ export function PerfilContenedor({
             volver();
           }}
           alCancelar={volver}
-        />
-      );
-    case 'progreso':
-      return (
-        <ProgresoContenedor
-          alAbrir={(que) => alAbrirModulo?.(que)}
-          alVerMetas={alVerMetas}
-          alVolver={volver}
-          {...conAhora}
         />
       );
     case 'configuracion':
@@ -284,7 +273,9 @@ export function PerfilContenedor({
       }
       enPapelera={enPapelera}
       alAbrir={abrir}
+      alAbrirProgreso={alAbrirProgreso}
       alAbrirMiProceso={alAbrirMiProceso}
+      alAbrirMiInicio={alAbrirMiInicio}
       {...conAhora}
     />
   );

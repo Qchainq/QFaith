@@ -17,7 +17,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { Arranque } from '../Arranque';
-import { abrirPerfil, crear, enInicio, escribir, estaEn, pulsar } from './laAppEntera';
+import { abrir, abrirPerfil, crear, enInicio, escribir, estaEn, pulsar } from './laAppEntera';
 
 const { busqueda, comun, habitos, inicio, memorial, metas, papelera, progreso } = es;
 const { una, escribir: alEscribir } = metas;
@@ -80,6 +80,13 @@ const enElMenu = async (accion: string) => {
   await pulsar(comun.masOpciones);
   await pulsar(accion);
 };
+/** A «Tus metas» se entra por Explorar, que queda debajo. */
+const volverAInicio = async () => {
+  await atras.pulsar();
+  await screen.findByRole('header', { name: es.explorar.titulo });
+  await atras.pulsar();
+  await enInicio();
+};
 /** Con el «+», una de las que se marcan. */
 async function ponerse(idea: string, ventana: keyof typeof alEscribir.ventanas): Promise<void> {
   await crear('meta');
@@ -92,7 +99,7 @@ async function ponerse(idea: string, ventana: keyof typeof alEscribir.ventanas):
 it('se pone con el «+», se marca y se cambia sin perder lo que llevaba', async () => {
   await ponerse(metas.ideas.caminar, 'semana');
   await estaEn('inicio');
-  await pulsar(metas.verTodas);
+  await abrir('metas');
   await pulsar(/^Hoy sí: Salir a caminar/);
   await pulsar(/^Salir a caminar, 3 días por semana/);
   await dice('1 de 3 días');
@@ -113,9 +120,19 @@ it('se pone con el «+», se marca y se cambia sin perder lo que llevaba', async
   await dice('1 de 2 días');
 });
 
+it('la que se pone se nota en el camino de hoy', async () => {
+  const suya = `Para tu meta: ${metas.clases.diario}`;
+  expect(screen.queryByText(suya)).toBeNull();
+  await crear('meta');
+  await pulsar(new RegExp(`^${metas.clases.diario}`));
+  await pulsar(alEscribir.guardar);
+  await estaEn('inicio');
+  await dice(suya);
+});
+
 it('se deja por ahora, se retoma, y atrás va por donde se vino', async () => {
   await ponerse(metas.ideas.caminar, 'semana');
-  await pulsar(metas.verTodas);
+  await abrir('metas');
   await pulsar(/^Salir a caminar, 3 días por semana/);
   await pulsar(metas.lista.hoySi);
   await enElMenu(una.dejar);
@@ -126,13 +143,12 @@ it('se deja por ahora, se retoma, y atrás va por donde se vino', async () => {
 
   await atras.pulsar();
   await screen.findByRole('button', { name: metas.otra });
-  await atras.pulsar();
-  await enInicio();
+  await volverAInicio();
 });
 
 it('se da por cumplida, se guarda en el Memorial y desde ella se vuelve al recuerdo', async () => {
   await ponerse(metas.ideas.libros, 'total');
-  await pulsar(metas.verTodas);
+  await abrir('metas');
   await pulsar(/^Leer un libro/);
   await pulsar(una.unaMas);
   await dice('1 de 6 veces');
@@ -155,10 +171,9 @@ it('se da por cumplida, se guarda en el Memorial y desde ella se vuelve al recue
 
 it('se encuentra al buscar; eliminada va a la papelera y vuelve con lo que llevaba', async () => {
   await ponerse(metas.ideas.familia, 'mes');
-  await pulsar(metas.verTodas);
+  await abrir('metas');
   await pulsar(/^Hoy sí: Llamar a mi familia/);
-  await atras.pulsar();
-  await enInicio();
+  await volverAInicio();
 
   await pulsar(inicio.buscar);
   await escribir(busqueda.campo, 'familia');
@@ -172,7 +187,7 @@ it('se encuentra al buscar; eliminada va a la papelera y vuelve con lo que lleva
   for (let i = 0; i < 3 && screen.queryByRole('button', { name: inicio.abrirPerfil }) === null; i++)
     await atras.pulsar();
   await enInicio();
-  await esperarQueSeVaya(() => screen.queryByRole('button', { name: metas.verTodas }));
+  await esperarQueSeVaya(() => screen.queryByRole('button', { name: /Llamar a mi familia/ }));
 
   await abrirPerfil();
   await pulsar(new RegExp(`^${papelera.titulo}`));
@@ -181,7 +196,7 @@ it('se encuentra al buscar; eliminada va a la papelera y vuelve con lo que lleva
   await atras.pulsar();
   await atras.pulsar();
   await enInicio();
-  await pulsar(metas.verTodas);
+  await abrir('metas');
   await dice(/1 de 1 día$/);
 });
 
@@ -196,7 +211,7 @@ it('de un hábito: se cuenta con él, y si se elimina se dice y se elige otro', 
   await pulsar(new RegExp(`^${metas.clases.habito}`));
   await pulsar(/^Orar temprano/, 'radio');
   await pulsar(alEscribir.guardar);
-  await pulsar(metas.verTodas);
+  await abrir('metas');
   await pulsar(/^Orar temprano, 3 días por semana/);
   // Se va a marcarlo donde vive, y se vuelve a la meta.
   await pulsar(una.hacerlo.habito);

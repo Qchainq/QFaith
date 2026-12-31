@@ -1,5 +1,5 @@
 // Moverse por la aplicación entera como lo hace una persona: por la barra, el «+», los
-// accesos de Inicio y su retrato.
+// accesos de Inicio, Explorar y su retrato.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import es from '@shared/i18n/locales/es.json';
@@ -31,8 +31,29 @@ export async function crear(que: Exclude<keyof typeof es.crear, 'abrir'>): Promi
   await pulsar(es.crear[que].titulo);
 }
 
-/** Uno de los redondos de Inicio. */
-export const abrir = (modulo: keyof typeof es.inicio.accesos) => pulsar(es[modulo].titulo);
+/** Los que Inicio le pone delante a quien acaba de llegar. */
+const A_MANO: ReadonlySet<string> = new Set(['diario', 'planes', 'habitos', 'memorial']);
+
+/** Un módulo, desde Inicio: por su acceso si está a mano, y si no, por Explorar. */
+export async function abrir(
+  modulo:
+    | 'diario'
+    | 'planes'
+    | 'habitos'
+    | 'memorial'
+    | 'personas'
+    | 'predicaciones'
+    | 'iglesia'
+    | 'sermones'
+    | 'biblioteca'
+    | 'metas',
+): Promise<void> {
+  if (!A_MANO.has(modulo)) await pulsar(es.inicio.accesos.verTodosNombre);
+  await pulsar(es[modulo].titulo);
+}
+/** Para salir de lo que se abrió por Explorar, que se queda debajo. */
+export const vieneDeExplorar = (modulo: string): boolean => !A_MANO.has(modulo);
+
 export const abrirPerfil = () => pulsar(es.inicio.abrirPerfil);
 export const enInicio = () => screen.findByRole('button', { name: es.inicio.abrirPerfil });
 

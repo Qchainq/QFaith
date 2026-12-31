@@ -5,7 +5,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useLosAcompanamientos } from '@modules/acompanamiento/hooks/useRegistros';
 import { esDeUnaNota } from '@modules/acompanamiento/use-cases/cuidar';
 import { TarjetaDeLoQueToca } from '@modules/agenda/components/organizar/TarjetaDeLoQueToca';
 import { useAgenda } from '@modules/agenda/hooks/useAgenda';
@@ -18,6 +17,8 @@ import { reunirDias, reunirTareas } from '@modules/agenda/use-cases/reunirDias';
 import { loQueMasImporta } from '@modules/agenda/use-cases/ver/elDia';
 import { useGuardarElDelDia } from '@modules/biblia/hooks/useGuardarElDelDia';
 import { useVersiculoDelDia, type VersiculoDelDia } from '@modules/biblia/hooks/useVersiculoDelDia';
+import { pasajeDelDia } from '@modules/biblia/models/versiculoDelDia';
+import { useCaminoDeHoy } from '@modules/camino/hooks/useCaminoDeHoy';
 import { usePendientes } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO, type Pendiente } from '@modules/borradores/models/borrador';
 import { unoDeCadaTipo } from '@modules/borradores/use-cases/unoDeCadaTipo';
@@ -30,13 +31,16 @@ import { useHoySi } from '@modules/metas/hooks/useHoySi';
 import { useMetas } from '@modules/metas/hooks/useMetas';
 import { claveDeSugerida } from '@modules/metas/models/clave';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
-import { PersonasEnInicio } from '@modules/personas/components/PersonasEnInicio';
+import { useQuienesEnInicio } from '@modules/personas/hooks/useQuienesEnInicio';
 import { useLecturaDeHoy } from '@modules/planes/hooks/useLecturaDeHoy';
-import { diaDeClave } from '@modules/planes/models/plan';
 import { useHechosRecientes, useTuSemana } from '@modules/progreso/hooks/useHechosRecientes';
 import type { CosaDeLaSemana } from '@modules/progreso/models/semana';
 import { usePulsoDeHoy } from '@modules/pulso/hooks/usePulso';
 import { fechaDeHoy, type EstadoPulso } from '@modules/pulso/models/pulso';
+import {
+  useReflexionDeLaSemana,
+  useSeHaReflexionadoHoy,
+} from '@modules/reflexion/hooks/useReflexiones';
 import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorDecidir';
 import { useIntento } from '@shared/errores/fallos';
 import { moverDia } from '@shared/i18n/calendario';
@@ -44,11 +48,11 @@ import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
 import type { OtraPestana } from '@shared/navigation/tipos';
 import { compartirTexto } from '@shared/services/compartir/texto';
-import type { Referencia } from '@shared/services/contenido/referencia';
+import type { DeQueEsLaReflexion } from '@shared/services/contenido/reflexionGuardada';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import type { Acceso } from '../components/Accesos';
-import { LecturaDeHoy, SitioDeLaLectura } from '../components/LecturaDeHoy';
+import { useMiExperiencia } from '../hooks/useMiExperiencia';
+import type { Modulo } from '../models/modulos';
 import { dondeSeLee } from '../use-cases/dondeSeLee';
 import { PantallaInicio } from './PantallaInicio';
 
@@ -58,15 +62,18 @@ export interface PropsInicioContenedor {
   /** Con la respuesta que se haya tocado, si se ha tocado una. */
   readonly alAbrirPulso: (elegido?: EstadoPulso) => void;
   readonly alBuscar: () => void;
-  readonly alAbrir: (acceso: Acceso) => void;
+  readonly alAbrir: (modulo: Modulo) => void;
+  readonly alExplorar: () => void;
+  /** Abre «Mi Inicio», donde cada quien lo pone a su manera. */
+  readonly alPersonalizar: () => void;
+  /** Abre el camino de hoy, por el paso que se haya tocado. */
+  readonly alComenzar: (desde?: number) => void;
+  /** Sobre el versículo de hoy, o sobre estos días. */
+  readonly alReflexionar: (que: DeQueEsLaReflexion) => void;
   /** Lleva derecho al formulario que se quedó a medias. */
   readonly alSeguir: (pendiente: Pendiente) => void;
   /** Abre en la Biblia el capítulo del versículo del día. */
   readonly alLeer: (versiculo: VersiculoDelDia) => void;
-  /** Abre lo que toca leer hoy (`claveDeDia`) por ese capítulo. Sin él, en su plan. */
-  readonly alLeerDelPlan: (clave: string, capitulo: Referencia | null) => void;
-  /** Abre un plan por dentro, por su inscripción. */
-  readonly alAbrirPlan: (inscripcionId: string) => void;
   /** Abre algo de hoy en el sitio donde vive. */
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   readonly alVerAgenda: () => void;
@@ -111,7 +118,10 @@ export function InicioContenedor({
   const deMetas = useMetas(recientes, ahora);
   const { alternar: alMarcarMeta, ...delHoySi } = useHoySi();
   const compartir = useIntento();
-  const { mios } = useLosAcompanamientos();
+  const mio = useMiExperiencia();
+  const personas = useQuienesEnInicio({ hoy, hora: horaDe(ahora.toISOString()) });
+  const reflexion = useReflexionDeLaSemana(hoy);
+  const reflexionado = useSeHaReflexionadoHoy(hoy, pasajeDelDia(hoy));
   const faltaPermiso = useFaltaPermiso();
   const pedirPermiso = usePedirPermisoNotificaciones();
 
@@ -133,7 +143,18 @@ export function InicioContenedor({
     { hoy, ahora: ahora.getHours() * 60 + ahora.getMinutes() },
     cuantasDeAntes,
   );
-  const lecturas = deHoy.filter(({ de }) => de === 'lectura');
+  // Lo de la agenda puede fallar sin llevarse por delante lo demás de Inicio.
+  const loSabido = agenda.cargando || agenda.sinCargar !== null ? null : deHoy;
+  const camino = useCaminoDeHoy({
+    hoy,
+    ahora,
+    deHoy: loSabido,
+    importantes,
+    lectura,
+    estado: pulso.data?.estado ?? null,
+    experiencia: mio.experiencia,
+    inicio: mio.inicio,
+  });
   const conAlgo = semana?.dias.some((dia) => dia.conAlgo) ?? false;
   /** Se va a otra parte, donde quizá lo arregle: a la vuelta ya no viene a cuento. */
   const yendose =
@@ -159,8 +180,11 @@ export function InicioContenedor({
       nombre={perfil.data?.nombre ?? null}
       fecha={diaDeLaSemanaLegible(hoy, i18n.language)}
       pulso={pulso.data?.estado ?? null}
-      // Lo de la agenda puede fallar sin llevarse por delante lo demás de Inicio.
-      deHoy={agenda.cargando || agenda.sinCargar !== null ? null : deHoy}
+      despues={pulso.data?.despues ?? null}
+      experiencia={mio.experiencia}
+      porElegir={mio.cargando ? null : mio.porElegir}
+      camino={camino}
+      deHoy={loSabido}
       conHabitos={agenda.conHabitos}
       deAyer={deAyer}
       importantes={importantes}
@@ -168,30 +192,14 @@ export function InicioContenedor({
       // Sin nada en siete días no hay semana que enseñar: queda el paisaje.
       semana={semana === null && recientes.sinCargar === null ? undefined : conAlgo ? semana : null}
       metas={deMetas.metas ?? (deMetas.sinCargar === null ? undefined : null)}
-      lecturaDeHoy={
-        lecturas.length > 0 ? (
-          <LecturaDeHoy
-            lecturas={lecturas}
-            porDondeVan={lectura.porDondeVan}
-            alLeer={yendose(({ id }: Renglon) =>
-              acciones.alLeerDelPlan(id, lectura.porDondeVan.get(id)?.pasaje ?? null),
-            )}
-            alVer={yendose(({ id }: Renglon) => acciones.alAbrirPlan(diaDeClave(id).inscripcionId))}
-            alVerPlanes={yendose(() => acciones.alAbrir('planes'))}
-          />
-        ) : lectura.porSaber ? (
-          <SitioDeLaLectura />
-        ) : null
+      // Si está en el Arca no se dice que esté: se vuelve a preguntar.
+      reflexionDeLaSemana={
+        reflexion === undefined ? null : reflexion === null ? 'porHacer' : 'hecha'
       }
-      personas={
-        <PersonasEnInicio
-          hoy={hoy}
-          hora={horaDe(ahora.toISOString())}
-          alAbrir={yendose(acciones.alAbrirPersona)}
-          alVerTodas={yendose(() => acciones.alAbrir('personas'))}
-        />
-      }
-      conMiProceso={mios.some(({ fin }) => fin === null)}
+      personas={personas}
+      predicaciones={hay.predicaciones ?? []}
+      accesos={mio.accesos}
+      reflexionado={reflexionado}
       versiculo={versiculo}
       versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}
@@ -215,7 +223,7 @@ export function InicioContenedor({
           />
         )
       }
-      fallo={delMarcar.fallo ?? delHoySi.fallo ?? favorito.fallo ?? compartir.error}
+      fallo={delMarcar.fallo ?? delHoySi.fallo ?? favorito.fallo ?? mio.fallo ?? compartir.error}
       ahora={ahora}
       alMarcar={marcar}
       alAbrirPerfil={yendose(acciones.alAbrirPerfil)}
@@ -223,16 +231,24 @@ export function InicioContenedor({
       alAbrirPulso={acciones.alAbrirPulso}
       alBuscar={acciones.alBuscar}
       alAbrir={yendose(acciones.alAbrir)}
+      alExplorar={yendose(acciones.alExplorar)}
+      alPersonalizar={yendose(acciones.alPersonalizar)}
+      alElegirExperiencia={(experiencia) => mio.cambiar({ experiencia })}
+      alComenzar={yendose(acciones.alComenzar)}
+      alReflexionar={yendose(() =>
+        acciones.alReflexionar({ de: 'pasaje', pasaje: pasajeDelDia(hoy) }),
+      )}
+      alReflexionarSobreLaSemana={yendose(() => acciones.alReflexionar({ de: 'semana' }))}
       alSeguir={yendose(acciones.alSeguir)}
       alPermitirAvisos={() => pedirPermiso.mutate()}
       alLeer={yendose(acciones.alLeer)}
       alAbrirDelDia={yendose(acciones.alAbrirDelDia)}
+      alAbrirPersona={yendose(acciones.alAbrirPersona)}
       alVerAgenda={yendose(acciones.alVerAgenda)}
-      alAbrirProgreso={yendose(acciones.alAbrirProgreso)}
+      alVerSemana={yendose(acciones.alAbrirProgreso)}
       alAbrirCifra={yendose(abrirLoDe)}
       alAbrirMeta={({ meta }) => alAbrirMetas(meta.id)}
       alMarcarMeta={(contada) => alMarcarMeta(contada, hoy)}
-      alVerMetas={() => alAbrirMetas()}
       alPonerMeta={(clase) =>
         alAbrirMetas(clase === undefined ? CLAVE_NUEVO : claveDeSugerida(clase))
       }

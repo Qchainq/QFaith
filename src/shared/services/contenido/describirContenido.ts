@@ -197,6 +197,7 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
   spiritual_pulses: {
     texto: 'nota',
     identidad: 'pulse_date',
+    dentro: datosDeUnPulso,
     datos: {
       pulse_date: 'fecha',
       mood_code: { opciones: 'pulso.estados' },
@@ -233,9 +234,11 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     internos: [],
   },
   agenda_plans: {
-    // No tiene nombre: es el horario, una semana o un día, y eso dice cuál es.
+    // No tiene nombre: es el horario, una semana, un día o Inicio, y eso dice cuál es.
     queEs: ({ clase }) =>
-      clase === 'horario' || clase === 'semana' || clase === 'dia' ? `agenda_${clase}` : null,
+      clase === 'horario' || clase === 'semana' || clase === 'dia' || clase === 'inicio'
+        ? `agenda_${clase}`
+        : null,
     identidad: 'dia',
     dentro: datosDeLoOrganizado,
     datos: {},
@@ -506,6 +509,18 @@ function datosDeLaAgenda(contenido: Contenido): readonly Dato[] {
   });
 }
 
+/** Cómo dijo que se sentía después: sin ello, dos versiones que solo difieren en eso son iguales. */
+function datosDeUnPulso(contenido: Contenido): readonly Dato[] {
+  const { despues } = z
+    .object({ despues: z.string().optional().catch(undefined) })
+    .parse(contenido);
+  return despues === undefined
+    ? []
+    : enumerar({
+        despues: { clase: 'clave', clave: `pulso.ahora.opciones.${despues}`, siFalta: despues },
+      });
+}
+
 function datosDeLoOrganizado(contenido: Contenido): readonly Dato[] {
   const unDia = esquemaDia.nullable().catch(null);
   const unaHora = esquemaHora.nullable().catch(null);
@@ -524,6 +539,21 @@ function datosDeLoOrganizado(contenido: Contenido): readonly Dato[] {
       .object({ dia: unDia, importantes: z.array(z.unknown()).catch([]) })
       .parse(contenido);
     return enumerar({ dia: dia(cual), importantes: literal(String(importantes.length)) });
+  }
+  if (contenido.clase === 'inicio') {
+    const { experiencia } = z
+      .object({ experiencia: z.string().nullable().catch(null) })
+      .parse(contenido);
+    return enumerar({
+      experiencia:
+        experiencia === null
+          ? VACIO
+          : {
+              clase: 'clave',
+              clave: `miInicio.experiencias.${experiencia}.nombre`,
+              siFalta: experiencia,
+            },
+    });
   }
   const { jornadas, descanso, respiro, avisoDeSemana, avisoDeManana, preparacion } = z
     .object({

@@ -3,9 +3,12 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { crearRepositorioMarcasBiblicas } from '@modules/biblia/repositories/repositorioMarcasBiblicas';
 import type { BorradorApunte } from '@modules/agenda/models/apunte';
+import { MI_INICIO_SUPUESTO } from '@modules/agenda/models/organizacion';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
 import { crearRepositorioOrganizacion } from '@modules/agenda/repositories/repositorioOrganizacion';
 import { guardarApunte } from '@modules/agenda/use-cases/gestionAgenda';
+import type { BorradorEntrada } from '@modules/diario/models/entradaDiario';
+import { crearRepositorioDiario } from '@modules/diario/repositories/repositorioDiario';
 import { crearRepositorioHabitos } from '@modules/habitos/repositories/repositorioHabitos';
 import { formularioDe } from '@modules/metas/models/meta';
 import { crearRepositorioMetas, TIPO_META } from '@modules/metas/repositories/repositorioMetas';
@@ -130,8 +133,10 @@ const inicioA = (
         alIrA={nada}
         alAbrirProgreso={nada}
         alAbrirMetas={nada}
-        alLeerDelPlan={nada}
-        alAbrirPlan={nada}
+        alExplorar={nada}
+        alPersonalizar={nada}
+        alComenzar={nada}
+        alReflexionar={nada}
         {...acciones}
       />
     </ProveedorNotificaciones>
@@ -201,9 +206,19 @@ describe('en un teléfono estrenado, con las citas ya bajadas de la nube', () =>
 
 describe('lo que se ofrece organizar', () => {
   const { toca } = es.agenda.organizar;
-  // Con alguna meta puesta: hasta entonces, lo que invita es ponerse la primera.
-  beforeEach(() =>
-    guardarMeta(
+  const organizacion = () =>
+    crearRepositorioOrganizacion({
+      ...sincronizacion,
+      clave: () => claveDeDominio('agenda'),
+      claveHash: () => clavesDerivadas().claveHash,
+    });
+  // Con la experiencia elegida y alguna meta puesta: hasta entonces, lo que se pide es eso.
+  beforeEach(async () => {
+    await organizacion().cambiar(MI_INICIO_SUPUESTO, (mio) => ({
+      ...mio,
+      experiencia: 'espiritual',
+    }));
+    await guardarMeta(
       crearRepositorioMetas({
         ...sincronizacion,
         clave: () => claveDeDominio('habito'),
@@ -211,14 +226,10 @@ describe('lo que se ofrece organizar', () => {
       }),
       formularioDe({ clase: 'diario', cuanto: 2 }),
       '2026-12-30',
-    ),
-  );
+    );
+  });
   const elDia = (dia: string) =>
-    crearRepositorioOrganizacion({
-      ...sincronizacion,
-      clave: () => claveDeDominio('agenda'),
-      claveHash: () => clavesDerivadas().claveHash,
-    })
+    organizacion()
       .leer()
       .then(({ todos }) => todos.find((uno) => uno.clase === 'dia' && uno.dia === dia));
 
@@ -298,69 +309,47 @@ describe('la lectura de hoy', () => {
     planes().crearPropio(
       planPropioDePrueba({ lecturas: ['RUT 1-3', 'RUT 4'], empieza: '2026-12-01', ...extra }),
     );
+  const { camino } = es;
+  const paso = (que: keyof typeof camino.pasos) =>
+    screen.findByRole('button', { name: new RegExp(`^${camino.pasos[que]}\\. `) });
   const abrir = async () => {
-    const acciones = { alLeerDelPlan: jest.fn(), alAbrirPlan: jest.fn(), alAbrir: jest.fn() };
-    renderizar(inicioA(`${HOY}T08:00`, avisos, acciones));
-    // Lo de debajo es lo último en llegar.
-    await screen.findByText(es.inicio.habitosDeHoy);
-    return acciones;
+    const alComenzar = jest.fn();
+    renderizar(inicioA(`${HOY}T08:00`, avisos, { alComenzar }));
+    await paso('ora');
+    return { alComenzar };
   };
-  const { lecturaDeHoy, tuAgenda } = es.inicio;
 
-  it('en una línea, y con un toque se lee por donde se iba', async () => {
+  it('es el primer paso del camino, y con un toque se empieza por él', async () => {
+    await seguir();
+    const { alComenzar } = await abrir();
+    const lee = await paso('lee');
+    expect(lee.props.accessibilityLabel).toMatch(/Rut 1–3/);
+    // Tiene su sitio: no sale otra vez en el día.
+    expect(screen.queryByText(es.inicio.tuDia)).toBeNull();
+    fireEvent.press(lee);
+    expect(alComenzar).toHaveBeenLastCalledWith(0);
+    fireEvent.press(screen.getByRole('button', { name: camino.comenzar }));
+    expect(alComenzar).toHaveBeenLastCalledWith();
+  });
+
+  it('a medio leer, dice por dónde se sigue', async () => {
     const { id } = await seguir();
     await planes().marcarPasaje({ inscripcionId: id, numero: 1, pasaje: 'RUT 1', leido: true });
-    const { alLeerDelPlan, alAbrirPlan } = await abrir();
-
-    expect(await screen.findByRole('header', { name: lecturaDeHoy.titulo })).toBeOnTheScreen();
-    fireEvent.press(await screen.findByRole('button', { name: 'Rut 1–3' }));
-    await waitFor(() =>
-      expect(alLeerDelPlan).toHaveBeenCalledWith(
-        `${id}:1`,
-        expect.objectContaining({ libro: 'RUT', capitulo: 2 }),
-      ),
+    await abrir();
+    expect((await paso('lee')).props.accessibilityLabel).toContain(
+      camino.detalle.sigueEn.replace('{{capitulo}}', 'Rut 2'),
     );
-    // Tiene su sitio: no sale otra vez en la agenda, ni la hace salir.
-    expect(screen.queryByText(tuAgenda)).toBeNull();
-
-    fireEvent.press(screen.getByRole('button', { name: lecturaDeHoy.verPlan }));
-    expect(alAbrirPlan).toHaveBeenCalledWith(id);
   });
 
-  it('leída, se dice, y lleva a su plan', async () => {
+  it('leída, el paso ya está hecho, y se puede seguir por lo demás', async () => {
     const { id } = await seguir();
     await planes().completarDia({ inscripcionId: id, numero: 1, totalDias: 2 });
-    const { alLeerDelPlan, alAbrirPlan } = await abrir();
-    expect(await screen.findByText(lecturaDeHoy.leida)).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: 'Rut 1–3' }));
-    expect(alAbrirPlan).toHaveBeenCalledWith(id);
-    expect(alLeerDelPlan).not.toHaveBeenCalled();
+    await abrir();
+    expect((await paso('lee')).props.accessibilityValue).toEqual({ text: camino.hecho });
+    expect(screen.getByRole('button', { name: camino.seguir })).toBeOnTheScreen();
   });
 
-  it('leídas dos seguidas del mismo plan, sigue siendo una línea: la última', async () => {
-    const { id } = await seguir();
-    await planes().completarDia({ inscripcionId: id, numero: 1, totalDias: 3 });
-    await planes().completarDia({ inscripcionId: id, numero: 2, totalDias: 3 });
-    const { alAbrirPlan } = await abrir();
-    expect(await screen.findByRole('button', { name: 'Rut 4' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Rut 1–3' })).toBeNull();
-    // Es de un solo plan: el enlace lleva a él, y no a la lista.
-    fireEvent.press(screen.getByRole('button', { name: lecturaDeHoy.verPlan }));
-    expect(alAbrirPlan).toHaveBeenCalledWith(id);
-  });
-
-  it('con dos planes salen los dos, y con más, los demás están en Planes', async () => {
-    await seguir({ nombre: 'Uno' });
-    await seguir({ nombre: 'Dos', lecturas: ['JUD 1'] });
-    await seguir({ nombre: 'Tres', lecturas: ['OBA 1'] });
-    const { alAbrir } = await abrir();
-    await screen.findByRole('header', { name: lecturaDeHoy.titulo });
-    expect(screen.getAllByText(/^(Uno|Dos|Tres)$/)).toHaveLength(2);
-    fireEvent.press(screen.getByRole('button', { name: lecturaDeHoy.verPlanes }));
-    expect(alAbrir).toHaveBeenCalledWith('planes');
-  });
-
-  it('mientras se averigua cuál es se le guarda el sitio, y lo de debajo no salta', async () => {
+  it('mientras se averigua cuál es se prepara el camino, y no sale uno que luego cambie', async () => {
     await seguir();
     const { almacen } = sincronizacion;
     const listar = almacen.listar.bind(almacen);
@@ -371,22 +360,23 @@ describe('la lectura de hoy', () => {
       return listar(tipo, ...resto);
     });
     renderizar(inicioA(`${HOY}T08:00`));
-    const guardado = () =>
-      screen.queryAllByText(lecturaDeHoy.titulo, { includeHiddenElements: true });
-    await waitFor(() => expect(guardado()).toHaveLength(1));
-    expect(screen.queryByText(lecturaDeHoy.titulo)).toBeNull();
+    await act(async () => new Promise((ya) => setTimeout(ya, 60)));
+    expect(screen.getByText(camino.llegando)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: camino.comenzar })).toBeNull();
     await act(async () => llegar());
-    expect(await screen.findByRole('button', { name: 'Rut 1–3' })).toBeOnTheScreen();
-    expect(guardado()).toHaveLength(1);
+    expect((await paso('lee')).props.accessibilityLabel).toMatch(/Rut 1–3/);
+    expect(screen.queryByText(camino.llegando)).toBeNull();
   });
 
-  it('sin nada que leer hoy no ocupa sitio, ni lo guarda', async () => {
+  it('sin plan al que le toque, se lee el pasaje del día', async () => {
     const { id } = await seguir();
     await planes().pausar(id);
     // Este solo se lee los domingos.
     await seguir({ dias: [7] });
     await abrir();
-    expect(screen.queryByText(lecturaDeHoy.titulo, { includeHiddenElements: true })).toBeNull();
+    const lee = await paso('lee');
+    expect(lee.props.accessibilityLabel).not.toMatch(/Rut/);
+    expect(lee.props.accessibilityValue?.text).toBeUndefined();
   });
 });
 
@@ -427,23 +417,56 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
       alIrA: jest.fn(),
       alAbrirProgreso: jest.fn(),
       alAbrirMetas: jest.fn(),
+      alReflexionar: jest.fn(),
     };
     renderizar(inicioA(AHORA, avisos, acciones));
     return acciones;
   };
   const pulsar = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+  const escribirEnElDiario = (entrada: Partial<BorradorEntrada>) =>
+    crearRepositorioDiario({
+      ...sincronizacion,
+      claveDiario: () => claveDeDominio('diario'),
+      claveHash: () => clavesDerivadas().claveHash,
+    }).guardar({
+      titulo: '',
+      cuerpo: '',
+      etiquetas: [],
+      tipo: 'reflection',
+      fecha: HOY,
+      ...entrada,
+    });
+  const sinPoderLeer = (cual: string): void => {
+    const deVerdad = sincronizacion.almacen.listar;
+    jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
+      if (tipo === cual) throw new Error('no se puede leer');
+      return deVerdad(tipo, opciones);
+    });
+  };
 
-  it('sin nada de nada, se invita, y se abre con lo que se ha elegido', async () => {
+  it('sin nada de nada no hay ni un cero: se pregunta, y lo de abajo invita', async () => {
+    abrir();
+    expect(await screen.findByText(es.semana.vacia)).toBeTruthy();
+    expect(screen.queryByText(/\b0\b/)).toBeNull();
+    expect(screen.queryByRole('button', { name: es.semana.verMiSemana })).toBeNull();
+  });
+
+  it('dejada la pregunta, se ofrece qué cuidar, y se abre con lo que se ha elegido', async () => {
     const { alAbrirMetas } = abrir();
+    // Las dos a la vez serían un cuestionario.
+    await screen.findByText(es.miInicio.pregunta.titulo);
+    expect(screen.queryByText(es.metas.invita.titulo)).toBeNull();
+    pulsar(es.miInicio.pregunta.dejarlo);
+
     expect(await screen.findByText(es.metas.invita.titulo)).toBeTruthy();
-    expect(screen.queryByText(/^Tu semana/)).toBeNull();
+    expect(screen.queryByText(es.miInicio.pregunta.titulo)).toBeNull();
     pulsar('Meta: Escribir en el diario');
     expect(alAbrirMetas).toHaveBeenLastCalledWith('nueva:diario');
     pulsar(es.metas.invita.otra);
     expect(alAbrirMetas).toHaveBeenLastCalledWith('nuevo');
   });
 
-  it('lo hecho sube al cielo y a la meta, y cada cosa lleva a lo suyo', async () => {
+  it('lo hecho sube a la meta, y cada cosa lleva a lo suyo', async () => {
     const id = await unHabito(HOY, '2026-12-27');
     const { id: metaId } = await poner({
       clase: 'habito',
@@ -451,16 +474,36 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
       de: { tipo: 'habits', id },
       cuanto: 4,
     });
-    const { alAbrir, alAbrirMetas, alAbrirProgreso } = abrir();
+    const { alAbrirMetas, alAbrirProgreso } = abrir();
     expect(await screen.findByText('2 de 4')).toBeTruthy();
-    pulsar('Tu semana: 2 días con algo tuyo, domingo y hoy');
+    pulsar(es.semana.verMiSemana);
     expect(alAbrirProgreso).toHaveBeenCalledTimes(1);
-    pulsar('2 hábitos marcados en los últimos siete días');
-    expect(alAbrir).toHaveBeenCalledWith('habitos');
     pulsar(/^Orar temprano, 4 días por semana/);
     expect(alAbrirMetas).toHaveBeenLastCalledWith(metaId);
-    pulsar(es.metas.verTodas);
-    expect(alAbrirMetas).toHaveBeenLastCalledWith();
+    // El de hoy ya está: no queda nada que marcar.
+    expect(screen.getByText(es.semana.porMarcar.yaEsta)).toBeTruthy();
+  });
+
+  it('sin metas se cuenta lo hecho, y su número lleva a donde se hace', async () => {
+    await unHabito(HOY, '2026-12-27');
+    const { alAbrir } = abrir();
+    await screen.findByText('hábitos marcados');
+    pulsar('2 hábitos marcados en los últimos siete días');
+    expect(alAbrir).toHaveBeenCalledWith('habitos');
+  });
+
+  it('un hábito de hoy se marca aquí mismo, y sube', async () => {
+    await unHabito('2026-12-27');
+    abrir();
+    fireEvent.press(await screen.findByRole('checkbox', { name: 'Orar temprano' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: 'Orar temprano' }).props.accessibilityState.checked,
+      ).toBe(true),
+    );
+    expect(
+      await screen.findByRole('button', { name: '2 hábitos marcados en los últimos siete días' }),
+    ).toBeTruthy();
   });
 
   it('un día de lectura fuera de un plan lleva a la Biblia', async () => {
@@ -470,48 +513,36 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
       claveHash: () => clavesDerivadas().claveHash,
     }).marcar({ traduccionId: 't1', libro: 'RUT', capitulo: 1 });
     const { alIrA } = abrir();
-    await screen.findByText(/^Tu semana/);
+    await screen.findByText('día de lectura');
     pulsar('1 día de lectura en los últimos siete días');
     expect(alIrA).toHaveBeenCalledWith('Biblia');
   });
 
-  it('el «Hoy sí» se guarda, se ve en el anillo, y con otro toque se quita', async () => {
+  it('el «Hoy sí» se guarda, se ve en la columna, y con otro toque se quita', async () => {
     await poner({ clase: 'propia', titulo: 'Caminar', cuanto: 3 });
     abrir();
-    const casilla = () => screen.getByRole('checkbox', { name: /Caminar/ });
+    const casilla = () => screen.getByRole('checkbox', { name: 'Hoy sí: Caminar' });
     const puesta = () => casilla().props.accessibilityState.checked;
     expect(await screen.findByText('3 por semana')).toBeTruthy();
     expect(puesta()).toBe(false);
-    expect(screen.queryByText(/^Tu semana/)).toBeNull();
 
     fireEvent.press(casilla());
     // El doble toque de quien duda no apunta dos.
     fireEvent.press(casilla());
     expect(await screen.findByText('1 de 3')).toBeTruthy();
     expect(puesta()).toBe(true);
-    // También es algo suyo: hoy se enciende en el cielo.
-    expect(
-      screen.getByRole('button', { name: 'Tu semana: 1 día con algo tuyo, hoy' }),
-    ).toBeTruthy();
     fireEvent.press(casilla());
     await waitFor(() => expect(puesta()).toBe(false));
     expect(screen.queryByText('1 de 3')).toBeNull();
-    expect(screen.queryByText(/^Tu semana/)).toBeNull();
   });
 
-  it('acompañar a alguien: la cifra de la semana y la de la meta son la misma', async () => {
+  it('acompañar a alguien se cuenta por las citas, y también a mano', async () => {
     await apuntar({ titulo: 'Café', fecha: '2026-12-27', hora: '10:00', personas: ['Rosa'] });
     await poner({ clase: 'personas', cuanto: 3 });
     abrir();
     expect(await screen.findByText('1 de 3')).toBeTruthy();
     fireEvent.press(screen.getByRole('checkbox'));
     expect(await screen.findByText('2 de 3')).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: '2 encuentros en los últimos siete días' }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('button', { name: 'Tu semana: 2 días con algo tuyo, domingo y hoy' }),
-    ).toBeTruthy();
   });
 
   it('si la cita de hoy ya cuenta, no se ofrece apuntarla otra vez', async () => {
@@ -524,35 +555,37 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
     expect(alAbrirMetas).toHaveBeenLastCalledWith(id);
   });
 
-  it('si no se pueden leer las metas, no salen, y de la semana no se da una cuenta a medias', async () => {
-    await unHabito(HOY);
-    const deVerdad = sincronizacion.almacen.listar;
-    jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
-      if (tipo === TIPO_META) throw new Error('no se puede leer');
-      return deVerdad(tipo, opciones);
-    });
+  it('la reflexión de la semana se pide, y escrita se dice', async () => {
+    const { alReflexionar } = abrir();
+    const { titulo, pregunta, escrita } = es.semana.reflexion;
+    fireEvent.press(await screen.findByRole('button', { name: `${titulo}. ${pregunta}` }));
+    expect(alReflexionar).toHaveBeenLastCalledWith({ de: 'semana' });
+
+    screen.unmount();
+    await escribirEnElDiario({ cuerpo: 'Pedir ayuda a tiempo', reflexion: { de: 'semana' } });
     abrir();
-    // Lo demás de Inicio se puede usar igual.
-    expect(await screen.findByText(es.inicio.habitosDeHoy)).toBeTruthy();
-    expect(await screen.findByText('Orar temprano')).toBeTruthy();
-    // En Progreso se dice que no se ha podido leer: aquí no puede salir una cifra.
-    expect(screen.queryByText(/^Tu semana/)).toBeNull();
-    expect(screen.queryByText(es.metas.titulo)).toBeNull();
-    expect(screen.queryByText(es.metas.ponerUna.titulo)).toBeNull();
+    expect(await screen.findByText(escrita)).toBeTruthy();
   });
 
-  it('si no se pueden leer los hábitos, no se dice que hoy no toca ninguno', async () => {
-    await unHabito(HOY);
-    const deVerdad = sincronizacion.almacen.listar;
-    jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
-      if (tipo === 'habits') throw new Error('no se puede leer');
-      return deVerdad(tipo, opciones);
-    });
+  it('si no se pueden leer las metas, no salen, y de la semana no se da una cuenta a medias', async () => {
+    await unHabito('2026-12-27');
+    sinPoderLeer(TIPO_META);
     abrir();
-    expect(await screen.findByText(es.metas.invita.titulo)).toBeTruthy();
+    // Lo demás de Inicio se puede usar igual.
+    expect(await screen.findByRole('checkbox', { name: 'Orar temprano' })).toBeTruthy();
+    // En Progreso se dice que no se ha podido leer: aquí no puede salir una cifra.
+    expect(screen.queryByText('hábito marcado')).toBeNull();
+    expect(screen.queryByText(es.semana.vacia)).toBeNull();
+    expect(screen.queryByText(es.metas.invita.titulo)).toBeNull();
+  });
+
+  it('si no se pueden leer los hábitos, no se dice que lo de hoy ya está', async () => {
+    await unHabito(HOY);
+    sinPoderLeer('habits');
+    abrir();
+    expect(await screen.findByText(es.semana.reflexion.pregunta)).toBeTruthy();
     await act(async () => new Promise((ya) => setTimeout(ya, 20)));
-    expect(screen.queryByText(es.inicio.habitosDeHoy)).toBeNull();
-    expect(screen.queryByText(es.inicio.sinHabitos.titulo)).toBeNull();
+    expect(screen.queryByText(es.semana.porMarcar.yaEsta)).toBeNull();
   });
 
   it('lo hecho se lee una vez para la semana y las metas', async () => {
@@ -564,7 +597,11 @@ describe('la semana y las metas, con lo que hay de verdad', () => {
     const lecturas = listar.mock.calls.map(([tipo, opciones]) => JSON.stringify([tipo, opciones]));
     const repetidas = lecturas.filter((una, i) => lecturas.indexOf(una) !== i);
     // Los hábitos se leen para enseñarlos, y otra vez para saber de cuáles es cada marca. Los
-    // propósitos, para el día y para sus avisos.
-    expect(repetidas.sort()).toEqual(['["habits",null]', '["sermon_actions",null]']);
+    // propósitos y las oraciones, para el día y para lo suyo.
+    expect(repetidas.sort()).toEqual([
+      '["habits",null]',
+      '["prayers",null]',
+      '["sermon_actions",null]',
+    ]);
   });
 });

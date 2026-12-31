@@ -70,7 +70,8 @@
       "teachings": "Continue with what you were preparing",
       "user_reading_plans": "Continue your reading plan",
       "agenda_plans": "Continue planning your week",
-      "accompaniment_records": "Carry on with someone’s journey"
+      "accompaniment_records": "Carry on with someone’s journey",
+      "reflexion": "Continue your reflection"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -94,47 +95,16 @@
       "tarde": "Good afternoon, {{nombre}}",
       "noche": "Good evening, {{nombre}}"
     },
-    "verPreparado": "See what’s here for today",
     "verAgenda": "See calendar",
     "buscar": "Search what is yours",
     "ahora": "Now",
     "enMinutos_one": "In {{count}} minute",
     "enMinutos_other": "In {{count}} minutes",
     "aLas": "At {{hora}}",
-    "tuAgenda": "Today’s calendar",
     "yMas_one": "And {{count}} more",
     "yMas_other": "And {{count}} more",
-    "lecturaDeHoy": {
-      "titulo": "Your reading for today",
-      "verPlan": "See the plan",
-      "verPlanes": "See plans",
-      "leida": "Read"
-    },
     "esperanRespuesta_one": "{{count}} person is waiting for your answer at church",
     "esperanRespuesta_other": "{{count}} people are waiting for your answer at church",
-    "semana": {
-      "verProgreso": "Opens your progress",
-      "que": {
-        "habitos_one": "habit check-in",
-        "habitos_other": "habit check-ins",
-        "lectura_one": "day of reading",
-        "lectura_other": "days of reading",
-        "personas_one": "get-together",
-        "personas_other": "get-togethers",
-        "tareas_one": "task",
-        "tareas_other": "tasks",
-        "respondidas_one": "answered",
-        "respondidas_other": "answered",
-        "diario_one": "in your journal",
-        "diario_other": "in your journal"
-      }
-    },
-    "habitosDeHoy": "Today’s habits",
-    "verTodos": "See all",
-    "sinHabitos": {
-      "titulo": "None for today",
-      "detalle": "See the ones you have, or start one"
-    },
     "accesos": {
       "personas": "People",
       "predicaciones": "Preaching",
@@ -145,13 +115,20 @@
       "iglesia": "Church",
       "sermones": "Sermons",
       "biblioteca": "Library",
-      "miProceso": "My journey"
+      "miProceso": "My journey",
+      "titulo": "Shortcuts",
+      "verTodos": "See all",
+      "verTodosNombre": "See everything in the app",
+      "habitos": "Habits",
+      "metas": "Goals",
+      "progreso": "Progress",
+      "pulso": "Pulse",
+      "semana": "Plan my week",
+      "tareas": "Tasks",
+      "horario": "Hours"
     },
     "abrirPerfil": "Your profile",
     "personas": {
-      "titulo": "Your people",
-      "verTodas": "See all",
-      "verTodasNombre": "See all your people",
       "abrir": "Open {{nombre}}’s page",
       "seVen": {
         "hoy": {
@@ -169,11 +146,13 @@
         "hoy": "Their birthday is today",
         "manana": "Their birthday is tomorrow"
       },
-      "escribirle": "Might be a good time to write to them",
-      "quitar": "Don’t show them here",
-      "quitarNombre": "Don’t show your people on Home",
-      "quitadas": "Your people no longer show on Home. You can bring them back from People.",
-      "volverAPonerlas": "Bring them back"
+      "escribirle": "Might be a good time to write to them"
+    },
+    "tuDia": "Your day in order",
+    "frase": {
+      "manana": "A new opportunity to grow, serve and live with purpose.",
+      "tarde": "There’s still time today for what truly matters.",
+      "noche": "A good moment to give thanks and rest."
     }
   },
   "busqueda": {
@@ -181,7 +160,7 @@
     "campo": "What you want to find",
     "ejemplo": "A word or John 3:16",
     "borrar": "Clear the text",
-    "queSeBusca": "Search your calendar, your people, the sermons you prepare, your journal, your prayers, your habits, your goals, your memorial, your notes, your sermons and your plans. You can also go to a Bible passage.",
+    "queSeBusca": "Search your calendar, your people, the sermons you prepare, your journal, your prayers, your habits, your goals, your memorial, your notes, your sermons and your plans. You can also go to a Bible passage or to any part of the app.",
     "queSeBuscaEnLaBiblia": "Write a passage, like “John 3:16”, the name of a book, or a word. Your Bible notes show up too.",
     "privacidad": "The search stays on this phone. What you keep in the Ark does not show up here.",
     "pasajes": "Go to the passage",
@@ -237,7 +216,8 @@
     "soloEn": "Search only in {{donde}}",
     "enTodo": "Search everywhere",
     "nadaAqui": "Nothing here has those words. Other places do: see them in “All”.",
-    "verMas": "See more"
+    "verMas": "See more",
+    "sitios": "Go to"
   },
   "sincronizacion": {
     "apagada": "What you write is only on this phone: cloud backup is off.",
@@ -723,7 +703,6 @@
   "metas": {
     "titulo": "Your goals",
     "verTodas": "See all",
-    "verLas": "See all {{cuantas}}",
     "otra": "Another goal",
     "hoySi": "Done today: {{nombre}}",
     "breve": {
@@ -902,7 +881,7 @@
       },
       "paraQueDia": "By what day?",
       "porque": "Why do you want it?",
-      "porqueAyuda": "You’ll read it when you open it. It doesn’t show on Home.",
+      "porqueAyuda": "You’ll read it when you open the goal and in My week. It doesn’t show on Home.",
       "lecturas_one": "{{count}} reading",
       "lecturas_other": "{{count}} readings",
       "cual": {
@@ -1214,7 +1193,9 @@
     },
     "delDia": {
       "cita": "{{cita}} · {{traduccion}}",
-      "leido": "Verse of the day. {{texto}} {{cita}}."
+      "leido": "Verse of the day. {{texto}} {{cita}}.",
+      "reflexionar": "Reflect on this verse",
+      "reflexionado": "See today’s reflection"
     },
     "alCitar": {
       "PSA": "Psalm"
@@ -2074,7 +2055,8 @@
       "cuenta": "Email, password and devices",
       "exportacion": "A copy of everything of yours",
       "ayuda": "Questions and who to talk to",
-      "miProceso": "What you share with whoever walks with you"
+      "miProceso": "What you share with whoever walks with you",
+      "miInicio": "What it suggests and what you keep at hand"
     },
     "cuenta": {
       "titulo": "Your account",
@@ -2122,7 +2104,7 @@
     "descripcion": "Counted on your phone, and only you see it",
     "periodo": "How far back",
     "periodos": {
-      "semana": "7 days",
+      "semana": "My week",
       "mes": "30 days",
       "todo": "Everything"
     },
@@ -2626,7 +2608,7 @@
   },
   "compartir": {
     "titulo": "Share request",
-    "sinSitios": "To share a prayer you need to belong to a church. You can join yours from Home, under “Church”.",
+    "sinSitios": "To share a prayer you need to belong to a church. You can join yours in “Church”: it’s on Home, under “See all”.",
     "enTodas": "You’re already sharing it everywhere you belong.",
     "conQuien": "With whom",
     "con": {
@@ -2950,49 +2932,67 @@
     "cambiar": "Change my answer",
     "acompanamiento": {
       "enPaz": {
-        "reflexion": "Peace needs tending too. Today might be a good day to be thankful for it.",
-        "oracion": "Thank you for this rest. Help me not take it for granted.",
-        "accion": "Write a line about why you’re at peace today."
+        "reflexion": "This psalm goes through a dark valley too. The peace it speaks of isn’t that nothing happens: it’s not walking alone, even there. If you feel it today, you don’t need to ask how long it will last. Stay in it for a while.",
+        "oracion": "Lord, thank you for this rest. I don’t want to rush past it or take it for granted. Stay with me when the day gets harder too, and help me bring a little of this peace to the people I love.",
+        "accion": "Write a line about why you’re at peace today. It will help on a harder day.",
+        "pregunta": "What brought you this calm today?",
+        "paso": "Write down why I’m at peace today"
       },
       "agradecido": {
-        "reflexion": "What you name, you remember. Naming it makes it real.",
-        "oracion": "Thank you for what did go well today.",
-        "accion": "Tell someone you’re grateful for them."
+        "reflexion": "In this psalm someone talks to themselves so as not to forget. Good things slip away sooner than hard ones, so it helps to name them: what it was, who was there, when you noticed.",
+        "oracion": "Lord, thank you for what went well today: the big things, and the ones that hardly show. Thank you for the people who had a part in it. Don’t let me get used to what is good.",
+        "accion": "Tell someone what you’re thankful to them for. One sentence is enough.",
+        "pregunta": "What don’t you want to forget about today?",
+        "paso": "Thank someone"
       },
       "ansioso": {
-        "reflexion": "Anxiety isn’t a lack of faith. It’s a sign that something matters a lot.",
-        "oracion": "I don’t know how this will turn out. Stay with me while I wait.",
-        "accion": "Write down exactly what worries you. Sometimes it shrinks when you look at it."
+        "reflexion": "Anxiety isn’t a lack of faith. The person who wrote this was in prison and didn’t know how things would end. He doesn’t say your worry doesn’t matter: he says it can be told, in detail, instead of carried alone.",
+        "oracion": "Lord, I don’t know how this will turn out, and it’s hard to let go of it. I’m telling you what keeps going around in my head. Help me with my part today, and stay with me in what isn’t in my hands while I wait.",
+        "accion": "Write down exactly what worries you. Sometimes it shrinks when you look straight at it.",
+        "pregunta": "Of what worries you, what is in your hands today and what isn’t?",
+        "paso": "Write down what worries me"
       },
       "triste": {
-        "reflexion": "Sadness doesn’t have to be fixed today. You can just be in it.",
-        "oracion": "I’m sad and I don’t have much more to say. Stay.",
-        "accion": "Rest. Nothing else is needed."
+        "reflexion": "Sadness doesn’t have to be fixed today, or hidden in order to pray. This psalm doesn’t ask anyone to cheer up first: it speaks of a God who is close to the brokenhearted, just as they are.",
+        "oracion": "Lord, there is sadness in me and I don’t have much more to say. I don’t need an explanation right now. Stay close, and give me someone I don’t have to pretend with.",
+        "accion": "Do just one thing that takes care of you: eat something, get a little fresh air or go to bed earlier.",
+        "pregunta": "If your sadness could say just one sentence, what would it be?",
+        "paso": "Do one thing that takes care of me"
       },
       "cansado": {
-        "reflexion": "Tiredness isn’t solved with more effort.",
-        "oracion": "I’m worn out. Teach me to stop without feeling guilty.",
-        "accion": "Pick one thing you can leave until tomorrow."
+        "reflexion": "Tiredness isn’t solved with more effort. Here Jesus doesn’t ask anything new of people who can’t go on: he offers them rest. Stopping is also trusting that not everything depends on you.",
+        "oracion": "Lord, I’m out of strength. Teach me to stop without feeling guilty. I leave in your hands what I couldn’t finish today, and I ask you for real rest.",
+        "accion": "Pick just one thing you can leave until tomorrow, and leave it.",
+        "pregunta": "What are you carrying that isn’t yours to carry today?",
+        "paso": "Leave one thing until tomorrow"
       },
       "tentado": {
-        "reflexion": "Being tempted doesn’t say who you are. What you do next doesn’t decide everything either.",
-        "oracion": "Help me not be alone with this.",
-        "accion": "Change place or activity for ten minutes."
+        "reflexion": "Being tempted doesn’t say who you are. Paul reminds us here that it happens to others too, and that there is a way out. Looking for it isn’t weakness. And if it has already happened, you can turn back this very day.",
+        "oracion": "Lord, I don’t want to be left alone with this. You know what is happening to me and I don’t have to pretend. Show me the way out, and give me the courage to take it today.",
+        "accion": "Change place or activity for ten minutes. And if you can, tell someone you trust.",
+        "pregunta": "When does it tend to happen, and what comes right before?",
+        "paso": "Talk to someone I trust"
       },
       "confundido": {
-        "reflexion": "You don’t always have to decide today. Waiting is a decision too.",
-        "oracion": "I can’t see clearly. Give me patience while it clears.",
-        "accion": "Write down both options without choosing yet."
+        "reflexion": "You don’t always have to decide today. This proverb doesn’t promise you’ll see everything clearly: it invites you to trust while the way comes into view. Waiting calmly is a way of moving forward too.",
+        "oracion": "Lord, I can’t see clearly. Give me patience while it clears, and wisdom not to decide out of fear or hurry. Put someone beside me who can help me think.",
+        "accion": "Write down the options you have, side by side, without choosing any of them yet.",
+        "pregunta": "What do you already know for sure, even if it’s little?",
+        "paso": "Write down my options, without choosing yet"
       },
       "necesitoDireccion": {
-        "reflexion": "Asking for direction isn’t weakness; it’s what anyone serious does.",
-        "oracion": "Show me the next step. One is enough.",
-        "accion": "Talk to someone who’s been through something similar."
+        "reflexion": "Asking for direction isn’t weakness. The person who wrote this psalm didn’t know which way to go either, and said so. We hardly ever see the whole road; seeing the next step is usually enough.",
+        "oracion": "Lord, show me the next step. One is enough. Take away the noise that keeps me from listening, and give me humility if the answer isn’t the one I expected.",
+        "accion": "Talk to someone who has been through something similar, and ask what helped them.",
+        "pregunta": "What would that step be, even a small one?",
+        "paso": "Ask someone who has been through something similar"
       },
       "alejadoDeDios": {
-        "reflexion": "The distance you feel isn’t the distance there is. And coming back is never late or humiliating.",
-        "oracion": "It’s been a while since I talked to you. Here I am.",
-        "accion": "You don’t have to catch up all at once. Start with today."
+        "reflexion": "The son comes back with a speech prepared, and the father doesn’t let him finish it: he had already run out to embrace him. The distance you feel isn’t the distance there is. Coming back is never too late or humiliating.",
+        "oracion": "Lord, it’s been a while since I talked to you, and I don’t quite know where to start. I haven’t brought a speech. Here I am.",
+        "accion": "You don’t have to catch up all at once. Pick a moment tomorrow and tell him how things have been.",
+        "pregunta": "What’s the hardest part of coming back?",
+        "paso": "Talk with God for a while"
       }
     },
     "etiquetas": {
@@ -3000,7 +3000,8 @@
       "reflexion": "To think about",
       "oracion": "To pray",
       "accion": "Something small",
-      "memorizar": "To memorize"
+      "memorizar": "To carry with you",
+      "despues": "Before you finish"
     },
     "hablarConAlguien": "Talking to someone you trust helps more than it seems. It doesn’t have to be today, but keep it close.",
     "errores": {
@@ -3031,7 +3032,73 @@
     "mas": "More",
     "masRespuestas": "More answers",
     "soloTu": "Only you can see it. Never used for advertising.",
-    "noEsDiagnostico": "Your church can’t see it, and it isn’t a diagnosis."
+    "noEsDiagnostico": "Your church can’t see it, and it isn’t a diagnosis.",
+    "hablar": "Talk to someone",
+    "tarjeta": {
+      "linea": "Tap whatever comes closest, and we’ll go on from there.",
+      "seguir": "Pick up where you left off, no hurry",
+      "cerrado": "You’ve taken this time. You can come back"
+    },
+    "recorrido": {
+      "cual": "Part {{cual}} of {{de}}",
+      "seguir": "Continue",
+      "todoJunto": "See it all together",
+      "buscando": "Looking for the passage…",
+      "sinTexto": "We don’t have the text here right now. You can open it in the Bible, or go on without it.",
+      "enLaBiblia": "Read it in the Bible",
+      "paraQuedarse": "Something to sit with",
+      "enElDiario": "Write it in my journal",
+      "escribirlo": "Write it now",
+      "apuntarlo": "Add it to my agenda",
+      "siNoSale": "That’s enough. And if it doesn’t happen today, that’s fine.",
+      "paraLlevar": "A few short words, to come back to when you need them."
+    },
+    "orar": {
+      "quietud": {
+        "titulo": "A quiet moment",
+        "texto": "Loosen your shoulders and breathe slowly. You don’t have to say anything yet."
+      },
+      "propias": {
+        "titulo": "Now, in your own way",
+        "texto": "Tell him what you’re carrying, in your own words. Or stay silent: that’s prayer too."
+      },
+      "amen": "Amen",
+      "ahoraNo": "Not now"
+    },
+    "ahora": {
+      "pregunta": "How are you now?",
+      "cual": "Whichever comes closest, or none",
+      "opciones": {
+        "mejor": "A little better",
+        "igual": "About the same",
+        "pesa": "It weighs on me",
+        "sinDecir": "If you want to say"
+      },
+      "respuesta": {
+        "mejor": {
+          "titulo": "That’s good",
+          "texto": "Stay with this for a moment. If you feel like giving thanks, do it in your own words."
+        },
+        "igual": {
+          "titulo": "That’s all right",
+          "texto": "Not everything changes in a few minutes, and it doesn’t mean it was for nothing. What you’ve read is still here whenever you want to come back."
+        },
+        "pesa": {
+          "titulo": "You don’t have to carry it alone",
+          "texto": "That it still weighs on you says nothing bad about you or your faith. Right now, more than reading on, it helps to have someone listen."
+        }
+      },
+      "miProceso": "Tell the person who walks with me",
+      "saltar": "I’d rather not say",
+      "terminar": "Finish"
+    },
+    "todo": {
+      "sinDecir": "Everything for today, to go to whatever you want.",
+      "mejor": "You’ve taken this time. It’s all still here, in case you want to come back to something.",
+      "igual": "It’s all still here. Go back to whatever helps, or let it rest.",
+      "pesa": "You don’t have to carry it alone. The rest can wait.",
+      "oracion": "A few words, and then your own"
+    }
   },
   "archivos": {
     "titulo": "Photos and files",
@@ -3963,7 +4030,8 @@
       "acompanamiento_nota": "Protected note",
       "acompanamiento_vinculo": "What you share with someone",
       "acompanamiento_atencion": "Someone to look after more",
-      "acompanamiento_mio": "My journey"
+      "acompanamiento_mio": "My journey",
+      "agenda_inicio": "My Home"
     },
     "campos": {
       "entry_type": "Type",
@@ -4068,7 +4136,9 @@
       "propuestos": "What you’ve suggested",
       "avances": "What you’ve shared",
       "despedida": "What you tell them at the end",
-      "miNombre": "The name they see you by"
+      "miNombre": "The name they see you by",
+      "experiencia": "What Home helps you with",
+      "despues": "How you were afterwards"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -4256,7 +4326,7 @@
       },
       "crearIglesia": {
         "pregunta": "How do I create my church?",
-        "respuesta": "Open Church from Home and tap “Create my church’s space”. Its name is enough. You’ll get a code: share it with your people, and whoever types it will ask to join. In “Organize” you answer whoever arrives, open groups, announce events, post sermons and give roles to those who help you."
+        "respuesta": "On Home, tap “See all” and open Church. There you’ll find “Create my church’s space”: its name is enough. You’ll get a code: share it with your people, and whoever types it will ask to join. In “Organize” you answer whoever arrives, open groups, announce events, post sermons and give roles to those who help you."
       },
       "quienLidera": {
         "pregunta": "What does a leader see?",
@@ -7227,5 +7297,588 @@
       "otra": "It’s someone else",
       "terminarDetalle": "They’ll stop seeing what you show, and you’ll stop seeing what they share"
     }
+  },
+  "miInicio": {
+    "experiencias": {
+      "espiritual": {
+        "nombre": "My spiritual life",
+        "breve": "Strengthen your relationship with God",
+        "paraQuien": "To strengthen your relationship with God and build good habits."
+      },
+      "discipulado": {
+        "nombre": "My growth and discipleship",
+        "breve": "Grow, and walk with others",
+        "paraQuien": "For those who are growing and walking alongside other people."
+      },
+      "liderazgo": {
+        "nombre": "My life as a leader",
+        "breve": "Serve, and organize your ministry",
+        "paraQuien": "For leaders, mentors and pastors who organize what their ministry involves."
+      }
+    },
+    "titulo": "My Home",
+    "descripcion": "Let it walk with you your way. Saved as you tap.",
+    "pregunta": {
+      "titulo": "What would you like help with?",
+      "detalle": "Home is arranged around what you choose. You can change it anytime in your Profile, under “My Home”.",
+      "dejarlo": "Leave it as it is"
+    },
+    "experiencia": {
+      "titulo": "How it walks with you",
+      "elige": "Choose the one closest to what you’re living today",
+      "propuesta": "You haven’t chosen yet. Based on what you use, right now it’s “{{nombre}}”.",
+      "nada": "It’s the same app, and nothing is hidden: what changes is what you see first."
+    },
+    "camino": {
+      "titulo": "Your path today",
+      "descripcion": "What you want to find on it. Each day it’s three steps at most.",
+      "alMenosUno": "Keep at least one: it’s where your path begins."
+    },
+    "pasos": {
+      "lee": {
+        "nombre": "Read",
+        "detalle": "Your reading plan or the passage of the day"
+      },
+      "ora": {
+        "nombre": "Pray",
+        "detalle": "A guided moment, different each day"
+      },
+      "atiende": {
+        "nombre": "Care",
+        "detalle": "Whoever you’re meeting today, or what matters most"
+      },
+      "reflexiona": {
+        "nombre": "Reflect",
+        "detalle": "Bring what you read into your life"
+      }
+    },
+    "ritmo": {
+      "titulo": "How unhurried",
+      "breve": {
+        "nombre": "Brief",
+        "detalle": "For full days: just enough to begin with God."
+      },
+      "normal": {
+        "nombre": "Regular",
+        "detalle": "A quiet while that fits almost any day."
+      },
+      "conCalma": {
+        "nombre": "Unhurried",
+        "detalle": "To stay longer, above all in prayer."
+      }
+    },
+    "accesos": {
+      "titulo": "Your shortcuts",
+      "descripcion": "Up to four, at the bottom of Home. The rest is still under “See all”.",
+      "llenos": "You already have four. Remove one to add another.",
+      "alMenosUno": "Keep at least one.",
+      "volver": "Go back to the suggested ones"
+    },
+    "personas": {
+      "nombre": "Your people on Home",
+      "detalle": "Who you’re meeting and whose birthday it is. Only on this phone."
+    },
+    "privado": "What you choose here goes encrypted to your other phones. Only you see it."
+  },
+  "explorar": {
+    "titulo": "Explore",
+    "descripcion": "Everything you have here, and what it’s for",
+    "buscar": {
+      "nombre": "Search",
+      "donde": "Something of yours, or a part of the app"
+    },
+    "miInicio": "Choose what it suggests and what you keep at hand",
+    "categorias": {
+      "fe": {
+        "titulo": "My faith",
+        "detalle": "Your time alone with God"
+      },
+      "crecimiento": {
+        "titulo": "My growth",
+        "detalle": "What you live, what you learn and what you nurture"
+      },
+      "liderazgo": {
+        "titulo": "My leadership",
+        "detalle": "To care for others and prepare what you bring them"
+      },
+      "comunidad": {
+        "titulo": "My community",
+        "detalle": "The church you walk with"
+      },
+      "organizacion": {
+        "titulo": "My planning",
+        "detalle": "So there is time for what matters"
+      }
+    },
+    "paraQue": {
+      "biblia": "Read it, highlight it and note what you discover",
+      "oracion": "Who and what you pray for, and what has been answered",
+      "planes": "Read the Bible a little each day, at your pace",
+      "pulso": "Say how your heart is, and find company",
+      "memorial": "What God has done in your life, so you remember it",
+      "ia": "An AI that helps you study the Bible",
+      "diario": "A private place to write what you live",
+      "habitos": "The small things you want to do often",
+      "metas": "What you want to nurture, and how it’s going",
+      "progreso": "A calm look at what you’ve been nurturing",
+      "biblioteca": "What you’ve written, gathered by topic",
+      "miProceso": "What you share with whoever walks with you",
+      "personas": "Those you walk alongside, and where they are on their journey",
+      "predicaciones": "From the passage to the pulpit, step by step",
+      "iglesia": "Your groups, the events and the requests you share",
+      "sermones": "Note what you hear and put it into practice",
+      "agenda": "Your appointments, your meetings and what each day brings",
+      "semana": "Decide calmly what comes first",
+      "tareas": "What you have to do, with or without a date",
+      "horario": "The hours you count on, and when you rest"
+    },
+    "tambien": {
+      "biblia": "word scripture verses books favorites highlights",
+      "oracion": "pray requests ask",
+      "planes": "plan reading read",
+      "pulso": "heart mood feel emotions",
+      "memorial": "memories testimonies gratitude",
+      "ia": "artificial intelligence assistant ask",
+      "diario": "write reflections learnings ark",
+      "habitos": "routine discipline",
+      "metas": "objectives purposes",
+      "progreso": "stats growth summary",
+      "biblioteca": "topics",
+      "miProceso": "discipleship mentor",
+      "personas": "disciples discipleship mentoring contacts",
+      "predicaciones": "preaching message outline pulpit",
+      "iglesia": "groups events ministries pastor",
+      "sermones": "notes message",
+      "agenda": "schedule appointments meetings",
+      "semana": "organize planning",
+      "tareas": "pending to do",
+      "horario": "schedule rest availability"
+    }
+  },
+  "reflexion": {
+    "paso": "Step {{numero}} of {{total}}",
+    "privacidad": "It’s saved in your journal, encrypted on this phone. Only you can read it.",
+    "seguir": {
+      "guardando": "Save and continue",
+      "enBlanco": "Continue without writing",
+      "sinMas": "Continue"
+    },
+    "pasaje": {
+      "pantalla": "Reflect",
+      "titulo": "Reflection on {{cita}}",
+      "opcionales": "Answer the ones you like. One is enough.",
+      "preguntas": {
+        "ensena": "What does it teach me?",
+        "aprende": "What can I learn?",
+        "aplica": "How do I live it today?"
+      },
+      "pistas": {
+        "ensena": "What it says about God, or about people",
+        "aprende": "Something you hadn’t noticed, or want to remember",
+        "aplica": "One small step, for today"
+      },
+      "lasOtras": "See the other two questions",
+      "entero": "Read all of it",
+      "recoger": "Show less",
+      "yaEscrita": "This is what you’ve already written about this passage.",
+      "abrirEnElDiario": "Open in the journal"
+    },
+    "semana": {
+      "pantalla": "Your reflection",
+      "pregunta": "What have you learned these past few days?",
+      "pista": "A moment, a conversation, something you read, something that has changed in you…",
+      "fechas": "{{desde}} to {{hasta}}",
+      "titulo": "My week, {{desde}} to {{hasta}}"
+    },
+    "titulo": "Reflection"
+  },
+  "semana": {
+    "titulo": "Your week",
+    "verDetalle": "See details",
+    "verDetalleNombre": "See the details of your week",
+    "que": {
+      "habitos_one": "habit check-in",
+      "habitos_other": "habit check-ins",
+      "lectura_one": "day of reading",
+      "lectura_other": "days of reading",
+      "personas_one": "get-together",
+      "personas_other": "get-togethers",
+      "tareas_one": "task done",
+      "tareas_other": "tasks done",
+      "respondidas_one": "answered prayer",
+      "respondidas_other": "answered prayers",
+      "diario_one": "time in your journal",
+      "diario_other": "times in your journal"
+    },
+    "vacia": "Here you’ll see how what you care for grows: what you read, who you spend time with, what you’re learning.",
+    "elegirQueCuidar": "Choose something to care for",
+    "porMarcar": {
+      "titulo": "To check off today",
+      "mas_one": "See {{count}} more",
+      "mas_other": "See {{count}} more",
+      "yaEsta": "Today’s are done."
+    },
+    "reflexion": {
+      "titulo": "Your reflection for the week",
+      "pregunta": "What have you learned these days?",
+      "detalle": "You can look back at how it’s going and write a reflection.",
+      "escrita": "You’ve already written it",
+      "volver": "You can come back to it whenever you like.",
+      "escribir": "Write my reflection",
+      "cambiar": "Keep writing",
+      "paraQue": "A few lines are enough. Writing it down helps it stay with you."
+    },
+    "verMiSemana": "See my week",
+    "vivido": {
+      "titulo": "What you’ve lived",
+      "frase": "These days you {{lista}}.",
+      "partes": {
+        "lectura_one": "opened the Bible one day",
+        "lectura_other": "opened the Bible {{count}} days",
+        "personas_one": "spent time with someone",
+        "personas_other": "spent time with someone {{count}} times",
+        "habitos_one": "took care of your habits one day",
+        "habitos_other": "took care of your habits {{count}} days",
+        "diario_one": "wrote in your journal",
+        "diario_other": "wrote in your journal {{count}} times",
+        "respondidas_one": "saw a prayer answered",
+        "respondidas_other": "saw {{count}} prayers answered",
+        "planes_one": "finished a reading plan",
+        "planes_other": "finished {{count}} reading plans",
+        "sermones_one": "took notes on a sermon",
+        "sermones_other": "took notes on {{count}} sermons",
+        "tareas_one": "finished a task",
+        "tareas_other": "finished {{count}} tasks",
+        "memoriales_one": "saved a memory",
+        "memoriales_other": "saved {{count}} memories",
+        "metas_one": "took a step in your goals",
+        "metas_other": "took steps in your goals on {{count}} days"
+      }
+    },
+    "cultivas": {
+      "titulo": "What you’re growing"
+    },
+    "aprendido": {
+      "titulo": "What you’ve learned",
+      "sobre": "On {{cita}}",
+      "mas_one": "See {{count}} more",
+      "mas_other": "See {{count}} more"
+    },
+    "crece": {
+      "titulo": "What’s growing",
+      "mas": {
+        "lectura": "You’re reading the Bible more often",
+        "habitos": "You’re caring for your habits on more days",
+        "personas": "You get together with someone more often",
+        "diario": "You’re writing more often"
+      },
+      "vuelve": {
+        "lectura": "You’ve come back to the Bible",
+        "habitos": "You’ve come back to your habits",
+        "personas": "You’ve spent time with someone again",
+        "diario": "You’ve come back to your journal"
+      },
+      "sigue": {
+        "lectura": "You keep reading the Bible",
+        "habitos": "You keep caring for your habits",
+        "personas": "You’re staying close to people",
+        "diario": "You keep writing in your journal"
+      },
+      "detalle": {
+        "mas_one": "{{count}} day; in the seven before, {{antes}}",
+        "mas_other": "{{count}} days; in the seven before, {{antes}}",
+        "vuelve": "Coming back is growing too.",
+        "sigue_one": "{{count}} day, the same as in the seven before",
+        "sigue_other": "{{count}} days, the same as in the seven before"
+      }
+    },
+    "paso": {
+      "titulo": "Your next step",
+      "unoMas": {
+        "dias": "One more day and you’ll reach the {{cuanto}} you wanted",
+        "encuentros": "One more get-together and you’ll reach the {{cuanto}} you wanted",
+        "veces": "One more time and you’ll reach the {{cuanto}} you wanted",
+        "lecturas": "One more reading and you’ll finish the plan",
+        "pasos": "One more step and it’s ready"
+      },
+      "lectura": "Go on with {{cita}}",
+      "persona": {
+        "seVen": "Your time with {{nombre}}",
+        "cumple": "Wish {{nombre}} a happy birthday",
+        "escribirle": "Write to {{nombre}}"
+      },
+      "elegir": {
+        "titulo": "One small step for these days",
+        "detalle": "Something that helps you live what you’ve learned"
+      },
+      "ir": {
+        "unoMas": "See my goal",
+        "lectura": "Read now",
+        "persona": "Open their page",
+        "empezar": "See my goal",
+        "ponerMeta": "Set a goal"
+      },
+      "apuntar": "Add a step to my calendar"
+    }
+  },
+  "camino": {
+    "titulo": "Your path today",
+    "llegando": "Getting your path ready",
+    "frase": {
+      "minutos_one": "Take {{count}} minute to be with God.",
+      "minutos_other": "Take {{count}} minutes to be with God.",
+      "sinMinutos": "Tend to your inner life: take a moment today for your relationship with God.",
+      "soloAtender": "Someone, or something, is waiting for you today. You can start by praying about it.",
+      "empezado": "You can pick up where you left off, or stop here for today.",
+      "acabado": "You’ve walked it. May it stay with you for the rest of the day.",
+      "suficiente": "That’s enough for today. What you left is still here if you feel like it.",
+      "vacio": "Nothing is set for today. You can add some time to read, pray or reflect."
+    },
+    "cuantos_one": "{{count}} step",
+    "cuantos_other": "{{count}} steps",
+    "comenzar": "Start my path",
+    "seguir": "Continue my path",
+    "personalizar": "Customize",
+    "personalizarNombre": "Customize your path",
+    "hecho": "Done",
+    "aMedias_one": "You have {{count}} unfinished draft",
+    "aMedias_other": "You have {{count}} unfinished drafts",
+    "pasos": {
+      "lee": "Read",
+      "ora": "Pray",
+      "reflexiona": "Reflect",
+      "acompana": "Walk with someone",
+      "atiende": "Give your attention"
+    },
+    "detalle": {
+      "sigueEn": "Continue in {{capitulo}}",
+      "estePasaje": "Write what this passage means for your day",
+      "unPasaje": "Write what {{cita}} means for your day",
+      "con": "You’re seeing {{nombre}} today",
+      "conAlguien": "You’re seeing someone today"
+    },
+    "recorrido": {
+      "paso": "Step {{numero}} of {{total}}",
+      "saltar": "Skip this step",
+      "seguir": "Continue",
+      "volver": "Go back",
+      "yaLoLei": "I’ve read it",
+      "yaLaLei": "I’ve read it",
+      "leida": "You’ve already done today’s reading.",
+      "abrirLectura": "Open the reading",
+      "enLaBiblia": "Open it in the Bible",
+      "yaEsta": "It’s done",
+      "abrir": "Open it",
+      "suFicha": "See their page"
+    },
+    "acompana": {
+      "titulo": "You’re seeing {{nombre}} today",
+      "ora": "Before you meet, pray for {{nombre}}: for what they are living through, and that you may listen well."
+    },
+    "atiende": {
+      "tarea": "Ask for clarity to do it, and for the courage to begin.",
+      "conOtros": "Pray for those who will be there, and that you may be truly present.",
+      "ensenar": "Pray for those who will listen, and for the one who will speak.",
+      "otro": "Pray for this time before it comes."
+    },
+    "peticiones": {
+      "titulo": "Would you like to pray for this too?",
+      "detalle": "It’s in your prayer list."
+    },
+    "final": {
+      "acabado": "This was your path today",
+      "suficiente": "That’s enough for today",
+      "llevate": "What will you take with you? One thing is enough.",
+      "siguiente": "Next in your day",
+      "queda": "Go on with “{{paso}}”",
+      "inicio": "Back to Home"
+    },
+    "oracion": {
+      "agradecer": {
+        "detalle": "Take a moment to give thanks",
+        "pausa": {
+          "titulo": "Before asking for anything",
+          "texto": "Breathe slowly. For a moment there is nothing to solve."
+        },
+        "mira": {
+          "titulo": "Look back",
+          "texto": "Go over the last few hours. What was good, even if it was small?"
+        },
+        "habla": {
+          "titulo": "Give thanks to God",
+          "texto": "Name three things in your own words. A meal, a person, a bit of rest."
+        },
+        "quedate": {
+          "titulo": "Stay with one",
+          "texto": "The one that touched you most. Go back to it slowly."
+        },
+        "sigue": {
+          "titulo": "Take it with you",
+          "texto": "If someone is behind any of this, you can tell them today."
+        }
+      },
+      "pedirPorLosTuyos": {
+        "detalle": "Pray for your loved ones",
+        "pausa": {
+          "titulo": "Be quiet for a moment",
+          "texto": "Let the names of your loved ones come to you."
+        },
+        "mira": {
+          "titulo": "Think of each one",
+          "texto": "Who needs rest, encouragement or company today?"
+        },
+        "habla": {
+          "titulo": "Pray for them by name",
+          "texto": "Talk to God about what worries them, what they hope for and what you are thankful for in their lives."
+        },
+        "quedate": {
+          "titulo": "Pause on one person",
+          "texto": "The one who worries you most, or the one you haven’t named in a while."
+        },
+        "sigue": {
+          "titulo": "Reach out to someone",
+          "texto": "A message, a call or a visit is also a way to care."
+        }
+      },
+      "escuchar": {
+        "detalle": "Stay a moment in silence",
+        "pausa": {
+          "titulo": "Turn down the noise",
+          "texto": "Leave the phone still and breathe. There is no need to say anything."
+        },
+        "mira": {
+          "titulo": "Return to a phrase",
+          "texto": "One from the Bible, from today or another day. Repeat it slowly."
+        },
+        "habla": {
+          "titulo": "Be silent before God",
+          "texto": "A while without asking for anything. If you get distracted, come back without scolding yourself."
+        },
+        "quedate": {
+          "titulo": "What has stayed with you?",
+          "texto": "Maybe an idea, maybe a person, maybe nothing in particular. Any of the three is fine."
+        },
+        "sigue": {
+          "titulo": "Go on calmly",
+          "texto": "If something seems important, look at it in the light of the Bible and talk it over with someone you trust."
+        }
+      },
+      "interceder": {
+        "detalle": "Pray for those who are struggling",
+        "pausa": {
+          "titulo": "Widen your gaze",
+          "texto": "For a moment, step out of your own concerns."
+        },
+        "mira": {
+          "titulo": "Who is having a hard time?",
+          "texto": "Someone who is ill, a family in mourning, a country at war."
+        },
+        "habla": {
+          "titulo": "Pray for those who suffer",
+          "texto": "Bring them before God, even if you don’t know all their names."
+        },
+        "quedate": {
+          "titulo": "Pray for your city",
+          "texto": "For your church, for those who govern, for those who care for others."
+        },
+        "sigue": {
+          "titulo": "Is there something you can do?",
+          "texto": "Sometimes prayer ends in a small gesture. If one comes to mind, write it down."
+        }
+      },
+      "soltar": {
+        "detalle": "Tell God what weighs on you",
+        "pausa": {
+          "titulo": "Relax your shoulders",
+          "texto": "Breathe in, and let the air out slowly."
+        },
+        "mira": {
+          "titulo": "Name what weighs on you",
+          "texto": "What you’ve been turning over for days. Naming it is enough."
+        },
+        "habla": {
+          "titulo": "Place it in God’s hands",
+          "texto": "Tell him what worries you and what doesn’t depend on you. In your own words, however they come."
+        },
+        "quedate": {
+          "titulo": "Let it rest",
+          "texto": "Not everything has to be settled now."
+        },
+        "sigue": {
+          "titulo": "Return to today",
+          "texto": "What is the next step that is in your hands? One is enough."
+        }
+      },
+      "perdonar": {
+        "detalle": "A moment to forgive and ask forgiveness",
+        "pausa": {
+          "titulo": "Start slowly",
+          "texto": "Forgiving takes time. Today can be just one step."
+        },
+        "mira": {
+          "titulo": "What comes to mind?",
+          "texto": "Maybe someone who hurt you. Maybe someone you hurt."
+        },
+        "habla": {
+          "titulo": "Ask forgiveness, and help to forgive",
+          "texto": "Talk to God about what you did and what was done to you, without pretending that all is well."
+        },
+        "quedate": {
+          "titulo": "No hurry",
+          "texto": "Forgiving is not saying it didn’t matter, nor going back to where you get hurt."
+        },
+        "sigue": {
+          "titulo": "One step, if there is one",
+          "texto": "Maybe a conversation, maybe waiting. If it is something serious, tell someone you trust."
+        }
+      },
+      "alabar": {
+        "detalle": "Praise God for who he is",
+        "pausa": {
+          "titulo": "Lift your eyes",
+          "texto": "Look for something beautiful nearby: the light, a voice, a tree."
+        },
+        "mira": {
+          "titulo": "Remember who God is",
+          "texto": "His patience, his faithfulness, his tenderness. What do you admire most?"
+        },
+        "habla": {
+          "titulo": "Tell God",
+          "texto": "In your own words, or with a song you know."
+        },
+        "quedate": {
+          "titulo": "Stay a little",
+          "texto": "Without asking for anything. Just being there."
+        },
+        "sigue": {
+          "titulo": "Let it go with you",
+          "texto": "You can come back to that song, or that idea, throughout the day."
+        }
+      },
+      "comoEstas": {
+        "detalle": "Tell God how you are",
+        "pausa": {
+          "titulo": "Start as you are",
+          "texto": "Nothing has to be fixed before talking to God."
+        },
+        "mira": {
+          "titulo": "Give it a name",
+          "texto": "What do you notice most inside today?"
+        },
+        "habla": {
+          "titulo": "Tell God about it",
+          "texto": "In your own words, or with these:"
+        },
+        "quedate": {
+          "titulo": "Stay a little longer",
+          "texto": "You can also be silent. That is prayer too."
+        },
+        "sigue": {
+          "titulo": "Share it with someone",
+          "texto": "Telling a person you trust how you are does you good, on a good day and on a hard one."
+        }
+      }
+    },
+    "paraTuMeta": "For your goal: {{nombre}}"
   }
 }

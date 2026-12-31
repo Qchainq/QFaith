@@ -82,12 +82,13 @@ const apuntarDesdeInicio = async (frase: string): Promise<void> => {
 describe('en Inicio', () => {
   it('se apunta con «+» y, al guardar, se vuelve y ya está en el día', async () => {
     // Sin nada apuntado no se habla de la agenda, que tiene su pestaña.
-    expect(screen.queryByText(inicio.tuAgenda)).toBeNull();
+    expect(screen.queryByText(inicio.tuDia)).toBeNull();
 
     await apuntarDesdeInicio('Café con Julián hoy a las 10:30 de la mañana');
-    expect(await screen.findByText(inicio.tuAgenda)).toBeTruthy();
-    const destacado = await screen.findByRole('button', { name: 'Café con Julián' });
-    expect(destacado.props.accessibilityHint).toMatch(/^En 30 minutos/);
+    expect(await screen.findByText(inicio.tuDia)).toBeTruthy();
+    expect(
+      await screen.findByRole('button', { name: /^Café con Julián\. En 30 minutos/ }),
+    ).toBeTruthy();
     // La pregunta del día sigue ahí.
     expect(screen.getByText(pulso.pregunta)).toBeTruthy();
     await pulsar(inicio.verAgenda);
@@ -136,6 +137,8 @@ describe('desde la agenda', () => {
       await pulsar(`${sermones.acciones.campoFecha} ${es.agenda.cuando.hoy}`);
       await pulsar(comun.guardar);
       await screen.findByText('Llamar a mi hermano');
+      // Primero a Explorar, por donde se entró.
+      await pulsar(comun.volver);
       await pulsar(comun.volver);
       await enInicio();
     },

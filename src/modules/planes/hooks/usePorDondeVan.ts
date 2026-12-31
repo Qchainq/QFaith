@@ -1,6 +1,6 @@
 // Por qué capítulo se va de cada plan en marcha. Para la lista y para Inicio, que no abren los
 // días de un plan: aquí se abre uno de cada, el de ahora, y no los trescientos de un año.
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -13,15 +13,19 @@ import { clavesConsulta, useBuscarDia } from './usePlanes';
 
 const NADA: readonly string[] = [];
 
-/**
- * Por la clave de la lectura (`claveDeDia`). La que no está se abre en el plan: no es solo abrir
- * la Biblia, o ya no queda ningún capítulo.
- *
- * Mientras no se sabe qué hay marcado se da por empezar: peor sería no poder abrir nada.
- */
-export function usePorDondeVan(
-  planes: readonly PlanConRecorrido[] | undefined,
-): ReadonlyMap<string, PorDondeVa> {
+export interface PorDondeVan {
+  /**
+   * Por la clave de la lectura (`claveDeDia`). La que no está se abre en el plan: no es solo abrir
+   * la Biblia, o ya no queda ningún capítulo.
+   *
+   * Mientras no se sabe qué hay marcado se da por empezar: peor sería no poder abrir nada.
+   */
+  readonly porDondeVan: ReadonlyMap<string, PorDondeVa>;
+  /** Todavía no se ha mirado qué hay marcado. */
+  readonly porSaber: boolean;
+}
+
+export function usePorDondeVan(planes: readonly PlanConRecorrido[] | undefined): PorDondeVan {
   const { usuarioId } = useSincronizacion();
   const { buscar } = useBuscarDia();
 
@@ -34,7 +38,7 @@ export function usePorDondeVan(
     [planes],
   );
   const claves = lecturas.map(({ clave }) => clave);
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: clavesConsulta.deAhora(usuarioId, claves),
     queryFn: async () =>
       new Map(
@@ -43,9 +47,11 @@ export function usePorDondeVan(
         ),
       ),
     enabled: claves.length > 0,
+    // Al terminar una lectura toca otra: mientras se mira, no es como no saber nada.
+    placeholderData: keepPreviousData,
   });
 
-  return useMemo(
+  const porDondeVan = useMemo(
     () =>
       new Map(
         lecturas.flatMap(({ clave, dia }) => {
@@ -56,4 +62,5 @@ export function usePorDondeVan(
       ),
     [lecturas, data],
   );
+  return { porDondeVan, porSaber: claves.length > 0 && isPending };
 }

@@ -1,4 +1,5 @@
 // Lo que se respondió, en grande y de su color.
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +18,8 @@ export interface PropsCabeceraDelAnimo {
   /** Ya traducidos por quien llama. */
   readonly titulo: string;
   readonly fecha?: string;
+  /** Debajo, de lado a lado: por qué parte se va. */
+  readonly bajo?: ReactNode;
 }
 
 export function CabeceraDelAnimo(props: PropsCabeceraDelAnimo) {
@@ -27,7 +30,7 @@ export function CabeceraDelAnimo(props: PropsCabeceraDelAnimo) {
   );
 }
 
-function Dentro({ estado, titulo, fecha }: PropsCabeceraDelAnimo) {
+function Dentro({ estado, titulo, fecha, bajo }: PropsCabeceraDelAnimo) {
   const { colores, escena, espaciado, radios, tono } = useTema();
   const { lateral } = useHuecos();
   const { top } = useSafeAreaInsets();
@@ -69,6 +72,7 @@ function Dentro({ estado, titulo, fecha }: PropsCabeceraDelAnimo) {
           </Texto>
         )}
       </View>
+      {bajo === undefined ? null : <View style={{ alignSelf: 'stretch' }}>{bajo}</View>}
     </View>
   );
 }
