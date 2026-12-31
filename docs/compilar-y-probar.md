@@ -47,6 +47,8 @@ En el panel de Supabase, y en este orden:
    [cambiar el correo](../supabase/README.md#cambiar-el-correo-desde-el-perfil). Puedes
    dejarlo para después, pero hasta entonces las dos últimas cosas no funcionan, y al crear
    una cuenta llega un enlace en vez de un código.
+   Si el panel no te deja editar las plantillas, antes hace falta un
+   [servicio de correo propio](../supabase/README.md#correo-para-confirmar-una-cuenta-nueva).
 4. **Pon la Biblia y los planes de lectura.** La aplicación no los trae dentro, y sin ellos esas
    dos pantallas salen vacías. Son unos minutos: primero [la Biblia](poner-la-biblia.md) y
    después [los planes](poner-los-planes.md).

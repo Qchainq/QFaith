@@ -102,6 +102,11 @@ el correo es de quien crea la cuenta. La aplicación también pide un **código*
    [«Olvidé mi contraseña»](#correo-de-olvidé-mi-contraseña). Sin el primero, a nadie de
    fuera del proyecto le llega el código y no puede entrar.
 
+**Si el panel no deja editar la plantilla,** primero va el servicio de correo propio. En los
+proyectos gratuitos creados desde el 3 de junio de 2026, Supabase no permite cambiar ninguna
+plantilla mientras se use su correo de fábrica. Con uno propio en *SMTP Settings*, o con un
+plan de pago, se desbloquean las tres.
+
 Mientras no esté pegada llega el correo de fábrica, con un enlace que puede acabar en una
 página que no existe. El correo queda confirmado igual: se vuelve a la aplicación y se toca
 «Ya lo he confirmado».
