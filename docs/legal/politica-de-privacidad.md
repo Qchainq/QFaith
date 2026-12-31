@@ -39,6 +39,7 @@ De todo esto, a nuestro servidor solo le llega un bloque cifrado que no podemos 
   avisa
 - tu agenda, con su día y su hora, y cómo organizas tu tiempo
 - tus reuniones, las personas que apuntas y tus predicaciones
+- lo que apuntas de alguien a quien acompañas, y tu propio proceso si alguien te acompaña a ti
 - tus fotos, notas de voz y archivos, con su nombre
 
 La llave se guarda en el almacén seguro de tu teléfono. En el servidor hay una copia cerrada
@@ -67,6 +68,9 @@ Esto viaja por una conexión cifrada, pero en el servidor queda de forma que pod
   conectaron por última vez.
 - Si entras en una iglesia: cuál es, con qué nombre te ven allí, tu papel, tus grupos, quién te
   acompaña, a qué eventos te apuntas y a cuáles fuiste, si quien los organiza lo marca.
+- Si participas con otra persona en un acompañamiento: con quién, desde cuándo y cuándo cambió lo
+  que se enseñan. No lo que dice. Si invitas a alguien, también el nombre que pusiste, hasta que
+  lo acepte o caduque.
 - Si lees la Biblia con un grupo: en qué lectura participas y, solo si eliges compartirlo, qué has
   leído y qué día.
 - De quién has dejado de recibir oraciones y pensamientos, cuáles has quitado de tu lista, y si te hemos quitado
@@ -172,10 +176,37 @@ También es opcional: nadie participa hasta que lo elige.
 
 Al salir de la lectura, del grupo o de la iglesia se borra lo que habías compartido ahí.
 
+### Cuando alguien te acompaña, o acompañas a alguien
+
+Quien acompaña puede apuntar cómo va el proceso de otra persona. Esos apuntes van cifrados y solo
+los ve quien los escribe.
+
+Si las dos personas quieren, participan las dos, cada una desde su aplicación. Nadie participa sin
+haberlo aceptado.
+
+- **Quien es acompañado ve** los objetivos que se le proponen, y la etapa, la próxima cita y lo que
+  se le encargó solo si la otra persona lo enseña.
+- **Quien acompaña ve** lo que contestas, lo que propones, lo que dices que ya hiciste y los avances
+  que decidas contarle. Los demás se quedan para ti.
+- Cada parte lo recibe en una copia cifrada para ella. Nosotros sabemos que existe y cuándo cambia,
+  pero no lo que dice.
+
+Puedes hacer una pausa, dejar de compartir o terminar cuando quieras. Al terminar, las dos copias se
+borran del servidor. Si quien acompaña da por terminado el proceso, la participación acaba sola 30
+días después de que tu aplicación lo vea. Lo que la otra persona ya haya leído o apuntado no lo
+podemos deshacer.
+
+### Lo que otras personas apuntan de ti
+
+Quien usa la aplicación puede apuntar algo de ti, como en una libreta. Va cifrado: no sabemos si
+existe ni qué dice, y por eso no podemos enseñártelo, corregirlo ni borrarlo. Pídeselo a esa persona.
+[Qué obligaciones tiene quien apunta datos de otra persona, y sobre todo un líder o una iglesia, lo
+decide el profesional.]
+
 ### Si alguien avisa de un abuso
 
 Recibimos quién avisa, de quién o de qué iglesia, de qué se avisa, por dónde se compartió, el motivo
-y la fecha. No recibimos lo que dice una oración ni un pensamiento. Sí podemos leer lo que no va
+y la fecha. No recibimos lo que dice una oración, un pensamiento ni un acompañamiento. Sí podemos leer lo que no va
 cifrado: el título de una lectura en grupo y lo que publica una iglesia.
 
 ## 7. Con quién más se comparten datos
@@ -185,7 +216,7 @@ aplicación funcione:
 
 | Quién | Para qué | Qué recibe |
 | --- | --- | --- |
-| Supabase | Guarda las cuentas, los datos y los archivos | Lo de los apartados 2, 3 y 6. Lo del 2, y las oraciones y los pensamientos que compartes, cifrado. |
+| Supabase | Guarda las cuentas, los datos y los archivos | Lo de los apartados 2, 3 y 6. Lo del 2, y las oraciones, los pensamientos y lo de un acompañamiento que compartes, cifrado. |
 | [proveedor de correo] | Envía los códigos y los avisos de tu cuenta | Tu correo y el mensaje |
 | Apple o Google | Solo si entras con ellos: confirman quién eres | Que usas la aplicación. Nos dan tu correo y un identificador; Google, además, tu nombre y tu foto: no los usamos, pero quedan guardados con tu cuenta hasta que la elimines |
 | API.Bible | Da el texto de algunas traducciones | El capítulo o las palabras que buscas. Las pide nuestro servidor, sin decir quién eres |

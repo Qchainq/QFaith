@@ -50,7 +50,7 @@ export function Opciones<T extends string | number | null>({
           <Ficha
             key={String(opcion.valor)}
             etiqueta={opcion.etiqueta}
-            nombre={titulo === undefined ? opcion.etiqueta : `${titulo}: ${opcion.etiqueta}`}
+            nombre={`${titulo === undefined ? '' : `${titulo}: `}${opcion.nombre ?? opcion.etiqueta}`}
             elegida={opcion.valor === valor}
             deshabilitada={deshabilitado}
             alPulsar={() => alElegir(opcion.valor)}

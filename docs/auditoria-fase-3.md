@@ -170,9 +170,9 @@ sí necesitan red, y sus pantallas lo dicen.
 Todas las tablas personales llevan RLS y `force`. Verificado contra motores reales, no
 leyendo el SQL.
 
-El proyecto real está en la 0044 a 31 de diciembre de 2026, y con los planes de lectura
-puestos. Las que faltan se pegan de una vez con `supabase/migraciones-pendientes.sql`: la 0045,
-los topes, y la 0046, cómo organiza cada persona su tiempo.
+El proyecto real está en la 0046 a 31 de diciembre de 2026, y con los planes de lectura
+puestos. Falta pegar `supabase/migraciones-pendientes.sql`, con la 0047: los procesos de
+acompañamiento y que la persona acompañada participe.
 Al pegarlo comprueba que no falte ninguna anterior, y si falta no cambia nada
 ([cómo ver en cuál está y qué pegar](compilar-y-probar.md#1-dejar-lista-la-base-de-datos)).
 

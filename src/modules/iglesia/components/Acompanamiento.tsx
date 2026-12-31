@@ -26,7 +26,15 @@ export interface EleccionDeAcompanante {
   readonly sinCargar: CargaFallida | null;
 }
 
-export interface PropsAcompanamiento {
+/** A dónde se sigue desde aquí. No se ofrece lo que no lleva a ningún sitio. */
+export interface PorDondeSigue {
+  /** Quien es acompañado, a lo suyo. */
+  readonly alAbrirMiProceso?: ((mentoriaId: string) => void) | undefined;
+  /** Quien acompaña, a decir quién es de su lista, o a su ficha. */
+  readonly alLlevarSuProceso?: ((mentoriaId: string) => void) | undefined;
+}
+
+export interface PropsAcompanamiento extends PorDondeSigue {
   readonly mentorias: readonly Mentoria[];
   readonly usuarioId: string;
   /** `null` si no se está en ninguna iglesia: no hay a quién pedírselo. */
@@ -41,6 +49,8 @@ export function Acompanamiento({
   eleccion,
   trabajando,
   alHacer,
+  alAbrirMiProceso,
+  alLlevarSuProceso,
 }: PropsAcompanamiento) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
@@ -57,6 +67,7 @@ export function Acompanamiento({
     <Seccion titulo={t('iglesia.mentorias.titulo')}>
       {visibles.map((una) => {
         const soyMentor = una.mentorId === usuarioId;
+        const seguir = soyMentor ? alLlevarSuProceso : alAbrirMiProceso;
         const terminar = (): void =>
           alHacer({ hacer: 'terminarAcompanamiento', mentoriaId: una.id });
         return (
@@ -71,6 +82,17 @@ export function Acompanamiento({
                     : t('iglesia.mentorias.comoAcompanado')
               }
             />
+            {una.estado === 'pending' || seguir === undefined ? null : (
+              <Boton
+                variante="secundario"
+                etiqueta={t(
+                  soyMentor
+                    ? 'iglesia.mentorias.llevarSuProceso'
+                    : 'iglesia.mentorias.abrirMiProceso',
+                )}
+                onPress={() => seguir(una.id)}
+              />
+            )}
             {una.estado === 'pending' ? (
               <Boton
                 compacto

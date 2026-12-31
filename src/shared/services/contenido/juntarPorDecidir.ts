@@ -20,6 +20,11 @@ export interface ComoSeJunta<C extends object> {
   };
   /** Las dos juntas, o `null` si tiene que decidir la persona. */
   readonly juntar: (versiones: Versiones<C>) => C | null;
+  /**
+   * De qué partían las dos si nunca hubo una en común: dos teléfonos sin conexión crearon lo
+   * mismo. Sin esto, decide la persona.
+   */
+  readonly deLaNada?: (aqui: C, alli: C) => C | null;
   /** El turno de quien escribe: entre leerla y guardarla nadie puede cambiarla. */
   readonly porTurno: <T>(tarea: () => Promise<T>) => Promise<T>;
   readonly guardar: (id: string, contenido: C, marca: MarcaDeVersion) => Promise<unknown>;
@@ -70,13 +75,13 @@ export async function juntarPorDecidir<C extends object>(
 
 function abrirLasTres<C extends object>(
   { usuarioId, clave }: DependenciasDeSesion,
-  { tipo, esquema }: ComoSeJunta<C>,
+  { tipo, esquema, deLaNada }: ComoSeJunta<C>,
   { sobreRemoto, eliminadoRemotoEn, otraDeAqui }: ConflictoLocal,
   { id, sobre, base, eliminadoEn }: RegistroLocal,
 ): Versiones<C> | null {
   // Lo de aquí mismo no dice de dónde partían las dos. Y si una se borró, hay que elegir.
   if (otraDeAqui === true || eliminadoRemotoEn !== undefined || eliminadoEn !== null) return null;
-  if (base === undefined || base.eliminadoEn !== null) return null;
+  if (base === undefined ? deLaNada === undefined : base.eliminadoEn !== null) return null;
 
   const abrir = (cual: SobreCifrado): unknown => {
     const abierto = abrirContenido(
@@ -85,11 +90,14 @@ function abrirLasTres<C extends object>(
     );
     return abierto.legible ? abierto.contenido : null;
   };
-  const crudos = [base.sobre, sobre, sobreRemoto].map(abrir);
-  const [antes, aqui, alli] = crudos.map((crudo) => esquema.safeParse(crudo).data);
-  if (antes === undefined || aqui === undefined || alli === undefined) return null;
+  const crudos = [sobre, sobreRemoto].map(abrir);
+  const [aqui, alli] = crudos.map((crudo) => esquema.safeParse(crudo).data);
+  if (aqui === undefined || alli === undefined) return null;
+  const antes =
+    base === undefined ? deLaNada?.(aqui, alli) : esquema.safeParse(abrir(base.sobre)).data;
+  if (antes === undefined || antes === null) return null;
   // Lo que escribió una versión más nueva no se sabe juntar: solo si es lo mismo en las dos.
-  const [, deMasAqui, deMasAlli] = crudos.map((crudo) => loQueNoSeEntiende(esquema, crudo));
+  const [deMasAqui, deMasAlli] = crudos.map((crudo) => loQueNoSeEntiende(esquema, crudo));
   return deMasAqui === deMasAlli ? { antes, aqui, alli } : null;
 }
 

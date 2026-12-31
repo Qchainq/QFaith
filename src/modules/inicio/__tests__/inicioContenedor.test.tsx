@@ -123,6 +123,7 @@ const inicioA = (
         alAbrirPorDecidir={nada}
         alAbrirDelDia={nada}
         alVerAgenda={nada}
+        alAbrirPersona={nada}
         alOrganizar={nada}
         alSeguir={nada}
         alLeer={nada}

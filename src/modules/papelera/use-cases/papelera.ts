@@ -38,7 +38,8 @@ type Trato =
   | {
       readonly clase: 'conHijos';
       readonly hijos: TipoContenido;
-      readonly campo: string;
+      /** Dónde dice de quién es. `null` si va dentro de lo cifrado, y hay que abrirlo. */
+      readonly campo: string | null;
       readonly soloSuyos?: true;
     }
   | { readonly clase: 'no'; readonly motivo: string };
@@ -65,7 +66,9 @@ export const TRATO: Readonly<Record<TipoContenido, Trato>> = {
   ai_conversations: { clase: 'conHijos', hijos: 'ai_messages', campo: 'conversation_id' },
   agenda_items: { clase: 'si' },
   encounters: { clase: 'si' },
-  people: { clase: 'si' },
+  // Con ella vuelve su proceso, y lo que se apuntó de su camino.
+  people: { clase: 'conHijos', hijos: 'accompaniment_records', campo: null, soloSuyos: true },
+  accompaniment_records: { clase: 'si' },
   teachings: { clase: 'si' },
   user_reading_plans: { clase: 'conHijos', hijos: 'reading_progress', campo: 'user_plan_id' },
 
@@ -122,6 +125,28 @@ async function duenoDe(
   return obtenerVigente(almacen, tipo, String(id));
 }
 
+/** Con quién se comparte y a quién atender se cambian, no se borran: solo se van con la persona. */
+const NUNCA_SUELTOS: ReadonlySet<string | undefined> = new Set([
+  'acompanamiento_vinculo',
+  'acompanamiento_atencion',
+]);
+
+/** Si lo de un acompañamiento se saca suelto. Lo de quien está en la papelera, con ella. */
+async function saleSuelto(
+  dependencias: LlaveDeContenido & Pick<DependenciasPapelera, 'almacen'>,
+  registro: RegistroLocal,
+): Promise<boolean> {
+  const { queEs, cuelgaDe } = describirContenido(dependencias, {
+    ...registro,
+    tipo: 'accompaniment_records',
+  });
+  if (NUNCA_SUELTOS.has(queEs)) return false;
+  return (
+    cuelgaDe === null ||
+    (await obtenerVigente(dependencias.almacen, cuelgaDe.tipo, cuelgaDe.id)) !== null
+  );
+}
+
 interface Recuperable {
   readonly registro: RegistroLocal;
   readonly tipo: TipoContenido;
@@ -129,8 +154,11 @@ interface Recuperable {
   readonly dueno: RegistroLocal | null;
 }
 
-/** Lo que se puede sacar de la papelera, sin abrirlo. */
-async function loRecuperable(almacen: AlmacenLocal): Promise<readonly Recuperable[]> {
+/** Lo que se puede sacar de la papelera. Solo abre lo que no dice por fuera de quién es. */
+async function loRecuperable(
+  dependencias: LlaveDeContenido & Pick<DependenciasPapelera, 'almacen'>,
+): Promise<readonly Recuperable[]> {
+  const { almacen } = dependencias;
   const lista: Recuperable[] = [];
   for (const registro of await almacen.listarEliminados()) {
     const { tipoEntidad: tipo, eliminadoEn } = registro;
@@ -139,35 +167,33 @@ async function loRecuperable(almacen: AlmacenLocal): Promise<readonly Recuperabl
     if (registro.estado === 'conflicto' || eliminadoEn === null) continue;
     const dueno = tipo === 'private_media' ? await duenoDe(almacen, registro) : null;
     if (tipo === 'private_media' && dueno === null) continue;
+    if (tipo === 'accompaniment_records' && !(await saleSuelto(dependencias, registro))) continue;
     lista.push({ registro, tipo, eliminadoEn, dueno });
   }
   return lista;
 }
 
-/** Cuántas cosas hay. No abre ninguna: para contarlas no hace falta saber qué dicen. */
-export const contarPapelera = async (almacen: AlmacenLocal): Promise<number> =>
-  (await loRecuperable(almacen)).length;
+/** Cuántas cosas hay. */
+export const contarPapelera = async (
+  dependencias: LlaveDeContenido & Pick<DependenciasPapelera, 'almacen'>,
+): Promise<number> => (await loRecuperable(dependencias)).length;
 
 /** Lo que se puede sacar de la papelera, lo último que se borró primero. */
 export async function listarPapelera(
   dependencias: DependenciasPapelera,
   ahora: Date,
 ): Promise<readonly EnPapelera[]> {
-  return (await loRecuperable(dependencias.almacen)).map(
-    ({ registro, tipo, eliminadoEn, dueno }) => {
-      const contenido = describirContenido(dependencias, { ...registro, tipo });
-      return {
-        id: registro.id,
-        tipo,
-        // El nombre de lo que se quitó de una entrada del Arca es cosa del Arca.
-        contenido:
-          dueno?.metadatos.is_ark_protected === true
-            ? { ...contenido, protegida: true }
-            : contenido,
-        diasQueQuedan: diasQueQuedan(eliminadoEn, ahora),
-      };
-    },
-  );
+  return (await loRecuperable(dependencias)).map(({ registro, tipo, eliminadoEn, dueno }) => {
+    const contenido = describirContenido(dependencias, { ...registro, tipo });
+    return {
+      id: registro.id,
+      tipo,
+      // El nombre de lo que se quitó de una entrada del Arca es cosa del Arca.
+      contenido:
+        dueno?.metadatos.is_ark_protected === true ? { ...contenido, protegida: true } : contenido,
+      diasQueQuedan: diasQueQuedan(eliminadoEn, ahora),
+    };
+  });
 }
 
 const ocupaSuSitio = (tipo: TipoContenido, { metadatos }: RegistroLocal): boolean =>
@@ -217,9 +243,10 @@ const cuandoSeFue = ({ eliminadoEn }: RegistroLocal): number => Date.parse(elimi
 export type ResultadoRestaurar = 'restaurado' | 'yaExiste' | 'yaNoEsta';
 
 export async function restaurar(
-  { motor, almacen }: DependenciasPapelera,
+  dependencias: DependenciasPapelera,
   { tipo, id }: Pick<EnPapelera, 'tipo' | 'id'>,
 ): Promise<ResultadoRestaurar> {
+  const { motor, almacen } = dependencias;
   const registro = await almacen.obtener(tipo, id);
   if (registro === null || registro.eliminadoEn === null) return 'yaNoEsta';
   if (await yaHayOtroIgual(almacen, tipo, registro)) return 'yaExiste';
@@ -228,10 +255,15 @@ export async function restaurar(
 
   const trato = TRATO[tipo];
   if (trato.clase === 'conHijos') {
-    for (const hijo of await almacen.listar(trato.hijos, { incluirEliminados: true })) {
-      if (hijo.eliminadoEn === null || hijo.metadatos[trato.campo] !== id) continue;
+    const { hijos, campo } = trato;
+    const esSuyo = (hijo: RegistroLocal): boolean =>
+      campo === null
+        ? describirContenido(dependencias, { ...hijo, tipo: hijos }).cuelgaDe?.id === id
+        : hijo.metadatos[campo] === id;
+    for (const hijo of await almacen.listar(hijos, { incluirEliminados: true })) {
+      if (hijo.eliminadoEn === null || !esSuyo(hijo)) continue;
       if (trato.soloSuyos !== true || seFueronJuntos(registro, hijo)) {
-        await motor.registrarRestauracionLocal(trato.hijos, hijo.id);
+        await motor.registrarRestauracionLocal(hijos, hijo.id);
       }
     }
   }

@@ -1,7 +1,7 @@
 ---
 name: qfaith-datos
 description: >-
-  Modelo de datos oficial de QFaith: las 66 tablas de PostgreSQL/Supabase, sus
+  Modelo de datos oficial de QFaith: las 69 tablas de PostgreSQL/Supabase, sus
   campos, enumeraciones, restricciones, índices, campos comunes de
   sincronización y cifrado, reglas de RLS, soft delete y papelera, retención,
   búsqueda local sobre contenido cifrado, migraciones versionadas y entornos.
@@ -81,13 +81,14 @@ content_hash        TEXT NULL
 Valores exactos en el Documento 12. Créalas como tipos ENUM de PostgreSQL y
 valídalas también en TypeScript.
 
-## Las 66 tablas por grupo
+## Las 69 tablas por grupo
 
 | Grupo | Tablas |
 | --- | --- |
 | Identidad | `auth.users` · `profiles` · `user_settings` · `devices` |
 | Claves | `user_key_envelopes` · `recovery_configurations` · `user_sharing_keys` |
 | Agenda | `agenda_items` · `agenda_plans` · `encounters` · `people` · `teachings` |
+| Acompañar | `accompaniment_records` · `accompaniment_invites` · `accompaniment_sheets` |
 | Hábitos y metas | `habits` · `habit_logs` · `spiritual_pulses` · `goals` |
 | Oración | `prayers` · `prayer_updates` · `prayer_shares` · `memorials` |
 | Recibir | `user_blocks` · `hidden_prayer_shares` · `abuse_reports` · `sharing_suspensions` |
@@ -110,8 +111,8 @@ Todo el contenido escrito por el usuario. Ejemplos:
 - `prayers`: título, descripción, personas implicadas, detalles.
 - `journal_entries`: título, contenido, etiquetas privadas.
 - `agenda_items`: todo, **también el día y la hora**. Solo queda suelto
-  `completed_at`. `agenda_plans`, `encounters`, `people` y `teachings`, todo: ninguna columna
-  suelta.
+  `completed_at`. `accompaniment_records`, `agenda_plans`, `encounters`, `people` y
+  `teachings`, todo: ninguna columna suelta.
 - `habits`: `title_encrypted`, `description_encrypted` (campos separados, no
   payload).
 - `ai_messages`: el texto completo del mensaje.

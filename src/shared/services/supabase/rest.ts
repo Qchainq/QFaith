@@ -27,6 +27,11 @@ export interface OpcionesRest {
 export interface RespuestaRest<T> {
   readonly estado: number;
   readonly filas: readonly T[];
+  /**
+   * Lo que ha llegado no era una lista. `filas` va vacía, y eso no es que no haya nada: puede ser
+   * la página de una wifi que pide entrar.
+   */
+  readonly noEsLista?: boolean;
   /** Código de PostgREST cuando la respuesta es un error. */
   readonly codigo: string | null;
 }
@@ -134,11 +139,9 @@ export function crearClienteRest(opciones: OpcionesRest) {
       return { estado, filas: [], codigo };
     }
 
-    return {
-      estado,
-      filas: Array.isArray(cuerpo) ? (cuerpo as T[]) : [],
-      codigo: null,
-    };
+    return Array.isArray(cuerpo)
+      ? { estado, filas: cuerpo as T[], codigo: null }
+      : { estado, filas: [], codigo: null, noEsLista: true };
   }
 
   /** Una de las funciones de `supabase/functions`. Qué significa cada estado lo dice ella. */

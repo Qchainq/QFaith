@@ -5,6 +5,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { leerClaveDeAcompanar } from '@modules/acompanamiento/models/claves';
+import { useFuentesEntreDos } from '@modules/acompanamiento/hooks/useEntreDos';
+import {
+  useRefrescarAcompanamientos,
+  useRepositorioRegistros,
+} from '@modules/acompanamiento/hooks/useRegistros';
+import { TIPO_ACOMPANAMIENTO } from '@modules/acompanamiento/repositories/repositorioRegistros';
+import { retirarLoDe } from '@modules/acompanamiento/use-cases/apuntar';
+import { retirarYa } from '@modules/acompanamiento/use-cases/retirar';
 import { useOlvidarLoAMedias } from '@modules/borradores/hooks/useBorradores';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
 import type { DesdeFormulario } from '@shared/database/tipos';
@@ -84,16 +93,28 @@ export function useGuardarPersona() {
   });
 }
 
-/** A la papelera. Lo que se tiene con ella está en otros sitios, y ahí se queda. */
+/**
+ * A la papelera, y con ella su proceso: si vuelve, vuelve con él. Sus citas y sus oraciones
+ * están en otros sitios, y ahí se quedan.
+ */
 export function useEliminarPersona() {
   const repositorio = useRepositorioPersonas();
+  const acompanamientos = useRepositorioRegistros();
+  const entreDos = useFuentesEntreDos();
+  const refrescarAcompanamientos = useRefrescarAcompanamientos();
   const refrescar = useRefresco();
   const olvidar = useOlvidarLoAMedias();
   return useMutation({
     mutationFn: async (id: string) => {
+      // Antes lo suyo: si se corta a medias, ella sigue ahí para volver a intentarlo.
+      const participaba = await retirarLoDe(acompanamientos, id);
       await repositorio.eliminar(id);
+      // Sin esperarlo: aquí ya está hecho, y puede no haber red.
+      if (participaba !== null) void retirarYa(entreDos, participaba);
       await olvidar(TIPO_PERSONA, (clave) => clave === id);
+      await olvidar(TIPO_ACOMPANAMIENTO, (clave) => leerClaveDeAcompanar(clave)?.de === id);
     },
+    onSettled: refrescarAcompanamientos,
     onSuccess: refrescar,
   });
 }

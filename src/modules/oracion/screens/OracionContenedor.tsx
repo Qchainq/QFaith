@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ConAdjuntos } from '@modules/archivos/components/ConAdjuntos';
 import { useAdjuntosDelFormulario } from '@modules/archivos/hooks/useAdjuntosDelFormulario';
+import { useLosAcompanamientos } from '@modules/acompanamiento/hooks/useRegistros';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
@@ -103,6 +104,7 @@ export function OracionContenedor({
   const consulta = usePeticiones();
   const enMemorial = useCuantosDePeticiones();
   const conocidos = useNombresConocidos();
+  const { mios } = useLosAcompanamientos();
   const buscar = useBuscarPeticion();
   const guardar = useGuardarPeticion();
   const cambiarEstado = useCambiarEstadoPeticion();
@@ -149,7 +151,15 @@ export function OracionContenedor({
 
   if (vista.nombre === 'compartir') {
     return (
-      <CompartirContenedor peticion={vista.peticion} alTocar={setSinGuardar} alVolver={volver} />
+      <CompartirContenedor
+        peticion={vista.peticion}
+        alTocar={setSinGuardar}
+        alVolver={volver}
+        nombreDeQuienAcompana={(id) => {
+          const quien = mios.find((uno) => uno.acompanamientoId === id)?.quien ?? '';
+          return quien === '' ? null : quien;
+        }}
+      />
     );
   }
 

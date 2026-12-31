@@ -3,6 +3,8 @@
 // Aparte de `usePersonas`, que no puede preguntar por ellas: son ellas las que le preguntan.
 import { useMemo } from 'react';
 
+import type { Apunte } from '@modules/agenda/models/apunte';
+import type { Encuentro } from '@modules/agenda/models/encuentro';
 import { useApuntes } from '@modules/agenda/hooks/useAgenda';
 import { useEncuentros } from '@modules/agenda/hooks/useEncuentros';
 import { usePeticiones } from '@modules/oracion/hooks/useOracion';
@@ -17,6 +19,9 @@ const NINGUNO: readonly never[] = [];
 export interface PersonasYLoSuyo {
   readonly personas: readonly Persona[];
   readonly reparto: Reparto;
+  /** Todo lo de la agenda: lo que uno se llevó de una charla no nombra a nadie. */
+  readonly apuntes: readonly Apunte[];
+  readonly encuentros: readonly Encuentro[];
   /** Personas que hay y no se pueden abrir. */
   readonly ilegibles: number;
   readonly cargando: boolean;
@@ -37,6 +42,8 @@ export function useLoSuyo(): PersonasYLoSuyo {
   const suyasPeticiones = peticiones.data?.peticiones ?? NINGUNO;
   return {
     personas: todas,
+    apuntes: suyosApuntes,
+    encuentros: suyosEncuentros,
     reparto: useMemo(
       () =>
         repartir(todas, {

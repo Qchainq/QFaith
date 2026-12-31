@@ -23,6 +23,7 @@ import { diaDe } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
 import { compartirTexto } from '@shared/services/compartir/texto';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
+import { MOTIVOS } from '@shared/services/supabase/repositorioComparticion';
 import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
 import { DejadoAMedias } from '../components/DejadoAMedias';
@@ -456,6 +457,7 @@ function PorDentro({
     const { de, antes } = vista;
     return (
       <PantallaAvisarDeAbuso
+        motivos={MOTIVOS}
         nota={t(de === null ? 'planes.grupo.avisar.nota' : 'planes.grupo.llevo.avisarNota')}
         deAlguien={de !== null}
         trabajando={conUno.isPending}

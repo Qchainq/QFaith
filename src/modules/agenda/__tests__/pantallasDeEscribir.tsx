@@ -99,6 +99,7 @@ export const PANTALLAS_DE_ESCRIBIR = [
         }}
         vanAntes={[otra('Pedir presupuesto', true), otra('Elegir la fecha', false)]}
         laEsperan={[otra('Mandar las invitaciones', false)]}
+        quienes={[]}
         alVolver={nada}
         alEditar={nada}
         alMarcar={nada}
@@ -115,6 +116,7 @@ export const PANTALLAS_DE_ESCRIBIR = [
           dia: DIA,
         }}
         paraPreparar={{ titulo: 'El sembrador', dia: DIA, alAbrir: nada }}
+        quienes={[{ nombre: 'Ana, la del coro', id: null, camina: false }]}
         alVolver={nada}
         alEditar={nada}
         alMarcar={nada}

@@ -47,6 +47,8 @@ import {
   PerfilContenedor,
   type PropsPerfilContenedor,
 } from '@modules/perfil/screens/PerfilContenedor';
+import { MiProcesoContenedor } from '@modules/acompanamiento/screens/MiProcesoContenedor';
+import { claveDeEnlazar, leerClaveDeAcompanar } from '@modules/acompanamiento/models/claves';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { LecturaDeUnGrupo } from '@modules/planes/components/LecturaDeUnGrupo';
 import { claveDelGrupo } from '@modules/planes/models/clave';
@@ -91,6 +93,7 @@ const PilaInicio = createNativeStackNavigator<InicioParamList>();
 /** Qué pantalla abre cada acceso de la portada. */
 const RUTAS = {
   personas: 'Personas',
+  miProceso: 'MiProceso',
   predicaciones: 'Predicaciones',
   diario: 'Diario',
   habitos: 'Habitos',
@@ -123,6 +126,7 @@ const TONOS: Readonly<Record<keyof InicioParamList, NombreTono>> = {
   Portada: 'marino',
   Busqueda: 'marino',
   Personas: 'arcilla',
+  MiProceso: 'arcilla',
   Predicaciones: 'azul',
   Diario: 'azul',
   Habitos: 'oliva',
@@ -175,6 +179,12 @@ function abrirEnSuModulo(
     case 'people':
       navegacion.navigate('Personas', parametros);
       return;
+    case 'accompaniment_records':
+      navegacion.navigate(
+        leerClaveDeAcompanar(clave)?.que === 'mio' ? 'MiProceso' : 'Personas',
+        parametros,
+      );
+      return;
     case 'teachings':
       navegacion.navigate('Predicaciones', parametros);
       return;
@@ -221,7 +231,7 @@ function abrirDesdeAqui(
 ): void {
   switch (destino.a) {
     case 'modulo':
-      navegacion.navigate(RUTAS[destino.modulo]);
+      navegacion.navigate(destino.modulo === 'miProceso' ? 'MiProceso' : RUTAS[destino.modulo]);
       return;
     case 'registro':
       abrirEnSuModulo(navegacion, destino, { regresar: true });
@@ -531,6 +541,9 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
               if (pestanas !== undefined) abrirDelDia(pestanas.navigate, renglon, false);
             }}
             alVerAgenda={() => pestanasDe(navigation)?.navigate('Agenda')}
+            alAbrirPersona={(clave) =>
+              navigation.navigate('Personas', { porSeguir: { clave, regresar: true } })
+            }
             alOrganizar={(clave) =>
               abrirEnSuModulo(navigation, { tipo: 'agenda_plans', clave }, { regresar: true })
             }
@@ -596,9 +609,22 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
               alProponerCita={(nombre) => abrir('Agenda', CLAVE_NUEVO, nombre)}
               alAnotarCharla={(nombre) => abrir('Agenda', CHARLA_NUEVA, nombre)}
               alPedirOracion={(nombre) => abrir('Oracion', CLAVE_NUEVO, nombre)}
+              alLeer={(pasaje) => leerPasaje(pestanasDe(navigation), pasaje)}
+              alAbrirMiProceso={() => navigation.navigate('MiProceso')}
             />
           );
         }}
+      </PilaInicio.Screen>
+      <PilaInicio.Screen
+        name="MiProceso"
+        options={{ title: t('miProceso.titulo'), headerShown: false }}
+      >
+        {({ route, navigation }) => (
+          <MiProcesoContenedor
+            porSeguir={route.params?.porSeguir}
+            alRegresar={() => cerrar(navigation, route.params)}
+          />
+        )}
       </PilaInicio.Screen>
       <PilaInicio.Screen
         name="Predicaciones"
@@ -697,6 +723,14 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
           <IglesiaContenedor
             porSeguir={route.params?.porSeguir}
             alRegresar={() => cerrar(navigation, route.params)}
+            alAbrirMiProceso={(id) =>
+              navigation.navigate('MiProceso', { porSeguir: { clave: id, regresar: true } })
+            }
+            alLlevarSuProceso={(id) =>
+              navigation.navigate('Personas', {
+                porSeguir: { clave: claveDeEnlazar(id), regresar: true },
+              })
+            }
             lecturaDe={(grupoId, enSuTarjeta) => (
               <LecturaDeUnGrupo
                 grupoId={grupoId}
@@ -763,6 +797,7 @@ function NavegacionInicio({ perfil }: { readonly perfil: PropsPerfilContenedor }
             {...perfil}
             alAbrirModulo={(que) => abrirLoHecho(navigation, que)}
             alVerMetas={() => navigation.navigate('Metas')}
+            alAbrirMiProceso={() => navigation.navigate('MiProceso')}
           />
         )}
       </PilaInicio.Screen>
@@ -935,6 +970,12 @@ export function NavegacionRaiz({
                     navigation.navigate('Inicio', {
                       screen: 'Personas',
                       params: { volverA: 'Agenda' },
+                    })
+                  }
+                  alAbrirPersona={(clave) =>
+                    navigation.navigate('Inicio', {
+                      screen: 'Personas',
+                      params: { porSeguir: { clave, regresar: true }, volverA: 'Agenda' },
                     })
                   }
                   alAbrirPredicaciones={() =>

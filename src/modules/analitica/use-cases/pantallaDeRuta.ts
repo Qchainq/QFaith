@@ -16,6 +16,7 @@ const POR_RUTA: Readonly<Record<string, Pantalla>> = {
   Busqueda: 'busqueda',
   Agenda: 'agenda',
   Personas: 'personas',
+  MiProceso: 'personas',
   Predicaciones: 'predicaciones',
   Biblia: 'biblia',
   Oracion: 'oracion',

@@ -5,6 +5,9 @@
 import { screen, waitFor } from '@testing-library/react-native';
 import { ActivityIndicator } from 'react-native';
 
+import { PANTALLAS_DE_CUIDAR } from '@modules/acompanamiento/__tests__/pantallasDeCuidar';
+import { PANTALLAS_DE_PARTICIPAR } from '@modules/acompanamiento/__tests__/pantallasDeParticipar';
+import { PANTALLAS_DEL_PROCESO } from '@modules/acompanamiento/__tests__/proceso/pantallasDelProceso';
 import { PANTALLAS_DE_MANANA } from '@modules/agenda/__tests__/organizar/pantallasDeManana';
 import { PANTALLAS_DE_SEMANA } from '@modules/agenda/__tests__/organizar/pantallasDeSemana';
 import { PANTALLAS_DE_ESCRIBIR } from '@modules/agenda/__tests__/pantallasDeEscribir';
@@ -48,9 +51,9 @@ import { ProveedorNotificaciones } from '@modules/notificaciones/services/contex
 import { OracionContenedor } from '@modules/oracion/screens/OracionContenedor';
 import { PapeleraContenedor } from '@modules/papelera/screens/PapeleraContenedor';
 import { PerfilContenedor } from '@modules/perfil/screens/PerfilContenedor';
-import { charla, cita, persona, peticion } from '@modules/personas/__tests__/deEjemplo';
-import { PantallaFicha } from '@modules/personas/screens/PantallaFicha';
-import { PantallaPersonas } from '@modules/personas/screens/PantallaPersonas';
+import { charla, cita } from '@modules/personas/__tests__/deEjemplo';
+import { PANTALLAS_DE_LA_FICHA } from '@modules/personas/__tests__/pantallasDeLaFicha';
+import { PANTALLAS_DE_PERSONAS } from '@modules/personas/__tests__/pantallasDePersonas';
 import { PersonasContenedor } from '@modules/personas/screens/PersonasContenedor';
 import { PANTALLAS_DEL_GRUPO } from '@modules/planes/__tests__/pantallasDelGrupo';
 import { PANTALLAS_DE_UN_PLAN } from '@modules/planes/__tests__/pantallasDelPlan';
@@ -250,6 +253,7 @@ export const PANTALLAS = [
         alAbrirPorDecidir={nada}
         alAbrirDelDia={nada}
         alVerAgenda={nada}
+        alAbrirPersona={nada}
         alOrganizar={nada}
         alSeguir={nada}
         alLeer={nada}
@@ -279,80 +283,27 @@ export const PANTALLAS = [
         alProponerCita={nada}
         alAnotarCharla={nada}
         alPedirOracion={nada}
+        alLeer={nada}
+        alAbrirMiProceso={nada}
       />
     ),
   ],
-  [
-    'Las personas, con a quién buscar',
-    () => (
-      <PantallaPersonas
-        personas={[{ persona: persona('Marta'), dice: null }]}
-        hoy="2026-12-29"
-        ilegibles={0}
-        paraBuscar={{
-          propuestas: [
-            { persona: persona('Marta', { cadaCuanto: 'mes' }), porque: 'toca', dia: null },
-            { persona: persona('Julián'), porque: 'encargo', dia: null },
-          ],
-          recien: {
-            nombre: 'Rosa',
-            como: 'llamada',
-            lugar: 1,
-            id: 'a1',
-            hecho: { nuevos: ['a1'], antes: [], semana: null },
-          },
-          trabajando: false,
-          alProponerCita: nada,
-          alApuntar: nada,
-          alDeshacer: nada,
-          alAbrirTarea: nada,
-          alOcultar: nada,
-        }}
-        seNombran={[]}
-        buscado=""
-        alBuscarNombre={nada}
-        alAbrir={nada}
-        alCrear={nada}
-        alAnadir={nada}
-        alOcultarNombres={nada}
-      />
-    ),
-  ],
-  [
-    'La ficha de una persona',
-    () => (
-      <PantallaFicha
-        persona={persona('Marta', {
-          cumple: '03-14',
-          cadaCuanto: 'dosSemanas',
-          notas: 'Canta en el coro.',
-        })}
-        suyo={{
-          citas: [cita('Café con Marta', ['Marta'])],
-          encargos: [acuerdo],
-          tareas: [],
-          encuentros: [reunion],
-          peticiones: [peticion('Por su viaje', ['Marta'])],
-          dudosos: ['Marta Ruiz'],
-          compartidos: [],
-        }}
-        momento={{ hoy: '2026-12-29', hora: '09:41' }}
-        alProponerCita={nada}
-        alAnotarCharla={nada}
-        alPedirOracion={nada}
-        alAbrirDeLaAgenda={nada}
-        alAbrirOracion={nada}
-        alEditar={nada}
-        alEliminar={async () => undefined}
-        alVolver={nada}
-      />
-    ),
-  ],
+  ...PANTALLAS_DE_PERSONAS,
+  ...PANTALLAS_DE_CUIDAR,
+  ...PANTALLAS_DE_PARTICIPAR,
+  ...PANTALLAS_DEL_PROCESO,
+  ...PANTALLAS_DE_LA_FICHA,
   [
     'Lo que se habló',
     () => (
       <PantallaEncuentro
         lo={reunion}
+        quienes={[
+          { nombre: 'Marta', id: 'marta', camina: true },
+          { nombre: 'Julián', id: null, camina: false },
+        ]}
+        alAbrirPersona={nada}
+        alApuntarAvance={nada}
         reunion={{
           cual: 'e1',
           lo: reunion,

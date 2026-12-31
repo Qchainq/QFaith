@@ -22,8 +22,13 @@ import { TarjetaDestacada } from '@shared/components/TarjetaDestacada';
 import { Texto } from '@shared/components/Texto';
 import type { CargaFallida } from '@shared/errores/fallos';
 import { enumerar } from '@shared/i18n/enumerar';
+import { MOTIVOS } from '@shared/services/supabase/repositorioComparticion';
 
-import { Acompanamiento, type EleccionDeAcompanante } from '../components/Acompanamiento';
+import {
+  Acompanamiento,
+  type EleccionDeAcompanante,
+  type PorDondeSigue,
+} from '../components/Acompanamiento';
 import { EventosDeIglesia } from '../components/EventosDeIglesia';
 import { GruposDeIglesia, type PropsGruposDeIglesia } from '../components/GruposDeIglesia';
 import { OpcionesDeLoRecibido } from '../components/OpcionesDeLoRecibido';
@@ -53,7 +58,8 @@ export interface PropsPantallaIglesia
   extends
     IglesiaConRol,
     Pick<PropsTarjetaDeEvento, 'avisoDe'>,
-    Pick<PropsGruposDeIglesia, 'lecturaDe'> {
+    Pick<PropsGruposDeIglesia, 'lecturaDe'>,
+    PorDondeSigue {
   /** Por dónde iba, al volver de lo que se abre desde aquí. */
   readonly sitio?: Sitio;
   /** Las demás a las que se pertenece. */
@@ -139,6 +145,8 @@ export function PantallaIglesia({
   alHacerConLoRecibido,
   avisoDe,
   lecturaDe,
+  alAbrirMiProceso,
+  alLlevarSuProceso,
 }: PropsPantallaIglesia) {
   const { t, i18n } = useTranslation();
   const [abierto, setAbierto] = useState<Abierto | null>(null);
@@ -160,6 +168,7 @@ export function PantallaIglesia({
   if (abierto?.que === 'avisar') {
     return (
       <PantallaAvisarDeAbuso
+        motivos={MOTIVOS}
         {...comun}
         deAlguien
         nota={t('compartir.recibidas.avisarNota')}
@@ -366,6 +375,8 @@ export function PantallaIglesia({
               mentorias={mentorias}
               usuarioId={usuarioId}
               eleccion={eleccion}
+              alAbrirMiProceso={alAbrirMiProceso}
+              alLlevarSuProceso={alLlevarSuProceso}
               {...acciones}
             />
           ) : null
@@ -374,6 +385,8 @@ export function PantallaIglesia({
             mentorias={mentorias}
             usuarioId={usuarioId}
             eleccion={null}
+            alAbrirMiProceso={alAbrirMiProceso}
+            alLlevarSuProceso={alLlevarSuProceso}
             {...acciones}
           />
         )}

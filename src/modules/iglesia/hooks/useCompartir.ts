@@ -179,13 +179,14 @@ interface Repositorios {
 }
 
 /** Lo que otras personas han compartido. Vive en la memoria y en ningún otro sitio. */
-export function useRecibidas(repositorios: Repositorios = {}) {
+export function useRecibidas(repositorios: Repositorios = {}, activo = true) {
   const comparticion = useRepositorioComparticion(repositorios.comparticion);
   const iglesia = useRepositorioIglesia(repositorios.iglesia);
   const usuarioId = useUsuarioId();
   return useQuery({
     queryKey: claves.recibidas(usuarioId),
     queryFn: () => recibidasDe({ comparticion, iglesia }, usuarioId, parDeCompartir),
+    enabled: activo,
   });
 }
 

@@ -25,6 +25,7 @@ import { FilaDesplegable } from '../FilaDesplegable';
 import { GrupoFilas } from '../GrupoFilas';
 import { HojaInferior } from '../HojaInferior';
 import { Interruptor } from '../Interruptor';
+import { Opciones } from '../Opciones';
 import { Segmentos } from '../Segmentos';
 import { Texto } from '../Texto';
 
@@ -42,6 +43,26 @@ const sePuedeUsar = (raiz: Parameters<typeof interactivosDe>[0]): void => {
   expect(sinRol(interactivos)).toEqual([]);
   expect(demasiadoPequenos(interactivos)).toEqual([]);
 };
+
+describe('Opciones', () => {
+  it('se lee el nombre entero de cada una, y no lo abreviado que se ve', () => {
+    const alElegir = jest.fn();
+    renderizar(
+      <Opciones
+        titulo="Cuánto rato"
+        opciones={[
+          { valor: 5, etiqueta: '5 min', nombre: '5 minutos' },
+          { valor: 60, etiqueta: 'Una hora' },
+        ]}
+        valor={60}
+        alElegir={alElegir}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Cuánto rato: Una hora' })).toBeSelected();
+    pulsar('Cuánto rato: 5 minutos');
+    expect(alElegir).toHaveBeenCalledWith(5);
+  });
+});
 
 describe('CampoDeNombres', () => {
   /** Lo último que se habría guardado. */

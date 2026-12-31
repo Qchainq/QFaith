@@ -76,6 +76,8 @@ export interface PropsPerfilContenedor {
   readonly alAbrirModulo?: (que: CosaHecha) => void;
   /** Desde el progreso, a lo que se propone. */
   readonly alVerMetas?: () => void;
+  /** A lo que se tiene con quien acompaña a esta persona. */
+  readonly alAbrirMiProceso?: () => void;
   readonly ahora?: Date;
 }
 
@@ -88,6 +90,7 @@ export function PerfilContenedor({
   cambioDeCorreo,
   alAbrirModulo,
   alVerMetas,
+  alAbrirMiProceso,
   ahora,
 }: PropsPerfilContenedor) {
   const { t, i18n } = useTranslation();
@@ -281,6 +284,7 @@ export function PerfilContenedor({
       }
       enPapelera={enPapelera}
       alAbrir={abrir}
+      alAbrirMiProceso={alAbrirMiProceso}
       {...conAhora}
     />
   );

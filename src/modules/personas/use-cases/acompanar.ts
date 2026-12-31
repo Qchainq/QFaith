@@ -1,9 +1,21 @@
 // A quién se puede tener presente esta semana.
 //
-// Sale de lo que la propia persona dijo —cada cuánto quiere ver a alguien— y de lo que ya está
-// apuntado: un cumpleaños, una oración, algo que se le encargó. **Nunca dice cuánto hace.** Es
-// una lista para acordarse de gente a la que se quiere, no una cuenta de a quién se ha dejado de
-// lado (invariante 12). Quien no ha pedido nada de esto solo ve cumpleaños y oraciones.
+// Sale de quien ha pedido hablar, de lo que la propia persona dijo —a quién quiere cuidar más, y
+// cada cuánto quiere ver a alguien— y de lo que ya está apuntado: un cumpleaños, un objetivo que
+// mirar, una oración, algo que se le encargó. **Nunca dice cuánto hace.** Es una lista para
+// acordarse de gente a la que se quiere, no una cuenta de a quién se ha dejado de lado
+// (invariante 12). Quien no ha pedido nada de esto solo ve cumpleaños y oraciones.
+import type { Acompanamiento } from '@modules/acompanamiento/models/hojas';
+import {
+  pideHablar,
+  tocaMirarObjetivo,
+  type PideHablar,
+} from '@modules/acompanamiento/use-cases/loQuePide';
+import {
+  pideAtencion,
+  type LoDeUnaPersona,
+  type LosAcompanamientos,
+} from '@modules/acompanamiento/use-cases/reunir';
 import { proximaVez, serieDelCumple } from '@modules/agenda/models/repeticion';
 import { moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
@@ -13,8 +25,16 @@ import type { Persona } from '../models/persona';
 import { charlasDe, citasDe, type Citas, type Momento } from './loQueViene';
 import type { LoSuyo, Reparto } from './repartir';
 
-/** Por qué se propone a alguien, por orden: lo que tiene día, lo que se pidió y lo demás. */
-export const PORQUES = ['cumple', 'toca', 'oracion', 'encargo'] as const;
+/** Por qué se propone a alguien, por orden: quien lo pide, lo que tiene día y lo demás. */
+export const PORQUES = [
+  'pidioHablar',
+  'atencion',
+  'cumple',
+  'toca',
+  'objetivo',
+  'oracion',
+  'encargo',
+] as const;
 export type Porque = (typeof PORQUES)[number];
 
 export interface PorAcompanar {
@@ -22,7 +42,23 @@ export interface PorAcompanar {
   readonly porque: Porque;
   /** De un cumpleaños, su día. */
   readonly dia: string | null;
+  /** Ya hay algo apuntado con ella: no hace falta proponer nada más. */
+  readonly conAlgo: boolean;
 }
+
+/** De cada persona, su acompañamiento, y si ha pedido hablar. */
+export interface SusAcompanamientos {
+  readonly de: (personaId: string) => LoDeUnaPersona;
+  readonly pideHablar: (personaId: string) => PideHablar | null;
+}
+
+export const susAcompanamientos = (
+  { de }: Pick<LosAcompanamientos, 'de'>,
+  enMarcha: readonly Acompanamiento[],
+): SusAcompanamientos => ({
+  de,
+  pideHablar: (personaId) => pideHablar(de(personaId).vinculo, enMarcha),
+});
 
 interface EnTurno extends PorAcompanar {
   readonly turno: string;
@@ -73,32 +109,68 @@ export function tocaVerla(
     : moverDia(ultimo, DIAS_ENTRE[persona.cadaCuanto]);
 }
 
+/** Lo que está por encima de lo demás, y se dice aunque ya haya algo apuntado con ella. */
+function loPrimero(
+  { atencion }: LoDeUnaPersona,
+  pide: PideHablar | null,
+  hoy: string,
+): { readonly porque: Porque; readonly turno: string } | null {
+  if (pide !== null) return { porque: 'pidioHablar', turno: pide.dia };
+  if (!pideAtencion(atencion, hoy)) return null;
+  return { porque: 'atencion', turno: atencion?.desde ?? '' };
+}
+
+export interface QueSeTiene {
+  readonly reparto: Reparto;
+  readonly acompanamientos: SusAcompanamientos;
+}
+
 /** A quién proponer hasta ese día. A cada una, una sola vez. */
 export function paraAcompanar(
   personas: readonly Persona[],
-  reparto: Reparto,
+  { reparto, acompanamientos }: QueSeTiene,
   momento: Momento,
-  hasta: string,
+  {
+    hasta,
+    conLoApuntado = false,
+  }: {
+    readonly hasta: string;
+    /** También quien pide hablar, o a quien se quiere cuidar más, con algo ya apuntado. */
+    readonly conLoApuntado?: boolean;
+  },
 ): readonly PorAcompanar[] {
   const todas = personas.flatMap((persona): readonly EnTurno[] => {
     const suyo = reparto.de(persona.id);
+    const suAcompanamiento = acompanamientos.de(persona.id);
+    const primero = loPrimero(
+      suAcompanamiento,
+      acompanamientos.pideHablar(persona.id),
+      momento.hoy,
+    );
+    if (primero !== null) {
+      const conAlgo = yaTiene(suyo, citasDe(suyo, momento), hasta);
+      return conAlgo && !conLoApuntado ? [] : [{ persona, dia: null, conAlgo, ...primero }];
+    }
     const cumple =
       persona.cumple === null ? null : proximaVez(serieDelCumple(persona.cumple), momento.hoy);
     if (cumple !== null && cumple <= hasta) {
-      return [{ persona, porque: 'cumple', dia: cumple, turno: cumple }];
+      return [{ persona, porque: 'cumple', dia: cumple, conAlgo: false, turno: cumple }];
     }
+    const mirar = tocaMirarObjetivo(suAcompanamiento.proceso, hasta);
     const seOra = suyo.peticiones.some(({ estado }) => estado === 'active');
     const conEncargo = suyo.encargos.some(({ completadaEn }) => completadaEn === null);
     // De casi nadie hay nada que decir: sus citas de años no se miran para eso.
-    if (persona.cadaCuanto === null && !seOra && !conEncargo) return [];
+    if (persona.cadaCuanto === null && mirar === null && !seOra && !conEncargo) return [];
     const citas = citasDe(suyo, momento);
     // Con algo ya apuntado, ya se ha acordado de ella.
     if (yaTiene(suyo, citas, hasta)) return [];
+    const nada = { persona, dia: null, conAlgo: false };
     const toca = tocaVerla(persona, suyo, momento, citas);
-    if (toca !== null) {
-      return toca <= hasta ? [{ persona, porque: 'toca', dia: null, turno: toca }] : [];
-    }
-    return [{ persona, porque: seOra ? 'oracion' : 'encargo', dia: null, turno: '' }];
+    if (toca !== null && toca <= hasta) return [{ ...nada, porque: 'toca', turno: toca }];
+    if (mirar !== null) return [{ ...nada, porque: 'objetivo', turno: mirar }];
+    // Dijo cada cuánto, y todavía no.
+    if (toca !== null) return [];
+    return [{ ...nada, porque: seOra ? 'oracion' : 'encargo', turno: '' }];
   });
   return todas
     .sort(
@@ -108,5 +180,5 @@ export function paraAcompanar(
         uno.persona.nombre.localeCompare(otro.persona.nombre),
     )
     .slice(0, COMO_MUCHO)
-    .map(({ persona, porque, dia }) => ({ persona, porque, dia }));
+    .map(({ turno: _, ...una }) => una);
 }

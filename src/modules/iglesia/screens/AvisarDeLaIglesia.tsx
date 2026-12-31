@@ -6,6 +6,7 @@ import { Boton } from '@shared/components/Boton';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { falloDeLoUltimo } from '@shared/errores/fallos';
+import { MOTIVOS } from '@shared/services/supabase/repositorioComparticion';
 import type {
   RepositorioOrganizarIglesia,
   SobreQueSeAvisa,
@@ -42,6 +43,7 @@ export function AvisarDeLaIglesia({ sobre, id, repositorio, alCerrar }: PropsAvi
   }
   return (
     <PantallaAvisarDeAbuso
+      motivos={MOTIVOS}
       nota={t(`iglesia.avisar.nota.${sobre}`)}
       trabajando={accion.isPending}
       fallo={falloDeLoUltimo([accion, 'errores.cambio'])}

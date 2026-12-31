@@ -606,6 +606,8 @@ describe('el rótulo para una lista', () => {
 });
 
 describe('de qué cuelga', () => {
+  /** Lo que se sabe sin abrirlo: a estos no les hace falta. */
+  const cerrado = { id: 'x', sobre: cerrar('prayer_updates', {}, 'x') };
   const guardar = async (tipo: TipoContenido, id: string, contenido: unknown) => {
     const almacen = crearAlmacenEnMemoria();
     await almacen.guardar({
@@ -628,7 +630,7 @@ describe('de qué cuelga', () => {
   it('un avance dice de qué petición es', async () => {
     const dependencias = await guardar('prayers', 'p1', { titulo: 'Por la entrevista' });
     const de = (metadatos: Metadatos) =>
-      deQueCuelga(dependencias, { tipoEntidad: 'prayer_updates', metadatos });
+      deQueCuelga(dependencias, { ...cerrado, tipoEntidad: 'prayer_updates', metadatos });
 
     expect(await de({ prayer_id: 'p1' })).toBe('Por la entrevista');
     expect(await de({ prayer_id: 'no-está' })).toBeNull();
@@ -636,7 +638,11 @@ describe('de qué cuelga', () => {
   });
 
   it('lo escrito en un día dice de qué plan es, si es a medida', async () => {
-    const dia = { tipoEntidad: 'reading_progress', metadatos: { user_plan_id: 'p1' } };
+    const dia = {
+      ...cerrado,
+      tipoEntidad: 'reading_progress',
+      metadatos: { user_plan_id: 'p1' },
+    };
     const aMedida = await guardar('user_reading_plans', 'p1', { nombre: 'Romanos', lecturas: [] });
     expect(await deQueCuelga(aMedida, dia)).toBe('Romanos');
     expect(await deQueCuelga(await guardar('user_reading_plans', 'p1', {}), dia)).toBeNull();
@@ -645,7 +651,11 @@ describe('de qué cuelga', () => {
   it('lo que no cuelga de nada no lo dice', async () => {
     const dependencias = await guardar('prayers', 'p1', { titulo: 'x' });
     expect(
-      await deQueCuelga(dependencias, { tipoEntidad: 'memorials', metadatos: { prayer_id: 'p1' } }),
+      await deQueCuelga(dependencias, {
+        ...cerrado,
+        tipoEntidad: 'memorials',
+        metadatos: { prayer_id: 'p1' },
+      }),
     ).toBeNull();
   });
 });

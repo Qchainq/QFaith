@@ -33,6 +33,8 @@ export const DOMINIO_POR_TIPO = {
   teachings: 'agenda',
   // Con qué horas cuenta, y las semanas que prepara (migración 0046).
   agenda_plans: 'agenda',
+  // El proceso de una persona, y lo de quien es acompañado (migración 0047).
+  accompaniment_records: 'agenda',
   // Una meta es de la familia de los hábitos, y se abre con su clave (migración 0041).
   goals: 'habito',
 } as const satisfies Readonly<Record<string, DominioCifrado>>;

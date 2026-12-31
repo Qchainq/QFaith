@@ -119,6 +119,16 @@ declare
     ['authenticated', 'teachings', 'DELETE'],
     ['authenticated', 'goals', 'DELETE'],
     ['authenticated', 'agenda_plans', 'DELETE'],
+    ['authenticated', 'accompaniment_records', 'DELETE'],
+    -- Se escriben y se leen con las funciones de la 0047, que miran quién llama.
+    ['authenticated', 'accompaniment_invites', 'SELECT'],
+    ['authenticated', 'accompaniment_invites', 'INSERT'],
+    ['authenticated', 'accompaniment_invites', 'UPDATE'],
+    ['authenticated', 'accompaniment_invites', 'DELETE'],
+    ['authenticated', 'accompaniment_sheets', 'SELECT'],
+    ['authenticated', 'accompaniment_sheets', 'INSERT'],
+    ['authenticated', 'accompaniment_sheets', 'UPDATE'],
+    ['authenticated', 'accompaniment_sheets', 'DELETE'],
     -- Las notificaciones las escribe el servidor. Si el cliente pudiera,
     -- cualquiera se fabricaría un aviso de seguridad falso a nombre de otro.
     ['authenticated', 'notifications', 'INSERT'],

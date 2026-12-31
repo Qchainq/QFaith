@@ -170,3 +170,13 @@ export const contextoDePensamiento = (parametros: {
   readonly autorId: string;
 }): string =>
   `qfaith/lectura-en-grupo/pensamiento/${parametros.autorId}/${parametros.lecturaId}/${parametros.numero}`;
+
+/**
+ * Lo mismo, para lo que cada persona de un acompañamiento enseña a la otra.
+ *
+ * Lleva de quién es: la hoja de una no puede pasar por la de la otra.
+ */
+export const contextoDeHoja = (parametros: {
+  readonly acompanamientoId: string;
+  readonly autorId: string;
+}): string => `qfaith/acompanamiento/hoja/${parametros.autorId}/${parametros.acompanamientoId}`;

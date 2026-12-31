@@ -40,6 +40,7 @@ import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
 import { useEventosDeMisIglesias } from '../hooks/useIglesia';
+import type { PorDondeSigue } from '../components/Acompanamiento';
 import { IglesiaContenedor } from '../screens/IglesiaContenedor';
 import { compartirPeticion } from '../use-cases/compartirPeticion';
 
@@ -85,6 +86,7 @@ const repositorio = (): RepositorioIglesia => iglesia.para(MARTA).iglesia;
 const montar = (
   cambios: Partial<RepositorioIglesia> = {},
   alCompartir: Partial<RepositorioComparticion> = {},
+  porDonde: PorDondeSigue = {},
 ) => {
   const { iglesia: repo, comparticion, organizar } = iglesia.para(MARTA);
   const repositorioDeIglesia = { ...repo, ...cambios };
@@ -101,6 +103,7 @@ const montar = (
           repositorio={repositorioDeIglesia}
           comparticion={repositorioDeComparticion}
           organizar={organizar}
+          {...porDonde}
         />
       </ProveedorNotificaciones>
     </ProveedorSincronizacion>,
@@ -488,13 +491,16 @@ describe('contestar a quien lo pide', () => {
   });
 
   it('un acompañamiento aceptado pasa a verse en «Grupos», y se puede terminar', async () => {
-    montar();
+    const alLlevarSuProceso = jest.fn();
+    montar({}, {}, { alLlevarSuProceso });
     await screen.findByText(solicitudes.pide.acompanamiento);
     fireEvent.press(screen.getAllByRole('button', { name: solicitudes.aceptar })[1]!);
     await esperarQueSeVaya(() => screen.queryByText(solicitudes.pide.acompanamiento));
 
     await ver('grupos');
     expect(await screen.findByText(mentorias.comoMentor)).toBeTruthy();
+    await pulsar(mentorias.llevarSuProceso);
+    expect(alLlevarSuProceso).toHaveBeenCalledWith('de-ana');
     await pulsar(mentorias.terminar);
     expect(await screen.findByText(mentorias.terminarComoMentor)).toBeTruthy();
     await pulsar(mentorias.terminarSi);
@@ -687,6 +693,19 @@ describe('acompañamiento', () => {
     await pulsar(mentorias.terminarSi);
 
     await waitFor(() => expect(iglesia.datos.mentorias[0]?.status).toBe('ended'));
+  });
+
+  it('desde ahí se sigue: quien es acompañado a lo suyo, y quien acompaña a su lista', async () => {
+    estaDentro();
+    conMentora();
+    const alAbrirMiProceso = jest.fn();
+    const alLlevarSuProceso = jest.fn();
+    montar({}, {}, { alAbrirMiProceso, alLlevarSuProceso });
+    await ver('grupos');
+    await pulsar(mentorias.abrirMiProceso);
+    expect(alAbrirMiProceso).toHaveBeenCalledWith(iglesia.datos.mentorias[0]?.id);
+    // De las suyas no lleva ninguna: no se le ofrece llevar el proceso de quien le acompaña.
+    expect(boton(mentorias.llevarSuProceso)).toBeNull();
   });
 
   it('fuera ya de la iglesia, el que quedara se ve y se puede terminar', async () => {
@@ -1139,6 +1158,20 @@ describe('cuando no hay conexión', () => {
     red.caida = false;
     await pulsar(textos.abandonarSi);
     expect(await screen.findByText(textos.sinIglesia.texto)).toBeTruthy();
+  });
+
+  it('sin iglesia también se puede volver a recibir de alguien', async () => {
+    iglesia.datos.bloqueos.push({ de: MARTA, a: 'alguien' });
+    montar();
+    await pulsar(sinRecibir.titulo);
+    // Se empezó con un código, y ninguna iglesia dice cómo se llama.
+    expect(await screen.findByText(sinRecibir.sinNombre)).toBeTruthy();
+    await pulsar(sinRecibir.volver);
+    expect(await screen.findByText(sinRecibir.nadie)).toBeTruthy();
+    expect(iglesia.datos.bloqueos).toEqual([]);
+    await pulsar(comun.volver);
+    expect(await screen.findByText(textos.sinIglesia.texto)).toBeTruthy();
+    expect(boton(sinRecibir.titulo)).toBeNull();
   });
 
   it('un nombre que no se guarda sigue escrito', async () => {

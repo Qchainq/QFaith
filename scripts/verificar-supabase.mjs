@@ -103,6 +103,11 @@ const TABLAS = [
   'teachings',
   'goals',
   'agenda_plans',
+  // Los procesos de acompañamiento. Las invitaciones y las hojas no las lee ni su dueño: se
+  // pasa por funciones.
+  'accompaniment_records',
+  'accompaniment_invites',
+  'accompaniment_sheets',
   'notifications',
   'spiritual_pulses',
   'private_media',
@@ -560,7 +565,15 @@ async function faseAutenticada(cuentas) {
       cuerpo: { user_id: a.id, due_date: '2026-09-05', ...sobre('A') },
     }),
     // De una cita, ni el día: va todo en el sobre.
-    ...['agenda_items', 'encounters', 'people', 'teachings', 'goals', 'agenda_plans'].map((tabla) =>
+    ...[
+      'agenda_items',
+      'encounters',
+      'people',
+      'teachings',
+      'goals',
+      'agenda_plans',
+      'accompaniment_records',
+    ].map((tabla) =>
       peticion(`/rest/v1/${tabla}`, {
         token: a.token,
         metodo: 'POST',
@@ -592,6 +605,7 @@ async function faseAutenticada(cuentas) {
     'teachings',
     'goals',
     'agenda_plans',
+    'accompaniment_records',
   ]) {
     // La comprobación solo tiene valor si A sí ve algo ahí.
     const vistoPorA = await peticion(`/rest/v1/${tabla}?select=*`, { token: a.token });

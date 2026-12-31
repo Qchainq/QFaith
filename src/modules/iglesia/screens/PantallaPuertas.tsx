@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import { ALTO_DE_TEMPLO, Templo } from '@shared/components/dibujos/Templo';
 import { Desplazable } from '@shared/components/Desplazable';
+import { Fila } from '@shared/components/Fila';
+import { GrupoFilas } from '@shared/components/GrupoFilas';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { Texto } from '@shared/components/Texto';
 
@@ -17,6 +19,8 @@ export interface PropsPantallaPuertas {
   readonly esOtra: boolean;
   readonly alTenerCodigo: () => void;
   readonly alCrear: () => void;
+  /** Sin iglesia no hay menú donde cambiarlo. Solo si se ha dejado de recibir de alguien. */
+  readonly alVerSinRecibir?: (() => void) | undefined;
   readonly alCerrar?: (() => void) | undefined;
 }
 
@@ -24,6 +28,7 @@ export function PantallaPuertas({
   esOtra,
   alTenerCodigo,
   alCrear,
+  alVerSinRecibir,
   alCerrar,
 }: PropsPantallaPuertas) {
   const { t } = useTranslation();
@@ -51,6 +56,15 @@ export function PantallaPuertas({
           alPulsar={alCrear}
         />
         <QueSeVe />
+        {alVerSinRecibir === undefined ? null : (
+          <GrupoFilas>
+            <Fila
+              icono="ocultar"
+              titulo={t('compartir.sinRecibir.titulo')}
+              alPulsar={alVerSinRecibir}
+            />
+          </GrupoFilas>
+        )}
       </Desplazable>
     </PantallaBase>
   );

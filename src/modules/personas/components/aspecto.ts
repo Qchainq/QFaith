@@ -33,7 +33,7 @@ export function useCuando(hoy: string): (dia: string, hora?: string | null) => s
 }
 
 /** «1:00 p. m.» se dice «a la 1:00»; las demás, «a las 5:00». */
-const ES_LA_UNA = /^0?1:/;
+export const ES_LA_UNA = /^0?1:/;
 
 /** La línea de alguien en la lista: «Mañana, café a las 17:00». */
 export function useLoQueSeDice(hoy: string): (dice: LoQueSeDice) => string {

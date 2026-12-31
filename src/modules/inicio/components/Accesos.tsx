@@ -16,6 +16,7 @@ import type { NombreTono } from '@shared/theme/tokens';
 
 export type Acceso =
   | 'personas'
+  | 'miProceso'
   | 'predicaciones'
   | 'ia'
   | 'diario'
@@ -34,6 +35,7 @@ const ACCESOS: readonly {
 }[] = [
   // Primero lo de quien lleva a otros, que es para quien está hecha la aplicación.
   { acceso: 'personas', icono: 'persona', tono: 'arcilla' },
+  { acceso: 'miProceso', icono: 'hoja', tono: 'arcilla' },
   { acceso: 'predicaciones', icono: 'predicacion', tono: 'azul' },
   { acceso: 'ia', icono: 'ia', tono: 'marino' },
   { acceso: 'diario', icono: 'diario', tono: 'azul' },
@@ -53,15 +55,20 @@ export function columnasDeAccesos(ancho: number, fontScale: number): 2 | 3 {
 }
 
 export interface PropsAccesos {
+  /** Alguien le acompaña a él. Sin nadie, esa puerta no daría a ninguna parte. */
+  readonly conMiProceso?: boolean;
   readonly alAbrir: (acceso: Acceso) => void;
 }
 
-export function Accesos({ alAbrir }: PropsAccesos) {
+export function Accesos({ conMiProceso = false, alAbrir }: PropsAccesos) {
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const { width, height, fontScale } = useWindowDimensions();
   const porLinea = columnasDeAccesos(medidaDe(width, height).anchoDeContenido, fontScale);
-  const accesos = ACCESOS.filter(({ acceso }) => acceso !== 'ia' || configuracion.acompanante);
+  const accesos = ACCESOS.filter(
+    ({ acceso }) =>
+      (acceso !== 'ia' || configuracion.acompanante) && (acceso !== 'miProceso' || conMiProceso),
+  );
 
   return (
     <View

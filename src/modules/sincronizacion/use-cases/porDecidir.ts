@@ -48,6 +48,18 @@ const PUEDEN_SER_DOS: readonly TipoContenido[] = [
   'teachings',
 ];
 
+/**
+ * Lo mismo, donde en un tipo hay cosas distintas: de lo que se apunta de alguien sí puede haber
+ * dos; de su proceso, o de con quién se comparte, solo hay uno.
+ *
+ * De una nota protegida, además, no se enseña qué dice cada una. Quedarse con las dos es la
+ * única forma de no perder nada a ciegas.
+ */
+const TAMBIEN: ReadonlySet<string | undefined> = new Set([
+  'acompanamiento_avance',
+  'acompanamiento_nota',
+]);
+
 export interface VersionParaElegir {
   readonly contenido: Descripcion;
   /** Solo los datos que no coinciden con los de la otra: el resto distrae. */
@@ -84,6 +96,8 @@ export interface Rechazado {
 
 export type PorDecidir = DosVersiones | Rechazado;
 
+const esNotaProtegida = ({ queEs }: Descripcion): boolean => queEs === 'acompanamiento_nota';
+
 const loEscrito = ({ titulo, texto, lista, escritos, enlazado }: Descripcion): string =>
   JSON.stringify([titulo, texto, lista, escritos, enlazado]);
 
@@ -116,7 +130,11 @@ function compararVersiones(
   });
   const borradaAlli = conflicto.eliminadoRemotoEn ?? null;
   const cambiaLoEscrito =
-    !local.legible || !remota.legible || loEscrito(local) !== loEscrito(remota);
+    !local.legible ||
+    !remota.legible ||
+    loEscrito(local) !== loEscrito(remota) ||
+    // Lo que dice va en otro sobre, y no se sabe si es lo mismo.
+    esNotaProtegida(local);
 
   return {
     clase: 'dosVersiones',
@@ -137,7 +155,7 @@ function compararVersiones(
     },
     cambiaLoEscrito,
     puedenSerDos:
-      PUEDEN_SER_DOS.includes(tipo) &&
+      (PUEDEN_SER_DOS.includes(tipo) || TAMBIEN.has(local.queEs)) &&
       cambiaLoEscrito &&
       // Para duplicar la de aquí hay que poder abrirla.
       local.legible &&

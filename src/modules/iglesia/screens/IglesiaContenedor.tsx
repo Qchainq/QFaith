@@ -28,6 +28,7 @@ import {
   useSolicitudes,
   useUsuarioId,
 } from '../hooks/useIglesia';
+import type { PorDondeSigue } from '../components/Acompanamiento';
 import type { LecturaDeUnGrupo } from '../components/GruposDeIglesia';
 import { useQuienOrganiza } from '../hooks/useOrganizar';
 import { useAlternarOrando, useOrando } from '../hooks/useOrando';
@@ -39,10 +40,11 @@ import { EventoContenedor } from './EventoContenedor';
 import { OrganizarContenedor, type PorDondeEmpezar } from './OrganizarContenedor';
 import { PantallaIglesia, type Parte } from './PantallaIglesia';
 import { PantallaPuertas } from './PantallaPuertas';
+import { PantallaSinRecibirDe } from './PantallaSinRecibirDe';
 import { SobreContenedor } from './SobreContenedor';
 import { UnirseContenedor } from './UnirseContenedor';
 
-export interface PropsIglesiaContenedor {
+export interface PropsIglesiaContenedor extends PorDondeSigue {
   /** Inyectables para las pruebas: evitan depender de la red. */
   readonly repositorio?: RepositorioIglesia;
   readonly comparticion?: RepositorioComparticion;
@@ -56,7 +58,7 @@ export interface PropsIglesiaContenedor {
 
 /** Lo que se abre encima de la iglesia. Cada cosa vuelve a la de antes. */
 type Vista =
-  | { readonly que: 'puertas' | 'codigo' | 'crear' | 'sobre' }
+  | { readonly que: 'puertas' | 'codigo' | 'crear' | 'sobre' | 'sinRecibir' }
   | { readonly que: 'evento'; readonly eventoId: string }
   | { readonly que: 'organizar'; readonly iglesiaId: string; readonly empezar: PorDondeEmpezar }
   | { readonly que: 'avisar'; readonly sobre: SobreQueSeAvisa; readonly id: string };
@@ -68,6 +70,8 @@ export function IglesiaContenedor({
   porSeguir,
   alRegresar,
   lecturaDe,
+  alAbrirMiProceso,
+  alLlevarSuProceso,
 }: PropsIglesiaContenedor = {}) {
   const { t } = useTranslation();
   const [pila, setPila] = useState<readonly Vista[]>([]);
@@ -166,6 +170,20 @@ export function IglesiaContenedor({
     default:
   }
 
+  if (vista?.que === 'sinRecibir') {
+    return (
+      <PantallaSinRecibirDe
+        personas={sinRecibir.data ?? []}
+        trabajando={accionSobreLoRecibido.isPending}
+        fallo={falloDeLoUltimo([accionSobreLoRecibido, 'errores.cambio'])}
+        alVolverARecibir={(personaId) =>
+          accionSobreLoRecibido.mutate({ hacer: 'volverARecibir', personaId })
+        }
+        alCerrar={cerrar}
+      />
+    );
+  }
+
   const sinCargar = cargaFallida(
     mias,
     recibidas,
@@ -190,6 +208,11 @@ export function IglesiaContenedor({
         esOtra={actual !== undefined}
         alTenerCodigo={() => abrir({ que: 'codigo' })}
         alCrear={() => abrir({ que: 'crear' })}
+        alVerSinRecibir={
+          actual === undefined && (sinRecibir.data ?? []).length > 0
+            ? () => abrir({ que: 'sinRecibir' })
+            : undefined
+        }
         alCerrar={actual === undefined ? undefined : cerrar}
       />
     );
@@ -255,7 +278,12 @@ export function IglesiaContenedor({
       laLlevan={laLlevan.data}
       avisoDe={(evento) => <AvisoDeEvento evento={evento} />}
       lecturaDe={lecturaDe}
-      mentorias={mentorias.data ?? []}
+      // Los que nacieron de un código no son de la iglesia, y aquí ni se sabe cómo se llaman.
+      mentorias={(mentorias.data ?? []).filter(
+        (una) => una.iglesiaId !== null || una.nombre !== null,
+      )}
+      alAbrirMiProceso={alAbrirMiProceso}
+      alLlevarSuProceso={alLlevarSuProceso}
       usuarioId={usuarioId}
       sinCargar={sinCargar}
       hecho={hecho}

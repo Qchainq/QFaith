@@ -89,6 +89,7 @@ describe('enviar', () => {
             peticionId: PETICION,
             copias: [expect.any(String)],
             via: 'church',
+            deId: MARTA,
             de: 'Marta',
             recibidaEn: expect.any(String),
           },

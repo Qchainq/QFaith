@@ -99,7 +99,20 @@ const DENTRO = [
   'apuntes',
   'pasos',
   'veces',
+  // Lo de un proceso, y lo que uno cuenta del suyo.
+  'objetivos',
+  'temas',
+  'balance',
+  'propuestos',
+  'avances',
 ] as const;
+
+/** De un acompañamiento, lo que se escribe para volver a ello. */
+const SE_BUSCA: ReadonlySet<string | undefined> = new Set([
+  'acompanamiento_proceso',
+  'acompanamiento_avance',
+  'acompanamiento_mio',
+]);
 
 /** Lo que no se busca aunque esté: ni siquiera se abre. */
 const fuera = ({ metadatos }: RegistroLocal): boolean =>
@@ -167,6 +180,11 @@ function destinoDe(tipo: TipoContenido, { registro, contenido }: Abierto): Desti
     }
     case 'sermon_actions':
       return { a: 'registro', tipo, clave: claveDeAccion(id) };
+    case 'accompaniment_records':
+      // Se abre en la ficha de esa persona. Lo que no es de ninguna es de «Mi proceso».
+      return contenido.cuelgaDe === null
+        ? { a: 'modulo', modulo: 'miProceso' }
+        : { a: 'registro', tipo: 'people', clave: contenido.cuelgaDe.id };
     default:
       return null;
   }
@@ -179,6 +197,7 @@ function fechaDe(tipo: TipoContenido, { registro, contenido }: Abierto): string 
     case 'teachings':
       return datoDe(contenido, 'fecha');
     case 'encounters':
+    case 'accompaniment_records':
       return datoDe(contenido, 'dia');
     case 'people':
     case 'habits':
@@ -206,6 +225,7 @@ function aDocumento(
   avances: readonly Abierto[],
   aMano: readonly Tema[] | undefined,
 ): Documento | null {
+  if (tipo === 'accompaniment_records' && !SE_BUSCA.has(abierto.contenido.queEs)) return null;
   const destino = destinoDe(tipo, abierto);
   // Un subrayado sin nota, o un día sin reflexión.
   if (destino === null || (abierto.contenido.titulo === '' && abierto.textos.length === 0)) {

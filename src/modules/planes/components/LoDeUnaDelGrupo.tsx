@@ -7,7 +7,7 @@ import { Cargando } from '@shared/components/Cargando';
 import { Seccion } from '@shared/components/Seccion';
 import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
-import type { LoDelServidor } from '../hooks/useLecturaEnGrupo';
+import type { LoDelServidor } from '@modules/sincronizacion/hooks/useLoDelServidor';
 import type { LoDeUnaLectura, Pensamiento } from '../models/loDelGrupo';
 import { LoQueSeLlevan } from './LoQueSeLlevan';
 import { ElegirAnimo, QuienLaHaLeido } from './QuienLaHaLeido';

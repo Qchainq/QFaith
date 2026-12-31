@@ -50,7 +50,8 @@ You can take a copy whenever you want. We recommend doing it from time to time w
 don’t want to lose.
 
 If you write something about other people, think about whether they’d be fine with it, especially
-before sharing it.
+before sharing it. If you walk with someone, note down only what’s needed, and sensitive things only
+if they know.
 
 ## 6. Sharing with other people
 
@@ -73,7 +74,7 @@ people’s accounts or damage the service.
 If you receive something like this, or see it in a church, you can report it to us right there. You
 can also stop receiving from that person. We review reports within [plazo: Apple expects 24 hours].
 
-**We can’t read the prayers or thoughts people share**, because they’re encrypted. When we review a
+**We can’t read the prayers, thoughts or journeys people share**, because they’re encrypted. When we review a
 report we only have who is reporting, who shared it, which one it is, how it was shared, the reason
 and the date. That’s why we can’t monitor it in advance. We can read the title of a group reading and
 what a church publishes, but we don’t review it before it’s published.
@@ -81,6 +82,16 @@ what a church publishes, but we don’t review it before it’s published.
 Before something is sent to other people, the app checks it on your phone for insults or threats. If
 there are any, it warns you or won’t publish it. It doesn’t tell us or anyone else what it found, and
 it doesn’t catch everything.
+
+**If you walk with another person:**
+
+- taking part, telling you something and accepting a goal are always voluntary: don’t demand them or
+  hold them against anyone
+- don’t ask for secrecy, obedience, money or anything intimate
+- don’t use what they tell you for anything else, or tell others without their permission
+- if they’re under age, their family has to know and agree
+- if someone is in danger, get help: the app doesn’t alert anyone for you, and walking with someone
+  doesn’t replace professionals or emergency services
 
 **If you create a church’s space or lead it:**
 

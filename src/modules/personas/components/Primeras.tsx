@@ -13,7 +13,7 @@ const DE_UNA_VEZ = 10;
 export interface PropsPrimeras<T> {
   /** Ya traducido por quien llama. */
   readonly titulo: string;
-  readonly accion?: PropsSeccion['accion'];
+  readonly accion?: PropsSeccion['accion'] | undefined;
   readonly todas: readonly T[];
   readonly deEntrada?: number;
   /** Lo que se dice de una que ya no está, donde estaba: más arriba no se vería. */

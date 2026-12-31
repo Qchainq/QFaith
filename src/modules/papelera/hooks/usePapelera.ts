@@ -34,10 +34,10 @@ export function usePapelera(ahora?: Date) {
 
 /** Cuántas cosas esperan ahí, o `undefined` mientras no se sepa. */
 export function useCuantoEnPapelera(): number | undefined {
-  const { almacen, usuarioId } = useSincronizacion();
+  const dependencias = useDependencias();
   return useQuery({
-    queryKey: ['papelera', usuarioId, 'cuantas'],
-    queryFn: () => contarPapelera(almacen),
+    queryKey: ['papelera', dependencias.usuarioId, 'cuantas'],
+    queryFn: () => contarPapelera(dependencias),
     staleTime: 0,
   }).data;
 }

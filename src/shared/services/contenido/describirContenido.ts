@@ -54,6 +54,10 @@ export interface Ficha {
   /** El dato que lo identifica cuando no tiene título: el día de un hábito. */
   readonly identidad?: string;
   readonly pertenece?: { readonly campo: string; readonly tipo: TipoContenido };
+  /** Lo mismo, cuando de quién es también va dentro de lo cifrado. */
+  readonly cuelgaDe?: (contenido: Contenido) => LoQueLleva | null;
+  /** Se guarda en el Arca aunque el servidor no lo sepa: qué es va dentro de lo cifrado. */
+  readonly enElArca?: (contenido: Contenido) => boolean;
   readonly datos: Readonly<Record<string, Formato>>;
   /** Lo que se escribió lleva dentro qué se le ha enlazado. */
   readonly conEnlace?: Enlace;
@@ -62,6 +66,12 @@ export interface Ficha {
   /** Lo que no va fuera de lo cifrado: el día y la hora de una cita, un cumpleaños. */
   readonly dentro?: (contenido: Contenido) => readonly Dato[];
   readonly internos: readonly string[];
+}
+
+/** Aquello de lo que cuelga un registro. */
+export interface LoQueLleva {
+  readonly tipo: TipoContenido;
+  readonly id: string;
 }
 
 /** Qué se enlaza. Es también el nombre del dato, y el del campo donde va. */
@@ -246,6 +256,24 @@ export const FICHAS: Readonly<Record<TipoContenido, Ficha>> = {
     datos: {},
     internos: [],
   },
+  accompaniment_records: {
+    titulo: 'quien',
+    texto: ({ texto, puntoDePartida, motivo }) =>
+      [texto, puntoDePartida, motivo].find((uno) => typeof uno === 'string') ?? '',
+    queEs: ({ clase }) => {
+      const { data } = z.enum(CLASES_DE_ACOMPANAMIENTO).safeParse(clase);
+      return data === undefined ? null : `acompanamiento_${data}`;
+    },
+    // Un proceso, por cuándo empezó. Lo demás, por su día.
+    identidad: 'dia',
+    dentro: datosDeUnAcompanamiento,
+    cuelgaDe: ({ personaId }) =>
+      typeof personaId === 'string' ? { tipo: 'people', id: personaId } : null,
+    // Lo que dice va en otro sobre: aquí se sabe que hay una nota, y nada más.
+    enElArca: ({ clase }) => clase === 'nota',
+    datos: {},
+    internos: [],
+  },
   teachings: {
     titulo: 'titulo',
     texto: loQueSeDice,
@@ -348,6 +376,8 @@ export interface Descripcion {
   readonly enlazado: Dato | null;
   /** Entrada en el Arca: no se enseña nada suyo en una lista. */
   readonly protegida: boolean;
+  /** De qué cuelga, si solo se sabe al abrirlo. */
+  readonly cuelgaDe: LoQueLleva | null;
 }
 
 const VACIO: ValorVisible = { clase: 'vacio' };
@@ -540,6 +570,121 @@ function datosDeUnaPersona(contenido: Contenido): readonly Dato[] {
       : { cadaCuanto: valorVisible(cadaCuanto, { opciones: 'personas.cadaCuanto' }) }),
     ...(nombresDeAntes.length === 0 ? {} : { nombresDeAntes: literal(nombresDeAntes.join(', ')) }),
   });
+}
+
+/** Lo que hay de un acompañamiento. Ver `acompanamiento/models/registros.ts`. */
+export const CLASES_DE_ACOMPANAMIENTO = [
+  'proceso',
+  'avance',
+  'nota',
+  'vinculo',
+  'atencion',
+  'mio',
+] as const;
+
+const conTexto = z.array(z.object({ texto: z.string() })).catch([]);
+
+function datosDeUnAcompanamiento(contenido: Contenido): readonly Dato[] {
+  const unDia = esquemaDia.nullable().catch(null);
+  const lista = (unos: readonly { readonly texto: string }[], hecho: (i: number) => boolean) =>
+    varios(unos, {
+      clase: 'pasos',
+      pasos: unos.map(({ texto }, i) => ({ texto, hecho: hecho(i) })),
+    });
+  switch (contenido.clase) {
+    case 'proceso': {
+      const { inicio, pasos, objetivos, temas, cierre } = z
+        .object({
+          inicio: unDia,
+          pasos: z.array(z.object({ etapa: z.string().nullable() })).catch([]),
+          objetivos: z.array(z.object({ texto: z.string(), estado: z.string() })).catch([]),
+          temas: z.array(z.object({ texto: z.string(), hasta: unDia })).catch([]),
+          cierre: z
+            .object({
+              dia: esquemaDia,
+              balance: z.string().catch(''),
+              palabras: z.string().catch(''),
+            })
+            .nullable()
+            .catch(null),
+        })
+        .parse(contenido);
+      const etapa = pasos.at(-1)?.etapa ?? null;
+      return enumerar({
+        dia: dia(inicio),
+        etapa:
+          etapa === null
+            ? VACIO
+            : { clase: 'clave', clave: `acompanamiento.etapas.${etapa}.nombre`, siFalta: etapa },
+        objetivos: lista(objetivos, (i) => objetivos[i]?.estado === 'logrado'),
+        temas: lista(temas, (i) => (temas[i]?.hasta ?? null) !== null),
+        ...(cierre === null
+          ? {}
+          : {
+              terminado: dia(cierre.dia),
+              balance: literal(cierre.balance),
+              despedida: literal(cierre.palabras),
+            }),
+      });
+    }
+    case 'avance':
+      return enumerar({ dia: dia(unDia.parse(contenido.dia)) });
+    case 'nota':
+      return enumerar({
+        dia: dia(unDia.parse(contenido.dia)),
+        repasar: dia(unDia.parse(contenido.repasar)),
+      });
+    case 'atencion':
+      return enumerar({
+        dia: dia(unDia.parse(contenido.desde)),
+        hasta: dia(unDia.parse(contenido.hasta)),
+      });
+    case 'vinculo': {
+      const si = z.boolean().catch(false);
+      const { comparto, palabras, miNombre } = z
+        .object({
+          miNombre: z.string().catch(''),
+          comparto: z
+            .object({ etapa: si, proxima: si, encargos: si })
+            .catch({ etapa: false, proxima: false, encargos: false }),
+          palabras: z.object({ texto: z.string() }).nullable().catch(null),
+        })
+        .parse(contenido);
+      return enumerar({
+        comparteEtapa: valorVisible(comparto.etapa, 'siNo'),
+        comparteProxima: valorVisible(comparto.proxima, 'siNo'),
+        comparteEncargos: valorVisible(comparto.encargos, 'siNo'),
+        palabras: literal(palabras?.texto ?? null),
+        miNombre: literal(miNombre),
+      });
+    }
+    case 'mio': {
+      const { desde, miNombre, acepte, respuestas, propuestos, avances } = z
+        .object({
+          desde: unDia,
+          miNombre: z.string().catch(''),
+          acepte: conTexto,
+          respuestas: z.array(z.object({ nota: z.string() })).catch([]),
+          propuestos: conTexto,
+          avances: conTexto,
+        })
+        .parse(contenido);
+      return enumerar({
+        dia: dia(desde),
+        miNombre: literal(miNombre),
+        objetivos: lista(acepte, () => false),
+        // Solo donde escribió algo: es lo que se perdería al elegir la otra versión.
+        respuestas: lista(
+          respuestas.flatMap(({ nota }) => (nota === '' ? [] : [{ texto: nota }])),
+          () => false,
+        ),
+        propuestos: lista(propuestos, () => false),
+        avances: lista(avances, () => false),
+      });
+    }
+    default:
+      return [];
+  }
 }
 
 /** El bosquejo entero, se escribiera de una pieza o por bloques. O la historia, si es una. */
@@ -742,7 +887,9 @@ export function describirContenido(
     datos,
     escritos,
     enlazado,
-    protegida: registro.metadatos.is_ark_protected === true,
+    protegida:
+      registro.metadatos.is_ark_protected === true || (ficha.enElArca?.(contenido) ?? false),
+    cuelgaDe: ficha.cuelgaDe?.(contenido) ?? null,
   };
 }
 
@@ -778,15 +925,32 @@ export function rotuloDe(
  */
 export async function deQueCuelga(
   llave: LlaveDeContenido & { readonly almacen: Pick<AlmacenLocal, 'obtener'> },
-  registro: Pick<RegistroLocal, 'tipoEntidad' | 'metadatos'>,
+  registro: Pick<RegistroLocal, 'id' | 'sobre' | 'tipoEntidad' | 'metadatos'>,
 ): Promise<string | null> {
-  if (!esTipoDeContenido(registro.tipoEntidad)) return null;
-  const { pertenece } = FICHAS[registro.tipoEntidad];
-  const id = pertenece === undefined ? undefined : registro.metadatos[pertenece.campo];
-  if (pertenece === undefined || typeof id !== 'string') return null;
-
-  const padre = await llave.almacen.obtener(pertenece.tipo, id);
+  const lleva = quienLoLleva(llave, registro);
+  if (lleva === null) return null;
+  const padre = await llave.almacen.obtener(lleva.tipo, lleva.id);
   return padre === null
     ? null
-    : rotuloDe(describirContenido(llave, { ...padre, tipo: pertenece.tipo }));
+    : rotuloDe(describirContenido(llave, { ...padre, tipo: lleva.tipo }));
+}
+
+function quienLoLleva(
+  llave: LlaveDeContenido,
+  {
+    tipoEntidad: tipo,
+    id,
+    sobre,
+    metadatos,
+  }: Pick<RegistroLocal, 'id' | 'sobre' | 'tipoEntidad' | 'metadatos'>,
+): LoQueLleva | null {
+  if (!esTipoDeContenido(tipo)) return null;
+  const { pertenece, cuelgaDe } = FICHAS[tipo];
+  if (cuelgaDe !== undefined) {
+    return describirContenido(llave, { tipo, id, sobre, metadatos }).cuelgaDe;
+  }
+  const suyo = pertenece === undefined ? undefined : metadatos[pertenece.campo];
+  return pertenece === undefined || typeof suyo !== 'string'
+    ? null
+    : { tipo: pertenece.tipo, id: suyo };
 }

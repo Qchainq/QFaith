@@ -3,7 +3,7 @@
 // Lo de aquí es del servidor, no de este teléfono. Sin red se enseña lo último que se vio, y se
 // dice que es de antes; lo que se intenta y no sale, falla a la vista.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import {
   EN_FILA,
@@ -11,9 +11,13 @@ import {
   useRefrescarEncuentros,
 } from '@modules/agenda/hooks/useEncuentros';
 import { useRepositorioIglesia } from '@modules/iglesia/hooks/useIglesia';
+import {
+  insistiendo,
+  siSePuede,
+  useLoDelServidor,
+  type LoDelServidor,
+} from '@modules/sincronizacion/hooks/useLoDelServidor';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
-import { configuracion } from '@shared/constants/configuracion';
-import { mensajeDeFallo, type CargaFallida } from '@shared/errores/fallos';
 import { tokenAcceso } from '@shared/services/auth/servicioAutenticacion';
 import { olvidarLoDeOtrasPersonas } from '@shared/services/contenido/loDeOtrasPersonas';
 import {
@@ -119,89 +123,29 @@ function useGrupoGuardado(): RepositorioGrupoGuardado {
   );
 }
 
-/** Se vuelve a probar sola mientras falle: nadie avisa de que ha vuelto la conexión. */
-const insistiendo = ({ state }: { readonly state: { readonly status: string } }): number | false =>
-  state.status === 'error' ? configuracion.sincronizacion.intervaloMs : false;
-
-/** Que no se pueda guardar la copia no impide enseñar lo que ha llegado. */
-const siSePuede = async (guardar: Promise<unknown>): Promise<void> => {
-  await guardar.catch(() => undefined);
-};
-
 // ── Lo que se enseña ─────────────────────────────────────────────────────
 
-export interface LoDelServidor<T> {
-  /** Lo de ahora o, si no ha llegado, lo último que se vio. */
-  readonly datos: T | undefined;
-  readonly cargando: boolean;
-  /** No hay nada que enseñar, ni de ahora ni de antes. */
-  readonly sinCargar: CargaFallida | null;
-  /** Lo que se ve es de otro rato: ahora mismo no se ha podido traer. */
-  readonly deAntes: boolean;
-  /** Es lo que hay ahora: de lo que no esté se puede decir que ya no está. */
-  readonly alDia: boolean;
-  /** El servidor todavía no sabe de lecturas en grupo. */
-  readonly noDisponible: boolean;
-  readonly alReintentar: () => void;
-}
-
-/** Lo que contesta el servidor y, mientras no conteste, lo que se guardó la última vez. */
-function useLoDelServidor<T>(parametros: {
-  readonly clave: readonly unknown[];
-  readonly claveVista: readonly unknown[];
-  readonly traer: () => Promise<T>;
-  readonly vista: () => Promise<T | null>;
-  readonly activo?: boolean;
-}): LoDelServidor<T> {
-  const { activo = true } = parametros;
+/** Lo de los grupos. Que el servidor conteste también sirve para subir lo que faltaba. */
+function useLoDelGrupo<T>(
+  parametros: Omit<Parameters<typeof useLoDelServidor<T>>[0], 'noSabeDeEsto'>,
+): LoDelServidor<T> {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
-  const ahora = useQuery({
-    queryKey: parametros.clave,
-    queryFn: async (): Promise<{ readonly hay: T | null }> => {
-      try {
-        const hay = await parametros.traer();
-        // Si contesta es que ha vuelto la red: lo leído que no pudo subir se intenta ahora, y no
-        // dentro de un rato. Quien pulsa «Reintentar» cuenta con que el grupo ya lo vea.
-        void cliente.refetchQueries({
-          queryKey: clavesDelGrupo.avance(usuarioId),
-          type: 'active',
-          predicate: ({ state }) => state.status === 'error',
-        });
-        return { hay };
-      } catch (causa) {
-        // No es un fallo de ahora, que insistiendo pueda pasarse: el servidor no sabe de esto.
-        if (falloDeLectura(causa) === 'noDisponible') return { hay: null };
-        throw causa;
-      }
+  return useLoDelServidor({
+    ...parametros,
+    noSabeDeEsto: (causa) => falloDeLectura(causa) === 'noDisponible',
+    traer: async () => {
+      const hay = await parametros.traer();
+      // Ha vuelto la red: lo leído que no pudo subir se intenta ahora, y no dentro de un rato.
+      // Quien pulsa «Reintentar» cuenta con que el grupo ya lo vea.
+      void cliente.refetchQueries({
+        queryKey: clavesDelGrupo.avance(usuarioId),
+        type: 'active',
+        predicate: ({ state }) => state.status === 'error',
+      });
+      return hay;
     },
-    enabled: activo,
-    // Es de más gente, y cambia sin que aquí se haga nada: al entrar se mira otra vez.
-    staleTime: 0,
-    refetchInterval: insistiendo,
   });
-  const vista = useQuery({
-    queryKey: parametros.claveVista,
-    queryFn: parametros.vista,
-    enabled: activo && (ahora.data?.hay ?? null) === null,
-    staleTime: 0,
-  });
-  const noDisponible = ahora.data !== undefined && ahora.data.hay === null;
-  const datos = ahora.data?.hay ?? vista.data ?? undefined;
-  const { refetch } = ahora;
-  const alReintentar = useCallback((): void => void refetch(), [refetch]);
-  return {
-    datos,
-    cargando: datos === undefined && !noDisponible && (!ahora.isError || vista.isPending),
-    sinCargar:
-      datos === undefined && ahora.isError && !vista.isPending
-        ? { error: mensajeDeFallo(ahora.error, 'errores.cargar'), alReintentar }
-        : null,
-    deAntes: datos !== undefined && (ahora.isError || noDisponible),
-    alDia: !noDisponible && ahora.isSuccess,
-    noDisponible,
-    alReintentar,
-  };
 }
 
 /** Las lecturas en las que se está, a las que se puede unir, y con quién empezar una. */
@@ -210,7 +154,7 @@ export function useLecturasDelGrupo(activo = true): LoDelServidor<LecturasDelGru
   const fuentes = useFuentesDelGrupo();
   const guardado = useGrupoGuardado();
   const cliente = useQueryClient();
-  return useLoDelServidor({
+  return useLoDelGrupo({
     clave: clavesDelGrupo.lista(usuarioId),
     claveVista: clavesDelGrupo.listaVista(usuarioId),
     traer: async () => {
@@ -236,7 +180,7 @@ export function useLoDeUnaLectura(
   const fuentes = useFuentesDelGrupo();
   const guardado = useGrupoGuardado();
   const lecturaId = lectura?.id ?? '';
-  return useLoDelServidor({
+  return useLoDelGrupo({
     clave: clavesDelGrupo.una(usuarioId, lecturaId, numero),
     claveVista: clavesDelGrupo.unaVista(usuarioId, lecturaId, numero),
     traer: async (): Promise<LoDeUnaLectura> => {

@@ -30,6 +30,7 @@ import {
   crearServidorEnMemoria,
   type ServidorEnMemoria,
 } from '@shared/services/sync/__tests__/servidorEnMemoria';
+import { useEstadoSesion } from '@shared/state/estadoSesion';
 import {
   demasiadoPequenos,
   interactivosDe,
@@ -79,6 +80,9 @@ beforeEach(async () => {
   bloquear();
   await olvidarDispositivo(USUARIO);
   await inicializarCuenta({ usuarioId: USUARIO, llave: llaveDePrueba() });
+  useEstadoSesion
+    .getState()
+    .abrirSesion({ id: USUARIO, correo: 'ana@ejemplo.invalid' }, 'dispositivo-1');
   mockPerfil.ajustes = AJUSTES;
   telefono = puertoDePrueba('sinDecidir');
   servidor = crearServidorEnMemoria();
@@ -92,6 +96,8 @@ beforeEach(async () => {
 });
 
 const alSalir = {
+  alLeer: jest.fn(),
+  alAbrirMiProceso: jest.fn(),
   alAbrirDeLaAgenda: jest.fn(),
   alAbrirOracion: jest.fn(),
   alProponerCita: jest.fn(),
@@ -178,6 +184,10 @@ const boton = (name: string | RegExp) => screen.queryByRole('button', { name });
 const pulsar = async (name: string | RegExp): Promise<void> => {
   const uno = await screen.findByRole('button', { name });
   await act(async () => void fireEvent.press(uno));
+};
+const verParte = async (name: string): Promise<void> => {
+  const una = await screen.findByRole('tab', { name });
+  await act(async () => void fireEvent.press(una));
 };
 const cabecera = (name: string) => screen.findByRole('header', { name });
 const enLaLista = () => cabecera(personas.titulo);
@@ -354,44 +364,51 @@ describe('la ficha', () => {
     await pulsar('Pedir por Rosa');
     expect(alSalir.alPedirOracion).toHaveBeenCalledWith('Rosa');
 
+    // Lo de ahora.
     for (const seccion of [
-      ficha.proximas,
-      ficha.pasadas,
-      ficha.encargos,
+      ficha.proxima.titulo,
+      ficha.compromisos.titulo,
       '2 oraciones por Rosa',
-      ficha.charlas,
-      ficha.notas,
     ]) {
       expect(screen.getByRole('header', { name: seccion })).toBeTruthy();
     }
     expect(screen.getByText('Mañana, 17:00')).toBeTruthy();
     // La de esta mañana ya fue: toca la del martes que viene.
+    await pulsar(ficha.proxima.mas_one);
     expect(screen.getByText('El 5 ene 2027, 08:00')).toBeTruthy();
-    expect(screen.getByText('El 2 de noviembre, 17:00')).toBeTruthy();
     expect(screen.getByText('Respondida el 29 de diciembre')).toBeTruthy();
-    expect(screen.getByText('Le gusta el té.')).toBeTruthy();
-    expect(screen.getByText('Cumple años el 14 de enero')).toBeTruthy();
-    expect(screen.getByText(ficha.conAviso)).toBeTruthy();
-    // El principio de lo que se habló, y no todo.
-    expect(screen.getByText(/^Está mejor\..*…$/).props.children.length).toBeLessThan(130);
-
     for (const [nombre, clave] of [
       ['Café con Marta', cafe.id],
       ['Discipulado', semanal.id],
-      ['Visita', antigua.id],
       ['Traer las sillas', encargo.id],
-      ['El 12 de diciembre', `encuentro:${ultima.id}`],
     ] as const) {
       await pulsar(nombre);
       expect(alSalir.alAbrirDeLaAgenda).toHaveBeenLastCalledWith(clave);
     }
     await pulsar('Por su madre');
     expect(alSalir.alAbrirOracion).toHaveBeenCalledWith(salud.id);
-
-    // La que sigue viva va delante, y lo último hablado también.
+    // La que sigue viva va delante.
     const orden = interactivosDe(screen.UNSAFE_root).map(({ nombre }) => nombre);
     expect(orden.indexOf('Por su madre')).toBeLessThan(orden.indexOf('Por su viaje'));
-    expect(orden.indexOf('El 12 de diciembre')).toBeLessThan(orden.indexOf('El 1 de octubre'));
+
+    // Lo que ya fue.
+    await verParte(ficha.partes.historia);
+    expect(await screen.findByText('2 nov · Cita')).toBeTruthy();
+    // El principio de lo que se habló, y no todo.
+    expect(screen.getByText(/^Está mejor\..*…$/).props.children.length).toBeLessThan(240);
+    await pulsar('Visita');
+    expect(alSalir.alAbrirDeLaAgenda).toHaveBeenLastCalledWith(antigua.id);
+    const charlas = screen.getAllByRole('button', { name: 'Charla con Rosa' });
+    expect(charlas).toHaveLength(2);
+    // Lo último hablado, delante.
+    await act(async () => void fireEvent.press(charlas[0]!));
+    expect(alSalir.alAbrirDeLaAgenda).toHaveBeenLastCalledWith(`encuentro:${ultima.id}`);
+
+    // Y lo suyo que no cambia.
+    await verParte('Sobre Rosa');
+    expect(await screen.findByText('Le gusta el té.')).toBeTruthy();
+    expect(screen.getByText('Cumple años el 14 de enero')).toBeTruthy();
+    expect(screen.getByText(ficha.conAviso)).toBeTruthy();
   });
 
   it('de lo que no hay no dice nada', async () => {
@@ -399,22 +416,25 @@ describe('la ficha', () => {
     montar();
     await pulsar('Rosa');
     await cabecera('Rosa');
-    expect(screen.getAllByRole('header')).toHaveLength(1);
-    expect(screen.queryByText(/oraci/)).toBeNull();
+    // Su nombre, y dónde poner lo primero.
+    expect(screen.getAllByRole('header')).toHaveLength(3);
+    expect(screen.queryByText(/\d+ oraci/)).toBeNull();
+    await verParte('Sobre Rosa');
+    await screen.findByText(ficha.sobre.acompanar);
     expect(screen.queryByText(/^Cumple/)).toBeNull();
+    expect(screen.queryByText(ficha.notas)).toBeNull();
   });
 
   it('de muchas se ven las primeras, y las demás al pedirlas', async () => {
     await ponerPersona('Rosa');
-    for (let mes = 1; mes <= 9; mes += 1) {
-      await ponerApunte({ titulo: `Visita ${mes}`, fecha: `2026-0${mes}-10`, personas: ['Rosa'] });
-    }
+    for (let cual = 1; cual <= 9; cual += 1) await ponerPeticion(`Por ${cual}`, ['Rosa']);
     montar();
-    await pulsar('Rosa');
-    await screen.findByRole('button', { name: 'Visita 9' });
-    expect(boton('Visita 6')).toBeNull();
-    await pulsar(`Ver más: ${ficha.pasadas}`);
-    expect(boton('Visita 1')).toBeTruthy();
+    // Arriba sale también entre a quienes buscar.
+    fireEvent.press(await screen.findByLabelText('Rosa'));
+    await cabecera('Rosa');
+    expect(screen.getAllByRole('button', { name: /^Por \d/ })).toHaveLength(3);
+    await pulsar('Ver más: 9 oraciones por Rosa');
+    expect(screen.getAllByRole('button', { name: /^Por \d/ })).toHaveLength(9);
     expect(boton(/^Ver más/)).toBeNull();
   });
 
@@ -467,6 +487,7 @@ describe('añadir y corregir', () => {
     await pulsar(comun.guardar);
 
     await pulsar('Rosa Díaz');
+    await verParte('Sobre Rosa');
     expect(await screen.findByText('Cumple años el 14 de enero')).toBeTruthy();
     expect(telefono.telefono.preguntas).toBe(1);
     expect(servidor.filas()).toHaveLength(0);
@@ -612,6 +633,7 @@ describe('cada cuánto quiero verle', () => {
 
     await enLaLista();
     fireEvent.press(await screen.findByLabelText('Rosa'));
+    await verParte('Sobre Rosa');
     expect(await screen.findByText(ficha.verle.mes)).toBeTruthy();
     expect((await guardadas())[0]?.cadaCuanto).toBe('mes');
     await sincronizacion.motor.sincronizar();
@@ -798,6 +820,7 @@ describe('quitar a alguien', () => {
       );
     const antes = await todo();
     montar({ clave: rosa.id });
+    await verParte('Sobre Rosa');
     await pulsar(ficha.quitar);
     expect(screen.getByText(ficha.quitarPregunta)).toBeTruthy();
     expect(await guardadas()).toHaveLength(2);
@@ -815,6 +838,7 @@ describe('quitar a alguien', () => {
     const rosa = await ponerPersona('Rosa');
     await ponerApunte({ personas: ['Rosa'] });
     montar({ clave: rosa.id });
+    await verParte('Sobre Rosa');
     await pulsar(ficha.quitar);
     await pulsar(ficha.quitarConfirmar);
     await screen.findByText(personas.vacio.texto);
@@ -828,6 +852,7 @@ describe('quitar a alguien', () => {
     await matar();
     expect(await sincronizacion.almacen.obtenerBorrador('people', rosa.id)).not.toBeNull();
     montar({ clave: rosa.id });
+    await verParte('Sobre Rosa');
     await pulsar(ficha.quitar);
     await pulsar(ficha.quitarConfirmar);
     await screen.findByText(personas.vacio.texto);
@@ -841,6 +866,7 @@ describe('quitar a alguien', () => {
     montar({ clave: rosa.id });
     await cabecera('Rosa');
     jest.spyOn(sincronizacion.motor, 'registrarEliminacionLocal').mockImplementation(lleno);
+    await verParte('Sobre Rosa');
     await pulsar(ficha.quitar);
     await pulsar(ficha.quitarConfirmar);
     expect(await screen.findByText(errores.eliminar)).toBeTruthy();
@@ -967,6 +993,7 @@ it('en inglés también se lee bien', async () => {
     montar();
     expect(await linea('Rosa')).toBe('Tomorrow, coffee at 17:00');
     await pulsar('Rosa');
+    await verParte('About Rosa');
     expect(await screen.findByText('Birthday on January 14')).toBeTruthy();
     expect(screen.queryByText(/personas\.|\{\{/)).toBeNull();
   } finally {

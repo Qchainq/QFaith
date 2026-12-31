@@ -9,10 +9,11 @@
 //
 // De las fotos y los archivos sale aquí la ficha. Los bytes van aparte, al guardar la
 // copia: ver `guardarCopia`.
+import { abrirNotaParaLlevar } from '@modules/acompanamiento/use-cases/notas';
 import type { CuentaGuardada } from '@modules/perfil/use-cases/cuentaGuardada';
 import type { AlmacenLocal, RegistroLocal } from '@shared/database/tipos';
 import { abrirContenido } from '@shared/services/contenido/abrirContenido';
-import { TIPOS_DE_CONTENIDO } from '@shared/services/contenido/catalogo';
+import { TIPOS_DE_CONTENIDO, type TipoContenido } from '@shared/services/contenido/catalogo';
 import type { ClaveContenido, DominioCifrado } from '@shared/services/crypto/tipos';
 
 import {
@@ -64,6 +65,23 @@ function sinMiniatura(contenido: unknown): unknown {
   return Object.fromEntries(Object.entries(contenido).filter(([clave]) => clave !== 'miniatura'));
 }
 
+/** Lo que sale de un registro ya abierto. `undefined` si dentro queda algo que no se puede abrir. */
+function loQueSeLleva(
+  dependencias: DependenciasExportacion,
+  tipo: TipoContenido,
+  contenido: unknown,
+): unknown {
+  switch (tipo) {
+    case 'private_media':
+      return sinMiniatura(contenido);
+    case 'accompaniment_records':
+      // Una nota protegida lleva dentro otro sobre: cerrado no le serviría a nadie.
+      return abrirNotaParaLlevar(dependencias, contenido);
+    default:
+      return contenido;
+  }
+}
+
 export async function exportarContenido(
   dependencias: DependenciasExportacion,
 ): Promise<Exportacion> {
@@ -93,13 +111,18 @@ export async function exportarContenido(
         ilegibles += 1;
         continue;
       }
+      const contenido = loQueSeLleva(dependencias, tipo, abierto.contenido);
+      if (contenido === undefined) {
+        ilegibles += 1;
+        continue;
+      }
 
       exportados.push({
         id: registro.id,
         creadoEn: registro.creadoEn,
         actualizadoEn: registro.actualizadoEn,
         ...(registro.eliminadoEn === null ? {} : { enPapeleraDesde: registro.eliminadoEn }),
-        contenido: tipo === 'private_media' ? sinMiniatura(abierto.contenido) : abierto.contenido,
+        contenido,
         datos: datosVisibles(registro),
       });
     }

@@ -5,9 +5,10 @@
 // para todo el mundo. Lo que alguien ha escrito aquí es privado, y al salir por este camino lo
 // podría leer cualquier otra aplicación.
 //
-// Hay dos excepciones, y en las dos se ve entero lo que va a salir: el bosquejo de una
+// Hay tres excepciones, y en las tres se ve entero lo que va a salir: el bosquejo de una
 // predicación, que se escribe para decirlo delante de la gente (se dice antes que sale sin
-// cifrar), y cuándo se puede quedar con alguien, que son días y horas sin nada de lo apuntado.
+// cifrar); cuándo se puede quedar con alguien, que son días y horas sin nada de lo apuntado; y las
+// palabras de despedida a quien se acompañó, que se escriben para mandárselas.
 import { setStringAsync } from 'expo-clipboard';
 import { Share } from 'react-native';
 

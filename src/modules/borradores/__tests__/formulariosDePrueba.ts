@@ -4,6 +4,8 @@
 // conservar lo que escribió una versión posterior. Ninguna de las dos cosas falla si falta:
 // se pierde algo en silencio. Por eso se comprueban todos a la vez, y un módulo nuevo con
 // formulario añade aquí su fila.
+import { crearRepositorioRegistros } from '@modules/acompanamiento/repositories/repositorioRegistros';
+import { guardarAvance } from '@modules/acompanamiento/use-cases/apuntar';
 import { esquemaContenidoApunte } from '@modules/agenda/models/apunte';
 import { crearRepositorioAgenda } from '@modules/agenda/repositories/repositorioAgenda';
 import { crearRepositorioEncuentros } from '@modules/agenda/repositories/repositorioEncuentros';
@@ -220,6 +222,12 @@ const FORMULARIOS: Readonly<
     );
     return id;
   },
+  // Un avance de alguien. Una nota se guarda igual; lo demás se cambia parte por parte.
+  accompaniment_records: (aparato, texto, marca) =>
+    guardarAvance(
+      crearRepositorioRegistros({ ...aparato, clave: () => claveDeDominio('agenda') }),
+      { id: ID, personaId: ID, dia: DIA, texto, que: 'paso', objetivoId: '', marca },
+    ),
   teachings: async (aparato, bosquejo, marca) => {
     const { id } = await crearRepositorioPredicaciones({
       ...aparato,

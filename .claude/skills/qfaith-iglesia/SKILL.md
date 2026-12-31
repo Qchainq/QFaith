@@ -111,6 +111,24 @@ El mentor ve solo: información autorizada, solicitudes compartidas y objetivos
 compartidos. **Nunca acceso completo.** El usuario puede revocar los permisos
 en cualquier momento.
 
+### Participar en el propio proceso (migración 0047)
+
+Vale con iglesia o sin ella: quien acompaña da un código en mano y la otra persona acepta.
+
+- **Una hoja por lado, sellada para la otra persona** (`acompanamiento/models/hojas.ts`). Cada
+  quien escribe solo en la suya. Lo que no está en esos dos esquemas no sale, y no se añade nada
+  ahí sin que lo decida Opus. Nunca notas, avances ni balance de quien acompaña.
+- La última palabra de un objetivo es de la persona. «Ahora no» se enseña tal cual, sin insistir.
+- Lo que cuenta la persona se comparte de uno en uno, y por defecto se queda para ella.
+- **Las dos pantallas enseñan qué ve la otra**, tal como lo recibe. Si cambia una hoja, cambia esa
+  vista.
+- Dejar de compartir, terminar, dejar de recibir y avisar de un abuso están siempre a mano, y a la
+  otra parte no se le dice que se ha avisado. Al terminar, las dos hojas se borran.
+- Ni chat, ni «visto», ni estadísticas. Las etapas son nombres: ni números ni porcentajes, y se
+  puede ir y volver.
+- Las notas protegidas se abren identificándose cada vez, y no salen en búsqueda, Inicio, avisos
+  ni conflictos.
+
 ## Unión a una iglesia
 
 Buscar iglesia · código de acceso · aceptar invitación · escanear QR. El

@@ -55,6 +55,7 @@ const PANTALLAS = [
         alAbrirPorDecidir={() => undefined}
         alAbrirDelDia={() => undefined}
         alVerAgenda={() => undefined}
+        alAbrirPersona={() => undefined}
         alOrganizar={() => undefined}
         alAbrirPerfil={() => undefined}
         alSeguir={() => undefined}

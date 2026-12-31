@@ -5,6 +5,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useLosAcompanamientos } from '@modules/acompanamiento/hooks/useRegistros';
+import { esDeUnaNota } from '@modules/acompanamiento/use-cases/cuidar';
 import { TarjetaDeLoQueToca } from '@modules/agenda/components/organizar/TarjetaDeLoQueToca';
 import { useAgenda } from '@modules/agenda/hooks/useAgenda';
 import { useAhora } from '@modules/agenda/hooks/useAhora';
@@ -28,6 +30,7 @@ import { useHoySi } from '@modules/metas/hooks/useHoySi';
 import { useMetas } from '@modules/metas/hooks/useMetas';
 import { claveDeSugerida } from '@modules/metas/models/clave';
 import { usePerfil } from '@modules/perfil/hooks/usePerfil';
+import { PersonasEnInicio } from '@modules/personas/components/PersonasEnInicio';
 import { useLecturaDeHoy } from '@modules/planes/hooks/useLecturaDeHoy';
 import { diaDeClave } from '@modules/planes/models/plan';
 import { useHechosRecientes, useTuSemana } from '@modules/progreso/hooks/useHechosRecientes';
@@ -38,6 +41,7 @@ import { useCuantoPorDecidir } from '@modules/sincronizacion/hooks/useCuantoPorD
 import { useIntento } from '@shared/errores/fallos';
 import { moverDia } from '@shared/i18n/calendario';
 import { diaDeLaSemanaLegible } from '@shared/i18n/fechas';
+import { horaDe } from '@shared/i18n/horas';
 import type { OtraPestana } from '@shared/navigation/tipos';
 import { compartirTexto } from '@shared/services/compartir/texto';
 import type { Referencia } from '@shared/services/contenido/referencia';
@@ -66,6 +70,8 @@ export interface PropsInicioContenedor {
   /** Abre algo de hoy en el sitio donde vive. */
   readonly alAbrirDelDia: (renglon: Renglon) => void;
   readonly alVerAgenda: () => void;
+  /** Abre la ficha de una persona. */
+  readonly alAbrirPersona: (id: string) => void;
   /** Abre en la Agenda una de sus herramientas: `manana`, o `semana/2027-01-04`. */
   readonly alOrganizar: (cual: string) => void;
   readonly alIrA: (pestana: Exclude<OtraPestana, 'Agenda'>) => void;
@@ -105,6 +111,7 @@ export function InicioContenedor({
   const deMetas = useMetas(recientes, ahora);
   const { alternar: alMarcarMeta, ...delHoySi } = useHoySi();
   const compartir = useIntento();
+  const { mios } = useLosAcompanamientos();
   const faltaPermiso = useFaltaPermiso();
   const pedirPermiso = usePedirPermisoNotificaciones();
 
@@ -176,11 +183,21 @@ export function InicioContenedor({
           <SitioDeLaLectura />
         ) : null
       }
+      personas={
+        <PersonasEnInicio
+          hoy={hoy}
+          hora={horaDe(ahora.toISOString())}
+          alAbrir={yendose(acciones.alAbrirPersona)}
+          alVerTodas={yendose(() => acciones.alAbrir('personas'))}
+        />
+      }
+      conMiProceso={mios.some(({ fin }) => fin === null)}
       versiculo={versiculo}
       versiculoGuardado={favorito.guardado}
       porDecidir={porDecidir}
       esperanRespuesta={esperanRespuesta}
-      aMedias={unoDeCadaTipo(aMedias.data ?? [])}
+      // De una nota protegida no se dice ni que está a medias.
+      aMedias={unoDeCadaTipo((aMedias.data ?? []).filter(({ clave }) => !esDeUnaNota(clave)))}
       faltaPermiso={faltaPermiso}
       ofrecimiento={
         // A quien no lleva aquí su agenda no se le pide que la organice.

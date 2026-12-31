@@ -229,6 +229,7 @@ const inicio = (
     alAbrirPorDecidir={() => undefined}
     alAbrirDelDia={() => undefined}
     alVerAgenda={() => undefined}
+    alAbrirPersona={() => undefined}
     alOrganizar={() => undefined}
     alSeguir={() => undefined}
     alLeer={() => undefined}

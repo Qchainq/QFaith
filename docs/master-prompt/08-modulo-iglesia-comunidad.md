@@ -164,6 +164,67 @@ autorizada, solicitudes compartidas, objetivos compartidos.
 
 **Nunca tendrá acceso completo.**
 
+## Acompañar a una persona
+
+Quien acompaña lleva el camino de cada persona en Personas: desde cuándo, los objetivos que
+acuerdan, los temas, los compromisos, los avances, la próxima vez que se ven y cómo termina. Es
+suyo, va cifrado, y sirve igual si la persona no usa la aplicación ni es de ninguna iglesia.
+
+**Las etapas** son seis: Primer contacto · Integración · Fundamentos · Consolidación · Servicio ·
+Multiplicación. Ayudan a saber de qué hablar. **No califican a nadie**: ni números, ni porcentajes,
+ni niveles completados. Se puede ir y volver, y no decir ninguna.
+
+**La persona puede participar en lo suyo** desde su aplicación, si quiere. Quien acompaña le da un
+código de ocho letras, que vale una vez y siete días, y ella ve de quién es y qué implica antes de
+aceptar.
+
+| | Lo ve la otra persona |
+| --- | --- |
+| Objetivos que propone quien acompaña | Siempre. Ella acepta, pide hablarlo o dice que ahora no |
+| Etapa, próxima cita y lo que se le encargó | Solo si quien acompaña lo enciende, cada cosa por separado |
+| Notas, avances, punto de partida y balance de quien acompaña | Nunca |
+| Lo que ella contesta, propone y dice que ya hizo | Sí |
+| Los avances que ella cuenta | Solo los que decida, uno a uno. Por defecto, ninguno |
+| Las oraciones que ella comparte | Solo las que decida, una a una, y las retira cuando quiera |
+
+Las dos pueden ver en cualquier momento qué ve la otra, tal como lo recibe. No es un chat, no dice
+si algo se ha leído y no lleva cuentas.
+
+Las oraciones que comparte se leen en su ficha, dentro de «Que participe», y no hace falta ninguna
+iglesia. La ficha dice que las hay hasta que se ore por ellas o se quiten de la lista. A la persona
+no se le dice ninguna de las dos cosas.
+
+**La última palabra de un objetivo es de la persona.** Si participa, uno que propone quien acompaña
+no queda acordado hasta que ella contesta. Lo que propone ella y se acoge sí lo está.
+
+**Terminar** es parte del camino: se dice por qué, qué deja ese tiempo y unas palabras para la
+persona. Se puede retomar. Si participa, su participación acaba sola 30 días después de que su
+teléfono vea el final, para que lo que contó no se quede a la vista por olvido. Un camino que
+terminó antes de que ella participara no se le enseña.
+
+**Quitar a alguien de Personas** le retira lo que se le enseñaba y anula la invitación abierta. No
+termina su participación sin decirlo: se ofrece en ese momento.
+
+### Notas protegidas
+
+Para lo delicado. Se abren identificándose cada vez, y no salen en búsqueda, Inicio, avisos ni en
+nada que se comparta. Al escribir una se dice si la persona lo sabe, se recuerda escribir lo mínimo
+y se pone una fecha para pensar si todavía hace falta. Nada se borra solo.
+
+### Protección frente a abusos
+
+- La persona puede hacer una pausa, dejar de compartir, terminar, dejar de recibir y avisar, siempre
+  y sin dar explicaciones. La pausa se aplica en el momento. Quien acompaña no sabe que se ha
+  avisado.
+- Si lo que alguien decidió contar puede ser serio, quien acompaña lo lee con una invitación a
+  hablar hoy y a pedir ayuda. Se mira en su teléfono, solo al lado de ese texto: no se guarda, no se
+  avisa a nadie y no sale en ningún otro sitio.
+- Antes de aceptar ve sus derechos: decir que no, parar, pedir otra persona y contárselo a quien
+  quiera. Nadie puede pedirle secreto, obediencia ni dinero.
+- Se puede avisar de quien presiona o controla, también cuando ya terminó.
+- Quien acompaña tiene una guía: límites, confidencialidad, menores, y cuándo pedir ayuda
+  profesional o avisar a las autoridades.
+
 ## Sermones
 
 La iglesia podrá publicar: título, predicador, pasajes, resumen, audio, video,

@@ -83,6 +83,9 @@ export interface Recibida extends ContenidoCompartido {
   /** Todas las que dicen lo mismo: puede llegar por el grupo y por la iglesia. */
   readonly copias: readonly string[];
   readonly via: Via;
+  /** La cuenta de quien la comparte. */
+  readonly deId: string;
+  /** Cómo se hace llamar en la iglesia. `null` si no lo ha puesto, o si no es de ninguna suya. */
   readonly de: string | null;
   readonly recibidaEn: string;
 }

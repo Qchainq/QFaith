@@ -33,8 +33,11 @@ export interface PropsPreguntaPersonas extends PropsPregunta {
 
 /** Lo que mejor le va a cada porqué. Se cambia con un toque. */
 const POR_LO_QUE_ES: Readonly<Record<PorAcompanar['porque'], ComoSeAcompana>> = {
+  pidioHablar: 'llamada',
+  atencion: 'visita',
   cumple: 'llamada',
   toca: 'cafe',
+  objetivo: 'cafe',
   oracion: 'mensaje',
   encargo: 'llamada',
 };

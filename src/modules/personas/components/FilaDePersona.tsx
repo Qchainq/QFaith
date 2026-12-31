@@ -13,6 +13,8 @@ export interface PropsFilaDePersona {
   readonly nombreParaLeer?: string;
   /** Lo que se dice de ella debajo, ya escrito. */
   readonly linea: string | null;
+  /** En qué etapa está, ya escrita. Solo si se ha dicho. */
+  readonly etapa?: string | null;
   readonly alAbrir: () => void;
 }
 
@@ -20,14 +22,16 @@ export function FilaDePersona({
   nombre,
   nombreParaLeer = nombre,
   linea,
+  etapa = null,
   alAbrir,
 }: PropsFilaDePersona) {
   const { colores, espaciado } = useTema();
+  const dicho = [linea, etapa].filter((parte) => parte !== null).join('. ');
   return (
     <Pulsable
       onPress={alAbrir}
       accessibilityLabel={nombreParaLeer}
-      {...(linea === null ? {} : { accessibilityValue: { text: linea } })}
+      {...(dicho === '' ? {} : { accessibilityValue: { text: dicho } })}
       estiloInterior={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -41,6 +45,11 @@ export function FilaDePersona({
         {linea === null ? null : (
           <Texto nivel="nota" tono="secundario">
             {linea}
+          </Texto>
+        )}
+        {etapa === null ? null : (
+          <Texto nivel="nota" tono="tenue">
+            {etapa}
           </Texto>
         )}
       </View>

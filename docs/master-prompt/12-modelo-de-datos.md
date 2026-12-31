@@ -408,6 +408,8 @@ directamente, y siempre a partir de una copia recibida.
 - Desde la 0039, también `church`, `church_group`, `church_event` y `sermon`. Entonces
   `shared_via_id` es la iglesia y `reported_user_id` va vacío, y solo entonces: de lo que publica
   una iglesia responde ella, y no una persona.
+- Desde la 0047, también `accompaniment`, y el motivo `control`: quien presiona o controla. De un
+  acompañamiento se puede avisar aunque ya haya terminado.
 
 ## 13. `memorials`
 
@@ -1008,12 +1010,16 @@ started_at     TIMESTAMPTZ NULL
 ended_at       TIMESTAMPTZ NULL
 created_at     TIMESTAMPTZ NOT NULL
 updated_at     TIMESTAMPTZ NOT NULL
+invite_id      UUID NULL            -- la invitación de la que nació (0047)
 ```
 
-**Reglas:** la pide quien será acompañado y la acepta quien acompaña; la termina
-cualquiera de los dos. Quien acompaña ve solo lo que se le comparte, una copia
+**Reglas:** dentro de una iglesia la pide quien será acompañado y la acepta quien
+acompaña. Fuera de ella, o si se prefiere, nace de un código que quien acompaña da en
+mano y la otra persona acepta (`accompaniment_invites`): siempre dos actos de dos
+personas. La termina cualquiera de los dos. Quien acompaña ve solo lo que se le comparte, una copia
 cada vez (`prayer_shares`): nunca el diario, la IA ni el memorial. `permissions`
-no se consulta: el permiso es cada copia, y se retira retirándola.
+no se consulta: el permiso es cada copia, y se retira retirándola. Lo que cada uno enseña al otro
+de un proceso está en `accompaniment_sheets`.
 
 ## 39. `notifications`
 
@@ -1395,6 +1401,61 @@ suelto.
 - Si dos teléfonos lo cambian a la vez, se junta en el teléfono lo que se puede juntar.
 - Se cifra con la clave de la agenda y solo la lee su dueño.
 
+## 62. `accompaniment_records`
+
+Los procesos de las personas a las que alguien acompaña, y el suyo propio si alguien le acompaña a
+él (0047). Los mismos campos que `encounters`, y ninguno suelto.
+
+Cada fila es una de estas cosas, y cuál es **va cifrado**:
+
+| Clase | Qué guarda |
+| --- | --- |
+| `proceso` | Desde cuándo, punto de partida, por qué etapas ha pasado, objetivos, temas y cómo terminó |
+| `avance` | Algo que pasó un día: un paso, una decisión, una respuesta de Dios o un momento difícil |
+| `nota` | Una nota protegida. **Lo que dice va en otro sobre dentro del suyo**, que solo se abre al identificarse |
+| `vinculo` | Con qué invitación o acompañamiento participa la persona, y qué se le enseña |
+| `atencion` | Que ahora necesita más, por qué y hasta cuándo |
+| `mio` | El proceso propio de quien es acompañado: lo que contesta, propone y cuenta |
+
+**Reglas:**
+
+- Son cosas de otra persona, que quizá no sabe que existe la aplicación. Una columna con la clase
+  diría quién guarda notas delicadas de alguien, y cuántas.
+- **Solo la lee su dueño.** Ni su iglesia, ni su pastor, ni la persona de quien habla: ella ve la
+  hoja que se le manda, y nada más.
+- Las etapas son nombres, sin número ni orden que medir. No se guarda ninguna puntuación.
+- Los compromisos, las citas y las charlas son de `agenda_items` y `encounters`. Aquí no se copian.
+- Menos los avances y las notas, el identificador sale de un código con clave: dos teléfonos sin
+  conexión hablan del mismo proceso. Si lo cambian a la vez, se junta en el teléfono.
+- Al quitar a la persona se va con ella a la papelera, y con ella vuelve.
+- Una nota protegida no sale en la búsqueda, ni en Inicio, ni en los avisos, ni se comparte.
+
+## 63. `accompaniment_invites`
+
+Un código para que la persona participe en lo suyo desde su aplicación: `id`, `mentor_user_id`,
+`mentor_name`, `code_hash`, `created_at`, `expires_at` y `used_by`.
+
+- Ocho letras, una sola vez y siete días. Lo hace el teléfono y el servidor guarda su resumen.
+- No la lee nadie: se pregunta por un código concreto. Los intentos se cuentan (`daily_usage`).
+- El nombre se borra en cuanto alguien la acepta. Quien dejó de recibir de alguien no puede volver
+  a él con un código: para quien pregunta, no existe.
+
+## 64. `accompaniment_sheets`
+
+Lo que cada una de las dos personas enseña a la otra: `relationship_id`, `author_user_id`, el sobre
+sellado (`encrypted_payload`, `ephemeral_public_key`, `nonce`) y `content_hash`.
+
+- **Una hoja por lado, que solo escribe quien es su autor** y se reemplaza entera. No hay nada que
+  los dos puedan cambiar a la vez.
+- Va sellada para quien la lee, como una oración compartida. El servidor sabe que dos cuentas
+  tienen un acompañamiento y cuándo cambió cada hoja, y no lo que dicen.
+- Al terminar, por cualquiera de los dos lados, se borran las dos en ese momento.
+- Si quien acompaña cierra el proceso, lo termina el teléfono de quien es acompañado, 30 días
+  después de verlo. La pausa y quitar a la persona de la lista retiran la hoja propia.
+- Quien acompaña enseña los objetivos, y la etapa, la próxima cita y los encargos solo si quiere.
+  Quien es acompañado, lo que contesta y propone, y los avances que decida uno a uno. Nunca las
+  notas, los avances ni el balance de quien acompaña.
+
 ## Relaciones principales
 
 **Un usuario tiene:** un perfil, una configuración, muchos dispositivos, muchos
@@ -1412,6 +1473,11 @@ una referencia en Biblioteca de Vida.
 
 **Una iglesia puede tener:** muchos miembros, muchos grupos, muchos eventos,
 muchos sermones, muchas lecturas en grupo.
+
+**Una persona de la agenda puede tener:** varios procesos, uno detrás de otro, avances, notas
+protegidas y, si participa, un acompañamiento con otra cuenta.
+
+**Un acompañamiento tiene:** dos personas y, mientras dura, una hoja de cada una.
 
 **Una lectura en grupo tiene:** quienes participan, lo que cada cual ha querido compartir de su
 avance y sus pensamientos sellados.

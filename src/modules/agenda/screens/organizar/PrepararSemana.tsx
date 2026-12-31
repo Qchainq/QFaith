@@ -13,6 +13,7 @@ import { useOlvidarLoAMedias, usePendientes } from '@modules/borradores/hooks/us
 import { useFormulario } from '@modules/borradores/hooks/useFormulario';
 import type { AMedias } from '@modules/borradores/models/borrador';
 import { useLoSuyo } from '@modules/personas/hooks/useLoSuyo';
+import { useSusAcompanamientos } from '@modules/personas/hooks/useSusAcompanamientos';
 import { paraAcompanar } from '@modules/personas/use-cases/acompanar';
 import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
@@ -249,6 +250,7 @@ function Recorrido({
   const guardarHorario = useGuardarHorario();
   const guardarTodo = useGuardarTodo();
   const suyo = useLoSuyo();
+  const { suyos: acompanamientos } = useSusAcompanamientos();
 
   // Un sermón se prepara para dentro de dos domingos, y ahí también se mira.
   const vivo = useDonde(hay, horario, cuando, {
@@ -285,11 +287,11 @@ function Recorrido({
     () =>
       paraAcompanar(
         suyo.personas,
-        suyo.reparto,
+        { reparto: suyo.reparto, acompanamientos },
         { hoy: primero, hora: primero === hoy ? enHora(ahora) : '00:00' },
-        domingo,
+        { hasta: domingo },
       ),
-    [suyo.personas, suyo.reparto, primero, hoy, ahora, domingo],
+    [suyo.personas, suyo.reparto, acompanamientos, primero, hoy, ahora, domingo],
   );
   const hacer = useMemo(() => porHacer(hay, dias, hoy), [hay, dias, hoy]);
   const huboAntes = useMemo(

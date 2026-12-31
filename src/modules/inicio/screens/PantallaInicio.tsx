@@ -80,6 +80,10 @@ export interface PropsPantallaInicio {
    * «Tu lectura de hoy», ya hecha: la del plan lector. Va aquí, entre la agenda y los hábitos.
    */
   readonly lecturaDeHoy?: ReactNode;
+  /** Algunas de las personas a las que se acompaña, ya pintadas. */
+  readonly personas?: ReactNode;
+  /** Alguien le acompaña: tiene por dónde entrar a su proceso. */
+  readonly conMiProceso?: boolean;
   /** `null` si no hay texto que enseñar, y `undefined` mientras se busca. */
   readonly versiculo: VersiculoDelDia | null | undefined;
   /** Si está entre los favoritos. `null` si todavía no se sabe. */
@@ -143,6 +147,8 @@ export function PantallaInicio({
   semana,
   metas,
   lecturaDeHoy = null,
+  personas = null,
+  conMiProceso = false,
   versiculo,
   versiculoGuardado = null,
   porDecidir = 0,
@@ -351,6 +357,8 @@ export function PantallaInicio({
           </Seccion>
         )}
 
+        {personas}
+
         {lecturaDeHoy}
 
         {hoy === null || !conHabitos ? null : (
@@ -363,7 +371,7 @@ export function PantallaInicio({
 
         {versiculo === null ? null : corazon}
 
-        <Accesos alAbrir={alAbrir} />
+        <Accesos conMiProceso={conMiProceso} alAbrir={alAbrir} />
       </Desplazable>
     </PantallaBase>
   );

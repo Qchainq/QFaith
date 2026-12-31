@@ -50,6 +50,8 @@ export interface PropsPantallaPerfil {
   /** `undefined` mientras no se sepa. */
   readonly enPapelera?: number | undefined;
   readonly alAbrir: (destino: DestinoDelPerfil) => void;
+  /** Lo que se tiene con quien acompaña a esta persona. */
+  readonly alAbrirMiProceso?: (() => void) | undefined;
   /** Inyectable para que la prueba no dependa del día en que se ejecute. */
   readonly ahora?: Date;
 }
@@ -65,6 +67,7 @@ export function PantallaPerfil({
   suscripcion,
   enPapelera,
   alAbrir,
+  alAbrirMiProceso,
   ahora = new Date(),
 }: PropsPantallaPerfil) {
   const { t } = useTranslation();
@@ -124,6 +127,15 @@ export function PantallaPerfil({
             detalle={progreso}
             alPulsar={() => alAbrir('progreso')}
           />
+          {alAbrirMiProceso === undefined ? null : (
+            <Fila
+              icono="persona"
+              tinte="arcilla"
+              titulo={t('miProceso.titulo')}
+              detalle={t('perfil.detalles.miProceso')}
+              alPulsar={alAbrirMiProceso}
+            />
+          )}
           <Fila
             icono="configuracion"
             titulo={t('perfil.configuracion')}

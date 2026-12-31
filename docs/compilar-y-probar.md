@@ -34,7 +34,7 @@ En el panel de Supabase, y en este orden:
 
    | Lo que contesta | Qué hacer |
    | --- | --- |
-   | Empieza por **0044** | Abre [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql), que trae de la 0045 en adelante. Cópialo entero, pégalo en *SQL Editor* y pulsa **Run**, una sola vez |
+   | Empieza por **0046** | Abre [`migraciones-pendientes.sql`](../supabase/migraciones-pendientes.sql), que trae de la 0047 en adelante. Cópialo entero, pégalo en *SQL Editor* y pulsa **Run**, una sola vez |
    | Empieza por otro número | Ese archivo no te sirve: [saca el tuyo](#si-tu-base-está-en-otro-número) |
    | Que `schema_migrations` no existe, o nada | Si el proyecto es nuevo y está vacío, lo mismo con [`esquema-completo.sql`](../supabase/esquema-completo.sql), que las trae todas |
 

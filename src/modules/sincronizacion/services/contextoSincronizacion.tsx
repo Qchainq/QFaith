@@ -44,6 +44,7 @@ import { configuracion } from '@shared/constants/configuracion';
 import { alVolverLaRed } from '@shared/services/red/conexion';
 import { useEstadoSincronizacion } from '@shared/state/estadoSincronizacion';
 
+import { juntarAcompanamientosDeOtroTelefono } from '@modules/acompanamiento/use-cases/juntar';
 import { olvidarBytes } from '@modules/archivos/use-cases/adjuntosDe';
 import { crearRepositorioArchivos } from '@modules/archivos/repositories/repositorioArchivos';
 import { juntarTemasDeOtroTelefono } from '@modules/biblioteca-vida/use-cases/juntarCorrecciones';
@@ -219,6 +220,20 @@ const juntarOrganizacion = async ({
     claveHash: () => clavesDerivadas().claveHash,
   })) > 0;
 
+/** Y con lo que se apuntó del mismo acompañamiento. */
+const juntarAcompanamientos = async ({
+  motor,
+  almacen,
+  usuarioId,
+}: Sincronizacion): Promise<boolean> =>
+  (await juntarAcompanamientosDeOtroTelefono({
+    motor,
+    almacen,
+    usuarioId,
+    clave: () => claveDeDominio('agenda'),
+    claveHash: () => clavesDerivadas().claveHash,
+  })) > 0;
+
 /** Y con los temas que cada uno le puso a algo de la Biblioteca de Vida. */
 const juntarTemas = async ({ motor, almacen, usuarioId }: Sincronizacion): Promise<boolean> =>
   (await juntarTemasDeOtroTelefono({
@@ -335,12 +350,21 @@ export function ProveedorSincronizacion({
     let vigente = true;
     // Al empezar también: la vez anterior se pudo cortar entre lo que llegó y el repaso.
     let haLlegadoAlgo = true;
+    /** La ronda todavía está trayendo: lo que llegue lo repasa ella. */
+    let trayendo = false;
     const dejarDeMirar = motor.alLlegar(() => {
       haLlegadoAlgo = true;
+      // Lo ha traído quien necesitaba lo último: falta lo que se hace después de traer.
+      if (!trayendo) ritmo.alEscribir();
     });
     const ritmo = empezarRitmo({
       ronda: async () => {
+        trayendo = true;
         const { correcta } = await sincronizarConEstado(motor, undefined, [
+          async () => {
+            trayendo = false;
+            return false;
+          },
           async () => {
             if (await juntarPredicaciones(sincronizacion)) void consultas.invalidateQueries();
             // Lo que se junta queda en la cola, y ya cuenta como pendiente de subir.
@@ -359,6 +383,10 @@ export function ProveedorSincronizacion({
             return false;
           },
           async () => {
+            if (await juntarAcompanamientos(sincronizacion)) void consultas.invalidateQueries();
+            return false;
+          },
+          async () => {
             // Hay que abrir cada día leído: solo cuando ha podido cambiar algo.
             if (!haLlegadoAlgo) return false;
             // Antes de empezar y no al acabar: lo que llegue mientras tanto pide otro repaso.
@@ -373,7 +401,9 @@ export function ProveedorSincronizacion({
           },
           // La copia se ha podido apagar, o irse la wifi, mientras viajaba lo demás.
           () => subirArchivos(sincronizacion, () => vigente),
-        ]);
+        ]).finally(() => {
+          trayendo = false;
+        });
         return !correcta || useEstadoSincronizacion.getState().porSubir;
       },
       estaDelante: () => AppState.currentState !== 'background',

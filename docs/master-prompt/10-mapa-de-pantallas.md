@@ -42,9 +42,14 @@ Una barra flotante: **Inicio · Agenda · (+) · Biblia · Oración**
 ### 1. Inicio
 
 Saludo, buscar y retrato · tu semana · versículo del día · tus metas (la primera vez, «¿Qué
-te gustaría cuidar?») · la agenda de hoy · la lectura de hoy · hábitos de hoy · cómo está tu
-corazón · accesos a Personas, Predicaciones, Acompañante, Diario, Planes,
-Memorial, Sermones, Iglesia y Biblioteca de Vida. También lo que está a medias: algo sin terminar de escribir, cambios por decidir.
+te gustaría cuidar?») · la agenda de hoy · tus personas · la lectura de hoy · hábitos de hoy ·
+cómo está tu corazón · accesos a Personas, Predicaciones, Acompañante, Diario, Planes, Memorial,
+Sermones, Iglesia y Biblioteca de Vida, y a Mi proceso si alguien acompaña a quien la usa. También
+lo que está a medias: algo sin terminar de escribir, cambios por decidir.
+
+**Tus personas**: tres como mucho, y se pueden quitar de ahí. Solo dice que se ven hoy o mañana
+(las citas a solas, no las de grupo), que cumple años o que quizá sea buen momento para escribirle.
+Nunca por qué: Inicio se tiene abierto con alguien al lado.
 
 **Tus metas** — Las que tienes en marcha, las que has dejado por ahora y las cumplidas · Nueva
 meta (qué, y cuánto) · Una meta (cómo va, sus días y por qué la quieres). Se abren desde Inicio,
@@ -79,8 +84,13 @@ libres y a qué hora hay que salir.
 Nada de esto apunta algo sin enseñarlo antes, ni impide poner dos cosas a la vez: lo dice. Nunca
 cuenta días de retraso ni compara semanas.
 
-**Personas** — A quién acompañas · Ficha (citas, tareas, oraciones, notas de sus charlas
-y cumpleaños) · Añadir y editar. **Predicaciones y enseñanzas** — La
+**Personas** — A quién acompañas: a quién cuidar más ahora, todas o por etapa, y los caminos
+terminados · Ficha, en tres partes: *Ahora* (el proceso, la próxima vez que se ven, objetivos,
+temas, compromisos y oraciones), *Su historia* y *Sobre ella* · Añadir y editar · Preparar la próxima
+conversación, que pasa a los puntos de la cita. **De su proceso** — Empezar · Su etapa, con ideas de
+qué hablar · Un objetivo · Temas · Un avance · Tenerle más presente · Notas protegidas · Que participe:
+el código, qué ve, así lo ve y las oraciones que comparte · Terminar, y un proceso terminado · Acompañar bien, la guía.
+**Predicaciones y enseñanzas** — La
 que toca, lo que viene, ideas sin fecha y lo que ya se dio · Empezar una, o apuntar solo la
 idea · El camino, con sus cinco paradas: El pasaje · El estudio · La idea · El bosquejo ·
 El ensayo · Los pasos · Título, día y lugar · El púlpito · Cómo fue · Leer todo seguido ·
@@ -125,6 +135,7 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | Módulo | Pantallas |
 | --- | --- |
 | **Buscar** | Todo, o solo un módulo |
+| **Mi proceso**, desde Personas, Iglesia y Perfil | Tengo un código: de quién es, tus derechos y aceptar · Quién te acompaña: sus palabras, lo que te propone y qué contestas · Proponer algo · Contar un avance · Qué ve de mí · Dejar de compartir, terminar, dejar de recibir y avisar de un abuso · Lo de antes |
 | **Pulso** | Cómo está tu corazón · Lo que se propone después |
 | **Diario** | Entradas · Nueva y editar · Calendario · Etiquetas · Arca |
 | **Hábitos** | Los de hoy · Nuevo y editar, con ideas para empezar · El mes de un hábito · Cómo fue un día |
@@ -134,7 +145,7 @@ Presentación y permiso, la primera vez · Conversación · Conversaciones anter
 | **Planes** | Los tuyos, por descubrir y los que ya leíste, con dos puertas arriba · Crear mi plan: qué leer, en cuánto tiempo y así queda · Un plan por dentro: la lectura de hoy, esta semana y lo que llevas · Una lectura · Todas las lecturas · Ajustar el plan · Al terminarlo |
 | **Leer en grupo**, desde Planes y desde un grupo de la iglesia | Las lecturas de tu iglesia · Proponer una: qué, en cuánto tiempo y con quién · Tengo un código · Unirse, y qué verán las demás personas · Hoy el grupo lee: quién la ha leído, un ánimo y lo que se llevan · Quiénes participan · Contárselo al grupo · Lo que comparto · Preparar la reunión, que va a la Agenda · Semanas de descanso, título, invitar y terminarla, quien organiza · Lo leyeron juntos, al acabar · Lo que se dejó a medias, si ya no hay dónde enviarlo · Avisar de un abuso |
 | **Iglesia, sin estar en ninguna** | Dos puertas: Tengo un código · Crear el espacio de mi iglesia (nombre, ciudad y cómo te verán) · Invitar: el código, compartirlo y qué hacer después |
-| **Iglesia, dentro** | Peticiones, grupos y eventos · Un evento · Un grupo: cuándo se reúne y quién lo lleva · Sobre la iglesia: quién la administra, dónde está y salir · Cómo te ven · De quién no recibes · Avisar de un abuso |
+| **Iglesia, dentro** | Peticiones, grupos y eventos · Un evento · Un grupo: cuándo se reúne y quién lo lleva · Sobre la iglesia: quién la administra, dónde está y salir · Cómo te ven · De quién no recibes, también sin iglesia · Avisar de un abuso |
 | **Iglesia, organizar** | Solicitudes · Personas: buscar, encargo y sacar · Grupos: crear, cambiar, quién está y cerrar · Eventos: crear, cambiar, quién viene, quién ha venido y cancelar · Sermones: borradores, publicados y retirados, y traer uno de mis predicaciones · Datos y código · Cerrar la iglesia |
 | **Cambios por decidir** | Lista · Las dos versiones |
 

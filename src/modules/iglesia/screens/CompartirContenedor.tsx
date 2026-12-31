@@ -32,6 +32,11 @@ export interface PropsCompartirContenedor {
   /** Se entera de si hay algo cambiado sin enviar. */
   readonly alTocar?: (sinEnviar: boolean) => void;
   readonly alVolver: () => void;
+  /**
+   * Cómo se llama quien acompaña, cuando no lo dice ninguna iglesia porque se empezó con un
+   * código. Sin él, con dos personas no se sabría a cuál se le va a enviar.
+   */
+  readonly nombreDeQuienAcompana?: (acompanamientoId: string) => string | null;
   /** Inyectables para las pruebas: evitan depender de la red. */
   readonly repositorio?: RepositorioIglesia;
   readonly comparticion?: RepositorioComparticion;
@@ -41,6 +46,7 @@ export function CompartirContenedor({
   peticion,
   alTocar,
   alVolver,
+  nombreDeQuienAcompana,
   repositorio,
   comparticion,
 }: PropsCompartirContenedor) {
@@ -52,6 +58,11 @@ export function CompartirContenedor({
   const [enviada, setEnviada] = useState<{ personas: number; faltan: number } | null>(null);
 
   const destinos = useDestinos(repositorio);
+  const conNombre = (destinos.data ?? []).map((uno) =>
+    uno.via === 'mentor' && uno.nombre === null
+      ? { ...uno, nombre: nombreDeQuienAcompana?.(uno.id) ?? null }
+      : uno,
+  );
   const donde = useDondeEsta(peticion.id, comparticion);
   const destino = destinos.data?.find((uno) => claveDeCamino(uno) === elegido) ?? null;
   const alcance = useAlcance(destino, comparticion);
@@ -70,7 +81,7 @@ export function CompartirContenedor({
 
   return (
     <PantallaCompartir
-      destinos={destinos.data ?? []}
+      destinos={conNombre}
       compartida={donde.data ?? []}
       cargando={destinos.isPending || donde.isPending}
       sinCargar={cargaFallida(destinos, donde)}

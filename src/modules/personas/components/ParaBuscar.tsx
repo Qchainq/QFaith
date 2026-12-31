@@ -10,7 +10,6 @@ import { Aviso } from '@shared/components/Aviso';
 import { Boton } from '@shared/components/Boton';
 import { Ficha, Fichas } from '@shared/components/Ficha';
 import { Pareja } from '@shared/components/Pareja';
-import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import type { RecienApuntada } from '../hooks/useBuscarle';
@@ -23,6 +22,8 @@ import { Primeras } from './Primeras';
 
 /** Pocas: debajo va la lista, que es a lo que se suele venir. */
 const DE_ENTRADA = 2;
+/** De quien pide hablar o a quien se quiere cuidar más, alguna más. */
+const DE_ENTRADA_LO_PRIMERO = 4;
 
 export interface PropsParaBuscar {
   /** Las primeras, por las que tienen día. */
@@ -34,7 +35,8 @@ export interface PropsParaBuscar {
   readonly alApuntar: (persona: Persona, como: SinVerse, lugar: number) => void;
   readonly alDeshacer: () => void;
   readonly alAbrirTarea: (id: string) => void;
-  readonly alOcultar: () => void;
+  /** Sin esto no se pueden ocultar: solo queda quien ha pedido hablar. */
+  readonly alOcultar?: (() => void) | undefined;
 }
 
 export function ParaBuscar({
@@ -55,6 +57,13 @@ export function ParaBuscar({
   const { t } = useTranslation();
   const { espaciado } = useTema();
   const porque = usePorque(hoy);
+  // De quien se acaba de apuntar algo ya habla el aviso.
+  const quedan = propuestas.filter(
+    ({ persona, conAlgo }) => !conAlgo || persona.nombre !== recien?.nombre,
+  );
+  const loPrimero = quedan.filter(
+    (una) => una.porque === 'pidioHablar' || una.porque === 'atencion',
+  );
   const aviso =
     recien === null ? null : (
       <Aviso
@@ -79,40 +88,44 @@ export function ParaBuscar({
         </Pareja>
       </Aviso>
     );
-  if (propuestas.length === 0) return aviso;
+  if (quedan.length === 0) return aviso;
   return (
-    <View style={{ gap: espaciado.ml }}>
-      <Primeras
-        titulo={t('personas.paraBuscar.titulo')}
-        accion={{
-          etiqueta: t('personas.paraBuscar.ocultar'),
-          nombre: t('personas.paraBuscar.ocultarNombre'),
-          alPulsar: alOcultar,
-        }}
-        todas={propuestas}
-        deEntrada={DE_ENTRADA}
-        enSuLugar={
-          recien === null
-            ? undefined
-            : {
-                lugar: recien.lugar,
-                aviso: (
-                  <View key="recien" style={{ paddingVertical: espaciado.sm + espaciado.xs }}>
-                    {aviso}
-                  </View>
-                ),
-              }
-        }
-        pintar={(una) => {
-          const { id, nombre } = una.persona;
-          return (
-            <View key={id} style={{ paddingBottom: espaciado.sm + espaciado.xs }}>
-              <FilaDePersona
-                nombre={nombre}
-                nombreParaLeer={t('personas.paraBuscar.abrir', { nombre })}
-                linea={porque(una)}
-                alAbrir={() => alAbrir(id)}
-              />
+    <Primeras
+      titulo={t('personas.paraBuscar.titulo')}
+      accion={
+        alOcultar === undefined
+          ? undefined
+          : {
+              etiqueta: t('personas.paraBuscar.ocultar'),
+              nombre: t('personas.paraBuscar.ocultarNombre'),
+              alPulsar: alOcultar,
+            }
+      }
+      todas={quedan}
+      deEntrada={Math.max(DE_ENTRADA, Math.min(DE_ENTRADA_LO_PRIMERO, loPrimero.length))}
+      enSuLugar={
+        recien === null
+          ? undefined
+          : {
+              lugar: recien.lugar,
+              aviso: (
+                <View key="recien" style={{ paddingVertical: espaciado.sm + espaciado.xs }}>
+                  {aviso}
+                </View>
+              ),
+            }
+      }
+      pintar={(una) => {
+        const { id, nombre } = una.persona;
+        return (
+          <View key={id} style={{ paddingBottom: espaciado.sm + espaciado.xs }}>
+            <FilaDePersona
+              nombre={nombre}
+              nombreParaLeer={t('personas.paraBuscar.abrir', { nombre })}
+              linea={porque(una)}
+              alAbrir={() => alAbrir(id)}
+            />
+            {una.conAlgo ? null : (
               <Fichas>
                 <Ficha
                   accion
@@ -128,29 +141,26 @@ export function ParaBuscar({
                     etiqueta={t(`personas.paraBuscar.${como}`)}
                     nombre={t(`personas.paraBuscar.queHace.${como}`, { nombre })}
                     deshabilitada={trabajando}
-                    alPulsar={() => alApuntar(una.persona, como, propuestas.indexOf(una))}
+                    alPulsar={() => alApuntar(una.persona, como, quedan.indexOf(una))}
                   />
                 ))}
               </Fichas>
-            </View>
-          );
-        }}
-      />
-      <Texto nivel="subtitulo" accessibilityRole="header">
-        {t('personas.paraBuscar.todas')}
-      </Texto>
-    </View>
+            )}
+          </View>
+        );
+      }}
+    />
   );
 }
 
 function usePorque(hoy: string): (una: PorAcompanar) => string {
   const { t } = useTranslation();
   const decir = useLoQueSeDice(hoy);
-  return ({ persona: { cadaCuanto }, porque, dia }) => {
+  return ({ persona: { cadaCuanto }, porque, dia, conAlgo }) => {
     if (porque === 'cumple') return decir({ que: 'cumple', dia: dia ?? hoy });
     // A quien «toca» siempre se le ha dicho cada cuánto.
-    return porque === 'toca'
-      ? t(`personas.paraBuscar.toca.${cadaCuanto ?? 'mes'}`)
-      : t(`personas.paraBuscar.${porque}`);
+    if (porque === 'toca') return t(`personas.paraBuscar.toca.${cadaCuanto ?? 'mes'}`);
+    const escrito = t(`personas.paraBuscar.${porque}`);
+    return conAlgo ? t('personas.paraBuscar.conAlgo', { porque: escrito }) : escrito;
   };
 }

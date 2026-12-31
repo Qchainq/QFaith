@@ -21,6 +21,7 @@ const descripcion = (cambio: Partial<Descripcion> = {}): Descripcion => ({
   escritos: [],
   enlazado: null,
   protegida: false,
+  cuelgaDe: null,
   ...cambio,
 });
 const presentada = (cambio: Partial<Descripcion>, de?: string) =>

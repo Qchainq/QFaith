@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
 import { usePorSeguir, useRegresar } from '@modules/borradores/hooks/useBorradores';
 import { CLAVE_NUEVO } from '@modules/borradores/models/borrador';
+import { claveDeAcompanar } from '@modules/acompanamiento/models/claves';
+import { useNombrados } from '@modules/personas/hooks/useNombrados';
 import { useNombresConocidos } from '@modules/personas/hooks/usePersonas';
 import { useAvisosDelFormulario } from '@modules/notificaciones/hooks/useAvisosDelFormulario';
 import { proximoAvisoDe } from '@modules/notificaciones/use-cases/recordatoriosDeAgenda';
@@ -144,6 +146,8 @@ export interface PropsAgendaContenedor {
   /** Lo que no es de la agenda se abre en su sitio: un hábito, una oración, un evento. */
   readonly alAbrirFuera: (renglon: Renglon) => void;
   readonly alAbrirPersonas?: () => void;
+  /** La ficha de alguien, o algo de su proceso: ver `models/claves.ts` de acompañamiento. */
+  readonly alAbrirPersona?: (clave: string) => void;
   readonly alAbrirPredicaciones?: () => void;
 }
 
@@ -185,6 +189,7 @@ export function AgendaContenedor({
   alBuscar,
   alAbrirFuera,
   alAbrirPersonas,
+  alAbrirPersona,
   alAbrirPredicaciones,
 }: PropsAgendaContenedor) {
   const { t, i18n } = useTranslation();
@@ -217,6 +222,7 @@ export function AgendaContenedor({
   const quitarEncuentro = useQuitarEncuentro();
   const reuniones = useReunion(hay.apuntes, hoy);
   const conocidos = useNombresConocidos();
+  const nombrados = useNombrados();
   const { avisos, trasGuardar, olvidarFallo: olvidarFalloDeAvisos } = useAvisosDelFormulario();
 
   const irAlDia = (cual: string): void => {
@@ -482,6 +488,15 @@ export function AgendaContenedor({
       abrir({ nombre: 'apunte', id, dia: suDia, debajo: abierto }),
     alMarcarAcuerdo: ({ apunte: { id }, dia: suDia }) => alternarTarea.mutate({ id, dia: suDia }),
   };
+  /** Con quién es, y lo que se puede hacer desde ahí con quien está en Personas. */
+  const deQuienes = (nombres: readonly string[], lo: LoDeLaVez | null) => ({
+    quienes: nombrados(nombres),
+    alAbrirPersona,
+    alApuntarAvance:
+      alAbrirPersona === undefined || lo === null || lo.notas === '' || lo.dia > hoy
+        ? undefined
+        : (de: string) => alAbrirPersona(claveDeAcompanar({ que: 'avance', de, id: null })),
+  });
   const noEsta = (
     <PantallaBase titulo={t('agenda.titulo')} alVolver={cerrar}>
       {cargando || reuniones.cargando ? (
@@ -513,6 +528,7 @@ export function AgendaContenedor({
         <PantallaEncuentro
           key={abierto.id}
           lo={lo}
+          {...deQuienes(lo.personas, lo)}
           reunion={reuniones.lasDe(loDeSiMismo(lo), null, desdeLaReunion)}
           trabajando={quitarEncuentro.isPending}
           fallo={falloDeLoUltimo(
@@ -605,6 +621,7 @@ export function AgendaContenedor({
       <PantallaApunte
         key={claveDeFormulario(cual)}
         ocasion={ocasion}
+        {...deQuienes(apunte.personas, una.lo)}
         trabajando={
           alternarTarea.isPending || pasar.isPending || quitar.isPending || reuniones.trabajando
         }

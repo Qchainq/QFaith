@@ -210,6 +210,8 @@ function loDe(persona: Persona, reparto: Reparto, momento: Momento): Dicho {
 export interface EnLaLista {
   readonly persona: Persona;
   readonly dice: LoQueSeDice | null;
+  /** Hay algo con ella esta semana. */
+  readonly pronto: boolean;
 }
 
 /** Primero con quien hay algo esta semana, por cuándo es. Después, por el nombre. */
@@ -228,5 +230,5 @@ export function enOrden(
         uno.persona.id.localeCompare(otro.persona.id)
       );
     })
-    .map(({ persona, dice }) => ({ persona, dice }));
+    .map(({ persona, dice, turno }) => ({ persona, dice, pronto: turno !== '' }));
 }

@@ -2,11 +2,12 @@
 import { useTranslation } from 'react-i18next';
 
 import { FormularioAbierto } from '@modules/borradores/components/FormularioAbierto';
+import type { LoDelServidor } from '@modules/sincronizacion/hooks/useLoDelServidor';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { PantallaConError } from '@shared/components/PantallaConError';
 import { eraEseAviso } from '@shared/services/contenido/loQueHiere';
 
-import { useEnviarPensamiento, type LoDelServidor } from '../hooks/useLecturaEnGrupo';
+import { useEnviarPensamiento } from '../hooks/useLecturaEnGrupo';
 import { claveDelGrupo } from '../models/clave';
 import {
   esquemaFormularioPensamiento,

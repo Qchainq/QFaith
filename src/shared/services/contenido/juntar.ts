@@ -69,7 +69,18 @@ function intercalar(unos: readonly string[], otros: readonly string[]): readonly
  * quitarlo que volver a escribirlo.
  */
 export const juntarLista =
-  <T>(claveDe: (uno: T) => string, juntarUno: Juntador<T> = juntarValor): Juntador<readonly T[]> =>
+  <T>(
+    claveDe: (uno: T) => string,
+    juntarUno: Juntador<T> = juntarValor,
+    /**
+     * Los dos lo añadieron con la misma clave, sin uno de antes. Si no se dice cómo se juntan,
+     * solo vale si son iguales.
+     */
+    juntarNuevos: (aqui: T, alli: T) => Junto<T> = (aqui, alli) => ({
+      valor: aqui,
+      choca: !esLoMismo(aqui, alli),
+    }),
+  ): Juntador<readonly T[]> =>
   (antes, aqui, alli) => {
     if (esLoMismo(aqui, antes)) return { valor: alli, choca: false };
     if (esLoMismo(alli, antes)) return { valor: aqui, choca: false };
@@ -86,11 +97,8 @@ export const juntarLista =
       const deAqui = enAqui.get(clave);
       const deAlli = enAlli.get(clave);
       if (deAqui !== undefined && deAlli !== undefined) {
-        // Sin uno de antes, los dos lo añadieron con la misma clave: solo vale si es igual.
         const junto =
-          previo === undefined
-            ? { valor: deAqui, choca: !esLoMismo(deAqui, deAlli) }
-            : juntarUno(previo, deAqui, deAlli);
+          previo === undefined ? juntarNuevos(deAqui, deAlli) : juntarUno(previo, deAqui, deAlli);
         choca ||= junto.choca;
         quedan.set(clave, junto.valor);
         continue;

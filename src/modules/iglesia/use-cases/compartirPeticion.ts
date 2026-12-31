@@ -259,6 +259,7 @@ function abrirUna(fila: FilaRecibida, privada: Uint8Array): Abierta | null {
       id: fila.id,
       peticionId: fila.prayer_id,
       via: fila.shared_via,
+      deId: fila.owner_user_id,
       recibidaEn: fila.created_at,
     };
   } catch {
@@ -304,7 +305,7 @@ export async function recibidasDe(
       }
       const copias = [fila.id];
       vistas.set(huella, copias);
-      peticiones.push({ ...abierta, copias, de: nombres.get(fila.owner_user_id) ?? null });
+      peticiones.push({ ...abierta, copias, de: nombres.get(abierta.deId) ?? null });
     }
   } finally {
     limpiar(privada);

@@ -37,6 +37,8 @@ export const GRUPO_POR_TIPO: Readonly<Record<TipoContenido, Grupo | null>> = {
   agenda_items: 'agenda',
   encounters: 'agenda',
   people: 'personas',
+  // Lo que se apunta de su camino. Las notas protegidas no: ver `indice.ts`.
+  accompaniment_records: 'personas',
   teachings: 'predicaciones',
   journal_entries: 'diario',
   prayers: 'oracion',
@@ -84,7 +86,7 @@ export type Destino =
   /** Un libro de la Biblia, para elegir en él el capítulo. */
   | { readonly a: 'libro'; readonly traduccionId: string; readonly libro: string }
   /** Lo que no se abre suelto: su lista. */
-  | { readonly a: 'modulo'; readonly modulo: 'sermones' | 'planes' };
+  | { readonly a: 'modulo'; readonly modulo: 'sermones' | 'planes' | 'miProceso' };
 
 /** Algo que se puede encontrar. */
 export interface Documento {

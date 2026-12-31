@@ -3,7 +3,7 @@
 import type { ReactElement } from 'react';
 
 import type { PropsLoDeUnaDelGrupo } from '../components/LoDeUnaDelGrupo';
-import type { LoDelServidor } from '../hooks/useLecturaEnGrupo';
+import type { LoDelServidor } from '@modules/sincronizacion/hooks/useLoDelServidor';
 import { dondeVaElGrupo } from '../models/grupo';
 import type {
   LecturaDelGrupo,

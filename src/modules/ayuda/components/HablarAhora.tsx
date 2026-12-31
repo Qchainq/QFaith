@@ -2,6 +2,7 @@
 //
 // Dice qué hacer en el orden en que importa, y dice también que aquí no hay nadie leyendo:
 // quien escribe en la aplicación podría estar esperando que alguien conteste.
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -65,8 +66,13 @@ export function TarjetaHablarAhora({ alPulsar }: { readonly alPulsar: () => void
 
 export function HojaHablarAhora({
   alCerrar,
+  children,
   ...escribir
-}: PropsEscribirAAlguien & { readonly alCerrar: () => void }) {
+}: PropsEscribirAAlguien & {
+  readonly alCerrar: () => void;
+  /** Cómo seguir con lo que se estaba haciendo, cuando ha salido sin buscarla. */
+  readonly children?: ReactNode;
+}) {
   const { t } = useTranslation();
   return (
     <HojaInferior titulo={t('ayuda.ahora.titulo')} alCerrar={alCerrar}>
@@ -86,6 +92,7 @@ export function HojaHablarAhora({
       </View>
       <EscribirAAlguien {...escribir} />
       <NotaPrivada icono="aviso" texto={t('ayuda.ahora.nadieLee')} />
+      {children}
     </HojaInferior>
   );
 }

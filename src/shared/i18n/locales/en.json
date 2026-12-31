@@ -69,7 +69,8 @@
       "people": "Continue with someone’s page",
       "teachings": "Continue with what you were preparing",
       "user_reading_plans": "Continue your reading plan",
-      "agenda_plans": "Continue planning your week"
+      "agenda_plans": "Continue planning your week",
+      "accompaniment_records": "Carry on with someone’s journey"
     },
     "recuperado": "This is what you were writing. It isn’t saved yet.",
     "cambiado": "This is what you were writing, but what you already had saved has changed since. If you save, what you see here stays. If you leave without saving, the other one stays.",
@@ -143,9 +144,37 @@
       "planes": "Plans",
       "iglesia": "Church",
       "sermones": "Sermons",
-      "biblioteca": "Library"
+      "biblioteca": "Library",
+      "miProceso": "My journey"
     },
-    "abrirPerfil": "Your profile"
+    "abrirPerfil": "Your profile",
+    "personas": {
+      "titulo": "Your people",
+      "verTodas": "See all",
+      "verTodasNombre": "See all your people",
+      "abrir": "Open {{nombre}}’s page",
+      "seVen": {
+        "hoy": {
+          "sinHora": "You’re meeting today",
+          "aLas": "You’re meeting today at {{hora}}",
+          "aLaUna": "You’re meeting today at {{hora}}"
+        },
+        "manana": {
+          "sinHora": "You’re meeting tomorrow",
+          "aLas": "You’re meeting tomorrow at {{hora}}",
+          "aLaUna": "You’re meeting tomorrow at {{hora}}"
+        }
+      },
+      "cumple": {
+        "hoy": "Their birthday is today",
+        "manana": "Their birthday is tomorrow"
+      },
+      "escribirle": "Might be a good time to write to them",
+      "quitar": "Don’t show them here",
+      "quitarNombre": "Don’t show your people on Home",
+      "quitadas": "Your people no longer show on Home. You can bring them back from People.",
+      "volverAPonerlas": "Bring them back"
+    }
   },
   "busqueda": {
     "titulo": "Search",
@@ -2044,7 +2073,8 @@
       "configuracion": "Theme, reminders, lock and backup",
       "cuenta": "Email, password and devices",
       "exportacion": "A copy of everything of yours",
-      "ayuda": "Questions and who to talk to"
+      "ayuda": "Questions and who to talk to",
+      "miProceso": "What you share with whoever walks with you"
     },
     "cuenta": {
       "titulo": "Your account",
@@ -2260,7 +2290,10 @@
       "terminarComoMentor": "You’ll stop seeing what they shared with you.",
       "terminarComoAcompanado": "They’ll stop seeing what you shared with them.",
       "terminarSi": "Yes, end it",
-      "aviso": "Ask someone from your church to walk with you. They will only see what you share with them, one thing at a time."
+      "aviso": "Ask someone from your church to walk with you. They will only see what you share with them, one thing at a time.",
+      "abrirMiProceso": "Open “My journey”",
+      "llevarSuProceso": "Keep track of their journey",
+      "abrirSuFicha": "Open their page"
     },
     "errores": {
       "codigoInvalido": "That code isn’t clear. Type it the way you were given it: it’s usually the church’s name, with hyphens.",
@@ -2662,7 +2695,8 @@
         "sexual": "It’s sexual content",
         "privacy": "It tells something about someone without their permission",
         "fraud": "It’s a scam or asks for money",
-        "other": "Something else"
+        "other": "Something else",
+        "control": "They pressure or control me"
       },
       "avisarDejar": "Stop receiving from this person",
       "avisarDejarNota": "They won’t receive what you share either.",
@@ -2683,16 +2717,20 @@
     "sinRecibir": {
       "titulo": "Who you don’t receive from",
       "nota": "You don’t see what they share, and they don’t receive what you share.",
-      "sinNombre": "Someone who is no longer in your church",
+      "sinNombre": "Someone you no longer share anything with",
       "volver": "Start receiving again",
-      "nadie": "You receive from everyone in your church."
+      "nadie": "You now receive from everyone."
     },
     "enviar": "Send",
     "asiLaVeran": "What they will see",
     "cambiarTexto": "Change what they will see",
     "sinNombre": "No name",
     "soloEsto": "Only what you see here is sent",
-    "sePuedeRetirar": "You can withdraw it whenever you like, although anyone who has read it may remember it."
+    "sePuedeRetirar": "You can withdraw it whenever you like, although anyone who has read it may remember it.",
+    "deUnaPersona": {
+      "titulo": "They ask you to pray",
+      "sinCargar": "We couldn’t check whether {{nombre}} has shared a prayer with you."
+    }
   },
   "sermones": {
     "titulo": "Sermons",
@@ -3827,6 +3865,11 @@
         "nombre": "Files",
         "cuantos_one": "{{count}} photo or file",
         "cuantos_other": "{{count}} photos and files"
+      },
+      "acompanamiento": {
+        "nombre": "Walking with others",
+        "cuantos_one": "{{count}} entry from a journey",
+        "cuantos_other": "{{count}} entries from journeys"
       }
     },
     "aviso": {
@@ -3913,7 +3956,14 @@
       "agenda_plans": "How you organize your time",
       "agenda_horario": "My hours",
       "agenda_semana": "Planned week",
-      "agenda_dia": "What matters in a day"
+      "agenda_dia": "What matters in a day",
+      "accompaniment_records": "Walking with someone",
+      "acompanamiento_proceso": "Someone’s journey",
+      "acompanamiento_avance": "A step in someone’s journey",
+      "acompanamiento_nota": "Protected note",
+      "acompanamiento_vinculo": "What you share with someone",
+      "acompanamiento_atencion": "Someone to look after more",
+      "acompanamiento_mio": "My journey"
     },
     "campos": {
       "entry_type": "Type",
@@ -4004,7 +4054,21 @@
       "preparar": "To prepare a sermon",
       "avisoDeSemana": "Reminder to plan the week",
       "avisoDeManana": "Reminder to plan tomorrow",
-      "cadaCuanto": "How often to see them"
+      "cadaCuanto": "How often to see them",
+      "etapa": "Stage",
+      "objetivos": "Goals",
+      "temas": "Topics",
+      "terminado": "Ended on",
+      "balance": "What this time leaves",
+      "repasar": "Look again on",
+      "comparteEtapa": "Sees the stage",
+      "comparteProxima": "Sees when you meet",
+      "comparteEncargos": "Sees what you asked them to do",
+      "palabras": "Words of encouragement",
+      "propuestos": "What you’ve suggested",
+      "avances": "What you’ve shared",
+      "despedida": "What you tell them at the end",
+      "miNombre": "The name they see you by"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "From “{{titulo}}”",
@@ -4113,12 +4177,13 @@
       "lectura": "Reading the Bible",
       "avisos": "Reminders",
       "cuenta": "Your account",
-      "iglesia": "Your church"
+      "iglesia": "Your church",
+      "acompanar": "Walking with someone"
     },
     "preguntas": {
       "quienLee": {
         "pregunta": "Who can read what I write?",
-        "respuesta": "Only you. It’s encrypted on your phone, and neither we nor your church can open it. Only what you decide leaves it, like what you share with someone from your church or the copy you take with you."
+        "respuesta": "Only you. It’s encrypted on your phone, and neither we nor your church can open it. Only what you decide leaves it, like what you share with someone from your church or with the person who walks with you, or the copy you take with you."
       },
       "iglesia": {
         "pregunta": "What can my church see?",
@@ -4196,6 +4261,22 @@
       "quienLidera": {
         "pregunta": "What does a leader see?",
         "respuesta": "The name each person joined with, their role, since when they’ve been in, which groups they take part in, which events they sign up for and whether they came. Nothing else: not their email, their journal or their calendar. Nor their prayers, except the ones that person sends them."
+      },
+      "acompanar": {
+        "pregunta": "How do I walk with someone?",
+        "respuesta": "Open People, add that person and tap “Start their journey”. There you’ll have the stage they’re at, what you agree on, what you talk about, when you meet and what you write down along the way. The stage isn’t a grade: it helps you see what may help now, and it can go back and forth."
+      },
+      "participar": {
+        "pregunta": "Can they take part from their phone?",
+        "respuesta": "Yes, if they want to. On their page, open “Invite them to take part” and give them the code. They’ll see the goals you suggest and say whether they accept them, want to talk about them, or not for now. They never see what you write down: not your notes, the topics or the progress. You can check right there exactly what reaches them."
+      },
+      "teAcompanan": {
+        "pregunta": "What does the person who walks with me see?",
+        "respuesta": "From your journey: what you answer, what you suggest, the things you mark as done and the progress you decide to share. It’s all in “My journey”, under “What they see of me”. You can pause or end it whenever you want, no explanations needed."
+      },
+      "delicado": {
+        "pregunta": "Where do I write down something sensitive about someone?",
+        "respuesta": "On their page, under “Protected notes”. They open once you identify yourself, and they don’t show up in search, on Home or in notifications. Write only what you need to walk well with them. If someone is in danger, writing it here doesn’t alert anyone: get help."
       }
     },
     "contacto": {
@@ -4555,7 +4636,8 @@
       "queHablaron": "What you talked about",
       "sinCargar": "We couldn’t open what you have written about your meetings.",
       "ilegibles_one": "There is {{count}} meeting with something written that can’t be opened on this phone.",
-      "ilegibles_other": "There are {{count}} meetings with something written that can’t be opened on this phone."
+      "ilegibles_other": "There are {{count}} meetings with something written that can’t be opened on this phone.",
+      "avanceDe": "Write down a step forward by {{nombre}}"
     },
     "ambitos": {
       "ministerio": "Ministry",
@@ -4720,7 +4802,10 @@
               "dosSemanas": "You wanted to see them every two weeks",
               "mes": "You wanted to see them every month",
               "tresMeses": "You wanted to see them every three months"
-            }
+            },
+            "pidioHablar": "They’d like to talk with you",
+            "atencion": "You want to keep them closer in mind these days",
+            "objetivo": "You agreed to see how a goal is going"
           }
         },
         "ensenanza": {
@@ -5329,12 +5414,8 @@
       "proponerCita": "Suggest an appointment",
       "anotarCharla": "Write down a talk",
       "pedir": "Pray for {{nombre}}",
-      "proximas": "Coming up",
-      "pasadas": "Earlier appointments",
-      "encargos": "What you asked them to do",
       "oraciones_one": "{{count}} prayer for {{nombre}}",
       "oraciones_other": "{{count}} prayers for {{nombre}}",
-      "charlas": "From your talks",
       "notas": "Notes",
       "cumple": "Birthday on {{dia}}",
       "conAviso": "Reminder the day before",
@@ -5349,7 +5430,109 @@
         "dosSemanas": "You’d like to see them every two weeks",
         "mes": "You’d like to see them every month",
         "tresMeses": "You’d like to see them every three months"
-      }
+      },
+      "partes": {
+        "titulo": "What you want to see",
+        "ahora": "Now",
+        "historia": "Their story",
+        "sobre": "About {{nombre}}",
+        "susDatos": "Details"
+      },
+      "hacer": {
+        "cita": "Meeting",
+        "charla": "Chat",
+        "oracion": "Prayer",
+        "avance": "Step"
+      },
+      "apuntarAvance": "Write down a step forward",
+      "pideHablar": {
+        "titulo": "{{nombre}} would like to talk with you",
+        "hoy": "They asked you today.",
+        "ayer": "They asked you yesterday.",
+        "otro": "They asked you on {{dia}}.",
+        "ponerCita": "Set a time",
+        "hablado": "We’ve talked"
+      },
+      "atencion": {
+        "titulo": "Needs more care right now",
+        "sinMotivo": "You marked this to keep them closer in mind.",
+        "cambiar": "See or change"
+      },
+      "haContado": "{{nombre}} has shared something with you",
+      "camino": {
+        "suEtapa": "Where they are",
+        "hoy": "It started today.",
+        "desde": "It started on {{dia}}.",
+        "abrir": "See what helps at this stage",
+        "invitar": "A journey with {{nombre}}",
+        "invitarTexto": "Write down how they arrive and what they’re looking for, and keep what you live together here. Only you see it.",
+        "empezar": "Start their journey",
+        "termino": "Their journey came to an end",
+        "terminoEl": "{{motivo}}. It was on {{dia}}.",
+        "verlo": "Look back on it",
+        "otro": "Start another journey",
+        "invitarTextoSiParticipa": "Write down how they arrive and what they’re looking for, and keep what you live together here. Only you see your notes. {{nombre}} will also see the goals you suggest."
+      },
+      "proxima": {
+        "titulo": "Next time",
+        "poner": "Choose when to meet",
+        "ponerDetalle": "There’s no meeting yet",
+        "preparar": "Prepare the conversation",
+        "prepararDetalle": "What’s pending, their goals and what you want to talk about",
+        "mas_one": "See one more meeting",
+        "mas_other": "See the other {{count}} meetings"
+      },
+      "objetivos": {
+        "titulo": "Goals",
+        "anadir": "Add",
+        "anadirNombre": "Add a goal",
+        "primero": "Agree on a goal",
+        "primeroDetalle": "A small one, and {{nombre}} gets to choose it",
+        "loPropone": "{{nombre}} suggests it",
+        "acoger": "Welcome it",
+        "acogerNombre": "Welcome it: {{texto}}",
+        "hablarlo": "Talk first",
+        "hablarloNombre": "Talk first: {{texto}}"
+      },
+      "temas": {
+        "titulo": "What you’re talking about",
+        "cambiar": "Change",
+        "cambiarNombre": "Change what you’re talking about",
+        "elegir": "Choose what to talk about"
+      },
+      "compromisos": {
+        "titulo": "Still pending",
+        "diceQueYa": "{{nombre}} says it’s done"
+      },
+      "sobre": {
+        "acompanar": "Walking with them",
+        "participar": "Invite them to take part",
+        "participarComo": {
+          "sinInvitar": "They’ll be able to see their goals and tell you how it’s going, from their app",
+          "invitada": "They have your invitation and still need to accept it",
+          "sinTerminar": "The invitation was left halfway",
+          "caducada": "The invitation expired. You can make another one",
+          "participa": "Taking part from their app",
+          "sinNada": "Taking part, and not sharing anything right now"
+        },
+        "notas": "Protected notes",
+        "notasDetalle": "The delicate things they told you. They open once you identify yourself",
+        "atencion": "Keep them closer in mind",
+        "atencionSi": "This is on",
+        "atencionNo": "For a season when they need it",
+        "guiaDetalle": "Limits, trust and when to ask for help",
+        "terminar": "Bring their journey to a close",
+        "terminarDetalle": "Everything you lived together stays saved",
+        "terminados": "Finished journeys",
+        "delAl": "From {{desde}} to {{hasta}}",
+        "unDia": "{{dia}}"
+      },
+      "quitarConCamino": "Their page will go to the trash with their whole journey, and you have 30 days to get it back: if it returns, the journey returns too. Their meetings, prayers and what you talked about stay where they are.",
+      "quitarSiParticipa": "Their page and their journey will go to the trash, and you have 30 days to get them back. {{nombre}} will stop seeing what you share, but will still be taking part until it’s ended. It’s best to end it at the same time.",
+      "quitarYTerminar": "End it and remove their page",
+      "quitarSolo": "Only remove their page",
+      "quitarSinTerminar": "Right now we can’t end it between the two apps, and their page is still here. You can remove it anyway, or try again once you’re connected.",
+      "pideOracion": "{{nombre}} asks you to pray"
     },
     "escribir": {
       "nombre": "Name",
@@ -5411,7 +5594,93 @@
       },
       "deshacer": "Undo",
       "abrir": "Open {{nombre}}’s page",
-      "abrirla": "Open the task"
+      "abrirla": "Open the task",
+      "pidioHablar": "They’d like to talk with you",
+      "atencion": "You want to keep them closer in mind these days",
+      "objetivo": "You agreed to see how a goal is going",
+      "conAlgo": "{{porque}}. You already have something planned."
+    },
+    "miProceso": {
+      "titulo": "Is someone walking with you?",
+      "texto": "Join with the code they give you, and take part in your own journey"
+    },
+    "lista": {
+      "ver": {
+        "nombre": "How to see your people",
+        "todas": "Everyone",
+        "porEtapa": "By stage"
+      },
+      "sinProceso": "No journey started yet",
+      "terminados": {
+        "titulo": "Finished journeys",
+        "texto": "You walked a stretch together. What you lived is still on their page."
+      },
+      "sinProcesos": "We couldn’t open your people’s journeys. Nothing has been deleted: you can try again.",
+      "porEnlazar": {
+        "detalle": "Tell us who they are on your list"
+      },
+      "enInicio": {
+        "titulo": "Show them on Home again",
+        "detalle": "They’re not shown there now"
+      }
+    },
+    "historia": {
+      "solo": "Show only",
+      "todo": "Everything",
+      "partes": {
+        "camino": "Their journey",
+        "objetivos": "Goals",
+        "encuentros": "Meetings",
+        "avances": "Steps",
+        "oraciones": "Prayers"
+      },
+      "vaciaTitulo": "Their story",
+      "vacia": "What you live together will gather here: your talks, what you agree on and what changes along the way.",
+      "inicio": "This is where their journey began",
+      "otraVez": "This is where another journey began",
+      "nuevaEtapa": "A new stage",
+      "temas": "You started talking about",
+      "temasHablados": "You finished talking about",
+      "acordado": "You agreed on",
+      "acordadoSuyo": "You agreed on what {{nombre}} suggested",
+      "logrado": "They did it",
+      "hablaron": "You talked",
+      "tratados": "You talked about {{puntos}}",
+      "cita": "Meeting",
+      "desdeEntonces": "The first of several",
+      "loCuenta": "{{nombre}} told you",
+      "oracion": "Answered prayer",
+      "nota": "Protected note",
+      "cierre": "This is where this journey ended",
+      "loSuyo": "{{nombre}}: {{texto}}",
+      "loTuyo": "You: {{texto}}"
+    },
+    "preparar": {
+      "titulo": "Prepare the conversation",
+      "descripcion": "Tap what you’d like to talk about with {{nombre}}, and take it to your meeting.",
+      "cita": "Which meeting",
+      "conMasGente": "{{cuando}} · With more people",
+      "sinCita": "Once you choose the day, you can take there whatever you pick",
+      "ultima": "Last time",
+      "loQueHablaron": "See what you talked about",
+      "contado": "What they’ve told you",
+      "preguntas": "Questions that may help",
+      "leer": "To read together",
+      "orar": "Before you meet, to pray for",
+      "propio": {
+        "titulo": "Anything else",
+        "etiqueta": "Something else to talk about",
+        "ejemplo": "Whatever you want to remember",
+        "anadir": "Add it"
+      },
+      "llevar": "Take it to the meeting",
+      "dejar": "Don’t take it",
+      "yaEsta": "Already in the meeting",
+      "llevarTodo_one": "Take it to the meeting",
+      "llevarTodo_other": "Take {{count}} things to the meeting",
+      "llevando": "Taking it…",
+      "llevado": "Done. It’s in the meeting, under points to discuss.",
+      "verCita": "See the meeting"
     }
   },
   "predicaciones": {
@@ -6084,6 +6353,879 @@
         "noche": "In the evening"
       },
       "elRato": "{{dia}}\n{{horas}}"
+    }
+  },
+  "miProceso": {
+    "titulo": "My journey",
+    "vacio": {
+      "titulo": "When someone walks with you",
+      "texto": "If a pastor, a leader or someone you trust is walking with you, here you’ll see what they suggest, decide what you want, and share only what you choose.",
+      "pidelo": "To start, you’ll need the code that person gives you.",
+      "alReves": "Are you the one walking with someone? That’s in People."
+    },
+    "tengoCodigo": "I have a code",
+    "otroCodigo": "I have another code",
+    "codigo": {
+      "campo": "The code they gave you",
+      "ayuda": "It’s 8 letters and numbers. You can also paste the whole message.",
+      "mirar": "See who it’s from",
+      "noEsUno": "There’s no code in there. It’s 8 letters and numbers, and never has I, L, O, 0 or 1."
+    },
+    "aceptar": {
+      "titulo": "{{quien}} would like to walk with you",
+      "yaTeAcompana": "{{quien}} is walking with you at your church",
+      "alguien": "Someone from your church",
+      "noLoConoces": "If you don’t know who this is, or you weren’t expecting it, don’t accept.",
+      "menores": "If you’re under 18, tell your family or an adult you trust first.",
+      "queEs": "How it works",
+      "propone": "They suggest goals, and you say whether you want them.",
+      "ve": "They see your answers, what you suggest, the tasks you mark as done, and the progress you choose to share.",
+      "noVe": "They don’t see your journal, your prayers or anything else you keep here, unless you share it with them.",
+      "nombre": "The name you want them to see",
+      "si": "Accept",
+      "participar": "Take part",
+      "no": "Not now"
+    },
+    "derechos": {
+      "titulo": "Your rights when someone walks with you",
+      "decirNo": {
+        "titulo": "You can say no",
+        "texto": "To a goal, to a question, or to carrying on. You don’t have to explain why."
+      },
+      "parar": {
+        "titulo": "You can stop whenever you want",
+        "texto": "Pause it or end it. You don’t need anyone’s permission."
+      },
+      "ver": {
+        "titulo": "You can see what’s shared",
+        "texto": "“What they see of me” shows everything that person sees of your journey."
+      },
+      "otra": {
+        "titulo": "You can ask for someone else",
+        "texto": "Being walked with should do you good. If it doesn’t, look for someone else."
+      },
+      "contar": {
+        "titulo": "You can talk about it",
+        "texto": "With your family, a friend or someone else at your church. It isn’t a secret between two people."
+      },
+      "nadie": {
+        "titulo": "No one may ask you for",
+        "secreto": "Silence about how they treat you",
+        "obediencia": "Obedience, not even in God’s name: the decisions about your life are yours",
+        "dinero": "Money, gifts or favors",
+        "intimo": "Anything intimate: no photos, conversations or contact of that kind, even if they tell you it’s normal"
+      },
+      "siPasa": "If any of this happens to you, it isn’t your fault. Tell someone you trust and, if you want, let us know from “Pause, end or report”. If you’re in danger, call emergency services."
+    },
+    "teAcompana": "{{quien}} is walking with you",
+    "sinNombre": "The person walking with you",
+    "dentro": {
+      "sinHoja": "Nothing from them has reached you yet. As soon as they suggest something, it will show up here.",
+      "deAntes": "There’s no connection right now. This is the last thing that reached you. What you do here is saved, and will go out later.",
+      "ilegible": "What they’re showing you can’t be opened on this phone.",
+      "etapa": "Where you are",
+      "proxima": "When you meet next",
+      "palabras": "Their words for you",
+      "sinSaber": "There’s no connection right now, and this hasn’t reached this phone yet."
+    },
+    "pausa": {
+      "puesta": "Paused: they see nothing of yours. What you do here stays on your phone.",
+      "volver": "Start sharing again",
+      "porHacer": "Paused, but they can still see what was there before. It’s taken back as soon as there’s a connection."
+    },
+    "objetivos": {
+      "teProponen": "They suggest",
+      "enPie": "Your goals",
+      "aparte": "Earlier ones",
+      "ninguno": "None yet. If one comes to mind, suggest it yourself.",
+      "acepto": "I accept",
+      "hablarlo": "Let’s talk about it",
+      "ahoraNo": "Not now",
+      "aceptoDetalle": "You’d like to try. You can change your mind.",
+      "hablarloDetalle": "You’d like to talk before deciding.",
+      "ahoraNoDetalle": "You don’t have to explain why.",
+      "estados": {
+        "acordado": "You accepted",
+        "acordadoJuntos": "You both agreed",
+        "porHablar": "You want to talk about it",
+        "ahoraNo": "You said not now",
+        "propuesto": "Waiting for your answer",
+        "logrado": "Reached",
+        "dejado": "You both let it go"
+      },
+      "loPropusiste": "You suggested it",
+      "todaviaNoSabe": "{{quien}} still has it as agreed. What you say is what counts.",
+      "titulo": "A goal",
+      "queDices": "What do you say?",
+      "nota": "If you’d like to say something",
+      "contarAvance": "Share how it’s going",
+      "enPausa": "You’re paused: this stays on your phone, and will reach them when you start sharing again.",
+      "yaNoEsta": "This goal is no longer here."
+    },
+    "proponer": {
+      "titulo": "A goal of yours",
+      "campo": "What would you like to try?",
+      "ayuda": "Something small and concrete is easier to keep.",
+      "si": "Suggest",
+      "retirar": "Withdraw: {{objetivo}}",
+      "abrir": "Suggest a goal"
+    },
+    "encargos": {
+      "titulo": "What they asked you to do",
+      "nota": "When you tick it, they’ll know you did it."
+    },
+    "avances": {
+      "titulo": "How it’s going",
+      "vacio": "A step, a question, something God showed you. You write it for yourself, and you decide whether to share it.",
+      "contar": "Write down some progress",
+      "corregir": "Edit your progress",
+      "campo": "What’s happened",
+      "dia": "What day",
+      "objetivo": "It’s about",
+      "conNinguno": "None of them",
+      "compartir": "Let {{quien}} read it",
+      "compartirSi": "They’ll read it the next time they open the app. You can stop sharing it whenever you like, though anyone who has read it may remember it.",
+      "compartirNo": "It stays just for you.",
+      "compartirEnPausa": "You’re paused: they won’t see it until you start sharing again.",
+      "soloTuyo": "Just for you",
+      "compartido": "{{quien}} can see it",
+      "verMas": "See all",
+      "quitar": "Delete this",
+      "quitarPregunta": "It’s deleted here and from what {{quien}} sees. It doesn’t go to the trash.",
+      "quitarSi": "Yes, delete it",
+      "yaNoEsta": "This is no longer here.",
+      "enPausa": "{{quien}} will see it when you start sharing again"
+    },
+    "hablar": {
+      "pedir": "I’d like to talk with {{quien}}",
+      "pedido": "You said you’d like to talk",
+      "cuando": "They’ll see it when they open the app. If it’s urgent, don’t wait: call them, or someone near you.",
+      "retirar": "No longer needed",
+      "enPausa": "You’re paused, so it wouldn’t reach them. Start sharing again, or call them."
+    },
+    "queVe": {
+      "titulo": "What they see of me",
+      "detalle": "Everything {{quien}} sees of your journey",
+      "nadaMas": "This is everything {{quien}} sees of your journey. Any prayers you share with them are separate.",
+      "enPausa": "You’re paused: {{quien}} sees nothing.",
+      "porLlegar": "Some changes haven’t reached them yet: they see the earlier version. They’ll go out by themselves once there’s a connection.",
+      "sinClave": "Nothing is reaching them yet: {{quien}} still needs to open the latest version of Agenda de Líder.",
+      "nombre": "Your name",
+      "respuestas": "Your answers",
+      "propuestos": "What you suggested",
+      "avances": "The progress you share",
+      "hechos": "What you’ve marked as done",
+      "hablar": "That you’d like to talk",
+      "hablarSi": "Yes",
+      "nada": "Nothing",
+      "objetivoDeAntes": "A goal that’s no longer there",
+      "encargoDeAntes": "A task that’s no longer shown",
+      "conSusPalabras": "“{{texto}}”",
+      "detallePorLlegar": "Some changes haven’t reached them yet"
+    },
+    "decides": {
+      "titulo": "Pause, end or report",
+      "detalle": "Whenever you want, no explanations needed",
+      "pausa": "Pause",
+      "pausaDetalle": "They stop seeing everything of yours, without ending it. They’ll only notice that you aren’t showing anything for now.",
+      "terminar": "End it",
+      "terminarDetalle": "What’s yours stays with you",
+      "terminarPregunta": "{{quien}} will stop seeing what you shared. You keep what you wrote and what you accepted. They’ll see that you’re no longer taking part, and we won’t tell them anything else.",
+      "terminarSi": "Yes, end it"
+    },
+    "fin": {
+      "titulo": "This journey has ended",
+      "entre": "From {{desde}} to {{hasta}}",
+      "palabras": "What they said at the end",
+      "acepte": "What you accepted",
+      "avances": "What you wrote along the way",
+      "vacio": "You didn’t get to write anything, and that’s okay.",
+      "tuyo": "This is yours, and only you can see it.",
+      "todaviaVe": "{{quien}} has brought it to a close. They can still see what you shared until {{dia}}, or until you take it back.",
+      "retirar": "Take back what I shared",
+      "decidir": "Stop receiving or report",
+      "borrar": "Delete this memory",
+      "borrarPregunta": "It goes to the trash, and stays there for 30 days in case you change your mind.",
+      "borrarSi": "Yes, delete it"
+    },
+    "deAntes": "From before",
+    "deAntesDetalle": "Ended on {{dia}}",
+    "porEmpezar": "Say whether you want to take part",
+    "enMarcha": "Who’s walking with you",
+    "yaNoEsta": "That’s no longer here.",
+    "ayuda": {
+      "seguir": "Continue: {{accion}}"
+    }
+  },
+  "acompanamiento": {
+    "errores": {
+      "noCabe": "There’s no more room here. Remove something you no longer need and save again.",
+      "sinNombre": "Write the name you’d like them to see.",
+      "demasiadas": "You’ve made a lot of invitations today. You can make more tomorrow.",
+      "yaTermino": "This has already ended, so there’s nothing to change.",
+      "noDisponible": "Taking part from two apps isn’t available yet. What’s yours is still saved here.",
+      "codigoNoVale": "That code doesn’t work. It may have been used already or have expired: ask the person who invited you for another.",
+      "codigoPropio": "You made that code. Give it to the person you’re walking with.",
+      "yaAcepto": "They had already accepted your invitation, so they’re taking part now. If you’d rather not, you can end it from here."
+    },
+    "etapas": {
+      "primerContacto": {
+        "nombre": "First contact",
+        "queEs": "Getting to know each other and starting to trust. Here you listen far more than you teach.",
+        "temas": {
+          "historia": "Their story",
+          "familia": "Their family and friends",
+          "fe": "What faith has been like for them",
+          "necesidad": "What they need right now"
+        },
+        "preguntas": {
+          "comoLlegaste": "How did you end up here?",
+          "queTePreocupa": "What’s weighing on you most these days?",
+          "queEsperas": "What would you like to find?"
+        },
+        "objetivos": {
+          "cafe": "Meet once, unhurried and with no agenda",
+          "orarPorAlgo": "Pray this week about one specific thing",
+          "leerUnEvangelio": "Start reading one of the Gospels"
+        }
+      },
+      "integracion": {
+        "nombre": "Finding a place",
+        "queEs": "Getting to know the community and finding a place and friends in it.",
+        "temas": {
+          "comunidad": "What being church means",
+          "amistades": "Their friendships",
+          "dones": "What they enjoy doing",
+          "heridas": "Hurts from other churches"
+        },
+        "preguntas": {
+          "conQuienTeSientes": "Who do you feel at ease with?",
+          "queTeCuesta": "What’s hard when you arrive?",
+          "aQuienTraerias": "Who would you like to bring with you?"
+        },
+        "objetivos": {
+          "grupo": "Visit a small group and see how it goes",
+          "conocerDosPersonas": "Get to know two new people",
+          "servirUnDia": "Lend a hand one day with something simple"
+        }
+      },
+      "fundamentos": {
+        "nombre": "Foundations",
+        "queEs": "The Bible, prayer and who they are in Christ. What holds up everything else.",
+        "temas": {
+          "biblia": "Reading the Bible",
+          "oracion": "Learning to pray",
+          "identidad": "Who they are in Christ",
+          "perdon": "Forgiveness",
+          "bautismo": "Baptism"
+        },
+        "preguntas": {
+          "queLeiste": "What stood out to you in what you’ve read?",
+          "comoOras": "How do you talk to God when no one’s around?",
+          "quienDirias": "If someone asked you who Jesus is to you, what would you say?"
+        },
+        "objetivos": {
+          "plan": "Follow a short reading plan",
+          "orarCadaDia": "Set aside a moment each day to pray",
+          "contarSuHistoria": "Tell someone what they’re living through"
+        }
+      },
+      "consolidacion": {
+        "nombre": "Growing roots",
+        "queEs": "Letting what’s been learned become a way of living that holds when hard days come.",
+        "temas": {
+          "habitos": "Habits that sustain",
+          "caracter": "Character",
+          "relaciones": "How they treat those close to them",
+          "dinero": "Money and generosity",
+          "dificultades": "Hard days"
+        },
+        "preguntas": {
+          "queHaCambiado": "What has changed in you lately?",
+          "dondeCaes": "Where would you like someone to help you stand firm?",
+          "quienTeSostiene": "Who holds you up when you can’t?"
+        },
+        "objetivos": {
+          "habito": "Look after one habit that does them good",
+          "reconciliacion": "Take a step to put something right with someone",
+          "descanso": "Keep some time to rest each week"
+        }
+      },
+      "servicio": {
+        "nombre": "Serving",
+        "queEs": "Discovering what God has given them and where they do good, without burning out.",
+        "temas": {
+          "donesEspirituales": "Their gifts",
+          "llamado": "What they feel God is calling them to",
+          "equipo": "Serving with others",
+          "limites": "Serving and resting"
+        },
+        "preguntas": {
+          "queDisfrutas": "What do you enjoy doing even when no one asks?",
+          "dondeHaceFalta": "Where do you see a hand is needed?",
+          "comoDescansas": "How do you rest when you’re serving a lot?"
+        },
+        "objetivos": {
+          "probarMinisterio": "Try a month in a ministry",
+          "servirConAlguien": "Serve alongside someone with experience",
+          "aprender": "Learn something that helps them serve"
+        }
+      },
+      "multiplicacion": {
+        "nombre": "Passing it on",
+        "queEs": "Being able to walk with others as someone once did with them.",
+        "temas": {
+          "acompanar": "How to walk with someone",
+          "escuchar": "Really listening",
+          "humildad": "Looking after the heart",
+          "relevo": "Making room for others"
+        },
+        "preguntas": {
+          "aQuienAcompanarias": "Who do you think would be glad to have you close?",
+          "queTeAyudo": "What helped you the most?",
+          "queTemes": "What feels most daunting?"
+        },
+        "objetivos": {
+          "acompanarAAlguien": "Start walking with one person",
+          "dirigirUnRato": "Lead part of a meeting",
+          "orarPorUno": "Pray every week for one person"
+        }
+      }
+    },
+    "sinEtapa": "No stage set",
+    "estados": {
+      "propuesto": "Suggested",
+      "porHablar": "Wants to talk it over",
+      "acordado": "Agreed",
+      "ahoraNo": "Not now",
+      "logrado": "Reached",
+      "dejado": "You set it aside"
+    },
+    "avances": {
+      "paso": "A step",
+      "decision": "A decision",
+      "respuesta": "An answer from God",
+      "dificil": "A hard moment"
+    },
+    "cierres": {
+      "caminaPorSuCuenta": "They walk on their own now",
+      "acompanaAOtros": "They walk with others now",
+      "sigueConOtraPersona": "They carry on with someone else",
+      "seMudo": "They moved away",
+      "loDejamos": "We’re leaving it here"
+    },
+    "proceso": {
+      "fila": {
+        "mirar": {
+          "hoy": "Today’s the day to look at it together",
+          "manana": "To look at together tomorrow",
+          "otro": "To look at together on {{dia}}",
+          "ya": "You can look at how it’s going together"
+        },
+        "loPropuso": "{{nombre}} suggested it"
+      },
+      "cargando": "Opening their journey…",
+      "caben_zero": "No more letters fit",
+      "caben_one": "{{count}} more letter fits",
+      "caben_other": "{{count}} more letters fit",
+      "sinProceso": {
+        "titulo": "A journey together",
+        "mensaje": "Once you start walking with {{nombre}}, you’ll find where they are, what you set out to do and what they’re living through here.",
+        "empezar": "Start"
+      },
+      "empezar": {
+        "titulo": "Walk together",
+        "corregir": "How it began",
+        "boton": "Start",
+        "saludo": "Walking with {{nombre}}",
+        "entrada": "No one grows alone. Say how long you’ve been walking together; the rest can wait.",
+        "desde": "Since when you’ve walked together",
+        "partida": "Where they’re starting from",
+        "partidaAyuda": "How they are, what brought them here, what they’re looking for. Later on it will help you see the journey.",
+        "soloTuyo": "Only you can read it. {{nombre}} doesn’t see it, even when taking part from their app.",
+        "etapa": "Where they are",
+        "guia": "Read “Walking well with someone”"
+      },
+      "etapa": {
+        "titulo": "Their stage",
+        "descripcion": "To know what may help now. It isn’t a grade, and you can go back and forth.",
+        "sinDecir": "You haven’t said where they are, and you don’t need to. See what usually helps in each one.",
+        "ahora": "They’re here now",
+        "irAqui": "Say they’re here",
+        "ninguna": "Leave it unsaid",
+        "cambiar": {
+          "texto": "From today their journey will show this one. The earlier ones stay there.",
+          "ninguna": "Their journey goes on just the same, without saying which stage they’re in.",
+          "laVe": "{{nombre}} will see it in their app, because you show them the stage.",
+          "nota": "What has changed",
+          "notaAyuda": "It’s kept with what you’ve written down, with today’s date. Only you can read it."
+        },
+        "hablar": {
+          "titulo": "What to talk about",
+          "ayuda": "Tap one to add it to your topics."
+        },
+        "preguntas": "To open the conversation",
+        "proponerse": "Something to aim for",
+        "leer": "To read together",
+        "yaEsta": "{{tema}}: already in your topics",
+        "anadir": "Add to your topics: {{tema}}"
+      },
+      "objetivo": {
+        "titulo": "Goal",
+        "nuevo": "New goal",
+        "corregir": "Edit goal",
+        "texto": "What you’re aiming for",
+        "textoAyuda": "Small and specific: something to share the next time you meet.",
+        "otraVez": "Since it will say something else, you’ll be suggesting it to {{nombre}} again. The answer you got was to what it said before.",
+        "loVe": "{{nombre}} will see it in their app and has the final say: accept it, say not now or ask to talk about it.",
+        "como": {
+          "titulo": "Have you talked about it?",
+          "propuesto": "I want to suggest it",
+          "propuestoDetalle": "It stays here until you talk it over with {{nombre}}.",
+          "acordado": "We’ve already agreed on it",
+          "acordadoDetalle": "You talked about it, and it’s what they want too."
+        },
+        "revisar": {
+          "titulo": "When to see how it’s going",
+          "dosSemanas": "In two weeks",
+          "mes": "In a month",
+          "tresMeses": "In three months",
+          "otro": "Another day",
+          "ayuda": "When the day comes, you’ll see it on their page."
+        },
+        "fechas": {
+          "pensado": "Written down on {{dia}}",
+          "acordado": "Agreed on {{dia}}"
+        },
+        "teDijo": "{{nombre}}, on {{dia}}",
+        "logradoEl": "Reached on {{dia}}",
+        "situacion": {
+          "esperando": "{{nombre}} will see it in their app and answer whenever they like.",
+          "propuesto": "You haven’t agreed on it yet. You can talk about it when you meet.",
+          "porHablar": "{{nombre}} would rather talk about it before deciding.",
+          "ahoraNo": "{{nombre}} said not now, and that’s fine.",
+          "logrado": "A reason to give thanks together.",
+          "dejado": "You decided to let it go. It’s still here in case you pick it up again one day."
+        },
+        "miradlo": "Ask how it has been for them. If you like, write it down below.",
+        "masAdelante": "Look at it in a month",
+        "decir": {
+          "acordamos": "We’ve agreed on it",
+          "proponer": "Suggest it again",
+          "seguimos": "We’re still talking about it",
+          "logrado": "It’s been reached",
+          "dejamos": "We’re letting it go",
+          "retomar": "Pick it up again"
+        },
+        "comoHaIdo": "How it’s going",
+        "apuntar": "Write",
+        "apuntarNombre": "Write down how this goal is going",
+        "sinAvances": "Whatever happens with this goal can be written down here.",
+        "quitar": "Remove this goal",
+        "quitarPregunta": "It disappears from their journey. What you wrote about how it was going stays.",
+        "quitarPreguntaLoVe": "It disappears from their journey, and {{nombre}} no longer sees it. What you wrote about how it was going stays.",
+        "quitarConfirmar": "Remove it"
+      },
+      "temas": {
+        "titulo": "What you talk about",
+        "descripcion": "What you’re working on together, and what you’ve already talked about.",
+        "campo": "Write a topic",
+        "anadir": "Add this topic",
+        "entreManos": "Now",
+        "ninguno": "What you work on together will be here.",
+        "ideas": "Ideas",
+        "ideasSinEtapa": "To start getting to know each other.",
+        "ideasDeEtapa": "What usually helps in this stage: {{etapa}}.",
+        "hablados": "Already talked about",
+        "quitarOHablado": "If you’ve talked about it, it stays in their journey. If you remove it, it disappears.",
+        "quitarODejar": "You can talk about it again whenever you like. If you remove it, it disappears from their journey.",
+        "darPorHablado": "We’ve talked about it",
+        "retomar": "Talk about it again",
+        "quitar": "Remove this topic"
+      },
+      "avance": {
+        "nuevo": "Write down a step",
+        "corregir": "Edit this step",
+        "que": "What it was",
+        "texto": "What happened",
+        "soloTuyo": "Only you can read it. {{nombre}} doesn’t see it, even when taking part from their app.",
+        "guia": "Read “Walking well with someone”",
+        "dia": "Which day",
+        "objetivo": "Which goal it’s about",
+        "ninguno": "None",
+        "eliminar": "Delete",
+        "eliminarPregunta": "It will go to the trash, and you’ll have 30 days to recover it.",
+        "eliminarConfirmar": "Delete it"
+      },
+      "cierre": {
+        "titulo": "The ending",
+        "corregir": "Edit the ending",
+        "boton": "Finish",
+        "faltaMotivo": "Choose why it’s ending.",
+        "saludo": "Ending well is also caring",
+        "entrada": "This journey will move to the finished ones. You can reread it whenever you like, and reopen it if you need to.",
+        "motivo": "Why it’s ending",
+        "dia": "Which day",
+        "balance": "What this time leaves",
+        "balanceAyuda": "What you saw grow, what you learned, what you’re thankful for.",
+        "soloTuyo": "Only you can read it. {{nombre}} doesn’t see it.",
+        "palabras": "A few words for {{nombre}}",
+        "palabrasAyuda": "What you’ve seen in this time, and what you wish for them.",
+        "noLasVe": "They don’t get there on their own. If you’d like {{nombre}} to have them, send them the way you usually talk.",
+        "loVera": {
+          "titulo": "{{nombre}} will see it in their app",
+          "texto": "When they open it they’ll see the day it ended and your words, not the reason. Their participation ends on its own 30 days after they see it: if you end it right away, your words may not reach them."
+        },
+        "abierto": {
+          "titulo": "What’s still open",
+          "ayuda": "Say how it ends up, if you like. Whatever you don’t touch stays as it is.",
+          "comoEsta": "As it is",
+          "logrado": "Reached",
+          "dejado": "Let go",
+          "temas": "Mark the topics as talked about"
+        }
+      },
+      "palabras": {
+        "mandar": "Send them",
+        "copiar": "Copy",
+        "copiadas": "Copied"
+      },
+      "terminado": {
+        "titulo": "A finished journey",
+        "con": "With {{nombre}}",
+        "fechas": "From {{desde}} to {{hasta}}",
+        "sinCerrar": "It began on {{desde}}, and stayed open when another one began.",
+        "cerrarlo": "Mark it as finished",
+        "palabras": "Your words for {{nombre}}",
+        "lasVe": "{{nombre}} will see them in their app.",
+        "balance": "What this time leaves",
+        "soloTuyo": "Only you can read it.",
+        "logrados": "What was reached",
+        "etapas": "Where they passed through",
+        "desde": "Since {{dia}}",
+        "temas": "What you talked about",
+        "partida": "Where they started from",
+        "otro": "Start another journey",
+        "reabrir": "Reopen it"
+      }
+    },
+    "guia": {
+      "titulo": "Walking well with someone",
+      "entrada": "What helps, what isn’t yours to do, and what to do when something is serious. Come back whenever you need it.",
+      "peligro": {
+        "titulo": "If someone is in danger now",
+        "texto": "Call your country’s emergency number. Don’t wait until you’re sure, or until you’ve talked it over with someone."
+      },
+      "grupos": {
+        "diaADia": "Day to day",
+        "grave": "When it’s serious",
+        "tuCuidado": "And how are you doing?"
+      },
+      "apartados": {
+        "noEsDirigir": {
+          "titulo": "Walking with isn’t directing",
+          "puntos": {
+            "suVida": "You’re by their side. Who they marry, where they work or how they spend is theirs to decide: their life isn’t yours.",
+            "opinion": "If they ask for advice, give it as what it is: your opinion. Never say God has told you what they must do.",
+            "decirNo": "Let them say no to you, and change their mind, without fear of losing you."
+          }
+        },
+        "escuchar": {
+          "titulo": "Listen before you advise",
+          "puntos": {
+            "espera": "Ask, and wait. Silence helps people find their words.",
+            "conTusPalabras": "Before giving an opinion, say in your own words what you’ve understood and ask if that’s it.",
+            "gracias": "Not everything needs an answer. Sometimes “thank you for telling me” is enough."
+          }
+        },
+        "loQueCuenta": {
+          "titulo": "What they tell you",
+          "puntos": {
+            "esSuyo": "It’s theirs. Don’t repeat it, not even as a prayer request, unless they’ve said yes.",
+            "elLimite": "There’s a limit, and it’s best to say so from the start: if someone is in danger, you can’t keep it secret.",
+            "noPrometas": "Don’t promise you won’t tell anyone. You can say: “I’ll take care with this. And if someone’s in danger, we’ll look for help.”",
+            "escribePoco": "Write down only what you need here. Sensitive things go in protected notes, and only if you’ll really need them."
+          }
+        },
+        "limites": {
+          "titulo": "Your limits and your rest",
+          "puntos": {
+            "cuando": "Tell them when they can call you and when they can’t. A clear limit is also care.",
+            "noEresLaUnica": "Don’t be their only help. Encourage them to lean on family, friends and community too.",
+            "descansa": "Rest without feeling guilty, and have someone who walks with you."
+          }
+        },
+        "donde": {
+          "titulo": "Where to meet",
+          "puntos": {
+            "aLaVista": "In places where others can see you: a café, a park with people around, a room with the door open.",
+            "queSeSepa": "Let someone know you’re meeting, without saying what you talk about.",
+            "menores": "With minors, always with their family’s permission and never alone. Not in a car either, nor through messages their family doesn’t know about.",
+            "normas": "If your church has rules to protect minors, follow them. If it doesn’t, ask for them."
+          }
+        },
+        "noTeToca": {
+          "titulo": "What isn’t yours to do",
+          "puntos": {
+            "salud": "Diagnose or give therapy. Never tell them to stop a treatment or a medicine: praying and seeing a doctor go together.",
+            "legal": "Legal matters. Let them talk to someone who knows the law.",
+            "dinero": "Their money. Don’t lend, don’t ask, and don’t manage their accounts.",
+            "derivar": "Saying “for this you need someone trained” is also walking with them. Help them find that person, and stay close."
+          }
+        },
+        "abuso": {
+          "titulo": "If they tell you about abuse or violence",
+          "puntos": {
+            "escucha": "Listen calmly. Tell them they did right to say it and that it isn’t their fault.",
+            "avisa": "Look for professional help. If they’re a minor, or someone who can’t defend themselves, always tell the authorities, that same day: in many countries it’s required.",
+            "conElla": "If they’re an adult, look for help together: they know better than anyone what could put them in danger. If their life is at risk, call emergency services even if they’re afraid of you doing so.",
+            "noInvestigues": "Don’t investigate it or ask for details. Don’t keep it secret or promise to.",
+            "noLosJuntes": "Don’t talk to the person who hurt them or bring them together to sort it out. It can put them in danger.",
+            "noLePidas": "Don’t ask them to put up with it or to go back. Being safe doesn’t depend on forgiving.",
+            "noAvises": "If the person hurting them is family or lives in their home, don’t tell the family beforehand."
+          }
+        },
+        "suicidio": {
+          "titulo": "If they talk about ending their life",
+          "puntos": {
+            "enSerio": "Always take it seriously, even if it’s said in passing.",
+            "pregunta": "Ask them calmly, using those words. Asking doesn’t give them the idea: it gives them permission to talk.",
+            "noSolo": "If the danger is now, call emergency services and stay with them, or on the phone, until someone arrives.",
+            "profesional": "If it isn’t right now, help them talk today to a doctor or their country’s helpline, and to tell someone they trust.",
+            "noSecreto": "Don’t keep it secret even if they ask you to, and don’t tell them it’s a lack of faith.",
+            "alejar": "If you can do it safely, move away anything they could use to hurt themselves."
+          }
+        },
+        "autoridad": {
+          "titulo": "If the person causing harm has authority in the church",
+          "puntos": {
+            "igual": "The same applies as with anyone, even if it’s a pastor, a leader or someone much loved.",
+            "fuera": "Go outside first: to the authorities or a protection service. Don’t wait for the church to settle it internally.",
+            "noAvises": "Don’t tell that person beforehand, or anyone who might tell them.",
+            "silencio": "No one can ask you to stay silent for the good of the church, or tell you that reporting is a lack of forgiveness.",
+            "aTi": "If it’s happening to you, this is for you too: tell someone outside.",
+            "deLosTuyos": "If it’s someone in your family or your team, do the same, and let someone else walk with them. If you’re the one who caused harm, stop walking with them, own it and get help."
+          }
+        },
+        "senales": {
+          "titulo": "Signs to look for in yourself",
+          "puntos": {
+            "control": "It bothers you when they decide without you, or talk about their life with other people.",
+            "dependencia": "You think they wouldn’t manage without you, or you notice you need them to need you.",
+            "ocultas": "You write to each other or meet in a way you wouldn’t tell your family or the person who walks with you.",
+            "atraccion": "You feel attracted to them, or see that they are to you.",
+            "queHacer": "If you recognize yourself in any of this, talk about it soon with someone experienced you trust, and don’t meet alone in the meantime. Letting someone else walk with them may be the best way to care for them."
+          }
+        }
+      },
+      "nota": "This guide is a starting point. It doesn’t replace your country’s law or people trained to help."
+    },
+    "atencion": {
+      "titulo": "Keep them closer in mind",
+      "texto": "{{nombre}} will be among the first people on your list, so it doesn’t slip your mind.",
+      "cuanto": {
+        "titulo": "For how long",
+        "semana": "One week",
+        "dosSemanas": "Two weeks",
+        "mes": "One month",
+        "sinFecha": "No date",
+        "hasta": "Until {{dia}}",
+        "seQuita": "Until {{dia}}. Then it goes away on its own.",
+        "seQueda": "It stays until you remove it."
+      },
+      "motivo": "What they’re going through",
+      "motivoAyuda": "Just enough to remember. Anything sensitive is better in a protected note.",
+      "privado": "Only you can see this. We don’t tell {{nombre}} or anyone in your church.",
+      "quitar": "No longer needed"
+    },
+    "grave": {
+      "texto": "If someone is in danger, or it involves a minor, don’t carry it alone. Writing it here doesn’t alert anyone.",
+      "guia": "What to do when it’s serious"
+    },
+    "notas": {
+      "titulo": "Protected notes",
+      "descripcion": "The sensitive things {{nombre}} told you. Only you read them.",
+      "nueva": "Write a note",
+      "vacio": {
+        "titulo": "What they trusted you with",
+        "texto": "Keep here what they told you in confidence and you need to remember to walk with them well. If you can remember without writing it, even better."
+      },
+      "fila": {
+        "hoy": "Note from today",
+        "ayer": "Note from yesterday",
+        "otro": "Note from {{dia}}"
+      },
+      "tocaRepasar": "You planned to check if you still need it",
+      "aMedias": "Continue the unfinished note",
+      "aMediasDetalle": "It wasn’t saved",
+      "dondeNo": "Outside of here only the day shows. They don’t appear in search, on Home or in notifications.",
+      "sinBloqueo": "This phone has no screen lock, so we can’t ask you to identify yourself. With a code or your fingerprint, these notes will be safer.",
+      "una": {
+        "titulo": "Protected note",
+        "consejo": "Write only what helps you walk with them well. Leave out anything that would put someone in danger if another person read it, like where they’re living now.",
+        "texto": "What you need to remember",
+        "sabe": {
+          "titulo": "Does {{nombre}} know you’re writing this down?",
+          "mePidio": "They asked me to",
+          "loSabe": "They know",
+          "todaviaNo": "Not yet",
+          "ayuda": {
+            "mePidio": "Take care of it the way you’d want yours to be cared for.",
+            "loSabe": "If one day they ask you to delete it, delete it.",
+            "todaviaNo": "You can still save it. Think about whether they’d be okay reading it, and tell them when you can."
+          }
+        },
+        "dia": "What day they told you",
+        "repasar": "Check if it’s still needed",
+        "repasarAyuda": "When that day comes we’ll ask you here. Nothing is deleted on its own.",
+        "repasarAhora": "You planned to check if you still need this note. If you don’t, it’s best not to keep it.",
+        "seguir": "Keep it",
+        "privado": "It’s encrypted on your phone. {{nombre}} can’t see it, even if they take part, and neither can anyone in your church.",
+        "eliminar": "Delete this note",
+        "eliminarPregunta": "It will go to the trash, and you have 30 days to recover it. What it says can’t be seen there either.",
+        "eliminarConfirmar": "Delete it",
+        "noSeAbre": "This note can’t be opened on this phone. It’s still saved as it was."
+      }
+    },
+    "participar": {
+      "titulo": "Taking part",
+      "queEs": {
+        "titulo": "They can follow their journey on their own phone",
+        "objetivos": "They’ll see the goals you suggest, and can say yes, let’s talk about it, or not now.",
+        "cuenta": "They’ll share what they want to share. It isn’t a chat, and it never says who has read what.",
+        "nunca": "Your notes, the topics and the progress you write down never reach them.",
+        "sinApp": "They need Agenda de Líder. If they don’t have it, that’s fine: everything else works just the same."
+      },
+      "invitar": {
+        "nombre": "The name you want them to see",
+        "como": "You’ll get a code of 8 letters and numbers to give them however you like. It works for 7 days, and only once.",
+        "hacer": "Make the invitation",
+        "sinProceso": "You haven’t started their journey yet. You can invite them now: goals will reach them once you add them.",
+        "empezar": "Start their journey"
+      },
+      "codigo": {
+        "rotulo": "Code for {{nombre}}",
+        "vale": "Works until {{dia}}, and only once",
+        "enviar": "Send the invitation",
+        "mensaje": "I’d like to invite you to Agenda de Líder, a mobile app. Install it, open Profile, tap “My journey” and type this code: {{codigo}}",
+        "esperando": "Once they accept, what they choose to share will show up here. Until then they see nothing of yours.",
+        "retirar": "Withdraw the invitation",
+        "retirarPregunta": "The code will stop working. You can make another whenever you like.",
+        "retirarSi": "Yes, withdraw it",
+        "otro": "Make another code",
+        "otroPregunta": "The current one will stop working, even if you’ve already sent it.",
+        "otroSi": "Yes, make another",
+        "caducado": "The code you made has expired, and no one used it.",
+        "sinTerminar": "The code doesn’t work yet: a connection is needed to finish making it.",
+        "terminar": "Finish making it",
+        "siNoSirve": "If you need to change it"
+      },
+      "dentro": {
+        "participa": "{{nombre}} is taking part",
+        "conNombre": "Goes by {{nombre}}",
+        "sinClave": "Nothing is reaching them yet: they still need to open the latest version of Agenda de Líder.",
+        "porLlegar": "Some changes haven’t reached them yet. They’ll go out by themselves once there’s a connection.",
+        "deAntes": "There’s no connection right now. This is the last thing they shared.",
+        "nada": "They aren’t showing anything for now. That’s up to them, and they can change it anytime.",
+        "ilegible": "What they’re showing can’t be opened on this phone.",
+        "cerrado": "You’ve closed their journey. They’ll see it when they open the app, and their taking part will end by itself later on.",
+        "sinProceso": "You aren’t keeping track of their journey right now, so they see no goals."
+      },
+      "hablar": {
+        "titulo": "They’d like to talk with you",
+        "texto": {
+          "hoy": "They said so today. Call or write as soon as you can.",
+          "ayer": "They said so yesterday. Call or write as soon as you can.",
+          "otro": "They said so on {{dia}}. Call or write as soon as you can."
+        },
+        "visto": "We’ve talked",
+        "noSeLeDice": "They aren’t told anything."
+      },
+      "cuenta": {
+        "titulo": "What they’ve shared",
+        "nada": "When they answer, suggest something or share some progress, it will show up here.",
+        "nuevo": "New",
+        "acepto": "Says yes",
+        "hablarlo": "Wants to talk about it",
+        "ahoraNo": "Not now",
+        "propone": "Suggests a goal",
+        "avance": "Shares some progress",
+        "hecho": "Says it’s done",
+        "deObjetivo": "About “{{objetivo}}”",
+        "acordar": "Agree on it",
+        "verMas": "See everything they’ve shared",
+        "preocupa": "What they share here may be serious. Talk with {{nombre}} today, and don’t carry it alone: ask someone who knows how to help.",
+        "cuandoPedirAyuda": "When to ask for help",
+        "yaAcordado": "It’s now a goal you share"
+      },
+      "comparto": {
+        "titulo": "What they see from you",
+        "texto": "They always see the goals. The rest is your choice, and stays off until you turn it on.",
+        "etapa": "Where they are",
+        "proxima": "When you meet next",
+        "sinProxima": "No meeting planned",
+        "encargos": "What you asked them to do",
+        "cuantosEncargos_one": "{{count}} task",
+        "cuantosEncargos_other": "{{count}} tasks",
+        "sinEncargos": "None right now",
+        "sinAgenda": "We couldn’t open all of your planner, so right now we can’t tell you what they see from it.",
+        "asiLoVe": "What {{nombre}} sees",
+        "asiLoVeDetalle": "Everything they see of their journey, exactly",
+        "asiLoVePorLlegar": "Some changes haven’t reached them yet"
+      },
+      "asiLoVe": {
+        "nadaMas": "This is everything they see of their journey. Any prayers you share with them are separate.",
+        "teLlama": "Your name",
+        "noLoVe": "They don’t see it",
+        "sinObjetivos": "None yet",
+        "palabras": "Your words",
+        "despedida": "Your farewell",
+        "mirar": "You’ll look at it together on {{dia}}",
+        "hecho": "Already done",
+        "ningunas": "None"
+      },
+      "palabras": {
+        "titulo": "A few words",
+        "vacio": "A short encouragement, for them to read when they open the app.",
+        "escribir": "Write a few words",
+        "cambiar": "Change them",
+        "quitar": "Remove them",
+        "campo": "What you’d like to say",
+        "ayuda": "New ones take the place of the old ones.",
+        "privado": "Only {{nombre}} can read it. It’s encrypted from your phone to theirs."
+      },
+      "parar": {
+        "titulo": "Stop or report",
+        "terminar": "End their taking part",
+        "terminarDetalle": "Their journey stays in your list as it is",
+        "terminarPregunta": "They’ll stop seeing what you show them, and you’ll stop seeing what they share. This doesn’t close their journey: you do that from their page. To take part again they’ll need a new invitation.",
+        "terminarSi": "Yes, end it",
+        "dejarPregunta": "This ends it, and you’ll no longer be able to invite each other or see what the other shares at church. We won’t tell them why.",
+        "avisarDetalle": "They aren’t told that you reported it",
+        "avisarNota": "We’re told that you’re the one reporting, who it’s about, that you’re walking together, and the reason. Not what you’ve written to each other: it’s encrypted and we can’t read it. We won’t tell them that you reported it.",
+        "dejarAlAvisar": "This ends it. They won’t know that you reported it, but they’ll see that you’re no longer taking part.",
+        "avisado": "We’ve got it, and we’ll look into it. We won’t say anything to them.",
+        "siNecesitas": "If you’re having a hard time, don’t keep it to yourself. Tell someone you trust today.",
+        "terminarCerrado": "They’ll stop seeing what you show them, and you’ll stop seeing what they share. If they haven’t opened the app yet, your farewell won’t reach them. If you do nothing, their taking part ends by itself later on."
+      }
+    },
+    "enlazar": {
+      "titulo": "Who is this?",
+      "alguien": "Someone from your church",
+      "participa": "{{quien}} is taking part from their app",
+      "paraQue": "Tell us who this is on your list. From then on they’ll see the goals you have with that person, so make sure it’s them.",
+      "quienEs": "From your list",
+      "buscar": "Search by name",
+      "noEsta": "If they’re not on your list",
+      "nombre": "Their name",
+      "anadir": "Add to the list",
+      "esElla": "Is this {{nombre}}?",
+      "quePasa": "{{quien}} will see the goals you have with {{nombre}}. If this is the wrong person, they’ll be seeing someone else’s.",
+      "si": "Yes, that’s them",
+      "ya": "On your list, this is {{nombre}}.",
+      "abrirFicha": "Open their page",
+      "otra": "It’s someone else",
+      "terminarDetalle": "They’ll stop seeing what you show, and you’ll stop seeing what they share"
     }
   }
 }

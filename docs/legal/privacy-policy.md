@@ -38,6 +38,7 @@ Of all this, our server only receives an encrypted block we can’t open:
   want a reminder
 - your calendar, including the day and time, and how you plan your time
 - your meetings, the people you add and your sermons
+- what you note down about someone you walk with, and your own journey if someone walks with you
 - your photos, voice notes and files, including their names
 
 The key is kept in your phone’s secure storage. The server has a copy locked with your password,
@@ -65,6 +66,9 @@ This travels over an encrypted connection, but it is stored on the server in a f
   connected.
 - If you join a church: which one, the name they see there, your role, your groups, who walks
   alongside you, which events you sign up for and which ones you went to, if the organizer marks it.
+- If you and another person both take part in walking together: who it is, since when, and when what
+  you show each other changed. Not what it says. If you invite someone, also the name you gave, until
+  they accept or it expires.
 - If you read the Bible with a group: which reading you’re in and, only if you choose to share it,
   what you’ve read and on which day.
 - Who you have stopped receiving prayers and thoughts from, which ones you have removed from your list, and
@@ -172,10 +176,35 @@ This is optional too: nobody takes part until they choose to.
 
 When you leave the reading, the group or the church, what you had shared there is deleted.
 
+### When someone walks with you, or you walk with someone
+
+The person walking with someone can keep notes on how it’s going. Those notes are encrypted, and only
+the person who writes them sees them.
+
+If both people want to, both take part, each from their own app. Nobody takes part without accepting.
+
+- **The person being accompanied sees** the goals suggested to them. They see the stage, the next
+  meeting and what they were asked to do only if the other person shows it.
+- **The person walking with them sees** what you answer, what you suggest, what you say you’ve done
+  and the steps you decide to tell them about. The rest stays with you.
+- Each of them receives it as a copy encrypted for them. We know it exists and when it changes, but
+  not what it says.
+
+You can pause, stop sharing or end it whenever you want. When it ends, both copies are deleted from
+the server. If the person walking with you closes the journey, your taking part ends by itself 30
+days after your app sees it. We can’t undo what the other person has already read or noted down.
+
+### What other people note down about you
+
+Someone using the app can note something down about you, as in a notebook. It’s encrypted: we don’t
+know whether it exists or what it says, so we can’t show it to you, correct it or delete it. Ask that
+person. [What obligations apply to someone who notes down another person’s data, especially a leader
+or a church: for the lawyer to decide.]
+
 ### If someone reports abuse
 
 We receive who is reporting, which person or church they’re reporting, what the report is about, how
-it was shared, the reason and the date. We don’t receive what a prayer or a thought says. We can read
+it was shared, the reason and the date. We don’t receive what a prayer, a thought or someone’s journey says. We can read
 what isn’t encrypted: the title of a group reading and what a church publishes.
 
 ## 7. Who else receives data
@@ -184,7 +213,7 @@ We don’t sell data or give it away for advertising. These services receive it 
 
 | Who | What for | What they receive |
 | --- | --- | --- |
-| Supabase | Stores accounts, data and files | What’s in sections 2, 3 and 6. What’s in section 2, and the prayers and thoughts you share, encrypted. |
+| Supabase | Stores accounts, data and files | What’s in sections 2, 3 and 6. What’s in section 2, and the prayers, thoughts and journeys you share, encrypted. |
 | [proveedor de correo] | Sends codes and notices about your account | Your email and the message |
 | Apple or Google | Only if you sign in with them: they confirm who you are | That you use the app. They give us your email and an identifier; Google also gives us your name and photo: we don’t use them, but they’re kept with your account until you delete it |
 | API.Bible | Provides the text of some translations | The chapter or the words you search for. Our server asks for them, without saying who you are |

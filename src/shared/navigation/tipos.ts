@@ -42,6 +42,8 @@ export type InicioParamList = {
   /** Se abre encima de lo que hubiera en Inicio. Si se pide desde otra pestaña, se vuelve a ella. */
   Busqueda: VolverA | undefined;
   Personas: Partial<ParametrosDeEscritura> | undefined;
+  /** Lo de quien es acompañado por otra persona. */
+  MiProceso: Partial<ParametrosDeEscritura> | undefined;
   Predicaciones: Partial<ParametrosDeEscritura> | undefined;
   Diario: ParametrosDeEscritura | undefined;
   Habitos: ParametrosDeEscritura | undefined;

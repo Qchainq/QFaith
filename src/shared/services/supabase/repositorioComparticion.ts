@@ -23,7 +23,10 @@ export const MAXIMO_DE_RECIBIDAS = 200;
 
 /** Por qué se avisa. Coincide con `abuse_reports.reason`. */
 export const MOTIVOS = ['harassment', 'hate', 'sexual', 'privacy', 'fraud', 'other'] as const;
+/** De quien acompaña, además, que presiona o controla (migración 0047). */
+export const MOTIVOS_DE_ACOMPANAMIENTO = ['control', ...MOTIVOS] as const;
 export type Motivo = (typeof MOTIVOS)[number];
+export type MotivoDeAcompanamiento = (typeof MOTIVOS_DE_ACOMPANAMIENTO)[number];
 
 export interface FilaDestinatario {
   readonly user_id: string;

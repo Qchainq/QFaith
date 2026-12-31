@@ -50,7 +50,7 @@ Puedes llevarte una copia cuando quieras. Te recomendamos hacerlo de vez en cuan
 no quieras perder.
 
 Si apuntas algo de otras personas, piensa si les parecería bien, sobre todo antes de
-compartirlo.
+compartirlo. Si acompañas a alguien, apunta lo justo, y lo delicado solo si lo sabe.
 
 ## 6. Compartir con otras personas
 
@@ -73,7 +73,7 @@ entrar en cuentas ajenas ni estropear el servicio.
 Si recibes algo así, o lo ves en una iglesia, puedes avisarnos desde ahí mismo. También puedes dejar
 de recibir de esa persona. Revisamos los avisos en [plazo: Apple espera que sea en 24 horas].
 
-**No podemos leer las oraciones ni los pensamientos que se comparten**, porque van cifrados. Al
+**No podemos leer las oraciones, los pensamientos ni lo de un acompañamiento**, porque van cifrados. Al
 revisar un aviso solo contamos con quién avisa, quién lo compartió, cuál es, por dónde, el motivo y la
 fecha. Por eso no podemos vigilarlo de antemano. El título de una lectura en grupo y lo que publica
 una iglesia sí podemos leerlo, pero no lo revisamos antes de que se publique.
@@ -81,6 +81,16 @@ una iglesia sí podemos leerlo, pero no lo revisamos antes de que se publique.
 Antes de enviar algo a otras personas, la aplicación mira en tu teléfono si lleva insultos o
 amenazas. Si los hay, te avisa o no deja publicarlo. No nos dice qué ha encontrado, ni a nosotros ni
 a nadie, y no lo encuentra todo.
+
+**Si acompañas a otra persona:**
+
+- participar, contar algo y aceptar un objetivo es siempre voluntario: no se lo exijas ni se lo
+  eches en cara
+- no le pidas secreto, obediencia, dinero ni nada íntimo
+- no uses lo que te cuenta para otra cosa, ni se lo cuentes a otros sin su permiso
+- si es menor de edad, su familia tiene que saberlo y estar de acuerdo
+- si alguien corre peligro, busca ayuda: la aplicación no avisa a nadie por ti, y acompañar no
+  sustituye a profesionales ni a los servicios de urgencia
 
 **Si creas el espacio de una iglesia o la diriges:**
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Boton } from '@shared/components/Boton';
+import type { Nombrado } from '@modules/personas/use-cases/enLaAgenda';
 import { Desplazable } from '@shared/components/Desplazable';
 import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
@@ -15,6 +16,7 @@ import { antelacionLegible, repeticionLegible } from '@shared/services/contenido
 
 import { useDeQueHoraAQueHora } from '../components/aspecto';
 import { useSalida } from '../components/escribir/useSalida';
+import { AvancesDeQuienes, filasDeQuienes } from '../components/ConQuienEs';
 import { LoDeLaReunion, type PropsLoDeLaReunion } from '../components/LoDeLaReunion';
 import { useDuracionLegible } from '../components/organizar/aspecto';
 import { PreguntaDeAlcance } from '../components/PreguntaDeAlcance';
@@ -48,6 +50,11 @@ export interface PropsPantallaApunte {
   /** Lo que hay que hacer antes que esta tarea, y lo que no puede empezar hasta que esté. */
   readonly vanAntes?: readonly OtraTarea[];
   readonly laEsperan?: readonly OtraTarea[];
+  /** Con quién es. */
+  readonly quienes: readonly Nombrado[];
+  readonly alAbrirPersona?: ((id: string) => void) | undefined;
+  /** Solo si ya se ha escrito lo que se habló. */
+  readonly alApuntarAvance?: ((id: string) => void) | undefined;
   readonly alVolver: () => void;
   readonly alEditar: () => void;
   readonly alMarcar: () => void;
@@ -66,6 +73,9 @@ export function PantallaApunte({
   paraPreparar,
   vanAntes = [],
   laEsperan = [],
+  quienes,
+  alAbrirPersona,
+  alApuntarAvance,
   alVolver,
   alEditar,
   alMarcar,
@@ -77,7 +87,7 @@ export function PantallaApunte({
   const idioma = i18n.language;
   const [borrando, setBorrando] = useState(false);
   const { apunte, dia } = ocasion;
-  const { lugar, personas, notas, aviso, repeticion, encargadaA } = apunte;
+  const { lugar, notas, aviso, repeticion, encargadaA } = apunte;
   const { ambito, bloque, prioridad, lleva, traslado } = apunte;
   const duracion = useDuracionLegible();
   const sal = useSalida()(apunte.hora, traslado);
@@ -189,7 +199,7 @@ export function PantallaApunte({
             />
           )}
           {lugar === '' ? null : <Fila icono="lugar" titulo={lugar} />}
-          {personas.length === 0 ? null : <Fila icono="perfil" titulo={personas.join(', ')} />}
+          {filasDeQuienes({ quienes, alAbrirPersona })}
           {encargadaA === '' ? null : (
             <Fila icono="persona" titulo={t('agenda.detalle.encargadaA', { quien: encargadaA })} />
           )}
@@ -249,6 +259,9 @@ export function PantallaApunte({
           </Seccion>
         )}
         {reunion === undefined ? null : <LoDeLaReunion {...reunion} />}
+        {alApuntarAvance === undefined ? null : (
+          <AvancesDeQuienes quienes={quienes} alApuntarAvance={alApuntarAvance} />
+        )}
 
         {apunte.clase === 'cita' ? null : (
           <Boton

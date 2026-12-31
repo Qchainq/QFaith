@@ -1,7 +1,18 @@
 // A quién se propone tener presente, y por qué.
+import {
+  atencionDe,
+  objetivoDe,
+  procesoDe,
+  registro,
+  vinculoDe,
+} from '@modules/acompanamiento/__tests__/registrosDeEjemplo';
+import type { Acompanamiento } from '@modules/acompanamiento/models/hojas';
+import type { RegistroDeAcompanamiento } from '@modules/acompanamiento/models/registros';
+import { reunirAcompanamientos } from '@modules/acompanamiento/use-cases/reunir';
+
 import type { Persona } from '../models/persona';
 import { formularioDe } from '../models/persona';
-import { paraAcompanar } from '../use-cases/acompanar';
+import { paraAcompanar, susAcompanamientos } from '../use-cases/acompanar';
 import { tareaDeBuscarle } from '../use-cases/buscarle';
 import { borradorDe, prepararPersona } from '../use-cases/prepararPersona';
 import { repartir, type LoQueHay } from '../use-cases/repartir';
@@ -10,10 +21,132 @@ import { charla, cita, persona, peticion } from './deEjemplo';
 const AHORA = { hoy: '2027-01-04', hora: '09:00' };
 const HASTA = '2027-01-10';
 const NADA: LoQueHay = { apuntes: [], encuentros: [], peticiones: [] };
+const NADIE_PARTICIPA = susAcompanamientos(reunirAcompanamientos([]), []);
 const proponer = (personas: readonly Persona[], hay: Partial<LoQueHay> = {}) =>
-  paraAcompanar(personas, repartir(personas, { ...NADA, ...hay }), AHORA, HASTA).map(
-    ({ persona: { nombre }, porque, dia }) => [nombre, porque, dia],
-  );
+  paraAcompanar(
+    personas,
+    { reparto: repartir(personas, { ...NADA, ...hay }), acompanamientos: NADIE_PARTICIPA },
+    AHORA,
+    { hasta: HASTA },
+  ).map(({ persona: { nombre }, porque, dia }) => [nombre, porque, dia]);
+
+describe('con lo que se lleva de su acompañamiento', () => {
+  const cuidar = (
+    personas: readonly Persona[],
+    registros: readonly RegistroDeAcompanamiento[],
+    {
+      enMarcha = [],
+      hay = {},
+      conLoApuntado = false,
+    }: {
+      enMarcha?: readonly Acompanamiento[];
+      hay?: Partial<LoQueHay>;
+      conLoApuntado?: boolean;
+    } = {},
+  ) =>
+    paraAcompanar(
+      personas,
+      {
+        reparto: repartir(personas, { ...NADA, ...hay }),
+        acompanamientos: susAcompanamientos(reunirAcompanamientos(registros), enMarcha),
+      },
+      AHORA,
+      { hasta: HASTA, conLoApuntado },
+    ).map(({ persona: { nombre }, porque, conAlgo }) =>
+      conAlgo ? [nombre, porque, 'con algo'] : [nombre, porque],
+    );
+  const pide = (id: string, hablar: { id: string; dia: string } | null): Acompanamiento => ({
+    id,
+    soyMentor: true,
+    otraPersonaId: `otra ${id}`,
+    iglesiaId: null,
+    desde: null,
+    publicaBase64: null,
+    miResumen: null,
+    ilegible: false,
+    invitacionId: null,
+    hoja: { nombre: '', respuestas: [], propuestos: [], avances: [], hechos: [], hablar },
+  });
+
+  it('primero quien ha pedido hablar y quien se quiere cuidar; un objetivo, tras lo que toca', () => {
+    const personas = [
+      persona('Zoe', { cumple: '01-06' }),
+      persona('Ana', { cadaCuanto: 'mes' }),
+      persona('Luz'),
+      persona('Pablo'),
+      persona('Rosa'),
+      persona('Teo'),
+    ];
+    expect(
+      cuidar(
+        personas,
+        [
+          registro(vinculoDe('Rosa', { acompanamientoId: 'uno' })),
+          registro(atencionDe('Pablo', { desde: '2027-01-02' })),
+          registro(procesoDe('Luz', { objetivos: [objetivoDe({ revisar: '2027-01-08' })] })),
+        ],
+        {
+          enMarcha: [pide('uno', { id: 'h', dia: '2027-01-03' })],
+          hay: { peticiones: [peticion('Por su trabajo', ['Teo'])] },
+        },
+      ),
+    ).toEqual([
+      ['Rosa', 'pidioHablar'],
+      ['Pablo', 'atencion'],
+      ['Zoe', 'cumple'],
+      ['Ana', 'toca'],
+      ['Luz', 'objetivo'],
+      ['Teo', 'oracion'],
+    ]);
+  });
+
+  it('quien pidió hablar deja de salir cuando ya se ha hablado', () => {
+    const rosa = persona('Rosa');
+    const enMarcha = [pide('uno', { id: 'h', dia: '2027-01-03' })];
+    const con = (hablarAtendido: string) =>
+      cuidar([rosa], [registro(vinculoDe('Rosa', { acompanamientoId: 'uno', hablarAtendido }))], {
+        enMarcha,
+      });
+    expect(con('')).toEqual([['Rosa', 'pidioHablar']]);
+    // Otra petición es otra vez.
+    expect(con('la de antes')).toEqual([['Rosa', 'pidioHablar']]);
+    expect(con('h')).toEqual([]);
+    // De quien no participa no llega nada, aunque haya otros en marcha.
+    expect(cuidar([rosa], [registro(vinculoDe('Rosa'))], { enMarcha })).toEqual([]);
+  });
+
+  it('a quien se quiere cuidar más, solo los días que se dijo', () => {
+    const luz = persona('Luz');
+    const con = (cuando: { desde: string | null; hasta?: string | null }) =>
+      cuidar([luz], [registro(atencionDe('Luz', cuando))]);
+    expect(con({ desde: '2027-01-01', hasta: '2027-01-04' })).toEqual([['Luz', 'atencion']]);
+    expect(con({ desde: '2027-01-01' })).toEqual([['Luz', 'atencion']]);
+    expect(con({ desde: '2026-12-20', hasta: '2027-01-03' })).toEqual([]);
+    expect(con({ desde: null })).toEqual([]);
+  });
+
+  it('con algo ya apuntado no se propone; en la lista se dice igual que se le quiere cuidar', () => {
+    const luz = persona('Luz');
+    const registros = [registro(atencionDe('Luz', { desde: '2027-01-01' }))];
+    const hay = { apuntes: [cita('Café', ['Luz'], { fecha: '2027-01-07' })] };
+    expect(cuidar([luz], registros, { hay })).toEqual([]);
+    expect(cuidar([luz], registros, { hay, conLoApuntado: true })).toEqual([
+      ['Luz', 'atencion', 'con algo'],
+    ]);
+  });
+
+  it('un objetivo, solo si sigue en pie y es de estos días', () => {
+    const luz = persona('Luz', { cadaCuanto: 'tresMeses' });
+    const con = (mas: Parameters<typeof objetivoDe>[0]) =>
+      cuidar([luz], [registro(procesoDe('Luz', { objetivos: [objetivoDe(mas)] }))], {
+        hay: { encuentros: [charla('2027-01-02', ['Luz'])] },
+      });
+    expect(con({ revisar: '2027-01-10' })).toEqual([['Luz', 'objetivo']]);
+    expect(con({ revisar: '2027-01-11' })).toEqual([]);
+    expect(con({ revisar: '2027-01-05', estado: 'ahoraNo' })).toEqual([]);
+    expect(con({ revisar: null })).toEqual([]);
+  });
+});
 
 it('a quien se quiere ver cada cierto tiempo, cuando vuelve a tocar', () => {
   const marta = persona('Marta', { cadaCuanto: 'dosSemanas' });
@@ -109,7 +242,11 @@ it('con cientos de personas y años de citas, no se mira a nadie más de lo que 
   const apuntes = Array.from({ length: 6000 }, (_, i) => contada(i));
   const reparto = repartir(personas, { ...NADA, apuntes });
   miradas = 0;
-  expect(paraAcompanar(personas, reparto, AHORA, HASTA)).toHaveLength(8);
+  expect(
+    paraAcompanar(personas, { reparto, acompanamientos: NADIE_PARTICIPA }, AHORA, {
+      hasta: HASTA,
+    }),
+  ).toHaveLength(8);
   // Cada cita es de una sola persona: se mira unas pocas veces, y no una por cada persona.
   expect(miradas).toBeLessThan(apuntes.length * 20);
 });

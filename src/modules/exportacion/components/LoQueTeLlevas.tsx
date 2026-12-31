@@ -14,6 +14,7 @@ const ASPECTO: Readonly<Record<Grupo, Aspecto>> = {
   agenda: ASPECTO_DE_CONTENIDO.agenda_items,
   reuniones: ASPECTO_DE_CONTENIDO.encounters,
   personas: ASPECTO_DE_CONTENIDO.people,
+  acompanamiento: ASPECTO_DE_CONTENIDO.accompaniment_records,
   predicaciones: ASPECTO_DE_CONTENIDO.teachings,
   diario: ASPECTO_DE_CONTENIDO.journal_entries,
   oracion: ASPECTO_DE_CONTENIDO.prayers,

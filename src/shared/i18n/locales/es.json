@@ -69,7 +69,8 @@
       "people": "Seguir con la ficha de una persona",
       "teachings": "Seguir con lo que preparabas",
       "user_reading_plans": "Seguir con tu plan de lectura",
-      "agenda_plans": "Seguir preparando la semana"
+      "agenda_plans": "Seguir preparando la semana",
+      "accompaniment_records": "Seguir con lo de un acompañamiento"
     },
     "recuperado": "Esto es lo que estabas escribiendo. Todavía no está guardado.",
     "cambiado": "Esto es lo que estabas escribiendo, pero lo que ya tenías guardado ha cambiado después. Si guardas, se queda lo que ves aquí. Si sales sin guardar, se queda lo otro.",
@@ -143,9 +144,37 @@
       "planes": "Planes",
       "iglesia": "Iglesia",
       "sermones": "Sermones",
-      "biblioteca": "Biblioteca"
+      "biblioteca": "Biblioteca",
+      "miProceso": "Mi proceso"
     },
-    "abrirPerfil": "Tu perfil"
+    "abrirPerfil": "Tu perfil",
+    "personas": {
+      "titulo": "Tus personas",
+      "verTodas": "Ver todas",
+      "verTodasNombre": "Ver a todas tus personas",
+      "abrir": "Abrir la ficha de {{nombre}}",
+      "seVen": {
+        "hoy": {
+          "sinHora": "Se ven hoy",
+          "aLas": "Se ven hoy a las {{hora}}",
+          "aLaUna": "Se ven hoy a la {{hora}}"
+        },
+        "manana": {
+          "sinHora": "Se ven mañana",
+          "aLas": "Se ven mañana a las {{hora}}",
+          "aLaUna": "Se ven mañana a la {{hora}}"
+        }
+      },
+      "cumple": {
+        "hoy": "Cumple años hoy",
+        "manana": "Cumple años mañana"
+      },
+      "escribirle": "Quizá sea buen momento para escribirle",
+      "quitar": "No mostrarlas aquí",
+      "quitarNombre": "No mostrar a tus personas en Inicio",
+      "quitadas": "Tus personas ya no salen en Inicio. Puedes volver a ponerlas desde Personas.",
+      "volverAPonerlas": "Volver a ponerlas"
+    }
   },
   "busqueda": {
     "titulo": "Buscar",
@@ -2044,7 +2073,8 @@
       "configuracion": "Tema, avisos, bloqueo y copia",
       "cuenta": "Correo, contraseña y dispositivos",
       "exportacion": "Una copia de todo lo tuyo",
-      "ayuda": "Preguntas y con quién hablar"
+      "ayuda": "Preguntas y con quién hablar",
+      "miProceso": "Lo que llevas con quien te acompaña"
     },
     "cuenta": {
       "titulo": "Tu cuenta",
@@ -2260,7 +2290,10 @@
       "terminarComoMentor": "Dejarás de ver lo que te ha compartido.",
       "terminarComoAcompanado": "Dejará de ver lo que le has compartido.",
       "terminarSi": "Sí, terminar",
-      "aviso": "Pide a alguien de tu iglesia que camine contigo. Solo verá lo que le compartas, una cosa a la vez."
+      "aviso": "Pide a alguien de tu iglesia que camine contigo. Solo verá lo que le compartas, una cosa a la vez.",
+      "abrirMiProceso": "Abrir «Mi proceso»",
+      "llevarSuProceso": "Llevar su camino",
+      "abrirSuFicha": "Abrir su ficha"
     },
     "errores": {
       "codigoInvalido": "Ese código no se entiende. Escríbelo como te lo dieron: suele ser el nombre de la iglesia, con guiones.",
@@ -2662,7 +2695,8 @@
         "sexual": "Es contenido sexual",
         "privacy": "Cuenta algo de alguien sin su permiso",
         "fraud": "Engaña o pide dinero",
-        "other": "Otra cosa"
+        "other": "Otra cosa",
+        "control": "Me presiona o me controla"
       },
       "avisarDejar": "Dejar de recibir de esta persona",
       "avisarDejarNota": "Tampoco le llegará lo que tú compartas.",
@@ -2683,16 +2717,20 @@
     "sinRecibir": {
       "titulo": "De quién no recibes",
       "nota": "No ves lo que comparten ni les llega lo que compartes tú.",
-      "sinNombre": "Alguien que ya no está en tu iglesia",
+      "sinNombre": "Alguien con quien ya no compartes nada",
       "volver": "Volver a recibir",
-      "nadie": "Recibes de todas las personas de tu iglesia."
+      "nadie": "Ahora recibes de todas las personas."
     },
     "enviar": "Enviar",
     "asiLaVeran": "Así la verán",
     "cambiarTexto": "Cambiar lo que verán",
     "sinNombre": "Sin nombre",
     "soloEsto": "Solo va lo que ves aquí",
-    "sePuedeRetirar": "Puedes retirarla cuando quieras, aunque quien ya la leyó puede recordarla."
+    "sePuedeRetirar": "Puedes retirarla cuando quieras, aunque quien ya la leyó puede recordarla.",
+    "deUnaPersona": {
+      "titulo": "Te pide que ores",
+      "sinCargar": "No se ha podido mirar si {{nombre}} te ha compartido alguna oración."
+    }
   },
   "sermones": {
     "titulo": "Sermones",
@@ -3827,6 +3865,11 @@
         "nombre": "Archivos",
         "cuantos_one": "{{count}} foto o archivo",
         "cuantos_other": "{{count}} fotos y archivos"
+      },
+      "acompanamiento": {
+        "nombre": "Acompañamiento",
+        "cuantos_one": "{{count}} apunte de un proceso",
+        "cuantos_other": "{{count}} apuntes de procesos"
       }
     },
     "aviso": {
@@ -3913,7 +3956,14 @@
       "agenda_plans": "Cómo organizas tu tiempo",
       "agenda_horario": "Mi horario",
       "agenda_semana": "Semana preparada",
-      "agenda_dia": "Lo importante de un día"
+      "agenda_dia": "Lo importante de un día",
+      "accompaniment_records": "Acompañamiento",
+      "acompanamiento_proceso": "Proceso de una persona",
+      "acompanamiento_avance": "Avance de una persona",
+      "acompanamiento_nota": "Nota protegida",
+      "acompanamiento_vinculo": "Lo que compartes con una persona",
+      "acompanamiento_atencion": "Persona a la que cuidar más",
+      "acompanamiento_mio": "Mi proceso"
     },
     "campos": {
       "entry_type": "Tipo",
@@ -4004,7 +4054,21 @@
       "preparar": "Para preparar una predicación",
       "avisoDeSemana": "Aviso para preparar la semana",
       "avisoDeManana": "Aviso para preparar mañana",
-      "cadaCuanto": "Cada cuánto quiero verle"
+      "cadaCuanto": "Cada cuánto quiero verle",
+      "etapa": "Etapa",
+      "objetivos": "Objetivos",
+      "temas": "Temas",
+      "terminado": "Terminó el",
+      "balance": "Qué deja este tiempo",
+      "repasar": "Repasar el",
+      "comparteEtapa": "Ve la etapa",
+      "comparteProxima": "Ve cuándo se ven",
+      "comparteEncargos": "Ve lo que le encargaste",
+      "palabras": "Palabras de ánimo",
+      "propuestos": "Lo que has propuesto",
+      "avances": "Lo que has contado",
+      "despedida": "Lo que le dices al terminar",
+      "miNombre": "Con qué nombre te ve"
     },
     "dato": "{{campo}}: {{valor}}",
     "de": "De «{{titulo}}»",
@@ -4113,12 +4177,13 @@
       "lectura": "Leer la Biblia",
       "avisos": "Recordatorios",
       "cuenta": "Tu cuenta",
-      "iglesia": "Tu iglesia"
+      "iglesia": "Tu iglesia",
+      "acompanar": "Acompañar a alguien"
     },
     "preguntas": {
       "quienLee": {
         "pregunta": "¿Quién puede leer lo que escribo?",
-        "respuesta": "Solo tú. Se cifra en tu teléfono y ni nosotros ni tu iglesia podemos abrirlo. Solo sale lo que tú decidas, como lo que compartes con alguien de tu iglesia o la copia que te lleves."
+        "respuesta": "Solo tú. Se cifra en tu teléfono y ni nosotros ni tu iglesia podemos abrirlo. Solo sale lo que tú decidas, como lo que compartes con alguien de tu iglesia o con quien te acompaña, o la copia que te lleves."
       },
       "iglesia": {
         "pregunta": "¿Qué puede ver mi iglesia?",
@@ -4196,6 +4261,22 @@
       "quienLidera": {
         "pregunta": "¿Qué ve quien lidera?",
         "respuesta": "El nombre con el que entró cada persona, su encargo, desde cuándo está, en qué grupos participa, a qué eventos se apunta y si vino. Nada más: ni su correo, ni su diario, ni su agenda. Tampoco sus oraciones, salvo las que esa persona le envíe."
+      },
+      "acompanar": {
+        "pregunta": "¿Cómo acompaño a alguien?",
+        "respuesta": "Entra en Personas, añade a esa persona y pulsa «Empezar su camino». Ahí tendrás por qué etapa va, lo que acuerdan, de qué hablan, cuándo se ven y lo que vas apuntando. La etapa no es una nota: sirve para saber qué puede ayudar ahora, y se puede ir y volver."
+      },
+      "participar": {
+        "pregunta": "¿Puede participar desde su teléfono?",
+        "respuesta": "Sí, si quiere. En su ficha, abre «Que participe» y dale el código. Verá los objetivos que le propones, y dirá si los acepta, si quiere hablarlos o si ahora no. Lo que apuntas tú no lo ve nunca: ni tus notas, ni los temas, ni los avances. Ahí mismo puedes mirar qué le llega exactamente."
+      },
+      "teAcompanan": {
+        "pregunta": "¿Qué ve de mí quien me acompaña?",
+        "respuesta": "De tu proceso, lo que contestas, lo que propones, los encargos que marcas como hechos y los avances que decidas contarle. Lo tienes todo en «Mi proceso», en «Qué ve de mí». Puedes hacer una pausa o terminar cuando quieras, sin dar explicaciones."
+      },
+      "delicado": {
+        "pregunta": "¿Dónde apunto algo delicado de alguien?",
+        "respuesta": "En su ficha, en «Notas protegidas». Se abren al identificarte, y no salen al buscar, ni en Inicio, ni en los avisos. Escribe solo lo que te haga falta para acompañarle bien. Si alguien corre peligro, escribirlo aquí no avisa a nadie: busca ayuda."
       }
     },
     "contacto": {
@@ -4555,7 +4636,8 @@
       "queHablaron": "Qué hablaron",
       "sinCargar": "No hemos podido abrir lo que hay escrito de tus reuniones.",
       "ilegibles_one": "Hay {{count}} reunión con algo escrito que no se puede abrir en este teléfono.",
-      "ilegibles_other": "Hay {{count}} reuniones con algo escrito que no se puede abrir en este teléfono."
+      "ilegibles_other": "Hay {{count}} reuniones con algo escrito que no se puede abrir en este teléfono.",
+      "avanceDe": "Apuntar un avance de {{nombre}}"
     },
     "ambitos": {
       "ministerio": "Ministerio",
@@ -4720,7 +4802,10 @@
               "dosSemanas": "Querías verle cada dos semanas",
               "mes": "Querías verle cada mes",
               "tresMeses": "Querías verle cada tres meses"
-            }
+            },
+            "pidioHablar": "Quiere hablar contigo",
+            "atencion": "Quieres tenerle más presente estos días",
+            "objetivo": "Quedaron en mirar cómo va un objetivo"
           }
         },
         "ensenanza": {
@@ -5329,12 +5414,8 @@
       "proponerCita": "Proponer una cita",
       "anotarCharla": "Anotar una charla",
       "pedir": "Pedir por {{nombre}}",
-      "proximas": "Próximas citas",
-      "pasadas": "Citas de antes",
-      "encargos": "Lo que le encargaste",
       "oraciones_one": "{{count}} oración por {{nombre}}",
       "oraciones_other": "{{count}} oraciones por {{nombre}}",
-      "charlas": "De sus charlas",
       "notas": "Notas",
       "cumple": "Cumple años el {{dia}}",
       "conAviso": "Aviso el día antes",
@@ -5349,7 +5430,109 @@
         "dosSemanas": "Quieres verle cada dos semanas",
         "mes": "Quieres verle cada mes",
         "tresMeses": "Quieres verle cada tres meses"
-      }
+      },
+      "partes": {
+        "titulo": "Qué quieres ver",
+        "ahora": "Ahora",
+        "historia": "Su historia",
+        "sobre": "Sobre {{nombre}}",
+        "susDatos": "Sus datos"
+      },
+      "hacer": {
+        "cita": "Cita",
+        "charla": "Charla",
+        "oracion": "Oración",
+        "avance": "Avance"
+      },
+      "apuntarAvance": "Apuntar un avance",
+      "pideHablar": {
+        "titulo": "{{nombre}} quiere hablar contigo",
+        "hoy": "Te lo ha pedido hoy.",
+        "ayer": "Te lo pidió ayer.",
+        "otro": "Te lo pidió el {{dia}}.",
+        "ponerCita": "Poner cita",
+        "hablado": "Ya hablamos"
+      },
+      "atencion": {
+        "titulo": "Ahora necesita más cuidado",
+        "sinMotivo": "Lo marcaste para tenerle más presente.",
+        "cambiar": "Ver o cambiar"
+      },
+      "haContado": "{{nombre}} te ha contado algo",
+      "camino": {
+        "suEtapa": "Por dónde va",
+        "hoy": "Empezó hoy.",
+        "desde": "Empezó el {{dia}}.",
+        "abrir": "Ver qué ayuda en esta etapa",
+        "invitar": "Un camino con {{nombre}}",
+        "invitarTexto": "Apunta cómo llega y qué busca, y ve guardando aquí lo que vivan. Solo lo ves tú.",
+        "empezar": "Empezar su camino",
+        "termino": "Su camino terminó",
+        "terminoEl": "{{motivo}}. Fue el {{dia}}.",
+        "verlo": "Volver a verlo",
+        "otro": "Empezar otro camino",
+        "invitarTextoSiParticipa": "Apunta cómo llega y qué busca, y ve guardando aquí lo que vivan. Tus notas solo las ves tú. Los objetivos que le propongas, {{nombre}} también."
+      },
+      "proxima": {
+        "titulo": "La próxima vez",
+        "poner": "Elegir cuándo se ven",
+        "ponerDetalle": "Todavía no hay ninguna cita",
+        "preparar": "Preparar la conversación",
+        "prepararDetalle": "Lo pendiente, sus objetivos y de qué quieres hablar",
+        "mas_one": "Ver otra cita",
+        "mas_other": "Ver las otras {{count}} citas"
+      },
+      "objetivos": {
+        "titulo": "Objetivos",
+        "anadir": "Añadir",
+        "anadirNombre": "Añadir un objetivo",
+        "primero": "Acordar un objetivo",
+        "primeroDetalle": "Pequeño, y que lo elija {{nombre}}",
+        "loPropone": "Lo propone {{nombre}}",
+        "acoger": "Acogerlo",
+        "acogerNombre": "Acoger: {{texto}}",
+        "hablarlo": "Hablarlo antes",
+        "hablarloNombre": "Hablarlo antes: {{texto}}"
+      },
+      "temas": {
+        "titulo": "De qué hablan",
+        "cambiar": "Cambiar",
+        "cambiarNombre": "Cambiar de qué hablan",
+        "elegir": "Elegir de qué hablar"
+      },
+      "compromisos": {
+        "titulo": "Quedó pendiente",
+        "diceQueYa": "{{nombre}} dice que ya lo hizo"
+      },
+      "sobre": {
+        "acompanar": "Acompañarle",
+        "participar": "Que participe",
+        "participarComo": {
+          "sinInvitar": "Podrá ver sus objetivos y contarte cómo va, desde su aplicación",
+          "invitada": "Tiene tu invitación, y falta que la acepte",
+          "sinTerminar": "La invitación se quedó a medias",
+          "caducada": "La invitación caducó. Puedes hacer otra",
+          "participa": "Participa desde su aplicación",
+          "sinNada": "Participa, y ahora no comparte nada"
+        },
+        "notas": "Notas protegidas",
+        "notasDetalle": "Lo delicado que te contó. Se abren al identificarte",
+        "atencion": "Tenerle más presente",
+        "atencionSi": "Lo tienes puesto",
+        "atencionNo": "Para una temporada en la que lo necesite",
+        "guiaDetalle": "Límites, confianza y cuándo pedir ayuda",
+        "terminar": "Dar por terminado su camino",
+        "terminarDetalle": "Todo lo que vivieron se queda guardado",
+        "terminados": "Caminos terminados",
+        "delAl": "Del {{desde}} al {{hasta}}",
+        "unDia": "El {{dia}}"
+      },
+      "quitarConCamino": "Su ficha irá a la papelera con todo su camino, y tienes 30 días para recuperarla: si vuelve, vuelve con él. Sus citas, sus oraciones y lo que hablaron se quedan donde están.",
+      "quitarSiParticipa": "Su ficha y su camino irán a la papelera, y tienes 30 días para recuperarlos. {{nombre}} dejará de ver lo que le enseñas, pero seguirá participando hasta que se termine. Lo mejor es terminarlo a la vez.",
+      "quitarYTerminar": "Terminarlo y quitar su ficha",
+      "quitarSolo": "Quitar solo su ficha",
+      "quitarSinTerminar": "Ahora no podemos terminarlo entre las dos aplicaciones, y su ficha sigue aquí. Puedes quitarla igual, o volver a intentarlo cuando tengas conexión.",
+      "pideOracion": "{{nombre}} te pide que ores"
     },
     "escribir": {
       "nombre": "Nombre",
@@ -5411,7 +5594,93 @@
       },
       "deshacer": "Deshacer",
       "abrir": "Abrir la ficha de {{nombre}}",
-      "abrirla": "Abrir la tarea"
+      "abrirla": "Abrir la tarea",
+      "pidioHablar": "Quiere hablar contigo",
+      "atencion": "Quieres tenerle más presente estos días",
+      "objetivo": "Quedaron en mirar cómo va un objetivo",
+      "conAlgo": "{{porque}}. Ya tienes algo apuntado."
+    },
+    "miProceso": {
+      "titulo": "¿Alguien te acompaña a ti?",
+      "texto": "Entra con el código que te dé, y participa en tu propio proceso"
+    },
+    "lista": {
+      "ver": {
+        "nombre": "Cómo ver a tus personas",
+        "todas": "Todas",
+        "porEtapa": "Por etapa"
+      },
+      "sinProceso": "Sin camino empezado",
+      "terminados": {
+        "titulo": "Caminos terminados",
+        "texto": "Anduvieron juntos un tramo. Lo que vivieron sigue en su ficha."
+      },
+      "sinProcesos": "No hemos podido abrir los caminos de tus personas. No se ha borrado nada: puedes intentarlo de nuevo.",
+      "porEnlazar": {
+        "detalle": "Dinos quién es de tu lista"
+      },
+      "enInicio": {
+        "titulo": "Volver a ponerlas en Inicio",
+        "detalle": "Ahora no salen ahí"
+      }
+    },
+    "historia": {
+      "solo": "Ver solo",
+      "todo": "Todo",
+      "partes": {
+        "camino": "Su camino",
+        "objetivos": "Objetivos",
+        "encuentros": "Encuentros",
+        "avances": "Avances",
+        "oraciones": "Oraciones"
+      },
+      "vaciaTitulo": "Su historia",
+      "vacia": "Aquí se irá juntando lo que vivan: sus charlas, lo que acuerden y lo que vaya cambiando.",
+      "inicio": "Aquí empezó su camino",
+      "otraVez": "Aquí empezó otro camino",
+      "nuevaEtapa": "Nueva etapa",
+      "temas": "Empezaron a hablar de",
+      "temasHablados": "Dieron por hablado",
+      "acordado": "Acordaron",
+      "acordadoSuyo": "Acordaron lo que propuso {{nombre}}",
+      "logrado": "Lo logró",
+      "hablaron": "Hablaron",
+      "tratados": "Hablaron de {{puntos}}",
+      "cita": "Cita",
+      "desdeEntonces": "La primera de varias",
+      "loCuenta": "Te lo contó {{nombre}}",
+      "oracion": "Oración respondida",
+      "nota": "Nota protegida",
+      "cierre": "Aquí terminó este camino",
+      "loSuyo": "{{nombre}}: {{texto}}",
+      "loTuyo": "Tú: {{texto}}"
+    },
+    "preparar": {
+      "titulo": "Preparar la conversación",
+      "descripcion": "Toca lo que quieras hablar con {{nombre}}, y llévalo a su cita.",
+      "cita": "En qué cita",
+      "conMasGente": "{{cuando}} · Con más gente",
+      "sinCita": "Cuando elijas el día, podrás llevar allí lo que marques",
+      "ultima": "La última vez",
+      "loQueHablaron": "Ver lo que hablaron",
+      "contado": "Lo que te ha contado",
+      "preguntas": "Preguntas que pueden ayudar",
+      "leer": "Para leer juntos",
+      "orar": "Antes de verse, para orar",
+      "propio": {
+        "titulo": "Algo más",
+        "etiqueta": "Otra cosa de la que hablar",
+        "ejemplo": "Lo que quieras recordar",
+        "anadir": "Añadirlo"
+      },
+      "llevar": "Llevarlo a su cita",
+      "dejar": "No llevarlo",
+      "yaEsta": "Ya está en la cita",
+      "llevarTodo_one": "Llevarlo a la cita",
+      "llevarTodo_other": "Llevar {{count}} cosas a la cita",
+      "llevando": "Llevándolo…",
+      "llevado": "Listo. Lo tienes en la cita, en los puntos por tratar.",
+      "verCita": "Ver la cita"
     }
   },
   "predicaciones": {
@@ -6084,6 +6353,879 @@
         "noche": "Por la noche"
       },
       "elRato": "{{dia}}\n{{horas}}"
+    }
+  },
+  "miProceso": {
+    "titulo": "Mi proceso",
+    "vacio": {
+      "titulo": "Cuando alguien camina contigo",
+      "texto": "Si un pastor, una líder o alguien de confianza te acompaña, aquí ves lo que te propone, decides qué quieres y le cuentas solo lo que tú elijas.",
+      "pidelo": "Para empezar hace falta el código que te dé esa persona.",
+      "alReves": "¿Eres tú quien acompaña? Eso está en Personas."
+    },
+    "tengoCodigo": "Tengo un código",
+    "otroCodigo": "Tengo otro código",
+    "codigo": {
+      "campo": "El código que te dieron",
+      "ayuda": "Son 8 letras y números. También puedes pegar el mensaje entero.",
+      "mirar": "Mirar de quién es",
+      "noEsUno": "Ahí no hay ningún código. Son 8 letras y números, y nunca lleva I, L, O, 0 ni 1."
+    },
+    "aceptar": {
+      "titulo": "{{quien}} quiere acompañarte",
+      "yaTeAcompana": "{{quien}} te acompaña en tu iglesia",
+      "alguien": "Alguien de tu iglesia",
+      "noLoConoces": "Si no sabes quién es o no esperabas esto, no lo aceptes.",
+      "menores": "Si eres menor de edad, cuéntaselo antes a tu familia o a un adulto de tu confianza.",
+      "queEs": "En qué consiste",
+      "propone": "Te propone objetivos, y tú dices si los quieres.",
+      "ve": "Ve lo que contestes, lo que le propongas, los encargos que marques como hechos y los avances que elijas contarle.",
+      "noVe": "No ve tu diario, tus oraciones ni nada más de lo que tienes aquí, salvo lo que tú le compartas.",
+      "nombre": "Con qué nombre quieres que te vea",
+      "si": "Aceptar",
+      "participar": "Participar",
+      "no": "Ahora no"
+    },
+    "derechos": {
+      "titulo": "Tus derechos en un acompañamiento",
+      "decirNo": {
+        "titulo": "Puedes decir que no",
+        "texto": "A un objetivo, a una pregunta o a seguir. No tienes que explicar por qué."
+      },
+      "parar": {
+        "titulo": "Puedes parar cuando quieras",
+        "texto": "Haz una pausa o termina. No hace falta pedir permiso."
+      },
+      "ver": {
+        "titulo": "Puedes ver qué se comparte",
+        "texto": "En «Qué ve de mí» está todo lo que esa persona ve de tu proceso."
+      },
+      "otra": {
+        "titulo": "Puedes pedir otra persona",
+        "texto": "Que alguien te acompañe tiene que hacerte bien. Si no es así, busca a otra persona."
+      },
+      "contar": {
+        "titulo": "Puedes contarlo",
+        "texto": "A tu familia, a una amistad o a otra persona de tu iglesia. No es un secreto entre dos."
+      },
+      "nadie": {
+        "titulo": "Nadie puede pedirte",
+        "secreto": "Que guardes en secreto cómo te trata",
+        "obediencia": "Que le obedezcas, tampoco en nombre de Dios: las decisiones de tu vida son tuyas",
+        "dinero": "Dinero, regalos ni favores",
+        "intimo": "Nada íntimo: ni fotos, ni conversaciones, ni contacto de ese tipo. Tampoco si te dice que es normal"
+      },
+      "siPasa": "Si te pasa algo así, no es culpa tuya. Cuéntaselo a alguien de confianza y, si quieres, avísanos desde «Pausar, terminar o avisar». Si corres peligro, llama a emergencias."
+    },
+    "teAcompana": "{{quien}} te acompaña",
+    "sinNombre": "Quien te acompaña",
+    "dentro": {
+      "sinHoja": "Todavía no te ha llegado nada suyo. En cuanto te proponga algo, saldrá aquí.",
+      "deAntes": "Ahora no hay conexión. Esto es lo último que te llegó. Lo que hagas aquí se guarda, y saldrá después.",
+      "ilegible": "Lo que te enseña no se puede abrir en este teléfono.",
+      "etapa": "Por dónde vas",
+      "proxima": "Cuándo se ven",
+      "palabras": "Sus palabras para ti",
+      "sinSaber": "Ahora no hay conexión, y esto todavía no ha llegado a este teléfono."
+    },
+    "pausa": {
+      "puesta": "En pausa: no ve nada tuyo. Lo que hagas aquí se queda en tu teléfono.",
+      "volver": "Volver a compartir",
+      "porHacer": "En pausa, pero todavía puede ver lo de antes. Se retira en cuanto haya conexión."
+    },
+    "objetivos": {
+      "teProponen": "Te propone",
+      "enPie": "Tus objetivos",
+      "aparte": "Los de antes",
+      "ninguno": "Todavía no hay ninguno. Si se te ocurre uno, proponlo tú.",
+      "acepto": "Acepto",
+      "hablarlo": "Quiero hablarlo",
+      "ahoraNo": "Ahora no",
+      "aceptoDetalle": "Lo quieres intentar. Puedes cambiar de idea.",
+      "hablarloDetalle": "Antes de decidir, quieres comentarlo.",
+      "ahoraNoDetalle": "No tienes que explicar por qué.",
+      "estados": {
+        "acordado": "Lo aceptaste",
+        "acordadoJuntos": "Lo acordaron",
+        "porHablar": "Quieres hablarlo",
+        "ahoraNo": "Dijiste que ahora no",
+        "propuesto": "Falta tu respuesta",
+        "logrado": "Logrado",
+        "dejado": "Lo dejaron"
+      },
+      "loPropusiste": "Lo propusiste tú",
+      "todaviaNoSabe": "{{quien}} todavía lo tiene como acordado. Vale lo que dices tú.",
+      "titulo": "Un objetivo",
+      "queDices": "Qué dices",
+      "nota": "Si quieres decirle algo",
+      "contarAvance": "Contar cómo voy con esto",
+      "enPausa": "Estás en pausa: se queda en tu teléfono, y le llegará cuando vuelvas a compartir.",
+      "yaNoEsta": "Este objetivo ya no está."
+    },
+    "proponer": {
+      "titulo": "Un objetivo tuyo",
+      "campo": "Qué te gustaría intentar",
+      "ayuda": "Algo pequeño y concreto se cumple mejor.",
+      "si": "Proponer",
+      "retirar": "Retirar: {{objetivo}}",
+      "abrir": "Proponer un objetivo"
+    },
+    "encargos": {
+      "titulo": "Lo que te encargó",
+      "nota": "Al marcarlo, sabrá que lo hiciste."
+    },
+    "avances": {
+      "titulo": "Cómo voy",
+      "vacio": "Un paso, una duda, algo que Dios te hizo ver. Lo escribes para ti, y tú decides si se lo cuentas.",
+      "contar": "Contar un avance",
+      "corregir": "Corregir un avance",
+      "campo": "Qué ha pasado",
+      "dia": "Qué día",
+      "objetivo": "Tiene que ver con",
+      "conNinguno": "Con ninguno",
+      "compartir": "Que lo lea {{quien}}",
+      "compartirSi": "Lo leerá la próxima vez que abra la aplicación. Puedes dejar de compartirlo cuando quieras, aunque quien ya lo leyó puede recordarlo.",
+      "compartirNo": "Se queda solo para ti.",
+      "compartirEnPausa": "Estás en pausa: no lo verá hasta que vuelvas a compartir.",
+      "soloTuyo": "Solo para ti",
+      "compartido": "Lo ve {{quien}}",
+      "verMas": "Ver todos",
+      "quitar": "Borrar este avance",
+      "quitarPregunta": "Se borra de aquí y de lo que ve {{quien}}. No va a la papelera.",
+      "quitarSi": "Sí, borrarlo",
+      "yaNoEsta": "Este avance ya no está.",
+      "enPausa": "Lo verá {{quien}} cuando vuelvas a compartir"
+    },
+    "hablar": {
+      "pedir": "Quiero hablar con {{quien}}",
+      "pedido": "Le dijiste que quieres hablar",
+      "cuando": "Lo verá cuando abra la aplicación. Si es urgente, no esperes: llama a esa persona o a alguien que tengas cerca.",
+      "retirar": "Ya no hace falta",
+      "enPausa": "Estás en pausa, y no le llegaría. Vuelve a compartir o llama a esa persona."
+    },
+    "queVe": {
+      "titulo": "Qué ve de mí",
+      "detalle": "Todo lo que {{quien}} ve de tu proceso",
+      "nadaMas": "Esto es todo lo que {{quien}} ve de tu proceso. Las oraciones que le compartas van aparte.",
+      "enPausa": "Estás en pausa: {{quien}} no ve nada.",
+      "porLlegar": "Hay cambios que todavía no le llegaron: ve lo de antes. Saldrán solos cuando haya conexión.",
+      "sinClave": "Todavía no le llega nada: a {{quien}} le falta abrir la última versión de Agenda de Líder.",
+      "nombre": "Tu nombre",
+      "respuestas": "Lo que contestaste",
+      "propuestos": "Lo que propusiste",
+      "avances": "Los avances que compartes",
+      "hechos": "Lo que dices que ya hiciste",
+      "hablar": "Que quieres hablar",
+      "hablarSi": "Sí",
+      "nada": "Nada",
+      "objetivoDeAntes": "Un objetivo que ya no está",
+      "encargoDeAntes": "Un encargo que ya no se ve",
+      "conSusPalabras": "«{{texto}}»",
+      "detallePorLlegar": "Hay cambios que todavía no le llegaron"
+    },
+    "decides": {
+      "titulo": "Pausar, terminar o avisar",
+      "detalle": "Cuando quieras, y sin dar explicaciones",
+      "pausa": "Hacer una pausa",
+      "pausaDetalle": "Deja de ver todo lo tuyo, sin terminar. Solo notará que ahora no enseñas nada.",
+      "terminar": "Terminar",
+      "terminarDetalle": "Lo tuyo se queda contigo",
+      "terminarPregunta": "{{quien}} dejará de ver lo que le contaste. Tú conservas lo que escribiste y lo que aceptaste. Verá que ya no participas, y no le diremos nada más.",
+      "terminarSi": "Sí, terminar"
+    },
+    "fin": {
+      "titulo": "Este camino terminó",
+      "entre": "Del {{desde}} al {{hasta}}",
+      "palabras": "Lo que te dijo al terminar",
+      "acepte": "Lo que aceptaste",
+      "avances": "Lo que fuiste contando",
+      "vacio": "No llegaste a escribir nada, y no pasa nada.",
+      "tuyo": "Esto es tuyo, y solo lo ves tú.",
+      "todaviaVe": "{{quien}} lo dio por terminado. Lo que le contaste lo sigue viendo hasta el {{dia}}, o hasta que tú lo retires.",
+      "retirar": "Retirar lo que le conté",
+      "decidir": "Dejar de recibir o avisar",
+      "borrar": "Borrar este recuerdo",
+      "borrarPregunta": "Va a la papelera, y ahí se queda 30 días por si cambias de idea.",
+      "borrarSi": "Sí, borrarlo"
+    },
+    "deAntes": "De antes",
+    "deAntesDetalle": "Terminó el {{dia}}",
+    "porEmpezar": "Falta que digas si quieres participar",
+    "enMarcha": "Quien te acompaña",
+    "yaNoEsta": "Ese acompañamiento ya no está aquí.",
+    "ayuda": {
+      "seguir": "Seguir: {{accion}}"
+    }
+  },
+  "acompanamiento": {
+    "errores": {
+      "noCabe": "Ya no cabe más aquí. Quita algo que ya no haga falta y vuelve a guardar.",
+      "sinNombre": "Escribe con qué nombre quieres que te vea.",
+      "demasiadas": "Has hecho muchas invitaciones hoy. Mañana podrás hacer más.",
+      "yaTermino": "Este acompañamiento ya terminó, así que no hay nada que cambiar.",
+      "noDisponible": "Todavía no se puede participar entre dos aplicaciones. Lo tuyo sigue guardado aquí.",
+      "codigoNoVale": "Ese código no sirve. Puede que se haya usado ya o que haya caducado: pide otro a quien te invitó.",
+      "codigoPropio": "Ese código lo has hecho tú. Dáselo a la persona a la que acompañas.",
+      "yaAcepto": "Ya había aceptado tu invitación, así que ahora participa. Si no quieres seguir así, puedes terminarlo desde aquí."
+    },
+    "etapas": {
+      "primerContacto": {
+        "nombre": "Primer contacto",
+        "queEs": "Conocerse y empezar a confiar. Aquí se escucha mucho más de lo que se enseña.",
+        "temas": {
+          "historia": "Su historia",
+          "familia": "Su familia y su gente",
+          "fe": "Qué ha vivido con la fe",
+          "necesidad": "Qué necesita ahora"
+        },
+        "preguntas": {
+          "comoLlegaste": "¿Cómo llegaste hasta aquí?",
+          "queTePreocupa": "¿Qué es lo que más te pesa estos días?",
+          "queEsperas": "¿Qué te gustaría encontrar?"
+        },
+        "objetivos": {
+          "cafe": "Vernos con calma una vez, sin prisa y sin tema",
+          "orarPorAlgo": "Orar esta semana por una cosa concreta",
+          "leerUnEvangelio": "Empezar a leer un Evangelio"
+        }
+      },
+      "integracion": {
+        "nombre": "Integración",
+        "queEs": "Que conozca la comunidad y encuentre en ella su sitio y sus amigos.",
+        "temas": {
+          "comunidad": "Qué es ser iglesia",
+          "amistades": "Sus amistades",
+          "dones": "Qué le gusta hacer",
+          "heridas": "Heridas de otras iglesias"
+        },
+        "preguntas": {
+          "conQuienTeSientes": "¿Con quién te sientes a gusto?",
+          "queTeCuesta": "¿Qué te cuesta cuando llegas?",
+          "aQuienTraerias": "¿A quién te gustaría traer contigo?"
+        },
+        "objetivos": {
+          "grupo": "Ir a un grupo pequeño y ver qué tal",
+          "conocerDosPersonas": "Conocer a dos personas nuevas",
+          "servirUnDia": "Echar una mano un día en algo sencillo"
+        }
+      },
+      "fundamentos": {
+        "nombre": "Fundamentos",
+        "queEs": "La Biblia, la oración y quién es en Cristo. Lo que sostiene todo lo demás.",
+        "temas": {
+          "biblia": "Leer la Biblia",
+          "oracion": "Aprender a orar",
+          "identidad": "Quién es en Cristo",
+          "perdon": "El perdón",
+          "bautismo": "El bautismo"
+        },
+        "preguntas": {
+          "queLeiste": "¿Qué te ha llamado la atención de lo que has leído?",
+          "comoOras": "¿Cómo hablas con Dios cuando no hay nadie?",
+          "quienDirias": "Si alguien te preguntara quién es Jesús para ti, ¿qué le dirías?"
+        },
+        "objetivos": {
+          "plan": "Seguir un plan de lectura corto",
+          "orarCadaDia": "Apartar un rato al día para orar",
+          "contarSuHistoria": "Contarle a alguien lo que está viviendo"
+        }
+      },
+      "consolidacion": {
+        "nombre": "Consolidación",
+        "queEs": "Que lo aprendido se haga costumbre y aguante cuando vienen días difíciles.",
+        "temas": {
+          "habitos": "Hábitos que sostienen",
+          "caracter": "Carácter",
+          "relaciones": "Cómo trata a los suyos",
+          "dinero": "El dinero y la generosidad",
+          "dificultades": "Los días difíciles"
+        },
+        "preguntas": {
+          "queHaCambiado": "¿Qué ha cambiado en ti este tiempo?",
+          "dondeCaes": "¿En qué te gustaría que alguien te ayudara a estar firme?",
+          "quienTeSostiene": "¿Quién te sostiene cuando no puedes?"
+        },
+        "objetivos": {
+          "habito": "Cuidar un hábito que le haga bien",
+          "reconciliacion": "Dar un paso para arreglar algo con alguien",
+          "descanso": "Guardar un rato de descanso cada semana"
+        }
+      },
+      "servicio": {
+        "nombre": "Servicio",
+        "queEs": "Descubrir qué le ha dado Dios y dónde hace bien, sin gastarse.",
+        "temas": {
+          "donesEspirituales": "Sus dones",
+          "llamado": "A qué siente que Dios le llama",
+          "equipo": "Servir con otros",
+          "limites": "Servir y descansar"
+        },
+        "preguntas": {
+          "queDisfrutas": "¿Qué haces con gusto aunque nadie te lo pida?",
+          "dondeHaceFalta": "¿Dónde ves que hace falta una mano?",
+          "comoDescansas": "¿Cómo descansas cuando sirves mucho?"
+        },
+        "objetivos": {
+          "probarMinisterio": "Probar un mes en un ministerio",
+          "servirConAlguien": "Servir al lado de alguien con experiencia",
+          "aprender": "Aprender algo que le ayude a servir"
+        }
+      },
+      "multiplicacion": {
+        "nombre": "Multiplicación",
+        "queEs": "Que pueda acompañar a otras personas como alguien hizo con ella.",
+        "temas": {
+          "acompanar": "Cómo acompañar a alguien",
+          "escuchar": "Escuchar de verdad",
+          "humildad": "Cuidar el corazón",
+          "relevo": "Dejar paso a otros"
+        },
+        "preguntas": {
+          "aQuienAcompanarias": "¿A quién ves que le vendría bien que estuvieras cerca?",
+          "queTeAyudo": "¿Qué fue lo que más te ayudó a ti?",
+          "queTemes": "¿Qué es lo que más miedo te da?"
+        },
+        "objetivos": {
+          "acompanarAAlguien": "Empezar a acompañar a una persona",
+          "dirigirUnRato": "Llevar un rato de una reunión",
+          "orarPorUno": "Orar cada semana por alguien en concreto"
+        }
+      }
+    },
+    "sinEtapa": "Sin decir etapa",
+    "estados": {
+      "propuesto": "Propuesto",
+      "porHablar": "Quiere hablarlo",
+      "acordado": "Acordado",
+      "ahoraNo": "Ahora no",
+      "logrado": "Logrado",
+      "dejado": "Lo dejaron"
+    },
+    "avances": {
+      "paso": "Un paso",
+      "decision": "Una decisión",
+      "respuesta": "Una respuesta de Dios",
+      "dificil": "Un momento difícil"
+    },
+    "cierres": {
+      "caminaPorSuCuenta": "Ya camina por su cuenta",
+      "acompanaAOtros": "Ahora acompaña a otros",
+      "sigueConOtraPersona": "Sigue con otra persona",
+      "seMudo": "Se mudó",
+      "loDejamos": "Lo dejamos aquí"
+    },
+    "proceso": {
+      "fila": {
+        "mirar": {
+          "hoy": "Hoy es el día para mirarlo juntos",
+          "manana": "Para mirarlo juntos mañana",
+          "otro": "Para mirarlo juntos el {{dia}}",
+          "ya": "Ya pueden mirar juntos cómo va"
+        },
+        "loPropuso": "Lo propuso {{nombre}}"
+      },
+      "cargando": "Abriendo su camino…",
+      "caben_zero": "Ya no caben más letras",
+      "caben_one": "Cabe {{count}} letra más",
+      "caben_other": "Caben {{count}} letras más",
+      "sinProceso": {
+        "titulo": "Un camino juntos",
+        "mensaje": "Cuando empieces a acompañar a {{nombre}}, aquí tendrás por dónde va, lo que se proponen y lo que va viviendo.",
+        "empezar": "Empezar"
+      },
+      "empezar": {
+        "titulo": "Acompañar",
+        "corregir": "Cómo empezó",
+        "boton": "Empezar",
+        "saludo": "Caminar con {{nombre}}",
+        "entrada": "Nadie crece a solas. Di desde cuándo van juntos; lo demás puede esperar.",
+        "desde": "Desde cuándo caminan juntos",
+        "partida": "De dónde parte",
+        "partidaAyuda": "Cómo está, qué le trajo hasta aquí, qué busca. Más adelante te ayudará a ver el camino.",
+        "soloTuyo": "Solo lo lees tú. {{nombre}} no lo ve, aunque participe desde su aplicación.",
+        "etapa": "Por dónde va",
+        "guia": "Leer «Acompañar bien»"
+      },
+      "etapa": {
+        "titulo": "Su etapa",
+        "descripcion": "Para saber qué puede ayudar ahora. No es una nota, y se puede ir y volver.",
+        "sinDecir": "No has dicho por dónde va, y no hace falta. Mira lo que suele ayudar en cada una.",
+        "ahora": "Ahora va por aquí",
+        "irAqui": "Decir que va por aquí",
+        "ninguna": "Dejarla sin decir",
+        "cambiar": {
+          "texto": "Desde hoy, en su camino constará esta. Las de antes siguen ahí.",
+          "ninguna": "Su camino sigue igual, sin decir por qué etapa va.",
+          "laVe": "{{nombre}} lo verá en su aplicación, porque le enseñas la etapa.",
+          "nota": "Qué ha cambiado",
+          "notaAyuda": "Queda entre lo que has ido apuntando, con el día de hoy. Solo lo lees tú."
+        },
+        "hablar": {
+          "titulo": "De qué hablar",
+          "ayuda": "Toca uno para añadirlo a sus temas."
+        },
+        "preguntas": "Para abrir la conversación",
+        "proponerse": "Algo que proponerse",
+        "leer": "Para leer juntos",
+        "yaEsta": "{{tema}}: ya está entre sus temas",
+        "anadir": "Añadir a sus temas: {{tema}}"
+      },
+      "objetivo": {
+        "titulo": "Objetivo",
+        "nuevo": "Nuevo objetivo",
+        "corregir": "Cambiar objetivo",
+        "texto": "Qué se proponen",
+        "textoAyuda": "Pequeño y concreto: algo que se pueda contar la próxima vez que se vean.",
+        "otraVez": "Como dirá otra cosa, volverás a proponérselo a {{nombre}}. Lo que contestó era para lo de antes.",
+        "loVe": "{{nombre}} lo verá en su aplicación, y la última palabra es suya: aceptarlo, decir que ahora no o pedir hablarlo.",
+        "como": {
+          "titulo": "¿Ya lo han hablado?",
+          "propuesto": "Quiero proponérselo",
+          "propuestoDetalle": "Se queda aquí hasta que lo hables con {{nombre}}.",
+          "acordado": "Ya lo hemos acordado",
+          "acordadoDetalle": "Lo hablaron, y también es lo que quiere."
+        },
+        "revisar": {
+          "titulo": "Cuándo mirar cómo va",
+          "dosSemanas": "En dos semanas",
+          "mes": "En un mes",
+          "tresMeses": "En tres meses",
+          "otro": "Otro día",
+          "ayuda": "Cuando llegue el día, lo verás en su ficha."
+        },
+        "fechas": {
+          "pensado": "Apuntado el {{dia}}",
+          "acordado": "Acordado el {{dia}}"
+        },
+        "teDijo": "{{nombre}}, el {{dia}}",
+        "logradoEl": "Logrado el {{dia}}",
+        "situacion": {
+          "esperando": "{{nombre}} lo verá en su aplicación, y contestará cuando quiera.",
+          "propuesto": "Todavía no lo han acordado. Pueden hablarlo cuando se vean.",
+          "porHablar": "{{nombre}} prefiere hablarlo antes de decidir.",
+          "ahoraNo": "{{nombre}} ha dicho que ahora no, y está bien así.",
+          "logrado": "Un motivo para dar gracias juntos.",
+          "dejado": "Decidieron dejarlo. Sigue aquí por si un día lo retoman."
+        },
+        "miradlo": "Pregúntale cómo lo ha vivido. Si quieres, apúntalo aquí abajo.",
+        "masAdelante": "Mirarlo dentro de un mes",
+        "decir": {
+          "acordamos": "Ya lo hemos acordado",
+          "proponer": "Volver a proponérselo",
+          "seguimos": "Seguimos hablándolo",
+          "logrado": "Se ha logrado",
+          "dejamos": "Lo dejamos",
+          "retomar": "Retomarlo"
+        },
+        "comoHaIdo": "Cómo va",
+        "apuntar": "Apuntar",
+        "apuntarNombre": "Apuntar cómo va este objetivo",
+        "sinAvances": "Lo que vaya pasando con este objetivo se puede apuntar aquí.",
+        "quitar": "Quitar este objetivo",
+        "quitarPregunta": "Desaparece de su camino. Lo que apuntaste de cómo iba se queda.",
+        "quitarPreguntaLoVe": "Desaparece de su camino, y {{nombre}} deja de verlo. Lo que apuntaste de cómo iba se queda.",
+        "quitarConfirmar": "Quitarlo"
+      },
+      "temas": {
+        "titulo": "De qué hablan",
+        "descripcion": "Lo que están trabajando juntos, y lo que ya hablaron.",
+        "campo": "Escribir un tema",
+        "anadir": "Añadir este tema",
+        "entreManos": "Ahora",
+        "ninguno": "Aquí estará lo que vayan trabajando juntos.",
+        "ideas": "Ideas",
+        "ideasSinEtapa": "Para empezar a conocerse.",
+        "ideasDeEtapa": "Lo que suele ayudar en esta etapa: {{etapa}}.",
+        "hablados": "Ya hablados",
+        "quitarOHablado": "Si ya lo hablaron, queda en su camino. Si lo quitas, desaparece.",
+        "quitarODejar": "Pueden volver a hablarlo cuando quieran. Si lo quitas, desaparece de su camino.",
+        "darPorHablado": "Ya lo hablamos",
+        "retomar": "Volver a hablarlo",
+        "quitar": "Quitar este tema"
+      },
+      "avance": {
+        "nuevo": "Apuntar un avance",
+        "corregir": "Corregir avance",
+        "que": "Qué fue",
+        "texto": "Qué pasó",
+        "soloTuyo": "Solo lo lees tú. {{nombre}} no lo ve, aunque participe desde su aplicación.",
+        "guia": "Leer «Acompañar bien»",
+        "dia": "Qué día",
+        "objetivo": "Con qué objetivo tiene que ver",
+        "ninguno": "Con ninguno",
+        "eliminar": "Eliminar",
+        "eliminarPregunta": "Irá a la papelera, y tienes 30 días para recuperarlo.",
+        "eliminarConfirmar": "Eliminarlo"
+      },
+      "cierre": {
+        "titulo": "El final",
+        "corregir": "Corregir el final",
+        "boton": "Terminar",
+        "faltaMotivo": "Elige por qué termina.",
+        "saludo": "Terminar también es cuidar",
+        "entrada": "Este camino pasará a los terminados. Podrás releerlo cuando quieras, y reabrirlo si hace falta.",
+        "motivo": "Por qué termina",
+        "dia": "Qué día",
+        "balance": "Qué deja este tiempo",
+        "balanceAyuda": "Lo que viste crecer, lo que aprendiste, lo que agradeces.",
+        "soloTuyo": "Solo lo lees tú. {{nombre}} no lo ve.",
+        "palabras": "Unas palabras para {{nombre}}",
+        "palabrasAyuda": "Lo que has visto en este tiempo, y lo que le deseas.",
+        "noLasVe": "No le llegan solas. Si quieres dárselas a {{nombre}}, mándaselas por donde hablen siempre.",
+        "loVera": {
+          "titulo": "{{nombre}} lo verá en su aplicación",
+          "texto": "Cuando la abra verá qué día terminó y tus palabras, no el motivo. Su participación acaba sola a los 30 días de verlo: si la terminas tú enseguida, puede que no le lleguen."
+        },
+        "abierto": {
+          "titulo": "Lo que sigue abierto",
+          "ayuda": "Di en qué queda, si quieres. Lo que no toques se queda como está.",
+          "comoEsta": "Como está",
+          "logrado": "Se ha logrado",
+          "dejado": "Lo dejamos",
+          "temas": "Dar los temas por hablados"
+        }
+      },
+      "palabras": {
+        "mandar": "Mandárselas",
+        "copiar": "Copiar",
+        "copiadas": "Copiado"
+      },
+      "terminado": {
+        "titulo": "Un camino terminado",
+        "con": "Con {{nombre}}",
+        "fechas": "Del {{desde}} al {{hasta}}",
+        "sinCerrar": "Empezó el {{desde}}, y se quedó abierto cuando empezó otro.",
+        "cerrarlo": "Darlo por terminado",
+        "palabras": "Tus palabras para {{nombre}}",
+        "lasVe": "{{nombre}} las verá en su aplicación.",
+        "balance": "Lo que deja este tiempo",
+        "soloTuyo": "Solo lo lees tú.",
+        "logrados": "Lo que se logró",
+        "etapas": "Por dónde pasó",
+        "desde": "Desde el {{dia}}",
+        "temas": "De qué hablaron",
+        "partida": "De dónde partía",
+        "otro": "Empezar otro camino",
+        "reabrir": "Reabrirlo"
+      }
+    },
+    "guia": {
+      "titulo": "Acompañar bien",
+      "entrada": "Lo que ayuda, lo que no te toca y qué hacer cuando algo es grave. Vuelve aquí siempre que te haga falta.",
+      "peligro": {
+        "titulo": "Si alguien corre peligro ahora",
+        "texto": "Llama a emergencias de tu país. No esperes a tenerlo claro ni a hablarlo antes con nadie."
+      },
+      "grupos": {
+        "diaADia": "En el día a día",
+        "grave": "Cuando es grave",
+        "tuCuidado": "Y tú, ¿cómo estás?"
+      },
+      "apartados": {
+        "noEsDirigir": {
+          "titulo": "Acompañar no es dirigir",
+          "puntos": {
+            "suVida": "Vas a su lado. Con quién se casa, dónde trabaja o en qué gasta lo decide cada quien: su vida no es tuya.",
+            "opinion": "Si te pide consejo, dalo como lo que es: tu opinión. Nunca digas que Dios te ha dicho lo que tiene que hacer.",
+            "decirNo": "Que pueda decirte que no, y cambiar de idea, sin miedo a perderte."
+          }
+        },
+        "escuchar": {
+          "titulo": "Escuchar antes que aconsejar",
+          "puntos": {
+            "espera": "Pregunta y espera. El silencio ayuda a encontrar las palabras.",
+            "conTusPalabras": "Antes de opinar, di con tus palabras lo que has entendido y pregunta si es eso.",
+            "gracias": "No todo pide una respuesta. A veces basta con «gracias por contármelo»."
+          }
+        },
+        "loQueCuenta": {
+          "titulo": "Lo que te cuenta",
+          "puntos": {
+            "esSuyo": "Es suyo. No lo repitas, tampoco como motivo de oración, si no te ha dicho que sí.",
+            "elLimite": "Hay un límite, y es mejor decirlo desde el principio: si alguien corre peligro, no puedes guardarlo en secreto.",
+            "noPrometas": "No prometas que no se lo dirás a nadie. Puedes decir: «Lo voy a cuidar. Y si alguien corre peligro, buscaremos ayuda».",
+            "escribePoco": "Apunta aquí lo justo. Lo delicado, en las notas protegidas, y solo si de verdad te va a hacer falta."
+          }
+        },
+        "limites": {
+          "titulo": "Tus límites y tu descanso",
+          "puntos": {
+            "cuando": "Dile cuándo puede llamarte y cuándo no. Un límite claro también cuida.",
+            "noEresLaUnica": "Que no seas su única ayuda. Anímale a apoyarse también en su familia, sus amistades y su comunidad.",
+            "descansa": "Descansa sin sentirte culpable, y ten a alguien que te acompañe a ti."
+          }
+        },
+        "donde": {
+          "titulo": "Dónde verse",
+          "puntos": {
+            "aLaVista": "En sitios a la vista de otros: una cafetería, un parque con gente, una sala con la puerta abierta.",
+            "queSeSepa": "Que alguien sepa que se ven, sin contar de qué hablan.",
+            "menores": "Con menores, siempre con permiso de su familia y nunca a solas. Tampoco en un coche, ni por mensajes que su familia no conozca.",
+            "normas": "Si tu iglesia tiene normas para proteger a menores, síguelas. Si no las tiene, pídelas."
+          }
+        },
+        "noTeToca": {
+          "titulo": "Lo que no te toca a ti",
+          "puntos": {
+            "salud": "Diagnosticar o hacer terapia. Nunca le digas que deje un tratamiento o una medicina: orar e ir al médico van juntos.",
+            "legal": "Los asuntos legales. Que hable con alguien que sepa de leyes.",
+            "dinero": "Su dinero. No le prestes, no le pidas y no lleves sus cuentas.",
+            "derivar": "Decir «para esto necesitas a alguien que sepa» también es acompañar. Ayúdale a encontrarlo y sigue cerca."
+          }
+        },
+        "abuso": {
+          "titulo": "Si te habla de abuso o violencia",
+          "puntos": {
+            "escucha": "Escucha con calma. Dile que ha hecho bien en contarlo y que no es culpa suya.",
+            "avisa": "Busca ayuda profesional. Si es menor de edad, o alguien que no puede defenderse, avisa siempre a las autoridades y ese mismo día: en muchos países es obligatorio.",
+            "conElla": "Si es una persona adulta, busquen la ayuda juntos: sabe mejor que nadie qué puede ponerla en peligro. Si su vida corre peligro, llama a emergencias aunque tema que lo hagas.",
+            "noInvestigues": "No lo investigues ni pidas detalles. No lo guardes en secreto ni prometas hacerlo.",
+            "noLosJuntes": "No hables con quien le hizo daño ni les reúnas para arreglarlo. Puede ponerle en peligro.",
+            "noLePidas": "No le pidas que aguante ni que vuelva. Estar a salvo no depende de perdonar.",
+            "noAvises": "Si quien le hace daño es de su familia o vive en su casa, no avises antes a la familia."
+          }
+        },
+        "suicidio": {
+          "titulo": "Si habla de quitarse la vida",
+          "puntos": {
+            "enSerio": "Tómalo en serio siempre, aunque lo diga de pasada.",
+            "pregunta": "Pregúntaselo con calma y con esas palabras. Preguntar no le da la idea: le da permiso para hablar.",
+            "noSolo": "Si el peligro es ahora, llama a emergencias y quédate a su lado, o al teléfono, hasta que llegue alguien.",
+            "profesional": "Si no es ahora mismo, ayúdale a hablar hoy con un médico o con la línea de ayuda de su país, y a decírselo a alguien de su confianza.",
+            "noSecreto": "No lo guardes en secreto aunque te lo pida, y no le digas que es falta de fe.",
+            "alejar": "Si puedes hacerlo sin riesgo, aleja lo que podría usar para hacerse daño."
+          }
+        },
+        "autoridad": {
+          "titulo": "Si quien hace daño tiene autoridad en la iglesia",
+          "puntos": {
+            "igual": "Vale lo mismo que con cualquiera, también si es pastor, líder o alguien muy querido.",
+            "fuera": "Acude primero fuera: a las autoridades o a un servicio de protección. No esperes a que la iglesia lo resuelva por dentro.",
+            "noAvises": "No se lo digas antes a esa persona ni a quien pueda contárselo.",
+            "silencio": "Nadie puede pedirte silencio por el bien de la iglesia, ni decirte que denunciar es falta de perdón.",
+            "aTi": "Si te está pasando a ti, esto también es para ti: cuéntaselo a alguien de fuera.",
+            "deLosTuyos": "Si es alguien de tu familia o de tu equipo, haz lo mismo, y que otra persona siga acompañando. Si quien ha hecho daño eres tú, deja de acompañar, reconócelo y busca ayuda."
+          }
+        },
+        "senales": {
+          "titulo": "Señales para mirarte",
+          "puntos": {
+            "control": "Te molesta que decida sin contar contigo, o que hable de sus cosas con otras personas.",
+            "dependencia": "Piensas que sin ti no saldría adelante, o notas que necesitas que te necesite.",
+            "ocultas": "Se escriben o se ven de una manera que no le contarías a tu familia o a quien te acompaña.",
+            "atraccion": "Sientes atracción, o ves que la siente por ti.",
+            "queHacer": "Si te reconoces en algo, háblalo pronto con alguien de confianza y con experiencia, y mientras tanto no se vean a solas. Que siga otra persona a su lado puede ser la mejor manera de cuidarle."
+          }
+        }
+      },
+      "nota": "Esta guía orienta. No sustituye la ley de tu país ni a quien está preparado para ayudar."
+    },
+    "atencion": {
+      "titulo": "Tenerle más presente",
+      "texto": "{{nombre}} saldrá entre las primeras personas de tu lista, para que no se te pase.",
+      "cuanto": {
+        "titulo": "Durante cuánto tiempo",
+        "semana": "Una semana",
+        "dosSemanas": "Dos semanas",
+        "mes": "Un mes",
+        "sinFecha": "Sin fecha",
+        "hasta": "Hasta el {{dia}}",
+        "seQuita": "Hasta el {{dia}}. Después se quita solo.",
+        "seQueda": "Se queda así hasta que lo quites."
+      },
+      "motivo": "Qué está viviendo",
+      "motivoAyuda": "Lo justo para acordarte. Lo delicado va mejor en una nota protegida.",
+      "privado": "Solo lo ves tú. No se lo decimos a {{nombre}} ni a nadie de tu iglesia.",
+      "quitar": "Ya no hace falta"
+    },
+    "grave": {
+      "texto": "Si alguien corre peligro, o se trata de un menor, no te lo quedes a solas. Escribirlo aquí no avisa a nadie.",
+      "guia": "Qué hacer cuando es grave"
+    },
+    "notas": {
+      "titulo": "Notas protegidas",
+      "descripcion": "Lo delicado que te contó {{nombre}}. Solo lo lees tú.",
+      "nueva": "Escribir una nota",
+      "vacio": {
+        "titulo": "Lo que te confió",
+        "texto": "Aquí guardas lo que te contó en confianza y necesitas recordar para acompañarle bien. Si puedes acordarte sin escribirlo, mejor."
+      },
+      "fila": {
+        "hoy": "Nota de hoy",
+        "ayer": "Nota de ayer",
+        "otro": "Nota del {{dia}}"
+      },
+      "tocaRepasar": "Quedaste en mirar si todavía te hace falta",
+      "aMedias": "Seguir con la nota a medio escribir",
+      "aMediasDetalle": "Se quedó sin guardar",
+      "dondeNo": "Fuera de aquí solo se ve el día. No salen al buscar, ni en Inicio, ni en los avisos.",
+      "sinBloqueo": "Este teléfono no tiene bloqueo, así que no podemos pedirte que te identifiques. Con un código o tu huella, estas notas estarán más seguras.",
+      "una": {
+        "titulo": "Nota protegida",
+        "consejo": "Escribe solo lo que te ayude a acompañarle bien. Deja fuera lo que pondría a alguien en peligro si otra persona lo leyera, como dónde vive ahora.",
+        "texto": "Lo que necesitas recordar",
+        "sabe": {
+          "titulo": "¿Sabe {{nombre}} que lo apuntas?",
+          "mePidio": "Me lo pidió",
+          "loSabe": "Lo sabe",
+          "todaviaNo": "Todavía no",
+          "ayuda": {
+            "mePidio": "Cuídalo como te gustaría que cuidaran lo tuyo.",
+            "loSabe": "Si algún día te pide que lo borres, bórralo.",
+            "todaviaNo": "Puedes guardarla igual. Piensa si le parecería bien leerla, y díselo cuando puedas."
+          }
+        },
+        "dia": "Qué día te lo contó",
+        "repasar": "Mirar si todavía hace falta",
+        "repasarAyuda": "Al llegar ese día te lo preguntaremos aquí. Nada se borra solo.",
+        "repasarAhora": "Quedaste en mirar si todavía te hace falta esta nota. Si ya no, lo mejor es no guardarla.",
+        "seguir": "Seguir guardándola",
+        "privado": "Se cifra en tu teléfono. No la ve {{nombre}}, aunque participe, ni nadie de tu iglesia.",
+        "eliminar": "Eliminar esta nota",
+        "eliminarPregunta": "Irá a la papelera, y tienes 30 días para recuperarla. Allí tampoco se ve lo que dice.",
+        "eliminarConfirmar": "Eliminarla",
+        "noSeAbre": "Esta nota no se puede abrir en este teléfono. Sigue guardada como estaba."
+      }
+    },
+    "participar": {
+      "titulo": "Que participe",
+      "queEs": {
+        "titulo": "Que siga su camino desde su teléfono",
+        "objetivos": "Verá los objetivos que le propones, y podrá decir que sí, que quiere hablarlo o que ahora no.",
+        "cuenta": "Te contará lo que quiera contarte. No es un chat, y no dice quién ha leído qué.",
+        "nunca": "Tus notas, los temas y los avances que apuntas no le llegan nunca.",
+        "sinApp": "Hace falta que tenga Agenda de Líder. Si no la tiene, no pasa nada: todo lo demás te sirve igual."
+      },
+      "invitar": {
+        "nombre": "Con qué nombre quieres que te vea",
+        "como": "Sale un código de 8 letras y números para dárselo como prefieras. Vale 7 días y una sola vez.",
+        "hacer": "Hacer la invitación",
+        "sinProceso": "Todavía no has empezado su camino. Puedes invitar ya: los objetivos le llegarán cuando los añadas.",
+        "empezar": "Empezar su camino"
+      },
+      "codigo": {
+        "rotulo": "Código para {{nombre}}",
+        "vale": "Vale hasta el {{dia}}, y una sola vez",
+        "enviar": "Enviar la invitación",
+        "mensaje": "Te invito a Agenda de Líder, una aplicación para el móvil. Instálala, entra en Perfil, toca «Mi proceso» y escribe este código: {{codigo}}",
+        "esperando": "Cuando acepte, lo que quiera contarte saldrá aquí. Hasta entonces no ve nada tuyo.",
+        "retirar": "Retirar la invitación",
+        "retirarPregunta": "El código dejará de servir. Puedes hacer otro cuando quieras.",
+        "retirarSi": "Sí, retirarla",
+        "otro": "Hacer otro código",
+        "otroPregunta": "El de ahora dejará de servir, aunque ya lo hayas enviado.",
+        "otroSi": "Sí, hacer otro",
+        "caducado": "El código que hiciste ya caducó, y nadie lo usó.",
+        "sinTerminar": "El código todavía no sirve: falta conexión para terminar de hacerlo.",
+        "terminar": "Terminar de hacerlo",
+        "siNoSirve": "Si hace falta cambiarlo"
+      },
+      "dentro": {
+        "participa": "{{nombre}} participa",
+        "conNombre": "Se hace llamar {{nombre}}",
+        "sinClave": "Todavía no le llega nada: le falta abrir la última versión de Agenda de Líder.",
+        "porLlegar": "Hay cambios que todavía no le llegaron. Saldrán solos cuando haya conexión.",
+        "deAntes": "Ahora no hay conexión. Esto es lo último que te contó.",
+        "nada": "Por ahora no enseña nada. Es decisión suya, y puede cambiarla cuando quiera.",
+        "ilegible": "Lo que enseña no se puede abrir en este teléfono.",
+        "cerrado": "Diste por terminado su camino. Lo verá cuando abra la aplicación, y la participación terminará sola más adelante.",
+        "sinProceso": "Ahora no llevas su camino, así que no ve ningún objetivo."
+      },
+      "hablar": {
+        "titulo": "Quiere hablar contigo",
+        "texto": {
+          "hoy": "Lo dijo hoy. Llama o escribe en cuanto puedas.",
+          "ayer": "Lo dijo ayer. Llama o escribe en cuanto puedas.",
+          "otro": "Lo dijo el {{dia}}. Llama o escribe en cuanto puedas."
+        },
+        "visto": "Ya hablamos",
+        "noSeLeDice": "A esa persona no se le dice nada."
+      },
+      "cuenta": {
+        "titulo": "Lo que te cuenta",
+        "nada": "Cuando conteste, proponga algo o comparta un avance, saldrá aquí.",
+        "nuevo": "Nuevo",
+        "acepto": "Dice que sí",
+        "hablarlo": "Quiere hablarlo",
+        "ahoraNo": "Ahora no",
+        "propone": "Te propone un objetivo",
+        "avance": "Cuenta un avance",
+        "hecho": "Dice que ya lo hizo",
+        "deObjetivo": "De «{{objetivo}}»",
+        "acordar": "Acordarlo",
+        "verMas": "Ver todo lo que te contó",
+        "preocupa": "Esto que cuenta puede ser serio. Habla hoy con {{nombre}} y no lo lleves a solas: pide ayuda a quien sepa.",
+        "cuandoPedirAyuda": "Cuándo pedir ayuda",
+        "yaAcordado": "Ya es un objetivo de los dos"
+      },
+      "comparto": {
+        "titulo": "Qué ve de ti",
+        "texto": "Los objetivos los ve siempre. Lo demás lo eliges tú, y está apagado hasta que lo enciendas.",
+        "etapa": "Por dónde va",
+        "proxima": "Cuándo se ven",
+        "sinProxima": "No hay ninguna cita puesta",
+        "encargos": "Lo que le encargaste",
+        "cuantosEncargos_one": "{{count}} encargo",
+        "cuantosEncargos_other": "{{count}} encargos",
+        "sinEncargos": "Ahora no hay ninguno",
+        "sinAgenda": "No pudimos abrir toda tu agenda, así que ahora no sabemos decirte qué ve de ella.",
+        "asiLoVe": "Así lo ve {{nombre}}",
+        "asiLoVeDetalle": "Todo lo que ve de su camino, tal cual",
+        "asiLoVePorLlegar": "Hay cambios que todavía no le llegaron"
+      },
+      "asiLoVe": {
+        "nadaMas": "Esto es todo lo que ve de su camino. Las oraciones que le compartas van aparte.",
+        "teLlama": "Tu nombre",
+        "noLoVe": "No lo ve",
+        "sinObjetivos": "Todavía no hay ninguno",
+        "palabras": "Tus palabras",
+        "despedida": "Tu despedida",
+        "mirar": "Lo miran juntos el {{dia}}",
+        "hecho": "Ya está hecho",
+        "ningunas": "Ninguna"
+      },
+      "palabras": {
+        "titulo": "Unas palabras",
+        "vacio": "Un ánimo corto, para que lo lea al abrir la aplicación.",
+        "escribir": "Escribir unas palabras",
+        "cambiar": "Cambiarlas",
+        "quitar": "Quitarlas",
+        "campo": "Qué le quieres decir",
+        "ayuda": "Las nuevas ocupan el sitio de las de antes.",
+        "privado": "Solo lo lee {{nombre}}. Va cifrado de tu teléfono al suyo."
+      },
+      "parar": {
+        "titulo": "Parar o avisar",
+        "terminar": "Terminar su participación",
+        "terminarDetalle": "Su camino se queda en tu lista como está",
+        "terminarPregunta": "Dejará de ver lo que le enseñas, y tú lo que te cuenta. Esto no cierra su camino: eso se hace en su ficha. Para volver a participar hará falta otra invitación.",
+        "terminarSi": "Sí, terminar",
+        "dejarPregunta": "Termina la participación, y ya no podrán invitarse ni ver lo que se compartan en la iglesia. No le diremos el motivo.",
+        "avisarDetalle": "No se le dice que has avisado",
+        "avisarNota": "Nos llega que avisas tú, de quién, que hay un acompañamiento y el motivo. Lo que se han escrito no: va cifrado y no podemos leerlo. A esa persona no le diremos que has avisado.",
+        "dejarAlAvisar": "El acompañamiento termina. No sabrá que has avisado, pero verá que ya no participas.",
+        "avisado": "Nos ha llegado, y lo miraremos. A esa persona no le diremos nada.",
+        "siNecesitas": "Si lo estás pasando mal, no te lo guardes. Cuéntaselo hoy a alguien de confianza.",
+        "terminarCerrado": "Dejará de ver lo que le enseñas, y tú lo que te cuenta. Si todavía no ha abierto la aplicación, tu despedida no le llegará. Si no haces nada, la participación termina sola más adelante."
+      }
+    },
+    "enlazar": {
+      "titulo": "Quién es",
+      "alguien": "Alguien de tu iglesia",
+      "participa": "{{quien}} participa desde su aplicación",
+      "paraQue": "Dinos quién es de tu lista. Desde ese momento verá los objetivos que tengas con esa persona, así que asegúrate de que es ella.",
+      "quienEs": "De tu lista",
+      "buscar": "Buscar por nombre",
+      "noEsta": "Si no está en tu lista",
+      "nombre": "Su nombre",
+      "anadir": "Añadir a la lista",
+      "esElla": "¿Es {{nombre}}?",
+      "quePasa": "{{quien}} verá los objetivos que tengas con {{nombre}}. Si te equivocas, estará viendo los de otra persona.",
+      "si": "Sí, es esa persona",
+      "ya": "En tu lista es {{nombre}}.",
+      "abrirFicha": "Abrir su ficha",
+      "otra": "Es otra persona",
+      "terminarDetalle": "Dejará de ver lo que le enseñas, y tú lo que te cuenta"
     }
   }
 }

@@ -201,7 +201,7 @@ const conLoDemas = (nodo: ReactNode) => (
 const montar = (
   alCerrarSesion?: (quitarLaClave: boolean) => Promise<void>,
   repo: RepositorioPerfil = repositorio(),
-  conectado: Pick<PropsPerfilContenedor, 'pagos' | 'analitica'> = {},
+  conectado: Pick<PropsPerfilContenedor, 'pagos' | 'analitica' | 'alAbrirMiProceso'> = {},
 ) =>
   renderizar(
     conLoDemas(
@@ -246,6 +246,13 @@ describe('portada', () => {
     montar();
     expect(await pista('Papelera')).toBe('Vacía');
     expect(await pista(es.progreso.titulo)).toBeTruthy();
+  });
+
+  it('«Mi proceso» está a mano, sin decir si se tiene o no', async () => {
+    const alAbrirMiProceso = jest.fn();
+    montar(undefined, undefined, { alAbrirMiProceso });
+    await pulsar(es.miProceso.titulo);
+    expect(alAbrirMiProceso).toHaveBeenCalledTimes(1);
   });
 
   it('sin tienda conectada la suscripción no se nombra, ni se pregunta por ella', async () => {
