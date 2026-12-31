@@ -6,7 +6,7 @@
 // Si lo que falta es la clave, volver a probar no suele servir: se ofrece empezar otra, con lo
 // que se pierde dicho antes. Nunca se hace solo.
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@shared/components/Boton';
@@ -14,6 +14,7 @@ import { BotonConPregunta } from '@shared/components/BotonConPregunta';
 import { Desplazable } from '@shared/components/Desplazable';
 import { EstadoVacio } from '@shared/components/EstadoVacio';
 import { useMarco } from '@shared/state/estadoMarco';
+import { medidaDe } from '@shared/theme/dimensiones';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 export interface PropsPantallaSinBase {
@@ -31,6 +32,7 @@ export function PantallaSinBase({
   const { t } = useTranslation();
   const { colores, esOscuro, espaciado } = useTema();
   const margenes = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const textos =
     alEmpezarDeNuevo === undefined ? 'sincronizacion.sinBase' : 'sincronizacion.sinBase.sinLlave';
   const tinta = esOscuro ? 'light' : 'dark';
@@ -43,6 +45,7 @@ export function PantallaSinBase({
         backgroundColor: colores.fondo,
         paddingTop: margenes.top,
         paddingBottom: margenes.bottom,
+        paddingHorizontal: medidaDe(width, height).lateral,
       }}
     >
       <Desplazable>

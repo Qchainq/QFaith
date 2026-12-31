@@ -384,9 +384,9 @@ no en un documento aparte que se desactualiza.
 | **Parcial** | 15, 16, 19, 20, 22 — **5** |
 | **Pendiente** | 17, 18, 23, 24 — **4** |
 
-Ninguno de los nueve incompletos es ya solo trabajo de programación; lo que sí lo es,
-cifrar entera la base local, no está entre los 25 y se cuenta al final. Los nueve se
-agrupan en tres:
+Ninguno de los nueve incompletos es ya solo trabajo de programación. Cifrar entera la base
+local, que no está entre los 25, ya está hecho y se cuenta al final. Los nueve se agrupan en
+tres:
 
 1. **Requieren un dispositivo** (15, 16, 22 en parte): VoiceOver, TalkBack,
    inicio frío, FPS, y personas usando la aplicación.
@@ -427,17 +427,25 @@ arreglarlo y tiene su prueba. Lo que más importaba:
   veía: miles de pruebas en verde no dicen nada sobre si la
   aplicación llega a arrancar. Una importación que solo existe en Node o una
   dependencia que no resuelve pasan la suite entera y rompen el arranque.
-- **La base local no está cifrada por completo.** El Documento 7 lo pide. Lo que se
-  escribe sí va cifrado, pero los metadatos —fechas, estados, tipo de entrada— son
-  legibles para quien tenga acceso al sistema de archivos de un dispositivo
-  comprometido. Es el mismo conjunto que ya ve el servidor, de modo que no amplía lo
-  que se sabe de la persona.
+- **La base local ya va cifrada entera; falta verlo en un iPhone.** El Documento 7 lo pide.
+  Lo que se escribe iba en su sobre, pero las fechas, los estados y de qué era cada cosa se
+  leían con abrir el archivo. Ahora lo cifra SQLCipher, el que trae `expo-sqlite`
+  (`useSQLCipher` en `app.config.ts`), con una clave al azar de 256 bits por teléfono que
+  guarda el almacén seguro y que no sale de él. Compilada sin SQLCipher, la aplicación no abre
+  la base: no hay camino que la deje en claro.
 
-  **Es trabajo de programación y no hace falta un módulo nativo propio**: `expo-sqlite`
-  ya trae SQLCipher (`vendor/sqlcipher`) y lo enciende su complemento con
-  `useSQLCipher`, que esta aplicación no usa. Falta encenderlo en `app.config.ts`, abrir
-  la base en `ejecutorExpo.ts` con una clave del almacén seguro (`PRAGMA key`, antes que
-  nada), pasar a cifrada la base de quien ya tenga la aplicación sin perder lo que esté
-  por subir, y compilar de nuevo. Lo tiene que revisar quien decide sobre el cifrado.
+  A quien ya tenía la aplicación se le pasa a cifrada la primera vez que la abre: se copia, se
+  comprueba la copia y solo entonces se borra la de antes. Se cierre cuando se cierre, no se
+  pierde nada (`baseCifrada.ts`). Borrar un archivo no garantiza que la memoria del teléfono
+  no conserve un tiempo trozos suyos: de eso protege el cifrado del propio teléfono.
+
+  Si la base está cifrada y falta su clave, no la abre nadie. Pasa al estrenar un iPhone con
+  la copia del anterior, que trae los archivos y no las claves. Se cuenta, y solo se empieza
+  otra si la persona lo decide, sabiendo que lo que no se hubiera subido no vuelve.
+
+  Comprobado en Android, en un emulador, instalando esta versión sobre la anterior con una
+  entrada guardada y otra a medias. En iPhone solo se ha comprobado que el proyecto se genera
+  con SQLCipher encendido. Hay que compilar de nuevo: no llega en una actualización de
+  JavaScript. En Android la aplicación ocupa unos 5 MB más, por OpenSSL.
 - **Rotar la clave secreta de Supabase** que pasó por la conversación de
   desarrollo. Salta RLS por completo.

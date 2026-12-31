@@ -57,6 +57,11 @@ Cuando falta conexión para uno de estos, se informa de esa función concreta y
 Toda información importante tiene copia local. **La base local está cifrada.**
 Nunca almacenar datos privados sin protección, ni siquiera "temporalmente".
 
+La cifra entera SQLCipher, con una clave por teléfono (`shared/database/baseCifrada.ts` y
+`keys/claveDeLaBase.ts`). Se abre **solo** con `crearEjecutorExpo`: otra conexión que no diga
+la clave no lee nada, y una segunda base iría en claro. Si no se abre, nunca se borra ni se
+empieza otra por cuenta propia: lo cuenta `PantallaSinBase`, y decide la persona.
+
 ### Descargas
 
 El contenido público que se necesita sin red —hoy, los planes de lectura que se
