@@ -27,6 +27,7 @@ import {
   useEnviarMensaje,
   useMensajes,
   usePrepararDeteccion,
+  useSeEsperaRespuesta,
   useServicioIa,
 } from '../hooks/useIa';
 import { esquemaMensajeSinEnviar, type MensajeSinEnviar } from '../models/conversacion';
@@ -81,6 +82,8 @@ function Conversar({
   const conversaciones = useConversaciones();
   const mensajes = useMensajes(conversacionId);
   const enviar = useEnviarMensaje({ servicioCon: useServicioIa(proveedor), conversacionId });
+  // También la que se pidió antes de salir de aquí y volver.
+  const pensando = useSeEsperaRespuesta(conversacionId) || enviar.isPending;
   const borrar = useBorrarMemoria();
 
   // Por qué se quedó sin respuesta lo último, si se acaba de intentar. Al volver a una
@@ -107,7 +110,7 @@ function Conversar({
       sinPermiso={sinPermiso}
       // Sin saber si ya se ha hablado antes, no se sabe por dónde empezar.
       cargando={mensajes.isPending || conversaciones.isPending}
-      pensando={enviar.isPending}
+      pensando={pensando}
       demasiadoLargo={esDemasiadoLargo(texto)}
       falloAlCargar={mensajes.isError || conversaciones.isError}
       falloAlEnviar={enviar.isError}

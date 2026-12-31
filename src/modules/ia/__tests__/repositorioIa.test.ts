@@ -129,6 +129,46 @@ describe('mensajes', () => {
     expect(textos).toEqual(['Primero', 'Segundo']);
   });
 
+  it('con el reloj atrasado, lo último que se dice sigue siendo lo último', async () => {
+    const { repositorio } = montar();
+    const { id } = await repositorio.crearConversacion({ titulo: 'Una' });
+    const decir = (rol: 'usuario' | 'asistente', texto: string) =>
+      repositorio.anotarMensaje({ conversacionId: id, rol, texto });
+    await decir('usuario', 'Hola');
+    await decir('asistente', 'Aquí estoy.');
+
+    // Alguien le cambia la hora al teléfono.
+    jest.useFakeTimers({ now: Date.now() - 3 * 60 * 60_000 });
+    try {
+      await decir('usuario', '¿Sigues ahí?');
+      await decir('asistente', 'Sí.');
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect((await repositorio.mensajesDe(id)).map(({ texto }) => texto)).toEqual([
+      'Hola',
+      'Aquí estoy.',
+      '¿Sigues ahí?',
+      'Sí.',
+    ]);
+  });
+
+  it('lo escrito mientras en otro teléfono se borraba la conversación se sigue viendo', async () => {
+    const { motor, repositorio } = montar();
+    const { id } = await repositorio.crearConversacion({ titulo: 'Una' });
+    await repositorio.anotarMensaje({ conversacionId: id, rol: 'usuario', texto: 'Lo nuevo' });
+    // Llega el borrado del otro, que no conocía este mensaje.
+    await motor.registrarEliminacionLocal(TIPO_CONVERSACION, id);
+
+    expect(await repositorio.sigue(id)).toBe(false);
+    expect(await repositorio.conversaciones()).toMatchObject([{ id, titulo: 'Lo nuevo' }]);
+
+    // Y borrar la memoria se lo lleva también.
+    await repositorio.borrarMemoria();
+    expect(await repositorio.conversaciones()).toEqual([]);
+  });
+
   it('la marca de crisis se conserva, y va dentro de lo cifrado', async () => {
     const { almacen, repositorio } = montar();
     const conversacion = await repositorio.crearConversacion({ titulo: 'Difícil' });

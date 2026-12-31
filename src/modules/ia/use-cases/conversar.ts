@@ -176,9 +176,13 @@ export async function enviarMensaje(parametros: ParametrosEnvio): Promise<Result
   let conversacionId: string;
   let pregunta: Mensaje;
   try {
+    // Se pudo borrar en otro teléfono con ella abierta aquí. Lo que se escribiera en ella no
+    // estaría en ningún sitio: empieza otra.
+    const abierta = parametros.conversacionId;
     conversacionId =
-      parametros.conversacionId ??
-      (await repositorio.crearConversacion({ titulo: tituloDesde(limpio) })).id;
+      abierta !== null && (await repositorio.sigue(abierta))
+        ? abierta
+        : (await repositorio.crearConversacion({ titulo: tituloDesde(limpio) })).id;
 
     // Primero el mensaje del usuario, siempre.
     pregunta = await repositorio.anotarMensaje({ conversacionId, rol: 'usuario', texto: limpio });

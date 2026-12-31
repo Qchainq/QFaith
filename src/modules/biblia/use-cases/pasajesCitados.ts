@@ -32,7 +32,8 @@ function nombresDeLibros(t: TFunction): readonly string[] {
 export function crearBuscadorDePasajes(t: TFunction): (texto: string) => readonly Referencia[] {
   const cita = new RegExp(
     `(?:^|[^a-z0-9])((?:${nombresDeLibros(t).join('|')})\\s+\\d{1,3}` +
-      '(?::\\d{1,3}(?:\\s?[-–—]\\s?\\d{1,3})?)?)(?![a-z0-9])',
+      // «52:13–53:12» acaba en otro capítulo, y aquí se abre uno: se va a donde empieza.
+      '(?::\\d{1,3}(?:\\s?[-–—]\\s?\\d{1,3}(?![:\\d]))?)?)(?![a-z0-9])',
     'g',
   );
   const yaVistas = new Map<string, Referencia | undefined>();

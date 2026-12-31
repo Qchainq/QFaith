@@ -69,6 +69,18 @@ describe('hablar en nombre de Dios', () => {
     expect(respuesta.texto).toBe(TEXTOS.respaldo);
   });
 
+  // Un signo de formato en medio la partía, y pasaba.
+  it.each([
+    'Dios **me dijo** que vengas.',
+    '**Dios** me dijo que vengas.',
+    'Dios _me dijo_ que vengas.',
+    'Dios me di\u200bjo que vengas.',
+    '> *Esta* es la **voluntad** de Dios',
+    'God **told me** this for you.',
+  ])('ni con formato: «%s»', async (texto) => {
+    expect((await servicioCon(texto).responder(preguntar('¿Qué hago?'))).origen).toBe('filtrada');
+  });
+
   it('no basta con recortar la frase: se descarta la respuesta entera', async () => {
     // El razonamiento que llevó a decirla sigue en el resto del texto.
     const servicio = servicioCon('Dios me dijo que sí. Además, hay razones bíblicas sólidas.');

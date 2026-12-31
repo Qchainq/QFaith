@@ -15,6 +15,7 @@ import {
   referenciaLegible,
   type Referencia,
 } from '@shared/services/contenido/referencia';
+import { textoCorriente } from '@shared/services/ia/textoCorriente';
 import { useTema } from '@shared/theme/ProveedorTema';
 import { AREA_TACTIL_MINIMA } from '@shared/theme/tokens';
 
@@ -38,18 +39,20 @@ export function Burbuja({ propia, texto, esCrisis, nota, alLeer, alAvisar }: Pro
   // hablando. Tampoco avisar: eso no lo ha escrito la IA.
   const delModelo = !propia && !esCrisis;
   const conPasajes = delModelo && alLeer !== undefined;
+  // Las de antes se guardaron como llegaron. Lo que escribe la persona no se toca.
+  const dicho = useMemo(() => (propia ? texto : textoCorriente(texto)), [propia, texto]);
   const pasajes = useMemo(
-    () => (conPasajes ? pasajesCitados(t, texto) : []),
-    [conPasajes, t, texto],
+    () => (conPasajes ? pasajesCitados(t, dicho) : []),
+    [conPasajes, t, dicho],
   );
 
   return (
     <Globo propia={propia}>
       <Texto
-        accessibilityLabel={`${t(propia ? 'ia.tu' : 'ia.asistente')}. ${texto}`}
+        accessibilityLabel={`${t(propia ? 'ia.tu' : 'ia.asistente')}. ${dicho}`}
         {...(propia ? { style: { color: colores.sobreRelleno } } : {})}
       >
-        {texto}
+        {dicho}
       </Texto>
       {esCrisis ? (
         <>

@@ -12,6 +12,7 @@ import type { MotorSincronizacion } from '@shared/services/sync/motorSincronizac
 import {
   esquemaContenidoConversacion,
   esquemaContenidoMensaje,
+  tituloDesde,
   TIPOS_CONVERSACION,
   type ContenidoMensaje,
   type Conversacion,
@@ -94,22 +95,69 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
         contenido.data.categoriaSeguridad ??
         (registro.metadatos.safety_category === 'crisis' ? 'crisis' : null),
       cortada: contenido.data.cortada === true,
-      creadoEn: registro.creadoEn,
+      creadoEn: contenido.data.dichoEn ?? registro.creadoEn,
     };
   }
 
+  /** Lo que se dijo en una, en orden. Los de las demás no se abren. */
+  const abiertosDe = (
+    registros: readonly RegistroLocal[],
+    conversacionId: string,
+  ): readonly Mensaje[] =>
+    registros
+      .filter(({ metadatos }) => metadatos.conversation_id === conversacionId)
+      .map(aMensaje)
+      .filter((mensaje): mensaje is Mensaje => mensaje !== null)
+      .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
+
+  /**
+   * Lo que se escribió aquí mientras en otro teléfono se borraba la conversación.
+   *
+   * Se borró lo de antes, no esto: entre recuperar algo borrado y perder algo escrito, se
+   * recupera (Documento 7). Sale como una conversación más, con lo que quede en ella.
+   */
+  function sinCabecera(
+    mensajes: readonly RegistroLocal[],
+    conCabecera: ReadonlySet<unknown>,
+  ): readonly Conversacion[] {
+    const sueltas = new Set(
+      mensajes
+        .map(({ metadatos }) => metadatos.conversation_id)
+        .filter((id): id is string => typeof id === 'string' && !conCabecera.has(id)),
+    );
+    return [...sueltas].flatMap((id) => {
+      const dichos = abiertosDe(mensajes, id);
+      const primero = dichos.find(({ rol }) => rol === 'usuario');
+      if (primero === undefined) return [];
+      const { creadoEn } = primero;
+      return {
+        id,
+        titulo: tituloDesde(primero.texto),
+        tipo: 'general' as const,
+        creadaEn: creadoEn,
+        actualizadaEn: creadoEn,
+      };
+    });
+  }
+
   async function conversaciones(): Promise<readonly Conversacion[]> {
-    const registros = await almacen.listar(TIPO_CONVERSACION);
+    const [registros, mensajes] = await Promise.all([
+      almacen.listar(TIPO_CONVERSACION),
+      almacen.listar(TIPO_MENSAJE),
+    ]);
     // La conversación no cambia al escribir en ella: su fecha es la del último mensaje.
     // Sale de los metadatos, sin descifrar ninguno.
     const ultimos = new Map<unknown, string>();
-    for (const { metadatos, creadoEn } of await almacen.listar(TIPO_MENSAJE)) {
+    for (const { metadatos, creadoEn } of mensajes) {
       const hasta = ultimos.get(metadatos.conversation_id);
       if (hasta === undefined || hasta < creadoEn) ultimos.set(metadatos.conversation_id, creadoEn);
     }
-    return registros
-      .map(aConversacion)
-      .filter((conversacion): conversacion is Conversacion => conversacion !== null)
+    return [
+      ...registros
+        .map(aConversacion)
+        .filter((conversacion): conversacion is Conversacion => conversacion !== null),
+      ...sinCabecera(mensajes, new Set(registros.map(({ id }) => id))),
+    ]
       .map((conversacion) => ({
         ...conversacion,
         actualizadaEn: ultimos.get(conversacion.id) ?? conversacion.actualizadaEn,
@@ -140,14 +188,27 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
   }
 
   async function mensajesDe(conversacionId: string): Promise<readonly Mensaje[]> {
-    const registros = await almacen.listar(TIPO_MENSAJE);
-    return registros
-      .map(aMensaje)
-      .filter(
-        (mensaje): mensaje is Mensaje =>
-          mensaje !== null && mensaje.conversacionId === conversacionId,
-      )
-      .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
+    return abiertosDe(await almacen.listar(TIPO_MENSAJE), conversacionId);
+  }
+
+  /** `false` si se ha borrado, aquí o en otro teléfono. */
+  async function sigue(conversacionId: string): Promise<boolean> {
+    const registro = await almacen.obtener(TIPO_CONVERSACION, conversacionId);
+    return registro !== null && registro.eliminadoEn === null;
+  }
+
+  /**
+   * Cuándo se dice lo de ahora, si el reloj va atrasado respecto a lo último.
+   *
+   * Con la hora de este teléfono, la pregunta se ordenaba por encima de lo ya hablado y la
+   * respuesta no llegaba: lo último seguía siendo de otro. En una crisis, la ayuda quedaba
+   * fuera de la pantalla.
+   */
+  async function siElRelojAtrasa(conversacionId: string): Promise<{ dichoEn?: string }> {
+    // Sin poder leer lo anterior se guarda igual: peor que el orden es perderlo.
+    const anteriores = await mensajesDe(conversacionId).catch(() => []);
+    const ultimo = Date.parse(anteriores.at(-1)?.creadoEn ?? '');
+    return ultimo >= Date.now() ? { dichoEn: new Date(ultimo + 1).toISOString() } : {};
   }
 
   async function anotarMensaje(parametros: {
@@ -158,6 +219,7 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
     readonly cortada?: boolean;
   }): Promise<Mensaje> {
     const id = generarUuid();
+    const reloj = await siElRelojAtrasa(parametros.conversacionId);
     const registro = await motor.registrarCambioLocal({
       id,
       tipoEntidad: TIPO_MENSAJE,
@@ -166,6 +228,7 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
           texto: parametros.texto,
           categoriaSeguridad: parametros.categoriaSeguridad ?? null,
           cortada: parametros.cortada === true,
+          ...reloj,
         } satisfies ContenidoMensaje,
         TIPO_MENSAJE,
         id,
@@ -205,7 +268,7 @@ export function crearRepositorioIa(dependencias: DependenciasRepositorioIa) {
     return { borrados: registros.length };
   }
 
-  return { conversaciones, crearConversacion, mensajesDe, anotarMensaje, borrarMemoria };
+  return { conversaciones, crearConversacion, sigue, mensajesDe, anotarMensaje, borrarMemoria };
 }
 
 export type RepositorioIa = ReturnType<typeof crearRepositorioIa>;

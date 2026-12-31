@@ -14,6 +14,8 @@ export const esquemaContenidoMensaje = z.object({
   // Una marca que no se entienda no puede dejar sin abrir el mensaje.
   categoriaSeguridad: z.enum(['crisis']).nullish().catch(null),
   cortada: z.boolean().nullish().catch(null),
+  // Solo si el reloj del teléfono iba por detrás de lo último que se dijo.
+  dichoEn: z.iso.datetime().nullish().catch(null),
 });
 
 export type ContenidoMensaje = z.input<typeof esquemaContenidoMensaje>;

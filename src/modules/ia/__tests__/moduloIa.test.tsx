@@ -5,6 +5,7 @@
 // cumple lo prometido. Un filtro perfecto no sirve de nada si la conversación
 // acaba legible en el servidor.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
 import { AppState, Dimensions, Keyboard, type AppStateStatus } from 'react-native';
 
 import { crearSincronizacionDePrueba } from '@modules/sincronizacion/__tests__/sincronizacionDePrueba';
@@ -78,19 +79,15 @@ const delMenu = async (opcion: string): Promise<void> => {
   await pulsar(opcion);
 };
 
-function montar(proveedor: ProveedorIa = proveedorFalso(), salir = jest.fn()) {
-  return renderizar(
-    <ProveedorSincronizacion
-      usuarioId={USUARIO}
-      dispositivoId="dispositivo-1"
-      construir={async () => sincronizacion}
-    >
-      <ProveedorVolver alVolver={salir}>
-        <IaContenedor proveedor={proveedor} alLeer={alLeer} />
-      </ProveedorVolver>
-    </ProveedorSincronizacion>,
-  );
-}
+const construir = async (): Promise<Sincronizacion> => sincronizacion;
+const conLaPantalla = (pantalla: ReactElement | null, salir = jest.fn()) => (
+  <ProveedorSincronizacion usuarioId={USUARIO} dispositivoId="dispositivo-1" construir={construir}>
+    <ProveedorVolver alVolver={salir}>{pantalla}</ProveedorVolver>
+  </ProveedorSincronizacion>
+);
+
+const montar = (proveedor: ProveedorIa = proveedorFalso(), salir = jest.fn()) =>
+  renderizar(conLaPantalla(<IaContenedor proveedor={proveedor} alLeer={alLeer} />, salir));
 
 /** La primera vez se cuenta qué es antes de escribir. Sin dar el permiso también se puede. */
 async function llegarAlCampo() {
@@ -297,6 +294,14 @@ describe('los pasajes que nombra', () => {
     expect(alLeer).toHaveBeenCalledWith(expect.objectContaining({ libro: 'PSA', capitulo: 23 }));
     expect(screen.getAllByRole('button', { name: /^Leer/ })).toHaveLength(1);
   });
+});
+
+it('los signos de formato de una respuesta no se ven, y los que escribe la persona sí', async () => {
+  montar(proveedorFalso('**Lee** el Salmo 23.'));
+  await autorizar();
+  await escribir('¿Qué es **esto**?');
+  expect(await screen.findByText('Lee el Salmo 23.')).toBeTruthy();
+  expect(screen.getByText('¿Qué es **esto**?')).toBeTruthy();
 });
 
 describe('historial', () => {
@@ -555,9 +560,13 @@ describe('cuando algo falla, se dice', () => {
     await autorizar();
     const real = sincronizacion.almacen.listar;
     let fallos = 0;
+    let anterior = '';
     jest.spyOn(sincronizacion.almacen, 'listar').mockImplementation(async (tipo, opciones) => {
-      if (tipo === 'ai_messages' && fallos++ === 0) return sinSitio();
-      return real(tipo, opciones);
+      // Con la pregunta ya guardada, y sin contar la lista de conversaciones, que lee las dos.
+      const paraPreguntar = tipo === 'ai_messages' && anterior !== 'ai_conversations';
+      anterior = tipo;
+      const lo = await real(tipo, opciones);
+      return paraPreguntar && lo.length > 0 && fallos++ === 0 ? sinSitio() : lo;
     });
     await escribir('Hablemos del descanso.');
 
@@ -821,6 +830,33 @@ describe('cambiar de conversación', () => {
     expect((await llegarAlCampo()).props.value).toBe('');
     await pulsar('Hablemos del bautismo.');
     expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
+  });
+
+  it('al volver mientras contesta sigue pensando, y no se puede preguntar dos veces', async () => {
+    let contestar: () => void = () => undefined;
+    const responder = jest.fn(
+      () =>
+        new Promise<{ texto: string }>((resolver) => {
+          contestar = () => resolver({ texto: 'El Salmo 23 habla de eso.' });
+        }),
+    );
+    const pantalla = <IaContenedor proveedor={{ responder }} />;
+    const { rerender } = montar({ responder });
+    await autorizar();
+    await escribir('Hablemos del bautismo.');
+    await waitFor(() => expect(responder).toHaveBeenCalledTimes(1));
+
+    rerender(conLaPantalla(null));
+    rerender(conLaPantalla(pantalla));
+    // Está en la lista aunque sea nueva, y no sale otra vez la presentación.
+    await pulsar('Hablemos del bautismo.');
+    expect(await screen.findByText(ia.pensando)).toBeTruthy();
+    expect(permiso()).toBeNull();
+
+    await act(async () => contestar());
+    expect(await screen.findByText('El Salmo 23 habla de eso.')).toBeTruthy();
+    expect(screen.queryByText(ia.pensando)).toBeNull();
+    expect(responder).toHaveBeenCalledTimes(1);
   });
 
   it('espera a que llegue la respuesta que se ha pedido', async () => {

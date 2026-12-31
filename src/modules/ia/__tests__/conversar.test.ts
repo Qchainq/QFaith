@@ -207,6 +207,27 @@ describe('enviar un mensaje', () => {
   });
 });
 
+describe('una conversación que se borró en otro teléfono', () => {
+  it('no se traga lo que se escribe después: empieza otra', async () => {
+    const repositorio = montar();
+    const comun = { repositorio, servicio: servicioQueResponde('Aquí estoy.') };
+    const primera = await enviarMensaje({ ...comun, conversacionId: null, texto: 'Hola' });
+    await repositorio.borrarMemoria();
+
+    const segunda = await enviarMensaje({
+      ...comun,
+      conversacionId: primera.conversacionId,
+      texto: '¿Seguimos?',
+    });
+
+    expect(segunda.conversacionId).not.toBe(primera.conversacionId);
+    expect(await listarConversaciones(repositorio)).toMatchObject([
+      { id: segunda.conversacionId, titulo: '¿Seguimos?' },
+    ]);
+    expect(await repositorio.mensajesDe(segunda.conversacionId ?? '')).toHaveLength(2);
+  });
+});
+
 describe('cuando el teléfono no puede guardar', () => {
   const SIN_SITIO = new Error('disco lleno');
   const CRISIS = 'ya no quiero seguir viviendo';

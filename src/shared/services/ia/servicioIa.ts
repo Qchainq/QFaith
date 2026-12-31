@@ -23,6 +23,7 @@ import { empujaAHacerseDano, hayCrisis } from './deteccionCrisis';
 import { filtrar } from './filtroRespuesta';
 import { PROMPT_SISTEMA } from './promptSistema';
 import { TOPE_DIARIO, type MensajeIa, type ProveedorIa, type RespuestaAsistente } from './tipos';
+import { textoCorriente } from './textoCorriente';
 
 export interface OpcionesServicioIa {
   readonly proveedor: ProveedorIa;
@@ -116,10 +117,12 @@ export function crearServicioIa(opciones: OpcionesServicioIa) {
 
     let respuesta;
     try {
-      respuesta = await opciones.proveedor.responder({
+      const recibida = await opciones.proveedor.responder({
         promptSistema: PROMPT_SISTEMA,
         mensajes: loQuePuedeSalir(mensajes),
       });
+      // Antes de mirar nada: un signo en medio esconde una frase entera.
+      respuesta = { ...recibida, texto: textoCorriente(recibida.texto) };
     } catch (causa) {
       // «Prueba en unos minutos» tendría a alguien probando hasta mañana.
       if (esErrorApp(causa) && causa.codigo === TOPE_DIARIO) {

@@ -31,6 +31,8 @@ export const clavesConsulta = {
   conversaciones: (usuarioId: string) => ['ia', usuarioId, 'conversaciones'] as const,
   mensajes: (usuarioId: string, conversacionId: string) =>
     ['ia', usuarioId, 'mensajes', conversacionId] as const,
+  /** Aparte de las demás: releerlas no puede olvidar que se está esperando. */
+  esperando: (usuarioId: string) => ['iaEsperando', usuarioId] as const,
 };
 
 export function useRepositorioIa(): RepositorioIa {
@@ -104,6 +106,25 @@ export function useMensajes(conversacionId: string | null) {
   });
 }
 
+/**
+ * ¿Se está esperando una respuesta en esta conversación?
+ *
+ * Quien se marcha mientras piensa y vuelve tiene que ver que sigue pensando. Antes parecía
+ * sin contestar, y al pedirla otra vez llegaban dos.
+ */
+export function useSeEsperaRespuesta(conversacionId: string | null): boolean {
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  const clave = clavesConsulta.esperando(usuarioId);
+  const { data } = useQuery({
+    queryKey: clave,
+    queryFn: () => cliente.getQueryData<readonly string[]>(clave) ?? [],
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  return conversacionId !== null && data?.includes(conversacionId) === true;
+}
+
 function useRefrescoDeIa() {
   const { usuarioId } = useSincronizacion();
   const cliente = useQueryClient();
@@ -130,29 +151,61 @@ export function useEnviarMensaje(parametros: {
   const { usuarioId } = useSincronizacion();
   const { servicioCon, conversacionId } = parametros;
 
+  const esperar = (id: string, si: boolean): void => {
+    cliente.setQueryData<readonly string[]>(clavesConsulta.esperando(usuarioId), (antes = []) => [
+      ...antes.filter((otra) => otra !== id),
+      ...(si ? [id] : []),
+    ]);
+  };
+
+  const pedir = async (
+    { texto, autorizado, alGuardarla }: Envio,
+    alEsperar: (id: string) => void,
+  ): Promise<ResultadoEnvio> => {
+    const comun = { repositorio, servicio: servicioCon(autorizado) };
+    if (texto !== null) {
+      return enviarMensaje({
+        ...comun,
+        conversacionId,
+        texto,
+        alGuardarla: (pregunta) => {
+          // Puesta aquí y no releída: abrir la conversación nueva no pasa por «cargando».
+          cliente.setQueryData<readonly Mensaje[]>(
+            clavesConsulta.mensajes(usuarioId, pregunta.conversacionId),
+            (antes = []) => [...antes, pregunta],
+          );
+          alEsperar(pregunta.conversacionId);
+          // Ya se puede volver a ella, aunque se cierre esto antes de que conteste.
+          void cliente.invalidateQueries({ queryKey: clavesConsulta.conversaciones(usuarioId) });
+          alGuardarla?.(pregunta);
+        },
+      });
+    }
+    if (conversacionId !== null) alEsperar(conversacionId);
+    const contestado =
+      conversacionId === null
+        ? SIN_CONTESTAR
+        : await contestarLoPendiente({ ...comun, conversacionId });
+    return { conversacionId, pregunta: null, ...contestado };
+  };
+
   return useMutation({
-    mutationFn: async ({ texto, autorizado, alGuardarla }: Envio): Promise<ResultadoEnvio> => {
-      const comun = { repositorio, servicio: servicioCon(autorizado) };
-      if (texto !== null) {
-        return enviarMensaje({
-          ...comun,
-          conversacionId,
-          texto,
-          alGuardarla: (pregunta) => {
-            // Puesta aquí y no releída: abrir la conversación nueva no pasa por «cargando».
-            cliente.setQueryData<readonly Mensaje[]>(
-              clavesConsulta.mensajes(usuarioId, pregunta.conversacionId),
-              (antes = []) => [...antes, pregunta],
-            );
-            alGuardarla?.(pregunta);
-          },
+    mutationFn: async (envio: Envio): Promise<ResultadoEnvio> => {
+      let esperada: string | null = null;
+      try {
+        return await pedir(envio, (id) => {
+          esperada = id;
+          esperar(id, true);
         });
+      } finally {
+        const contestada = esperada;
+        if (contestada !== null) {
+          // Con la respuesta ya leída: si no, un momento parecería que no la ha habido.
+          void cliente
+            .invalidateQueries({ queryKey: clavesConsulta.mensajes(usuarioId, contestada) })
+            .finally(() => esperar(contestada, false));
+        }
       }
-      const contestado =
-        conversacionId === null
-          ? SIN_CONTESTAR
-          : await contestarLoPendiente({ ...comun, conversacionId });
-      return { conversacionId, pregunta: null, ...contestado };
     },
     // También si falla: puede haberse guardado una parte.
     onSettled: refrescar,

@@ -29,6 +29,8 @@ describe('en español', () => {
     ['Como dice Juan 3:16, y nada más.', ['JHN 3 16']],
     ['Lee el Salmo 23 despacio.', ['PSA 23']],
     ['En Salmos 27:13-14 se espera.', ['PSA 27 13 14']],
+    // Acaba en otro capítulo: se va a donde empieza, y no a uno que no existe.
+    ['Isaías 52:13–53:12 habla del siervo.', ['ISA 52 13']],
     // Sin confundir el libro con otro que acaba igual.
     ['«1 Juan 4:8»', ['1JN 4 8']],
     ['Está en juan 3 y también en Romanos 8:28.', ['JHN 3', 'ROM 8 28']],
