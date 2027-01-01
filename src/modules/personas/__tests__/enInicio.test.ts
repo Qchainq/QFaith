@@ -1,9 +1,14 @@
 // Quiénes salen en Inicio. Lo que importa es lo que no se dice: alguien puede estar al lado.
+import { registro, vinculoDe } from '@modules/acompanamiento/__tests__/registrosDeEjemplo';
+import { reunirAcompanamientos } from '@modules/acompanamiento/use-cases/reunir';
+import { CADA_SEMANA } from '@modules/agenda/__tests__/enMemoria';
+
 import type { Porque, PorAcompanar } from '../use-cases/acompanar';
-import { PORQUES } from '../use-cases/acompanar';
+import { paraAcompanar, PORQUES, susAcompanamientos } from '../use-cases/acompanar';
 import { quienesEnInicio, sinLasDeGrupo } from '../use-cases/enInicio';
 import { enOrden, type EnLaLista, type LoQueSeDice } from '../use-cases/loQueViene';
 import { repartir } from '../use-cases/repartir';
+import { pide } from './deAcompanar';
 import { cita as apunte, persona } from './deEjemplo';
 
 const HOY = '2026-12-29';
@@ -111,4 +116,29 @@ it('la reunión del grupo no saca a medio grupo, y de cada quien queda lo que ti
     ['Ana', { que: 'seVen', dia: 'manana', hora: '20:00' }],
     ['Zoe', { que: 'seVen', dia: 'manana', hora: '20:00' }],
   ]);
+});
+
+it('quien pidió hablar y se ve hoy con el grupo sale, sin decir que se ven ni de qué se trata', () => {
+  const nombres = ['Ana', 'Luz', 'Teo', 'Zoe'];
+  const personas = nombres.map((nombre) => persona(nombre));
+  const conEsto = (...mas: ReturnType<typeof apunte>[]) => {
+    const momento = { hoy: HOY, hora: '08:00' };
+    const grupo = { fecha: '2026-11-03', hora: '19:00', repeticion: { ...CADA_SEMANA } };
+    const reparto = repartir(personas, {
+      apuntes: [apunte('Grupo', nombres, grupo), ...mas],
+      encuentros: [],
+      peticiones: [],
+    });
+    const acompanamientos = susAcompanamientos(
+      reunirAcompanamientos([registro(vinculoDe('Zoe', { acompanamientoId: 'uno' }))]),
+      [pide('uno', { id: 'h', dia: HOY })],
+    );
+    return ver(
+      enOrden(personas, sinLasDeGrupo(reparto), momento),
+      paraAcompanar(personas, { reparto, acompanamientos }, momento, { hasta: '2027-01-04' }),
+    );
+  };
+  expect(conEsto()).toEqual([['Zoe', { que: 'escribirle' }]]);
+  // Con día para verse a solas, ya está: no hace falta acordarse.
+  expect(conEsto(apunte('Café', ['Zoe'], { fecha: '2027-01-02' }))).toEqual([]);
 });

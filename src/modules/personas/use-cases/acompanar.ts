@@ -5,6 +5,9 @@
 // mirar, una oración, algo que se le encargó. **Nunca dice cuánto hace.** Es una lista para
 // acordarse de gente a la que se quiere, no una cuenta de a quién se ha dejado de lado
 // (invariante 12). Quien no ha pedido nada de esto solo ve cumpleaños y oraciones.
+//
+// **Lo de un grupo es del grupo.** Coincidir en una reunión no es haberse visto con ella, ni tener
+// ya algo con ella: si lo fuera, de quien está en un grupo semanal nadie volvería a acordarse.
 import type { Acompanamiento } from '@modules/acompanamiento/models/hojas';
 import {
   pideHablar,
@@ -22,6 +25,7 @@ import { diaDe } from '@shared/i18n/fechas';
 import type { CadaCuanto } from '@shared/services/contenido/lider';
 
 import type { Persona } from '../models/persona';
+import { fueConElla } from './compromisosCon';
 import { charlasDe, citasDe, type Citas, type Momento } from './loQueViene';
 import type { LoSuyo, Reparto } from './repartir';
 
@@ -42,7 +46,7 @@ export interface PorAcompanar {
   readonly porque: Porque;
   /** De un cumpleaños, su día. */
   readonly dia: string | null;
-  /** Ya hay algo apuntado con ella: no hace falta proponer nada más. */
+  /** Ya hay algo apuntado con ella, y no con su grupo: no hace falta proponer nada más. */
   readonly conAlgo: boolean;
 }
 
@@ -75,11 +79,14 @@ const DIAS_ENTRE: Readonly<Record<CadaCuanto, number>> = {
   tresMeses: 84,
 };
 
-/** El último día en que se tuvo algo con ella: una cita, una charla o una tarea que la nombra. */
+/**
+ * El último día en que se tuvo algo con ella: una cita, una charla o una tarea que la nombra. Ni la
+ * reunión del grupo ni lo que se escribió de ella.
+ */
 function ultimoDia(suyo: LoSuyo, { pasadas }: Citas, momento: Momento): string | null {
   const dias = [
-    charlasDe(suyo, momento.hoy)[0]?.dia,
-    pasadas[0]?.dia,
+    charlasDe(suyo, momento.hoy).find(fueConElla)?.dia,
+    pasadas.find(({ apunte }) => fueConElla(apunte))?.dia,
     ...suyo.tareas.map(({ completadaEn }) =>
       completadaEn === null ? undefined : diaDe(completadaEn),
     ),
@@ -87,9 +94,9 @@ function ultimoDia(suyo: LoSuyo, { pasadas }: Citas, momento: Momento): string |
   return dias.sort().at(-1) ?? null;
 }
 
-/** ¿Hay ya algo apuntado con ella hasta ese día? */
+/** ¿Hay ya algo apuntado con ella hasta ese día? La reunión del grupo no lo es. */
 const yaTiene = (suyo: LoSuyo, { proximas }: Citas, hasta: string): boolean =>
-  proximas.some(({ dia }) => dia <= hasta) ||
+  proximas.some(({ apunte, dia }) => dia <= hasta && fueConElla(apunte)) ||
   suyo.tareas.some(({ completadaEn }) => completadaEn === null);
 
 /**
