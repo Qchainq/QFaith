@@ -1,5 +1,5 @@
 // Un acompañamiento de mentira, ya abierto.
-import type { HojaDeQuienEsAcompanado } from '@modules/acompanamiento/models/hojas';
+import type { Acompanamiento, HojaDeQuienEsAcompanado } from '@modules/acompanamiento/models/hojas';
 import {
   sinVinculo,
   type Avance,
@@ -90,4 +90,18 @@ export const hoja = (mas: Partial<HojaDeQuienEsAcompanado> = {}): HojaDeQuienEsA
   hechos: [],
   hablar: null,
   ...mas,
+});
+
+/** En marcha con quien participa, y lo que pide. */
+export const pide = (id: string, hablar: HojaDeQuienEsAcompanado['hablar']): Acompanamiento => ({
+  id,
+  soyMentor: true,
+  otraPersonaId: `otra ${id}`,
+  iglesiaId: null,
+  desde: null,
+  publicaBase64: null,
+  miResumen: null,
+  ilegible: false,
+  invitacionId: null,
+  hoja: hoja({ hablar }),
 });

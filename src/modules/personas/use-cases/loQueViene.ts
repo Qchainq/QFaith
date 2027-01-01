@@ -50,8 +50,8 @@ function suProxima(apunte: Apunte, momento: Momento): string | null {
 
 const HACIA_ATRAS = 40;
 
-/** La última vez que ya pasó. */
-function suUltima(apunte: Apunte, momento: Momento): string | null {
+/** La última vez que ya pasó, también de la que sigue repitiéndose. */
+export function suUltima(apunte: Apunte, momento: Momento): string | null {
   const { fecha, repeticion } = apunte;
   if (fecha === null) return null;
   if (repeticion === null) return haPasado({ apunte, dia: fecha }, momento) ? fecha : null;

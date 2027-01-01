@@ -38,6 +38,14 @@ const A_SOLAS = 2;
 export const fueConElla = ({ personas }: Pick<Encuentro, 'personas'>): boolean =>
   personas.length <= A_SOLAS;
 
+/** Lo que es con ella, sin lo de los grupos en los que está. Lo que se le encargó es suyo. */
+export const soloConElla = (suyo: LoSuyo): LoSuyo => ({
+  ...suyo,
+  citas: suyo.citas.filter(fueConElla),
+  tareas: suyo.tareas.filter(fueConElla),
+  encuentros: suyo.encuentros.filter(fueConElla),
+});
+
 /** Lo que uno se llevó de lo que hablaron. No nombra a nadie: solo se sabe por el encuentro. */
 function acuerdosPropios(
   { encuentros }: Pick<LoSuyo, 'encuentros'>,

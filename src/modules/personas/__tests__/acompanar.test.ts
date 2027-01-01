@@ -9,6 +9,9 @@ import {
 import type { Acompanamiento } from '@modules/acompanamiento/models/hojas';
 import type { RegistroDeAcompanamiento } from '@modules/acompanamiento/models/registros';
 import { reunirAcompanamientos } from '@modules/acompanamiento/use-cases/reunir';
+import { CADA_SEMANA } from '@modules/agenda/__tests__/enMemoria';
+import type { Apunte } from '@modules/agenda/models/apunte';
+import { moverDia } from '@shared/i18n/calendario';
 
 import type { Persona } from '../models/persona';
 import { formularioDe } from '../models/persona';
@@ -16,11 +19,16 @@ import { paraAcompanar, susAcompanamientos } from '../use-cases/acompanar';
 import { tareaDeBuscarle } from '../use-cases/buscarle';
 import { borradorDe, prepararPersona } from '../use-cases/prepararPersona';
 import { repartir, type LoQueHay } from '../use-cases/repartir';
+import { pide } from './deAcompanar';
 import { charla, cita, persona, peticion } from './deEjemplo';
 
 const AHORA = { hoy: '2027-01-04', hora: '09:00' };
 const HASTA = '2027-01-10';
 const NADA: LoQueHay = { apuntes: [], encuentros: [], peticiones: [] };
+/** Los miércoles, desde hace meses y sin acabarse: siempre hay una próxima. */
+const cadaMiercoles = (titulo: string, personas: string[]) =>
+  cita(titulo, personas, { fecha: '2026-10-07', hora: '19:00', repeticion: { ...CADA_SEMANA } });
+const DEL_GRUPO = ['Ana', 'Luz', 'Pablo', 'Teo'];
 const NADIE_PARTICIPA = susAcompanamientos(reunirAcompanamientos([]), []);
 const proponer = (personas: readonly Persona[], hay: Partial<LoQueHay> = {}) =>
   paraAcompanar(
@@ -55,18 +63,6 @@ describe('con lo que se lleva de su acompañamiento', () => {
     ).map(({ persona: { nombre }, porque, conAlgo }) =>
       conAlgo ? [nombre, porque, 'con algo'] : [nombre, porque],
     );
-  const pide = (id: string, hablar: { id: string; dia: string } | null): Acompanamiento => ({
-    id,
-    soyMentor: true,
-    otraPersonaId: `otra ${id}`,
-    iglesiaId: null,
-    desde: null,
-    publicaBase64: null,
-    miResumen: null,
-    ilegible: false,
-    invitacionId: null,
-    hoja: { nombre: '', respuestas: [], propuestos: [], avances: [], hechos: [], hablar },
-  });
 
   it('primero quien ha pedido hablar y quien se quiere cuidar; un objetivo, tras lo que toca', () => {
     const personas = [
@@ -135,6 +131,48 @@ describe('con lo que se lleva de su acompañamiento', () => {
     ]);
   });
 
+  describe('quien está en el grupo de cada semana', () => {
+    const personas = DEL_GRUPO.map((nombre) => persona(nombre));
+    const registros = [
+      registro(vinculoDe('Ana', { acompanamientoId: 'uno' })),
+      registro(atencionDe('Luz', { desde: '2027-01-01' })),
+      registro(procesoDe('Pablo', { objetivos: [objetivoDe({ revisar: '2027-01-08' })] })),
+    ];
+    const enMarcha = [pide('uno', { id: 'h', dia: '2027-01-03' })];
+    const peticiones = [peticion('Por su trabajo', ['Teo'])];
+    const con = (apuntes: LoQueHay['apuntes'], conLoApuntado = false) =>
+      cuidar(personas, registros, { enMarcha, hay: { apuntes, peticiones }, conLoApuntado });
+    const TODAS = [
+      ['Ana', 'pidioHablar'],
+      ['Luz', 'atencion'],
+      ['Pablo', 'objetivo'],
+      ['Teo', 'oracion'],
+    ];
+
+    it('sale por lo suyo, pida hablar o sea otra cosa', () => {
+      expect(con([])).toEqual(TODAS);
+      expect(con([cadaMiercoles('Grupo', DEL_GRUPO)])).toEqual(TODAS);
+      const escribir = cita('Escribir al grupo', DEL_GRUPO, { clase: 'tarea', fecha: null });
+      expect(con([escribir])).toEqual(TODAS);
+    });
+
+    it('en la lista no se dice que ya hay algo apuntado: se puede proponer una cita', () => {
+      expect(con([cadaMiercoles('Grupo', DEL_GRUPO)], true)).toEqual(TODAS);
+    });
+
+    it('si además se ven a solas, ya no se propone; en la lista se dice', () => {
+      const apuntes = [
+        cadaMiercoles('Grupo', DEL_GRUPO),
+        ...DEL_GRUPO.map((nombre) => cita(`Café ${nombre}`, [nombre], { fecha: '2027-01-08' })),
+      ];
+      expect(con(apuntes)).toEqual([]);
+      expect(con(apuntes, true)).toEqual([
+        ['Ana', 'pidioHablar', 'con algo'],
+        ['Luz', 'atencion', 'con algo'],
+      ]);
+    });
+  });
+
   it('un objetivo, solo si sigue en pie y es de estos días', () => {
     const luz = persona('Luz', { cadaCuanto: 'tresMeses' });
     const con = (mas: Parameters<typeof objetivoDe>[0]) =>
@@ -185,6 +223,136 @@ it('con algo ya apuntado no se propone otra vez', () => {
   expect(proponer([ana], { apuntes: [cita('Café', ['Ana'], { fecha: '2027-01-20' })] })).toEqual([
     ['Ana', 'toca', null],
   ]);
+});
+
+describe('a quien se quiere ver cada dos semanas y está en un grupo', () => {
+  const personas = DEL_GRUPO.map((nombre) => persona(nombre, { cadaCuanto: 'dosSemanas' }));
+  const tocan = (...nombres: string[]) => nombres.map((nombre) => [nombre, 'toca', null]);
+  const grupo = cadaMiercoles('Grupo', DEL_GRUPO);
+
+  it('se propone aunque el grupo se vea cada semana', () => {
+    expect(proponer(personas, { apuntes: [grupo] })).toEqual(tocan(...DEL_GRUPO));
+  });
+
+  it('haber estado en el grupo no es haberse visto: ni la cita, ni lo que se escribió de ella', () => {
+    const cena = cita('Cena del grupo', DEL_GRUPO, { fecha: '2027-01-02' });
+    const loHablado = charla('2026-12-30', DEL_GRUPO, { apunteId: grupo.id, notas: 'Romanos 8.' });
+    expect(proponer(personas, { apuntes: [cena] })).toEqual(tocan(...DEL_GRUPO));
+    expect(proponer(personas, { apuntes: [grupo], encuentros: [loHablado] })).toEqual(
+      tocan(...DEL_GRUPO),
+    );
+  });
+
+  it('se cuenta desde la última vez a solas, aunque el grupo se haya visto después', () => {
+    const apuntes = [
+      grupo,
+      cita('Cena del grupo', DEL_GRUPO, { fecha: '2027-01-02' }),
+      cita('Café con Ana', ['Ana'], { fecha: '2026-12-29' }),
+      cita('Café con Luz', ['Luz'], { fecha: '2026-12-20' }),
+    ];
+    const encuentros = [
+      charla('2026-12-30', DEL_GRUPO),
+      charla('2026-12-28', ['Pablo']),
+      charla('2026-12-21', ['Teo']),
+    ];
+    // A Ana y a Pablo se los vio hace poco. A Luz y a Teo ya les toca, y Luz va antes.
+    expect(proponer(personas, { apuntes, encuentros })).toEqual(tocan('Luz', 'Teo'));
+  });
+
+  it('una cita a solas o con su pareja, también la de cada semana, sí es tener algo ya', () => {
+    expect(proponer(personas, { apuntes: [grupo, cadaMiercoles('Café', ['Ana'])] })).toEqual(
+      tocan('Luz', 'Pablo', 'Teo'),
+    );
+    expect(proponer(personas, { apuntes: [grupo, cadaMiercoles('Cena', ['Ana', 'Luz'])] })).toEqual(
+      tocan('Pablo', 'Teo'),
+    );
+    // Con una más ya es una reunión.
+    expect(
+      proponer(personas, { apuntes: [grupo, cadaMiercoles('Cena', ['Ana', 'Luz', 'Teo'])] }),
+    ).toEqual(tocan(...DEL_GRUPO));
+  });
+
+  it('una llamada por hacer, a ella o a los dos, sigue callando la propuesta', () => {
+    const llamar = (con: string[]) =>
+      cita('Llamar', con, { id: con.join(), clase: 'tarea', fecha: null });
+    expect(proponer(personas, { apuntes: [grupo, llamar(['Teo'])] })).toEqual(
+      tocan('Ana', 'Luz', 'Pablo'),
+    );
+    expect(proponer(personas, { apuntes: [grupo, llamar(['Ana', 'Luz'])] })).toEqual(
+      tocan('Pablo', 'Teo'),
+    );
+  });
+
+  it.each([
+    ['sin día', { fecha: null }],
+    ['de cada semana', { fecha: '2026-10-07', repeticion: { ...CADA_SEMANA } }],
+    ['hecha anteayer', { completadaEn: '2027-01-02T12:00:00.000Z' }],
+  ])('escribir al grupo es cosa del grupo: una tarea %s no calla a nadie', (_cual, mas) => {
+    const escribir = cita('Escribir al grupo', DEL_GRUPO, { clase: 'tarea', ...mas });
+    expect(proponer(personas, { apuntes: [escribir] })).toEqual(tocan(...DEL_GRUPO));
+  });
+});
+
+describe('con quien se tiene algo a solas que se repite', () => {
+  type Repeticion = NonNullable<Apunte['repeticion']>;
+  const cada = (mas: Partial<Repeticion>): Repeticion => ({ ...CADA_SEMANA, ...mas });
+  const cafe = (repeticion: Repeticion, mas: Partial<Apunte> = {}) =>
+    cita('Café', ['Ana'], { fecha: '2026-10-07', hora: '10:00', repeticion, ...mas });
+  const seProponeEl = (hoy: string, cadaCuanto: Persona['cadaCuanto'], apunte: Apunte): boolean => {
+    const personas = [persona('Ana', { cadaCuanto })];
+    const reparto = repartir(personas, { ...NADA, apuntes: [apunte] });
+    return (
+      paraAcompanar(
+        personas,
+        { reparto, acompanamientos: NADIE_PARTICIPA },
+        { hoy, hora: '20:00' },
+        { hasta: moverDia(hoy, 6) },
+      ).length > 0
+    );
+  };
+  const UN_ANO = Array.from({ length: 365 }, (_, i) => moverDia('2027-01-01', i));
+
+  it.each([
+    ['semana', 'cada semana', cada({})],
+    ['dosSemanas', 'cada dos', cada({ intervalo: 2 })],
+    ['mes', 'cada cuatro', cada({ intervalo: 4 })],
+    ['mes', 'el 7 de cada mes', cada({ cada: 'mes' })],
+    ['mes', 'el primer miércoles', cada({ cada: 'mes', orden: 1 })],
+    ['tresMeses', 'el 7, cada tres meses', cada({ cada: 'mes', intervalo: 3 })],
+    ['tresMeses', 'un primer miércoles, cada tres', cada({ cada: 'mes', intervalo: 3, orden: 1 })],
+  ] as const)('a quien se quiere ver «%s» y se ve %s, no se propone nunca', (cuanto, _, regla) => {
+    expect(UN_ANO.filter((hoy) => seProponeEl(hoy, cuanto, cafe(regla)))).toEqual([]);
+  });
+
+  it('si se ven menos de lo que se quería, se propone entre una y otra', () => {
+    const mensual = cafe(cada({ cada: 'mes' }));
+    // El último, el 7 de enero, y el próximo, el 7 de febrero.
+    expect(seProponeEl('2027-01-14', 'dosSemanas', mensual)).toBe(false);
+    expect(seProponeEl('2027-01-15', 'dosSemanas', mensual)).toBe(true);
+    expect(seProponeEl('2027-02-01', 'dosSemanas', mensual)).toBe(false);
+  });
+
+  it('una vez que no hubo no cuenta, y la que se quitó tampoco llega a tiempo', () => {
+    const quincenal = cafe(cada({ intervalo: 2 }), { saltadas: ['2026-12-30'] });
+    expect(seProponeEl('2027-01-04', 'dosSemanas', quincenal)).toBe(true);
+    const mensual = cafe(cada({ cada: 'mes' }), { saltadas: ['2027-02-07'] });
+    expect(seProponeEl('2027-02-03', 'mes', mensual)).toBe(true);
+  });
+
+  it('una llamada que se repite calla mientras le quede alguna; después, cuenta la última', () => {
+    const llamar = (hasta: string | null, hechas: string[] = []) =>
+      cafe(cada({ hasta }), { clase: 'tarea', hechas });
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar(null))).toBe(false);
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2027-01-06'))).toBe(false);
+    // Ya no queda ninguna: no la iba a callar para siempre.
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2026-12-30'))).toBe(true);
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2026-12-30', ['2026-12-30']))).toBe(
+      false,
+    );
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2027-01-06', ['2027-01-06']))).toBe(
+      false,
+    );
+  });
 });
 
 it('primero lo que tiene día, luego lo que se pidió, luego por quien se ora y a quien se encargó', () => {

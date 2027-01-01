@@ -30,11 +30,19 @@ import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import { horaDe } from '@shared/i18n/horas';
 
-import { acabaEl, diasDeMas, estaHecha, seRepite, serieDe, type Apunte } from '../models/apunte';
+import {
+  acabaEl,
+  diasDeMas,
+  estaHecha,
+  proximaPorHacer,
+  seRepite,
+  serieDe,
+  type Apunte,
+} from '../models/apunte';
 import { claveDeFormulario } from '../models/clave';
 import type { Encuentro } from '../models/encuentro';
 import { claveDe, type Origen, type Renglon } from '../models/renglon';
-import { diasEnQueCae, diasEntre, proximaVez, serieDelCumple } from '../models/repeticion';
+import { diasEnQueCae, diasEntre, serieDelCumple } from '../models/repeticion';
 import { crearDondeEsta, enSuSitio, porTratarDeCadaVez } from './encuentros';
 import { crearLoQueEspera, type LoQueEspera } from './organizar/esperas';
 
@@ -178,8 +186,7 @@ export function reunirTareas(
       else hechas.push({ cuando: apunte.completadaEn, renglon });
       continue;
     }
-    const saltadas = [...apunte.saltadas, ...apunte.hechas];
-    const dia = proximaVez({ ...serieDe(apunte), saltadas }, hoy);
+    const dia = proximaPorHacer(apunte, hoy);
     if (dia !== null) porHacer.push(deApunte(apunte, dia, loQueEspera));
   }
   for (const accion of acciones) {

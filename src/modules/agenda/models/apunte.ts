@@ -19,7 +19,7 @@ import {
   LO_DE_ORGANIZAR,
 } from '@shared/services/contenido/agenda';
 
-import { diasEntre, type Serie } from './repeticion';
+import { diasEntre, proximaVez, type Serie } from './repeticion';
 
 export const CLASES = ['cita', 'tarea'] as const;
 export type Clase = (typeof CLASES)[number];
@@ -198,3 +198,10 @@ export const serieDe = ({
   repeticion,
   saltadas,
 });
+
+/** De una tarea que se repite, la próxima vez que queda por hacer, o `null` si no hay más. */
+export const proximaPorHacer = (
+  tarea: Parameters<typeof serieDe>[0] & Pick<Apunte, 'hechas'>,
+  hoy: string,
+): string | null =>
+  proximaVez({ ...serieDe(tarea), saltadas: [...tarea.saltadas, ...tarea.hechas] }, hoy);

@@ -5,6 +5,9 @@
 // mirar, una oración, algo que se le encargó. **Nunca dice cuánto hace.** Es una lista para
 // acordarse de gente a la que se quiere, no una cuenta de a quién se ha dejado de lado
 // (invariante 12). Quien no ha pedido nada de esto solo ve cumpleaños y oraciones.
+//
+// **Lo de un grupo es del grupo.** Coincidir en una reunión no es haberse visto con ella, ni tener
+// ya algo con ella: si lo fuera, de quien está en un grupo semanal nadie volvería a acordarse.
 import type { Acompanamiento } from '@modules/acompanamiento/models/hojas';
 import {
   pideHablar,
@@ -16,13 +19,15 @@ import {
   type LoDeUnaPersona,
   type LosAcompanamientos,
 } from '@modules/acompanamiento/use-cases/reunir';
+import { proximaPorHacer, seRepite, type Apunte } from '@modules/agenda/models/apunte';
 import { proximaVez, serieDelCumple } from '@modules/agenda/models/repeticion';
 import { moverDia } from '@shared/i18n/calendario';
 import { diaDe } from '@shared/i18n/fechas';
 import type { CadaCuanto } from '@shared/services/contenido/lider';
 
 import type { Persona } from '../models/persona';
-import { charlasDe, citasDe, type Citas, type Momento } from './loQueViene';
+import { soloConElla } from './compromisosCon';
+import { charlasDe, citasDe, suUltima, type Citas, type Momento } from './loQueViene';
 import type { LoSuyo, Reparto } from './repartir';
 
 /** Por qué se propone a alguien, por orden: quien lo pide, lo que tiene día y lo demás. */
@@ -42,7 +47,7 @@ export interface PorAcompanar {
   readonly porque: Porque;
   /** De un cumpleaños, su día. */
   readonly dia: string | null;
-  /** Ya hay algo apuntado con ella: no hace falta proponer nada más. */
+  /** Ya hay algo apuntado con ella, y no con su grupo: no hace falta proponer nada más. */
   readonly conAlgo: boolean;
 }
 
@@ -67,46 +72,54 @@ interface EnTurno extends PorAcompanar {
 /** Más no se acompañan en una semana, y una lista larga pesa. */
 const COMO_MUCHO = 8;
 
-/** En semanas: quien ve a alguien los martes, al mes también lo ve un martes. */
-const DIAS_ENTRE: Readonly<Record<CadaCuanto, number>> = {
-  semana: 7,
-  dosSemanas: 14,
-  mes: 28,
-  tresMeses: 84,
+/**
+ * Cuántos días van de una vez a otra, como poco y como mucho. En semanas: quien ve a alguien los
+ * martes, al mes también lo ve un martes. Y del primer martes de un mes al del otro van a veces
+ * cinco.
+ */
+const DIAS_ENTRE: Readonly<Record<CadaCuanto, readonly [poco: number, mucho: number]>> = {
+  semana: [7, 7],
+  dosSemanas: [14, 14],
+  mes: [28, 35],
+  tresMeses: [84, 98],
 };
 
 /** El último día en que se tuvo algo con ella: una cita, una charla o una tarea que la nombra. */
-function ultimoDia(suyo: LoSuyo, { pasadas }: Citas, momento: Momento): string | null {
+function ultimoDia(suyo: LoSuyo, { proximas, pasadas }: Citas, momento: Momento): string | null {
   const dias = [
     charlasDe(suyo, momento.hoy)[0]?.dia,
     pasadas[0]?.dia,
-    ...suyo.tareas.map(({ completadaEn }) =>
-      completadaEn === null ? undefined : diaDe(completadaEn),
+    // La que se repite tiene próxima vez, y también una última.
+    ...proximas.map(({ apunte }) => suUltima(apunte, momento)),
+    ...suyo.tareas.flatMap(({ completadaEn, hechas }) =>
+      completadaEn === null ? hechas : [diaDe(completadaEn)],
     ),
-  ].filter((dia) => dia !== undefined);
+  ].filter((dia) => dia !== undefined && dia !== null);
   return dias.sort().at(-1) ?? null;
 }
 
+/** De la que se repite, mientras le quede alguna vez. */
+const quedaPorHacer = (tarea: Apunte, hoy: string): boolean =>
+  seRepite(tarea) ? proximaPorHacer(tarea, hoy) !== null : tarea.completadaEn === null;
+
 /** ¿Hay ya algo apuntado con ella hasta ese día? */
-const yaTiene = (suyo: LoSuyo, { proximas }: Citas, hasta: string): boolean =>
+const yaTiene = (suyo: LoSuyo, { proximas }: Citas, { hoy }: Momento, hasta: string): boolean =>
   proximas.some(({ dia }) => dia <= hasta) ||
-  suyo.tareas.some(({ completadaEn }) => completadaEn === null);
+  suyo.tareas.some((tarea) => quedaPorHacer(tarea, hoy));
 
 /**
  * Desde qué día se le quiere volver a ver, o `null` si no se ha dicho cada cuánto. De quien
  * todavía no hay nada, desde que se apuntó.
  */
-export function tocaVerla(
-  persona: Persona,
-  suyo: LoSuyo,
-  momento: Momento,
-  citas: Citas = citasDe(suyo, momento),
-): string | null {
+function tocaVerla(persona: Persona, suyo: LoSuyo, momento: Momento, citas: Citas): string | null {
   if (persona.cadaCuanto === null) return null;
   const ultimo = ultimoDia(suyo, citas, momento);
-  return ultimo === null
-    ? diaDe(persona.creadoEn)
-    : moverDia(ultimo, DIAS_ENTRE[persona.cadaCuanto]);
+  if (ultimo === null) return diaDe(persona.creadoEn);
+  const [poco, mucho] = DIAS_ENTRE[persona.cadaCuanto];
+  const toca = moverDia(ultimo, poco);
+  // Quien ya se ve cada mes tiene la de este puesta: le toca ese día, y no la semana de antes.
+  const laSuya = citas.proximas.find(({ apunte }) => seRepite(apunte))?.dia;
+  return laSuya !== undefined && laSuya > toca && laSuya <= moverDia(ultimo, mucho) ? laSuya : toca;
 }
 
 /** Lo que está por encima de lo demás, y se dice aunque ya haya algo apuntado con ella. */
@@ -140,7 +153,7 @@ export function paraAcompanar(
   },
 ): readonly PorAcompanar[] {
   const todas = personas.flatMap((persona): readonly EnTurno[] => {
-    const suyo = reparto.de(persona.id);
+    const suyo = soloConElla(reparto.de(persona.id));
     const suAcompanamiento = acompanamientos.de(persona.id);
     const primero = loPrimero(
       suAcompanamiento,
@@ -148,7 +161,7 @@ export function paraAcompanar(
       momento.hoy,
     );
     if (primero !== null) {
-      const conAlgo = yaTiene(suyo, citasDe(suyo, momento), hasta);
+      const conAlgo = yaTiene(suyo, citasDe(suyo, momento), momento, hasta);
       return conAlgo && !conLoApuntado ? [] : [{ persona, dia: null, conAlgo, ...primero }];
     }
     const cumple =
@@ -163,7 +176,7 @@ export function paraAcompanar(
     if (persona.cadaCuanto === null && mirar === null && !seOra && !conEncargo) return [];
     const citas = citasDe(suyo, momento);
     // Con algo ya apuntado, ya se ha acordado de ella.
-    if (yaTiene(suyo, citas, hasta)) return [];
+    if (yaTiene(suyo, citas, momento, hasta)) return [];
     const nada = { persona, dia: null, conAlgo: false };
     const toca = tocaVerla(persona, suyo, momento, citas);
     if (toca !== null && toca <= hasta) return [{ ...nada, porque: 'toca', turno: toca }];

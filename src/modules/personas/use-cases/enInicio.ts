@@ -8,7 +8,7 @@ import { moverDia } from '@shared/i18n/calendario';
 
 import type { Persona } from '../models/persona';
 import type { PorAcompanar } from './acompanar';
-import { fueConElla } from './compromisosCon';
+import { soloConElla } from './compromisosCon';
 import type { EnLaLista } from './loQueViene';
 import type { Reparto } from './repartir';
 
@@ -31,10 +31,7 @@ const COMO_MUCHO = 3;
  */
 export const sinLasDeGrupo = (reparto: Reparto): Reparto => ({
   ...reparto,
-  de: (id) => {
-    const suyo = reparto.de(id);
-    return { ...suyo, citas: suyo.citas.filter(fueConElla) };
-  },
+  de: (id) => soloConElla(reparto.de(id)),
 });
 
 /**

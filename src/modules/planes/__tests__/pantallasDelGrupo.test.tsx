@@ -7,6 +7,7 @@ import { Dimensions } from 'react-native';
 
 import { Insignia } from '@shared/components/Insignia';
 import es from '@shared/i18n/locales/es.json';
+import { fingirHoy } from '@shared/testing/fingirHoy';
 import { renderizar, usarIdioma } from '@shared/testing/renderizar';
 
 import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
@@ -502,6 +503,10 @@ it('el nombre no se queda vacío', async () => {
 });
 
 describe('preparar la reunión', () => {
+  // El calendario mira el reloj del teléfono: pasado ese jueves ya no dejaría elegirlo.
+  beforeEach(() => fingirHoy(`${HOY}T12:00:00.000Z`));
+  afterEach(() => jest.useRealTimers());
+
   const montar = (alApuntar = jest.fn(async () => undefined)) => {
     const alAbrirEnLaAgenda = jest.fn();
     renderizar(

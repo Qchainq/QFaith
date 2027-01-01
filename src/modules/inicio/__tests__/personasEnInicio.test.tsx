@@ -3,6 +3,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { mioDe, objetivoDe, procesoDe } from '@modules/acompanamiento/__tests__/registrosDeEjemplo';
+import { CADA_SEMANA } from '@modules/agenda/__tests__/enMemoria';
 import {
   boton,
   cabecera,
@@ -171,6 +172,31 @@ describe('de quien se lleva algo delicado', () => {
     await abrirInicio();
     expect(loQueDice('Marta')).toBe(personas.escribirle);
     expect(loQueSeLee()).not.toMatch(NADA_DE_ESTO);
+  });
+
+  it('quien ha pedido hablar sale aunque se la vea hoy en el grupo; a solas, ya no hace falta', async () => {
+    const id = await todo.ponerPersona('Marta');
+    await todo.participa(id, { hablar: { id: 'h', dia: HOY } });
+    await todo.ponerPersona('Luz', { cumple: '12-30' });
+    await todo.ponerPersona('Teo');
+    // Ocupa el camino: así de las demás se habla en el día.
+    await todo.ponerApunte({ titulo: 'Café', personas: ['Teo'], fecha: HOY, hora: '22:00' });
+    await todo.ponerApunte({
+      titulo: 'Grupo',
+      personas: ['Marta', 'Teo', 'Luis', 'Ana'],
+      fecha: '2026-11-03',
+      hora: '23:00',
+      repeticion: { ...CADA_SEMANA },
+    });
+    const primera = await abrirInicio();
+    expect(loQueDice('Marta')).toBe(personas.escribirle);
+    expect(loQueSeLee()).not.toMatch(NADA_DE_ESTO);
+    primera.unmount();
+
+    await todo.ponerApunte({ titulo: 'Paseo', personas: ['Marta'], fecha: '2027-01-02' });
+    await abrirInicio();
+    expect(loQueDice('Luz')).toBe(personas.cumple.manana);
+    expect(loQueDice('Marta')).toBeUndefined();
   });
 });
 
