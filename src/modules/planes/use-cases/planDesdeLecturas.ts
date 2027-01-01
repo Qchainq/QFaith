@@ -23,6 +23,9 @@ export interface PlanConDias {
  */
 const PREGUNTAS = ['dios', 'ti', 'recordar'] as const;
 
+export const preguntasDeSiempre = (t: TFunction): readonly string[] =>
+  PREGUNTAS.map((cual) => t(`planes.preguntasDeSiempre.${cual}`));
+
 /**
  * `null` si no es a medida, o si aquí no se puede abrir. Uno de la casa que esta versión todavía
  * no conozca se enseña así: con lo que se lee cada día.
@@ -33,7 +36,7 @@ export function planDesdeLecturas(
   { planId, propio }: Pick<Inscripcion, 'planId' | 'propio'>,
 ): PlanConDias | null {
   if (propio === null) return null;
-  const preguntas = PREGUNTAS.map((cual) => t(`planes.preguntasDeSiempre.${cual}`));
+  const preguntas = preguntasDeSiempre(t);
   return {
     plan: {
       id: planId,

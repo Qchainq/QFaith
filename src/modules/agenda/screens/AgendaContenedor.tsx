@@ -109,6 +109,8 @@ type Abierto =
       readonly con?: string | undefined;
       /** Lo que trae puesto de otra pantalla: un hueco que se ha elegido, para qué es. */
       readonly yaSabido?: Partial<DatosDeApunte>;
+      /** La acción de un día de un plan que es esta tarea (`PorSeguir.accionDe`). */
+      readonly accionDe?: string | undefined;
       /** Lo que se estaba viendo, para volver a ello. */
       readonly desde?: CualApunte;
     } & Encima)
@@ -264,7 +266,7 @@ export function AgendaContenedor({
 
   const loPedido = (
     clave: string,
-    { dia: delAviso, escribir, con, tarea, regresar }: PorSeguir,
+    { dia: delAviso, escribir, con, tarea, notas, accionDe, regresar }: PorSeguir,
   ): Abierto => {
     if (clave === VER_LAS_TAREAS) return NADA;
     const deEncuentro = leerClaveDeEncuentro(clave);
@@ -281,7 +283,8 @@ export function AgendaContenedor({
         nombre: 'formulario',
         clave,
         partida: { clase: 'tarea', fecha: hoy },
-        yaSabido: { titulo: tarea },
+        yaSabido: { titulo: tarea, ...(notas === undefined ? {} : { notas }) },
+        accionDe,
       };
     }
     if (clave === CLAVE_NUEVO) return abrirNuevo(regresar === true, con);
@@ -357,7 +360,7 @@ export function AgendaContenedor({
               registro === undefined
                 ? yaSabido === undefined
                   ? formularioNuevo(partida, abierto.con)
-                  : formularioConEsto(partida, yaSabido, cuando)
+                  : formularioConEsto(partida, yaSabido, cuando, abierto.accionDe)
                 : formularioDe(
                     registro,
                     seRepite(registro) ? partida.fecha : (registro.fecha ?? ''),

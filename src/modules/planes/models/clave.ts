@@ -18,7 +18,7 @@ const DE_LA_CASA = 'casa:';
 /** La ficha de un plan de la casa, en el idioma que tenga la aplicación. */
 export const claveDeLaFicha = (numero: number): string => DE_LA_CASA + String(numero);
 
-/** Sin nada, la puerta de «Leer en grupo». */
+/** Sin nada, la puerta de «Leer juntos». */
 export const claveDelGrupo = (destino = ''): string => DEL_GRUPO + destino;
 
 /** La del formulario de ajustar un plan, y de qué inscripción es. */

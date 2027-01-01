@@ -17,14 +17,14 @@ describe('el identificador', () => {
     // El que ya está escrito en los teléfonos de quien empezó «ansiedad» cuando lo daba la base.
     expect(idDePlanDeLaCasa(1, 'es')).toBe('91a00000-0000-4000-8000-000000011000');
     expect(idDePlanDeLaCasa(1, 'en')).toBe('91a00000-0000-4000-8000-000000012000');
-    expect(numeroDePlan(idDePlanDeLaCasa(42, 'en-US'))).toBe(42);
+    expect(numeroDePlan(idDePlanDeLaCasa(55, 'en-US'))).toBe(55);
   });
 
   it('el de otro sitio, o el de un plan que esta versión no conoce, no tiene número', () => {
     expect(numeroDePlan('plan-1')).toBeNull();
     expect(numeroDePlan('5b0c3a52-7d0e-4a3c-9a55-000000011000')).toBeNull();
     expect(numeroDePlan('91a00000-0000-4000-8000-000099991000')).toBeNull();
-    expect([esDeLaCasa(42), esDeLaCasa(4_200), esDeLaCasa(null)]).toEqual([true, false, false]);
+    expect([esDeLaCasa(55), esDeLaCasa(5_500), esDeLaCasa(null)]).toEqual([true, false, false]);
   });
 
   it('una inscripción es de la casa por lo que guarda, o por el plan que seguía antes', () => {
@@ -38,7 +38,7 @@ describe('el identificador', () => {
 describe('lo que trae', () => {
   it('las fichas están en los dos idiomas, y en otro cualquiera, en español', () => {
     const [es, en, pt] = ['es-MX', 'en-GB', 'pt'].map(planesDeLaCasa);
-    expect(es).toHaveLength(42);
+    expect(es).toHaveLength(55);
     expect(en?.map(({ guia }) => guia.numero)).toEqual(es?.map(({ guia }) => guia.numero));
     expect(en?.[0]?.titulo).not.toBe(es?.[0]?.titulo);
     expect(pt).toBe(es);

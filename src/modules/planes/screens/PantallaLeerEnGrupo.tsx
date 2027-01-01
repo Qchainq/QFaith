@@ -1,4 +1,4 @@
-// «Leer en grupo»: en cuáles se está, a cuáles se puede unir y cómo empezar otra. Pantalla
+// «Leer juntos»: en cuáles se está, a cuáles se puede unir y cómo empezar otra. Pantalla
 // pura.
 import { useTranslation } from 'react-i18next';
 
@@ -95,6 +95,23 @@ export function PantallaLeerEnGrupo({
   const porUnirse = lo.lecturas.filter(({ participo }) => !participo);
   const terminadas = lo.lecturas.filter(({ participo, cerrada }) => participo && cerrada);
   const vacia = lo.lecturas.length === 0;
+  // Se puede leer sin estar en ninguna, y con ella hay más: que se sepa, sin ponerlo delante.
+  const conMiIglesia =
+    alIrALaIglesia === undefined || lo.sitios.some(({ id }) => id !== null) ? null : (
+      <GrupoFilas>
+        <Fila
+          icono="iglesia"
+          tinte="arcilla"
+          titulo={t('planes.grupo.conMiIglesia.titulo')}
+          detalle={
+            lo.esperando === null
+              ? t('planes.grupo.conMiIglesia.detalle')
+              : t('planes.grupo.conMiIglesia.esperando', { iglesia: lo.esperando })
+          }
+          alPulsar={alIrALaIglesia}
+        />
+      </GrupoFilas>
+    );
   const aviso = (
     <>
       {hecho === null ? null : <Aviso clase="hecho" texto={hecho} />}
@@ -129,6 +146,7 @@ export function PantallaLeerEnGrupo({
               onPress={alEscribirCodigo}
             />
           </EstadoVacio>
+          {conMiIglesia}
         </Desplazable>
       </PantallaBase>
     );
@@ -171,6 +189,7 @@ export function PantallaLeerEnGrupo({
             />
           </GrupoFilas>
         </Seccion>
+        {conMiIglesia}
         {terminadas.length === 0 ? null : (
           <Seccion titulo={t('planes.grupo.terminadas')}>
             <GrupoFilas>

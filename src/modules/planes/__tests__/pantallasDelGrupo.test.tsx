@@ -76,7 +76,7 @@ describe('la puerta', () => {
 
   it('a quien espera que le acepten le dice en cuál, y no que se una', () => {
     renderizar(<LaPuerta lo={{ sitios: [], esperando: 'El Olivo' }} />);
-    expect(screen.getByText(/Has pedido entrar en El Olivo/)).toBeTruthy();
+    expect(screen.getByText(/Pediste entrar en El Olivo/)).toBeTruthy();
     expect(screen.queryByText(grupo.sinIglesia.mensaje)).toBeNull();
   });
 
@@ -135,6 +135,8 @@ describe('la ficha, antes de unirse', () => {
         trabajando={false}
         fallo={null}
         menu={[]}
+        miNombre="Luis"
+        alNombrarme={nada}
         alUnirse={alUnirse}
         alVolver={nada}
         {...extra}
@@ -183,7 +185,7 @@ describe('la ficha, antes de unirse', () => {
 describe('la lectura, por dentro', () => {
   it('nombra a quien la ha leído y su ánimo, y no a quien no', () => {
     renderizar(<LaLectura />);
-    expect(screen.getByRole('button', { name: /Hoy el grupo lee: Rut 3/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Hoy leen juntos: Rut 3/ })).toBeTruthy();
     expect(screen.getByText('Luis y 1 persona más ya leyeron la de hoy')).toBeTruthy();
     expect(screen.getAllByText('Amén')).toBeTruthy();
   });
@@ -271,8 +273,8 @@ describe('la lectura, por dentro', () => {
         lectura={lecturaDePrueba({ descansos: [{ desde: '2026-12-29', hasta: '2027-01-02' }] })}
       />,
     );
-    expect(screen.getByText('El grupo descansa hasta el sábado.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /El domingo el grupo lee: Rut 2/ })).toBeTruthy();
+    expect(screen.getByText('Descansan hasta el sábado.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /El domingo leen juntos: Rut 2/ })).toBeTruthy();
   });
 
   it('antes de empezar no hay nada que contarse todavía', () => {
@@ -284,7 +286,7 @@ describe('la lectura, por dentro', () => {
 
   it('el día que se acaba un libro, se celebra', () => {
     renderizar(<LaLectura lectura={lecturaDePrueba({ empieza: '2026-12-27' })} />);
-    expect(screen.getByText('Hoy el grupo termina Rut')).toBeTruthy();
+    expect(screen.getByText('Hoy terminan Rut')).toBeTruthy();
     expect(screen.getByText(grupo.libros.nota)).toBeTruthy();
   });
 
@@ -467,7 +469,7 @@ describe('las semanas de descanso', () => {
     const { alPoner } = montar();
     expect(
       screen.getByText(
-        'El grupo terminaría hacia el 11 de enero de 2027. Ahora termina hacia el 4 de enero de 2027.',
+        'Terminarían hacia el 11 de enero de 2027. Ahora terminan hacia el 4 de enero de 2027.',
       ),
     ).toBeTruthy();
     await tocar(grupo.descansos.poner);
@@ -488,7 +490,7 @@ describe('las semanas de descanso', () => {
 
 it('el nombre no se queda vacío', async () => {
   const alGuardar = jest.fn(async () => undefined);
-  renderizar(<PantallaNombreDelGrupo titulo="Rut" alGuardar={alGuardar} alVolver={nada} />);
+  renderizar(<PantallaNombreDelGrupo nombre="Rut" alGuardar={alGuardar} alVolver={nada} />);
   const campo = screen.getByLabelText(grupo.renombrar.campo);
   await act(async () => void fireEvent.changeText(campo, '   '));
   const guardar = screen.getByRole('button', { name: es.comun.guardar });

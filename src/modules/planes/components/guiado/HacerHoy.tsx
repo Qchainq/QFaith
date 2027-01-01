@@ -1,5 +1,5 @@
-// La acción de un día: qué se propone hacer, y decir si se hace. Va dentro de una tarjeta. Nada de ello es obligatorio, y de
-// no haberla hecho no se dice nada (invariante 12).
+// La acción de un día: qué se propone hacer, y decir si se hace. Va dentro de una tarjeta. Nada de
+// ello es obligatorio, y de no haberla hecho no se dice nada (invariante 12).
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -16,7 +16,7 @@ export interface PropsHacerHoy {
   /** Con `null` se vuelve a dejar sin decir. Sin ello, solo se lee: es de una vuelta anterior. */
   readonly alPoner?: ((practica: Practica | null) => void) | undefined;
   /** La lleva a la agenda, como una tarea. */
-  readonly alApuntar?: ((accion: string) => void) | undefined;
+  readonly alApuntar?: (() => void) | undefined;
   readonly alAbrirSitio?: ((sitio: SitioDeLaAccion) => void) | undefined;
 }
 
@@ -69,7 +69,11 @@ export function HacerHoy({
               accion
               icono="calendario"
               etiqueta={t('planes.guiado.practica.agenda')}
-              alPulsar={() => alApuntar(accion)}
+              alPulsar={() => {
+                // Ponerlo en la agenda ya es proponérselo.
+                if (practica !== 'propuesta') alPoner?.('propuesta');
+                alApuntar();
+              }}
             />
           )}
           {!conSitio ? null : (

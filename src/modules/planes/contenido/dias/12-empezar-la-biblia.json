@@ -8,7 +8,7 @@
       "titulo": "La primera página",
       "texto": "La Biblia es una colección de libros, y el primero se llama Génesis, que significa origen. Empieza con un relato que tiene ritmo de poema: siete días y frases que vuelven una y otra vez. Hoy basta con leerlo despacio y fijarse en lo que se repite.",
       "preguntas": [
-        "¿Qué frases se repiten y qué efecto te hacen?",
+        "¿Cuál de las frases que se repiten te llama más la atención?",
         "¿Qué parte del mundo creado te asombra a ti?"
       ],
       "oracion": "Dios, abro este libro por la primera página y casi todo me queda grande. Gracias por la luz, por el agua y por tanto animal que ni conozco. Enséñame a leer despacio y a fijarme en lo que tengo delante. Amén.",
@@ -18,7 +18,7 @@
       "titulo": "The first page",
       "texto": "The Bible is a collection of books, and the first is called Genesis, which means origin. It opens with a story that has the rhythm of a poem: seven days, and phrases that keep coming back. Today it’s enough to read it slowly and notice what repeats.",
       "preguntas": [
-        "Which phrases come back, and what effect do they have on you?",
+        "Which of the phrases that keep coming back stands out to you most?",
         "What part of the created world amazes you?"
       ],
       "oracion": "God, I’m opening this book at page one, and most of it feels bigger than me. Thank you for light, for water and for so many animals I’ve never even heard of. Teach me to read slowly and to notice what’s in front of me. Amen.",
@@ -33,7 +33,7 @@
       "titulo": "Contar las estrellas",
       "texto": "Después de los orígenes, el Génesis sigue a una familia, la de Abram. Él ya es mayor, no tiene hijos y se lo dice a Dios con franqueza. La respuesta llega fuera de la tienda, de noche, mirando al cielo. De esta familia trata buena parte de lo que viene después.",
       "preguntas": [
-        "¿Qué le reprocha o le pregunta Abram a Dios?",
+        "¿Qué te sorprende de la franqueza con que Abram le habla a Dios?",
         "¿Qué promesa te sigue importando aunque tarde?"
       ],
       "oracion": "Dios de Abram, yo también tengo preguntas que llevan años conmigo. Gracias porque él te las dijo sin adornos y tú le contestaste. Aquí va la mía. Y mientras espero, sácame a mirar el cielo. Amén.",
@@ -43,7 +43,7 @@
       "titulo": "Counting the stars",
       "texto": "After the beginnings, Genesis follows one family, Abram’s. He’s old, he has no children, and he tells God so plainly. The answer comes outside the tent, at night, looking up at the sky. A good part of what comes next is about this family.",
       "preguntas": [
-        "What does Abram complain about or ask God?",
+        "What surprises you about how frankly Abram talks to God?",
         "What promise still matters to you, even if it’s taking a while?"
       ],
       "oracion": "God of Abram, I have questions that have been with me for years too. Thank you that he put his to you plainly, and that you answered. Here is mine. And while I wait, take me outside to look at the sky. Amen.",
@@ -58,21 +58,21 @@
       "titulo": "Entre el mar y el ejército",
       "texto": "El Éxodo cuenta cómo un pueblo de esclavos sale de Egipto. Aquí están atrapados: el mar delante y los carros del faraón detrás. Tienen tanto miedo que preferirían volver. Muchos libros de la Biblia recordarán después esta noche.",
       "preguntas": [
-        "¿Qué le dicen a Moisés cuando ven venir al ejército?",
+        "¿Qué parte del miedo de esta gente te resulta conocida?",
         "¿Qué te ayuda a seguir cuando te gustaría volver atrás?"
       ],
-      "oracion": "Señor, conozco ese lugar: algo me persigue por detrás y por delante no veo camino. Con miedo, hasta lo que me hacía daño parece mejor. Enséñame cuándo esperar y cuándo echar a andar. Amén.",
-      "accion": "La primera vez que hoy notes miedo o prisa, quédate medio minuto sin moverte ni contestar. Después da un solo paso."
+      "oracion": "Señor, conozco ese lugar: algo me persigue por detrás y por delante no veo camino. Con miedo, hasta lo que me hacía daño parece mejor. Enséñame cuándo esperar y cuándo empezar a caminar. Amén.",
+      "accion": "La primera vez que hoy notes miedo o prisa, quédate medio minuto sin moverte ni contestar, y da un solo paso. Si no ocurre, haz esa pausa antes de cenar."
     },
     "en": {
       "titulo": "Between the sea and the army",
       "texto": "Exodus tells how a people who had been slaves leave Egypt. Here they’re trapped: the sea in front and Pharaoh’s chariots behind. They’re so frightened that they’d rather go back. Many books of the Bible will look back on this night.",
       "preguntas": [
-        "What do they say to Moses when they see the army coming?",
+        "What part of these people’s fear feels familiar to you?",
         "What helps you keep going when you’d like to turn back?"
       ],
       "oracion": "Lord, I know that place: something is chasing me from behind, and I can’t see a way ahead. When I’m afraid, even what used to hurt me looks better. Teach me when to wait and when to start walking. Amen.",
-      "accion": "The first time you notice fear or hurry today, stay still for half a minute without answering. Then take just one step."
+      "accion": "The first time you notice fear or hurry today, stay still for half a minute, then take just one step. If it doesn’t happen, take that pause before dinner."
     }
   },
   {
@@ -86,7 +86,7 @@
         "¿Qué detalles de amabilidad encuentras en este capítulo?",
         "¿Quién te trató bien cuando eras la persona recién llegada?"
       ],
-      "oracion": "Señor, gracias por la gente que me hizo sitio cuando yo no conocía a nadie. Abre mis ojos para quien recoge lo que otros dejan. Que mi amabilidad nunca avergüence a quien la recibe. Amén.",
+      "oracion": "Señor, gracias por la gente que me hizo un lugar cuando yo no conocía a nadie. Abre mis ojos para quien recoge lo que otros dejan. Que mi amabilidad nunca avergüence a quien la recibe. Amén.",
       "accion": "Booz mandó dejar espigas caídas a propósito. Deja hoy algo para quien venga detrás, sin decirlo: un café pagado, el mejor asiento, la última porción."
     },
     "en": {
@@ -108,7 +108,7 @@
       "titulo": "Un poema muy conocido",
       "texto": "Los Salmos son ciento cincuenta canciones y oraciones: hay alegría, enojo, miedo y gratitud. Este habla de Dios como de un pastor con su oveja. A mitad de camino cambia algo: primero habla de él y luego le habla a él.",
       "preguntas": [
-        "¿En qué momento empieza el salmo a hablarle a Dios de tú?",
+        "¿Qué imagen de este salmo te acompaña mejor hoy?",
         "¿Con qué imagen explicarías tú que alguien te cuida?"
       ],
       "oracion": "Señor, hoy no traigo mucho que decir. Camina conmigo por lo verde y por lo oscuro, y que haya un plato para mí en tu mesa. Cuando hable mucho de ti, recuérdame que también puedo hablar contigo. Amén.",
@@ -118,7 +118,7 @@
       "titulo": "A poem many people know",
       "texto": "The Psalms are a hundred and fifty songs and prayers: there is joy, anger, fear and gratitude. This one speaks of God as a shepherd with his sheep. Halfway through something changes: first it talks about him, and then it talks to him.",
       "preguntas": [
-        "At what point does the psalm begin to speak directly to God?",
+        "Which picture in this psalm keeps you best company today?",
         "What picture would you use to explain that someone looks after you?"
       ],
       "oracion": "Lord, I don’t have much to say today. Walk with me where it’s green and where it’s dark, and let there be a plate for me at your table. When I talk a lot about you, remind me I can talk to you too. Amen.",
@@ -134,21 +134,21 @@
       "titulo": "El profeta que huyó",
       "texto": "Los profetas hablaban de parte de Dios a su gente, y casi siempre en momentos difíciles. A Jonás lo mandan a Nínive y él toma un barco en la dirección contraria. En plena tormenta, los marineros, que son extranjeros, hacen todo lo que pueden por salvarlo.",
       "preguntas": [
-        "¿Cómo se portan los marineros con Jonás?",
+        "¿Qué te llama la atención de cómo se portan los marineros con Jonás?",
         "¿De qué conversación o tarea te gustaría escaparte a ti?"
       ],
       "oracion": "Dios, yo también saco pasaje para el lado contrario. Hay algo que me toca hacer y doy rodeos para no verlo. Gracias por quien rema a mi lado aunque la tormenta sea cosa mía. Ayúdame a dar la vuelta. Amén.",
-      "accion": "Piensa en una tarea o una conversación pequeña que vengas esquivando y ponle día y hora en tu agenda. Por hoy, con eso basta."
+      "accion": "Elige una tarea o una conversación pequeña que vienes esquivando y ponle día y hora en tu agenda. Por hoy, con eso basta."
     },
     "en": {
       "titulo": "The prophet who ran away",
       "texto": "The prophets spoke to their people on God’s behalf, nearly always in hard times. Jonah is sent to Nineveh, and he takes a ship in the opposite direction. In the middle of the storm the sailors, who are foreigners, do everything they can to save him.",
       "preguntas": [
-        "How do the sailors treat Jonah?",
+        "What stands out to you about the way the sailors treat Jonah?",
         "What conversation or task would you like to run away from?"
       ],
       "oracion": "God, I buy tickets in the opposite direction too. There’s something that is mine to do, and I keep taking the long way around it. Thank you for the people who row beside me even when the storm is my doing. Help me turn around. Amen.",
-      "accion": "Think of one small task or conversation you’ve been dodging and give it a day and a time in your calendar. That’s enough for today."
+      "accion": "Choose one small task or conversation you’ve been dodging and give it a day and a time in your calendar. That’s enough for today."
     }
   },
   {
@@ -157,9 +157,9 @@
     "hondo": ["ISA 61:1-4"],
     "es": {
       "titulo": "Qué es un evangelio",
-      "texto": "Hay cuatro evangelios, y los cuatro cuentan la vida de Jesús. Lucas empieza explicando cómo ha trabajado: ha preguntado a testigos y lo ha puesto en orden. En la segunda lectura, Jesús vuelve al pueblo donde se crio y elige qué página leer en voz alta.",
+      "texto": "Hay cuatro evangelios, y los cuatro cuentan la vida de Jesús. Lucas empieza explicando cómo trabajó: preguntó a testigos y lo puso todo en orden. En la segunda lectura, Jesús vuelve al pueblo donde se crio y elige qué página leer en voz alta.",
       "preguntas": [
-        "¿De qué personas habla el texto que Jesús lee en Nazaret?",
+        "¿Cuál de las personas que nombra ese texto sientes más cerca, y por qué?",
         "¿Qué te gustaría preguntarle a alguien que lo hubiera visto?"
       ],
       "oracion": "Jesús, de todas las páginas elegiste una llena de gente herida. Si alguna de esas palabras es para mí, que no me la salte. Gracias por quienes preguntaron, escucharon y lo dejaron escrito. Amén.",
@@ -169,7 +169,7 @@
       "titulo": "What a gospel is",
       "texto": "There are four gospels, and all four tell the life of Jesus. Luke begins by explaining how he worked: he went to eyewitnesses and set it all down in order. In the second reading, Jesus goes back to the town where he grew up and chooses which page to read aloud.",
       "preguntas": [
-        "What people are named in the text Jesus reads in Nazareth?",
+        "Which of the people named in that text feels closest to you, and why?",
         "What would you like to ask someone who had been there?"
       ],
       "oracion": "Jesus, out of all the pages, you chose one full of wounded people. If one of those words is for me, don’t let me skip over it. Thank you for those who asked, listened and wrote it down. Amen.",
@@ -210,7 +210,7 @@
       "titulo": "Uno que ahora ve",
       "texto": "Juan elige pocos episodios y los cuenta con calma, casi como escenas de teatro. Un hombre que nació ciego empieza a ver, y todos opinan: los vecinos, los maestros y hasta sus padres, que tienen miedo de hablar. Él no sabe explicarlo todo y repite lo que sí sabe.",
       "preguntas": [
-        "¿Cómo responde el hombre a cada grupo que lo interroga?",
+        "¿Qué te gusta de cómo responde el hombre a quienes lo interrogan?",
         "¿Qué sabes tú por experiencia, aunque no sepas explicarlo?"
       ],
       "oracion": "Señor, no tengo respuesta para todo lo que me preguntan, ni para todo lo que me pregunto. Te doy las gracias por lo poco que sí sé. Que no me dé vergüenza contarlo así, corto y sin adornos. Amén.",
@@ -220,7 +220,7 @@
       "titulo": "A man who can see now",
       "texto": "John chooses few episodes and tells them slowly, almost like scenes in a play. A man born blind begins to see, and everyone has an opinion: the neighbors, the teachers, even his parents, who are afraid to talk. He can’t explain it all, and he keeps repeating what he does know.",
       "preguntas": [
-        "How does the man answer each group that questions him?",
+        "What do you like about the way the man answers the people who question him?",
         "What do you know from experience, even if you can’t explain it?"
       ],
       "oracion": "Lord, I don’t have an answer for everything people ask me, or for everything I ask myself. Thank you for the little I do know. Don’t let me be embarrassed to tell it that way, short and plain. Amen.",
@@ -235,21 +235,21 @@
       "titulo": "Una oveja y una moneda",
       "texto": "A Jesús le reprochan que coma con gente de mala fama, y responde con parábolas: historias cortas sacadas de la vida diaria. Hoy lees dos, la de un pastor y la de una mujer que barre toda la casa. Las dos acaban igual: llamando a los vecinos para celebrarlo.",
       "preguntas": [
-        "¿Qué tienen en común el pastor y la mujer?",
-        "¿Qué has buscado tú con esa misma insistencia?"
+        "¿Qué te dice que las dos historias terminen en fiesta?",
+        "¿Qué buscaste tú alguna vez con esa misma insistencia?"
       ],
       "oracion": "Jesús, gracias por barrer la casa entera por una sola moneda. A veces la moneda soy yo, debajo de un mueble y sin hacer ruido. Dame esa paciencia para buscar a otros, y ganas de celebrarlo. Amén.",
-      "accion": "Piensa en alguien que se haya ido quedando fuera de tus conversaciones y mándale un saludo, sin preguntarle dónde estaba."
+      "accion": "Mándale un saludo a alguien que se fue quedando fuera de tus conversaciones, sin preguntarle dónde estaba."
     },
     "en": {
       "titulo": "One sheep and one coin",
       "texto": "People criticize Jesus for eating with those who have a bad name, and he answers with parables: short stories drawn from daily life. Today you read two, about a shepherd and about a woman who sweeps her whole house. Both end the same way: calling the neighbors over to celebrate.",
       "preguntas": [
-        "What do the shepherd and the woman have in common?",
+        "What does it say to you that both stories end in a celebration?",
         "What have you searched for with that kind of persistence?"
       ],
       "oracion": "Jesus, thank you for sweeping the whole house for a single coin. Sometimes the coin is me, under some piece of furniture and not making a sound. Give me that kind of patience to look for others, and the joy to celebrate. Amen.",
-      "accion": "Think of someone who has slowly dropped out of your conversations and send them a hello, without asking where they’ve been."
+      "accion": "Send a hello to someone who has slowly dropped out of your conversations, without asking where they’ve been."
     }
   },
   {
@@ -260,10 +260,10 @@
       "titulo": "El día más oscuro",
       "texto": "Los cuatro evangelios se detienen mucho en las últimas horas de Jesús. Juan se fija en detalles pequeños: un letrero en tres idiomas, una túnica sin costuras, la madre de Jesús de pie junto a la cruz. Es una lectura para ir despacio y sin prisa por entenderla.",
       "preguntas": [
-        "¿En qué detalle se te ha quedado la mirada?",
+        "¿En qué detalle se te quedó la mirada?",
         "¿Qué haces tú cuando no hay nada que decir ante el dolor de alguien?"
       ],
-      "oracion": "Jesús, hoy no quiero explicar la cruz ni pasar deprisa a lo que viene después. Me quedo al lado, como tu madre, sin saber qué decir. Acompaña a quien hoy ve sufrir a alguien que quiere. Amén.",
+      "oracion": "Jesús, hoy no quiero explicar la cruz ni pasar rápido a lo que viene después. Me quedo al lado, como tu madre, sin saber qué decir. Acompaña a quien hoy ve sufrir a alguien que quiere. Amén.",
       "accion": "Haz hoy una tarea entera en silencio, sin música ni pantalla: lavar la ropa, cocinar, volver a casa."
     },
     "en": {
@@ -283,23 +283,23 @@
     "hondo": ["JHN 10:1-5"],
     "es": {
       "titulo": "María Magdalena en el huerto",
-      "texto": "Es domingo y todavía no ha amanecido. María Magdalena va al sepulcro, lo encuentra abierto y se queda fuera llorando. Habla con Jesús sin reconocerlo; cree que es el hortelano. Lo que cambia la escena es una sola palabra: su nombre.",
+      "texto": "Es domingo y todavía no ha amanecido. María Magdalena va al sepulcro, lo encuentra abierto y se queda afuera llorando. Habla con Jesús sin reconocerlo; cree que es quien cuida el huerto. Lo que cambia la escena es una sola palabra: su nombre.",
       "preguntas": [
-        "¿Qué cambia en María a lo largo de estos versículos?",
+        "¿Qué te conmueve de que María lo reconozca al oír su nombre?",
         "¿Quién dice tu nombre de una forma que te hace bien?"
       ],
-      "oracion": "Jesús, María te tenía delante y no te reconocía. A mí también me pasa, sobre todo cuando lloro. Di mi nombre, que yo me doy la vuelta. Y gracias por quien ya lo dice con cariño. Amén.",
-      "accion": "Averigua el nombre de tres personas con las que sueles cruzarte sin más, y úsalo hoy: quien te cobra, quien limpia, quien abre la puerta."
+      "oracion": "Jesús, María te tenía enfrente y no te reconocía. A mí también me pasa, sobre todo cuando lloro. Di mi nombre, y me doy la vuelta. Y gracias por quien ya lo dice con cariño. Amén.",
+      "accion": "Averigua hoy el nombre de alguien con quien te cruzas casi sin mirar: quien te cobra, quien limpia, quien abre la puerta. Si no sales, llama a alguien y di el suyo."
     },
     "en": {
       "titulo": "Mary Magdalene in the garden",
       "texto": "It’s Sunday, and it isn’t light yet. Mary Magdalene goes to the tomb, finds it open and stays outside crying. She talks to Jesus without recognizing him; she thinks he’s the gardener. What changes the scene is a single word: her name.",
       "preguntas": [
-        "What changes in Mary over the course of these verses?",
+        "What moves you about Mary recognizing him when she hears her name?",
         "Who says your name in a way that does you good?"
       ],
       "oracion": "Jesus, Mary had you right in front of her and didn’t recognize you. That happens to me too, most of all when I’m crying. Say my name, and I’ll turn around. And thank you for those who already say it with love. Amen.",
-      "accion": "Learn the names of three people you usually just walk past, and use them today: the cashier, the cleaner, whoever opens the door."
+      "accion": "Learn the name of someone you usually just walk past: the cashier, the cleaner, whoever opens the door. If you’re not going out, call someone and say theirs."
     }
   },
   {
@@ -310,7 +310,7 @@
       "titulo": "Un enemigo por el camino",
       "texto": "Los Hechos de los Apóstoles cuentan qué pasó después, cuando la noticia empezó a correr. Saulo persigue a los cristianos, y en un viaje todo se le da la vuelta. A Ananías, que tenía motivos para temerlo, le toca ir a verlo, y lo saluda llamándolo hermano.",
       "preguntas": [
-        "¿Qué arriesga Ananías al ir a esa casa?",
+        "¿Qué habrías sentido tú en el camino a esa casa?",
         "¿A quién te costaría llamar hermano o hermana hoy?"
       ],
       "oracion": "Señor, a mí también me asustaría esa puerta. Tú viste en Saulo a alguien que yo habría tachado de la lista. Dame la franqueza de Ananías para decirte mis miedos y su valor para entrar. Amén.",
@@ -320,7 +320,7 @@
       "titulo": "An enemy on the road",
       "texto": "The Acts of the Apostles tells what happened next, when the news began to spread. Saul is hunting down the Christians, and on one journey everything turns around for him. Ananias, who had good reason to fear him, is the one sent to see him, and he greets him as a brother.",
       "preguntas": [
-        "What is Ananias risking by going to that house?",
+        "What would you have felt on the way to that house?",
         "Who would be hard for you to call brother or sister today?"
       ],
       "oracion": "Lord, that door would scare me too. You saw in Saul someone I would have crossed off the list. Give me Ananias’ honesty to tell you what I’m afraid of, and his courage to walk in. Amen.",
@@ -333,19 +333,19 @@
     "hondo": ["COL 4:7-9"],
     "es": {
       "titulo": "Hoy lees un libro entero",
-      "texto": "Gran parte del Nuevo Testamento son cartas, y esta tiene un solo capítulo. Pablo, ya mayor y preso, escribe a su amigo Filemón sobre Onésimo, un esclavo que se había marchado de su casa. Podría dar una orden, pero le pide que lo reciba como a un hermano.",
+      "texto": "Gran parte del Nuevo Testamento son cartas, y esta tiene un solo capítulo. Pablo, ya mayor y preso, escribe a su amigo Filemón sobre Onésimo, un esclavo que se había ido de su casa. Podría dar una orden, pero le pide que lo reciba como a un hermano.",
       "preguntas": [
-        "¿Cómo intenta Pablo convencer a su amigo sin mandarle?",
+        "¿Qué te gusta de que Pablo pida, cuando podría mandar?",
         "¿Qué lectura de estas dos semanas te gustaría volver a visitar?"
       ],
-      "oracion": "Señor, empecé por la primera página sin saber qué iba a encontrar, y acabo con una carta que pide sitio para alguien. Gracias por estos catorce días. Que lo leído se note en cómo recibo a la gente. Amén.",
+      "oracion": "Señor, empecé por la primera página sin saber qué iba a encontrar, y acabo con una carta que pide un lugar para alguien. Gracias por estos catorce días. Que lo leído se note en cómo recibo a la gente. Amén.",
       "accion": "Escribe a mano una carta corta a alguien que te importa y dásela o mándasela. La de Pablo es de las más cortas de la Biblia."
     },
     "en": {
       "titulo": "Today you read a whole book",
       "texto": "Much of the New Testament is letters, and this one has a single chapter. Paul, now old and in prison, writes to his friend Philemon about Onesimus, a slave who had left his house. He could give an order, but he asks him to welcome the man as a brother.",
       "preguntas": [
-        "How does Paul try to persuade his friend without giving orders?",
+        "What do you like about Paul asking, when he could give an order?",
         "Which reading from these two weeks would you like to go back to?"
       ],
       "oracion": "Lord, I started at page one with no idea what I’d find, and I’m ending with a letter that asks for someone to be welcomed. Thank you for these fourteen days. Let what I’ve read show in the way I welcome people. Amen.",

@@ -5,8 +5,12 @@ import {
   antesYDespues,
   cuantasHechas,
   loQueSePropuso,
+  loQueSePropusoAlFinal,
+  paraLaAgenda,
   semanaDeAhora,
   semanaPorDentro,
+  seMiraLaSemana,
+  tieneGuia,
   vuelveTrasUnosDias,
 } from '../use-cases/loGuiado';
 import { juntarLoEscrito } from '../use-cases/respuestas';
@@ -84,6 +88,26 @@ describe('«la vez pasada te propusiste»', () => {
     expect(de(propuesta(3, '2026-08-10T12:00:00.000Z'))).toBeNull();
   });
 
+  it('quien se adelantó ese día leyó varios: vale lo de cualquiera de ellos', () => {
+    expect(de(propuesta(3), diaDePrueba(4, '2026-08-09T20:00:00.000Z'))).toMatchObject({
+      numero: 3,
+    });
+    // Si son dos, lo último: una sola cosa.
+    expect(de(propuesta(3), propuesta(4, '2026-08-09T20:00:00.000Z'))).toMatchObject({ numero: 4 });
+    // Y haber leído hoy no se lleva lo de ayer.
+    expect(de(propuesta(3), diaDePrueba(4, '2026-08-10T12:00:00.000Z'))).toMatchObject({
+      numero: 3,
+    });
+  });
+
+  it('terminado el plan, lo del último día se pregunta unos días, y luego ya no', () => {
+    const alFinal = (...delUsuario: readonly DiaCompletado[]) =>
+      loQueSePropusoAlFinal({ dias: ORACION.dias, delUsuario }, HOY);
+    expect(alFinal(propuesta(21))).toMatchObject({ numero: 21 });
+    expect(alFinal(propuesta(21, '2026-07-20T12:00:00.000Z'))).toBeNull();
+    expect(alFinal()).toBeNull();
+  });
+
   it('una lista de cosas sin hacer sería una deuda: de las de antes no se dice nada', () => {
     expect(de(propuesta(1, '2026-08-07T12:00:00.000Z'), diaDePrueba(2, AYER))).toBeNull();
     expect(de(diaDePrueba(2, AYER, { practica: 'hecha' }))).toBeNull();
@@ -91,6 +115,51 @@ describe('«la vez pasada te propusiste»', () => {
     expect(de()).toBeNull();
     // Ni de un día que ya no está en el plan.
     expect(de(propuesta(400))).toBeNull();
+  });
+});
+
+describe('la acción, a la agenda', () => {
+  const con = (accion: string) => {
+    const dia = ORACION.dias[0];
+    if (dia === undefined || !tieneGuia(dia)) throw new Error('Sin guía');
+    return paraLaAgenda('mio', { numero: 4, guia: { ...dia.guia, accion } });
+  };
+
+  it('va con el día del que es; si es larga, lo primero en la lista y entera en las notas', () => {
+    expect(con('Llama a alguien.')).toEqual({ accion: 'Llama a alguien.', accionDe: 'mio:4' });
+    const larga =
+      'Escribe tres nombres de personas a las que quieres. Ora por ellas antes de dormir, una por una y sin prisa.';
+    expect(con(larga)).toEqual({
+      accion: 'Escribe tres nombres de personas a las que quieres',
+      notas: larga,
+      accionDe: 'mio:4',
+    });
+    const deUna = larga.replace('. Ora', ' y ora');
+    expect(con(deUna)).toEqual({ accion: deUna, accionDe: 'mio:4' });
+  });
+});
+
+describe('mirar la semana', () => {
+  const seMira = (numero: number, de: number) => {
+    const plan = abrir(de);
+    const semana = semanaDeAhora({
+      ...plan,
+      delUsuario: [],
+      inscripcion: inscripcionDePrueba({ diaActual: numero }),
+    });
+    const dia = plan.dias[numero - 1];
+    if (semana === null || dia === undefined || !tieneGuia(dia)) throw new Error('Sin guía');
+    return seMiraLaSemana(dia, semana);
+  };
+
+  it('en los que no traen un día para ello, al acabar la última lectura de cada semana', () => {
+    // Marcos: dieciséis capítulos seguidos, sin día de repaso.
+    expect([6, 7, 8, 16].map((numero) => seMira(numero, 13))).toEqual([false, true, false, true]);
+  });
+
+  it('en los que lo traen, ese día ya es el repaso; y en los de una semana, el final', () => {
+    expect(seMira(7, 19)).toBe(false);
+    expect(seMira(7, 1)).toBe(false);
   });
 });
 
@@ -142,16 +211,16 @@ describe('al terminar', () => {
   });
 
   it('lo primero que se escribió y lo último, juntos', () => {
-    const ultima = (ORACION.dias[20]?.preguntas.length ?? 1) - 1;
     const delUsuario = [
       diaDePrueba(1, AYER, { reflexion: contestado(1, 0, 'No sé orar') }),
-      diaDePrueba(21, AYER, { reflexion: contestado(21, ultima, 'Le hablo cada mañana') }),
+      diaDePrueba(21, AYER, { reflexion: contestado(21, 0, 'Le hablo cada mañana') }),
     ];
     expect(antesYDespues({ dias: ORACION.dias, delUsuario })).toEqual({
       pregunta: ORACION.dias[0]?.preguntas[0],
       antes: 'No sé orar',
       despues: {
-        pregunta: ORACION.dias[20]?.preguntas[ultima],
+        // La primera de ese día es la que invita a mirar atrás.
+        pregunta: ORACION.dias[20]?.preguntas[0],
         respuesta: 'Le hablo cada mañana',
       },
     });

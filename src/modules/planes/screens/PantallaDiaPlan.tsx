@@ -1,7 +1,7 @@
 // Un día de un plan. Pantalla pura.
 //
-// El día se lee, se piensa y, si a la persona le apetece, se escribe. Las tres cosas en
-// ese orden y ninguna obligatoria: lo que se escribe es opcional y se dice, porque una
+// El día se lee, se piensa, se escribe si a la persona le apetece y se acaba hablándolo con
+// Dios. En ese orden y nada obligatorio: lo que se escribe es opcional y se dice, porque una
 // caja de texto sin más parece un deber.
 //
 // El botón dice «marcar como leído», no «completar»: leer no es cumplir.
@@ -28,6 +28,7 @@ import { useTema } from '@shared/theme/ProveedorTema';
 
 import { AlPieDelDia } from '../components/AlPieDelDia';
 import { PasajesDelDia } from '../components/PasajesDelDia';
+import { IDIOMAS_DE_LOS_PLANES } from '../contenido/planesDeLaCasa';
 import { minutosDeLectura, tiempoEnFrase } from '../models/lectura';
 import {
   posicionDelDia,
@@ -35,7 +36,9 @@ import {
   type DiaPlan,
   type FormularioDia,
 } from '../models/plan';
+import { preguntasDeSiempre } from '../use-cases/planDesdeLecturas';
 import { porDondeVa } from '../use-cases/porDondeVa';
+import { juntarLoEscrito, separarLoEscrito } from '../use-cases/respuestas';
 
 export interface PropsPantallaDiaPlan {
   readonly numero: number;
@@ -93,45 +96,52 @@ export function PantallaDiaPlan({
   alVolver,
   alLeer,
 }: PropsPantallaDiaPlan) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tema = useTema();
   const guardada = leido?.reflexion ?? '';
+  /** De un plan a medida: se cuentan lecturas, y se sabe cuánto se tarda. */
+  const lectura = dia?.lectura;
+  // Las de siempre acaban en «¿Qué quieres recordar?». Lo que se contesta a esa es lo de aparte,
+  // que es donde está lo escrito antes de que se pudieran contestar las otras.
+  const todas = dia?.preguntas ?? [];
+  const preguntas = lectura === undefined ? todas : todas.slice(0, -1);
+  // Lo contestado en un idioma se reconoce al pasar al otro. Las de un plan de otros, no: solo
+  // están en el suyo.
+  const enOtrosIdiomas =
+    lectura === undefined
+      ? []
+      : IDIOMAS_DE_LOS_PLANES.map((idioma) =>
+          preguntasDeSiempre(i18n.getFixedT(idioma)).slice(0, -1),
+        );
+  const suyo = separarLoEscrito([preguntas, ...enOtrosIdiomas], guardada);
   const formulario = useFormulario<FormularioDia>({
-    partida: { reflexion: guardada },
+    partida: { reflexion: suyo.aparte, respuestas: [...suyo.respuestas] },
     // Hasta en blanco se compara con lo que haya: el día se pudo leer también en
     // otro teléfono.
     esNuevo: false,
     aMedias,
   });
   const { valores, cambiar, sinGuardar, descartar, asentar } = formulario;
-  const { reflexion } = valores;
+  const respuestas = preguntas.map((_, i) => valores.respuestas?.[i] ?? '');
+  const escrito = juntarLoEscrito(preguntas, { respuestas, aparte: valores.reflexion });
   const { error, enMarcha, intentar } = useIntento(valores);
 
   const yaLeido = leido !== null && leido.completadoEn !== null;
   // El plan cambió y ese día ya no está, o lo que hay escrito no se abre.
   const sinCampo = dia === null || leido?.ilegible === true;
   const posicion = posicionDelDia(numero, totalDias);
-  /** De un plan a medida: se cuentan lecturas, y se sabe cuánto se tarda. */
-  const lectura = dia?.lectura;
   const donde =
     lectura !== undefined && totalDias !== null
       ? t('planes.propio.lectura.posicion', { numero, total: totalDias })
       : t(posicion.clave, posicion.valores);
-  // Las de siempre acaban en «¿Qué quieres recordar?», que es lo que se escribe debajo.
-  const todas = dia?.preguntas ?? [];
-  const paraContestar = lectura === undefined ? undefined : todas.at(-1);
-  // Leída desde la Biblia no se ha escrito nada: se sigue preguntando, y no se dice «lo que
-  // escribiste». Sin nada por guardar, lo que hay en el campo es lo guardado.
-  const conAlgoEscrito = yaLeido && (sinGuardar ? guardada : reflexion) !== '';
-  const preguntas = lectura === undefined ? todas : todas.slice(0, -1);
   const cambiando = (accion: () => Promise<void>) => (): void =>
     void intentar(accion, 'errores.cambio');
 
   const guardar = () =>
     intentar(async () => {
-      await (yaLeido ? alReescribir : alMarcarLeido)(sinCampo ? '' : reflexion);
+      await (yaLeido ? alReescribir : alMarcarLeido)(sinCampo ? '' : escrito);
       // Releyendo no se sale del día: lo que se acaba de guardar pasa a ser lo que hay.
-      if (!sinCampo) await asentar({ reflexion });
+      if (!sinCampo) await asentar(valores);
     }, 'errores.guardar');
 
   /** El capítulo que toca, si queda alguno. En los de un plan publicado se lee aquí mismo. */
@@ -214,7 +224,7 @@ export function PantallaDiaPlan({
       }
     >
       <Desplazable separacion="lg">
-        <AvisoDeBorrador formulario={formulario} sinCampo={sinCampo ? reflexion : undefined} />
+        <AvisoDeBorrador formulario={formulario} sinCampo={sinCampo ? escrito : undefined} />
 
         {dia === null ? (
           // El plan cambió y ese día ya no está. Lo que se escribió, sí.
@@ -253,7 +263,7 @@ export function PantallaDiaPlan({
               </Texto>
             )}
 
-            {preguntas.length > 0 && (
+            {leido?.ilegible !== true || preguntas.length === 0 ? null : (
               <Seccion titulo={t('planes.preguntas')}>
                 {preguntas.map((pregunta) => (
                   <PunteoDorado key={pregunta}>
@@ -267,22 +277,43 @@ export function PantallaDiaPlan({
               // Sin campo: guardar aquí borraría lo que hay.
               <Aviso texto={t('planes.ilegible')} />
             ) : (
-              <View style={{ gap: tema.espaciado.md }}>
+              // No se pide contestarlas, y se dice: una caja de texto sin más parece un deber.
+              <Seccion titulo={t('planes.preguntas')} descripcion={t('planes.preguntasDetalle')}>
+                {preguntas.map((pregunta, i) => (
+                  <CampoTexto
+                    key={pregunta}
+                    etiqueta={pregunta}
+                    value={respuestas[i] ?? ''}
+                    onChangeText={(texto) =>
+                      cambiar({
+                        respuestas: respuestas.map((una, cual) => (cual === i ? texto : una)),
+                      })
+                    }
+                    multiline
+                    lineas={2}
+                  />
+                ))}
                 <CampoTexto
                   etiqueta={
-                    conAlgoEscrito
-                      ? t('planes.loQueEscribiste')
-                      : (paraContestar ?? t('planes.reflexion'))
+                    (lectura === undefined ? undefined : todas.at(-1)) ?? t('planes.reflexion')
                   }
-                  opcional={!conAlgoEscrito}
-                  value={reflexion}
-                  onChangeText={(escrito) => cambiar({ reflexion: escrito })}
+                  value={valores.reflexion}
+                  onChangeText={(reflexion) => cambiar({ reflexion })}
                   multiline
-                  lineas={5}
+                  lineas={3}
                 />
                 <NotaPrivada alineada="inicio" texto={t('planes.soloTu')} />
-              </View>
+              </Seccion>
             )}
+
+            <Seccion titulo={t('planes.paraTerminar.titulo')}>
+              <PunteoDorado>
+                <Texto tono="secundario">{t('planes.paraTerminar.ora')}</Texto>
+              </PunteoDorado>
+              <PunteoDorado>
+                <Texto tono="secundario">{t('planes.paraTerminar.vive')}</Texto>
+              </PunteoDorado>
+            </Seccion>
           </>
         )}
 

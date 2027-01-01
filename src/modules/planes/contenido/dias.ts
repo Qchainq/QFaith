@@ -1,6 +1,6 @@
 // Los días de cada plan de la casa, por su número.
 //
-// Con `require` dentro de una función, y no con `import`: son más de quinientos días en dos
+// Con `require` dentro de una función, y no con `import`: son casi setecientos días en dos
 // idiomas, y así solo se lee del disco el plan que se abre.
 import type { DiaEscrito } from './escrito';
 
@@ -49,4 +49,17 @@ export const DIAS_DE: ReadonlyMap<number, () => Dias> = new Map([
   [40, () => require('./dias/40-preparar-una-ensenanza.json') as Dias],
   [41, () => require('./dias/41-acompanar-a-alguien.json') as Dias],
   [42, () => require('./dias/42-romanos.json') as Dias],
+  [43, () => require('./dias/43-noviazgo.json') as Dias],
+  [44, () => require('./dias/44-historias-de-jesus.json') as Dias],
+  [45, () => require('./dias/45-juan.json') as Dias],
+  [46, () => require('./dias/46-efesios.json') as Dias],
+  [47, () => require('./dias/47-para-que-estoy-aqui.json') as Dias],
+  [48, () => require('./dias/48-dirigir-un-grupo-pequeno.json') as Dias],
+  [49, () => require('./dias/49-lo-que-dejo.json') as Dias],
+  [50, () => require('./dias/50-familia-con-hijos-grandes.json') as Dias],
+  [51, () => require('./dias/51-criar-sin-pareja.json') as Dias],
+  [52, () => require('./dias/52-despues-de-una-separacion.json') as Dias],
+  [53, () => require('./dias/53-la-fe-que-compartimos.json') as Dias],
+  [54, () => require('./dias/54-romanos-8.json') as Dias],
+  [55, () => require('./dias/55-cara-a-cara-con-jesus.json') as Dias],
 ]);

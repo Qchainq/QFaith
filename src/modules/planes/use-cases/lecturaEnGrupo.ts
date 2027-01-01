@@ -1,4 +1,4 @@
-// Leer en grupo: proponer, encontrar, unirse, y que el grupo vea por dónde se va si se quiere.
+// Leer juntos: proponer, encontrar, unirse, y que el grupo vea por dónde se va si se quiere.
 //
 // Cada persona lee con su propio plan, cifrado y en su teléfono, que es el que manda sobre lo
 // suyo. Lo que hay en el servidor es lo que se tiene en común: qué se lee y desde cuándo. Por
@@ -8,6 +8,9 @@
 // Nada de lo que se escribe allí se guarda para después: o sale, o se dice que no ha salido. La
 // única cosa que se pone al día sola es lo leído (`ponerAlDiaMiAvance`), y porque ya está a
 // salvo en el plan.
+//
+// Se puede leer con gente de la iglesia, y también con la pareja, la familia o unos amigos, sin que
+// haya iglesia ninguna (migración 0050). Allí cada persona dice cómo quiere que la vean.
 import { misIglesias } from '@modules/iglesia/use-cases/gestionIglesia';
 import { esLiderazgo } from '@modules/iglesia/models/iglesia';
 import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
@@ -21,9 +24,11 @@ import {
   type Animo,
   type FalloDeLectura,
   type FichaDeLectura,
+  type FichaSinIglesia,
   type LecturaNueva,
   type LecturaPorCodigo,
   type MarcaMia,
+  type Participante,
   type RepositorioLecturaEnGrupo,
 } from '@shared/services/supabase/repositorioLecturaEnGrupo';
 import { leerHorario } from '@shared/services/supabase/repositorioOrganizarIglesia';
@@ -32,6 +37,8 @@ import { dondeVaElGrupo } from '../models/grupo';
 import {
   animoConocido,
   delGrupoDe,
+  pideNombre,
+  SIN_IGLESIA,
   type AlguienDelGrupo,
   type LecturaDelGrupo,
   type LecturasDelGrupo,
@@ -88,6 +95,21 @@ export async function explicando<T>(
   }
 }
 
+/** Cómo quiero que me vean, listo para enviar. Ahí no hay iglesia que lo diga: hace falta. */
+function comoMeVen(nombre: string | undefined): string {
+  const limpio = nombre?.trim() ?? '';
+  if (limpio === '') {
+    throw new ErrorApp({
+      codigo: 'SIN_NOMBRE_EN_LA_LECTURA',
+      categoria: 'validacion',
+      claveMensaje: 'planes.grupo.errores.sinTuNombre',
+      puedeReintentarse: false,
+    });
+  }
+  exigirQueNoHiera(limpio);
+  return limpio;
+}
+
 // ── Qué hay ──────────────────────────────────────────────────────────────
 
 /** Tantos caben en una dirección. */
@@ -114,6 +136,39 @@ export async function nombresEn(
 }
 
 /**
+ * Cómo se llama cada persona de esa lectura: en su iglesia o, si no es de ninguna, como haya
+ * querido decir en ella.
+ */
+export async function nombresEnLaLectura(
+  { grupo, iglesia }: Pick<FuentesDelGrupo, 'grupo' | 'iglesia'>,
+  { id, iglesiaId }: Pick<FichaDeLectura, 'id' | 'iglesiaId'>,
+  usuarioIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (iglesiaId !== null) return nombresEn(iglesia, iglesiaId, usuarioIds);
+  if (usuarioIds.length === 0) return new Map();
+  return deParticipantes(await explicando(grupo.participantes(id, true)));
+}
+
+const deParticipantes = (personas: readonly Participante[]): ReadonlyMap<string, string> =>
+  new Map(
+    personas.flatMap(({ usuarioId, nombre }) =>
+      nombre === null ? [] : [[usuarioId, nombre] as const],
+    ),
+  );
+
+/** Las que no son de una iglesia. `null` si el servidor todavía no admite leer sin ella. */
+async function lasDeSinIglesia(
+  grupo: RepositorioLecturaEnGrupo,
+): Promise<readonly FichaSinIglesia[] | null> {
+  try {
+    return await grupo.lecturasSinIglesia();
+  } catch (causa) {
+    if (falloDeLectura(causa) === 'noDisponible') return null;
+    throw causa;
+  }
+}
+
+/**
  * Las lecturas en las que se está y a las que se puede unir, y con quién se podría empezar una.
  */
 export async function verLecturas(
@@ -124,12 +179,11 @@ export async function verLecturas(
   const activas = mias.filter(({ membresia }) => membresia.estado === 'active');
   const esperando =
     mias.find(({ membresia }) => membresia.estado === 'pending')?.iglesia.nombre ?? null;
-  // Sin iglesia no hay nada que preguntar, y se explica igual aunque el servidor no conteste.
-  if (activas.length === 0) return { lecturas: [], sitios: [], esperando };
-
-  const [fichas, gruposMios] = await Promise.all([
-    explicando(grupo.lecturas()),
-    iglesia.misGrupos(usuarioId),
+  const hayIglesia = activas.length > 0;
+  const [entreNosotros, fichas, gruposMios] = await Promise.all([
+    lasDeSinIglesia(grupo),
+    hayIglesia ? explicando(grupo.lecturas()) : [],
+    hayIglesia ? iglesia.misGrupos(usuarioId) : [],
   ]);
   const dentro = gruposMios
     .filter(({ status }) => status === 'active')
@@ -145,20 +199,24 @@ export async function verLecturas(
     nombres.set(una.id, await nombresEn(iglesia, una.id, quienes));
   }
 
-  const nombreDeIglesia = (id: string): string =>
+  const nombreDeIglesia = (id: string | null): string =>
     activas.find((una) => una.iglesia.id === id)?.iglesia.nombre ?? '';
   return {
-    lecturas: fichas.map((ficha): LecturaDelGrupo => {
-      const suyo = grupos.find(({ id }) => id === ficha.grupoId);
-      return {
-        ...ficha,
-        iglesia: nombreDeIglesia(ficha.iglesiaId),
-        grupo: suyo?.name ?? null,
-        seReune: leerHorario(suyo?.meeting_schedule ?? null),
-        organiza: nombres.get(ficha.iglesiaId)?.get(ficha.organizadorId ?? '') ?? null,
-      };
-    }),
+    lecturas: [
+      ...(entreNosotros ?? []).map(({ ficha, organiza }) => sinIglesia(ficha, organiza)),
+      ...fichas.map((ficha): LecturaDelGrupo => {
+        const suyo = grupos.find(({ id }) => id === ficha.grupoId);
+        return {
+          ...ficha,
+          iglesia: nombreDeIglesia(ficha.iglesiaId),
+          grupo: suyo?.name ?? null,
+          seReune: leerHorario(suyo?.meeting_schedule ?? null),
+          organiza: nombres.get(ficha.iglesiaId ?? '')?.get(ficha.organizadorId ?? '') ?? null,
+        };
+      }),
+    ],
     sitios: [
+      ...(entreNosotros === null ? [] : [SIN_IGLESIA]),
       ...grupos
         .filter(({ id, church_id }) => dentro.includes(id) && nombreDeIglesia(church_id) !== '')
         .map(({ id, name, church_id }): SitioDeLectura => ({
@@ -186,6 +244,15 @@ export async function verLecturas(
   };
 }
 
+/** Una de unas personas que se han invitado: ni iglesia, ni grupo, ni reunión. */
+const sinIglesia = (ficha: FichaDeLectura, organiza: string | null): LecturaDelGrupo => ({
+  ...ficha,
+  iglesia: null,
+  grupo: null,
+  seReune: null,
+  organiza,
+});
+
 /** Lo que hay detrás de un código, con los nombres puestos. */
 export type EncontradaPorCodigo =
   | Exclude<LecturaPorCodigo, { readonly clase: 'encontrada' }>
@@ -199,21 +266,22 @@ export async function buscarPorCodigo(
     demasiadas: 'demasiadosCodigos',
   });
   if (hallada.clase !== 'encontrada') return hallada;
-  const { ficha } = hallada;
-  const nombres =
-    ficha.organizadorId === null
-      ? new Map<string, string>()
-      : await nombresEn(iglesia, ficha.iglesiaId, [ficha.organizadorId]);
+  // El servidor solo lo dice a quien ya participa, y para unirse hay que volver a decirlo.
+  const ficha = { ...hallada.ficha, codigo: hallada.ficha.codigo ?? codigo };
+  const { iglesiaId, organizadorId } = ficha;
+  if (iglesiaId === null) {
+    return { clase: 'encontrada', lectura: sinIglesia(ficha, hallada.organiza) };
+  }
+  const nombres = await nombresEn(
+    iglesia,
+    iglesiaId,
+    organizadorId === null ? [] : [organizadorId],
+  );
   return {
     clase: 'encontrada',
     lectura: {
-      ...ficha,
-      // El servidor solo lo dice a quien ya participa, y para unirse hay que volver a decirlo.
-      codigo: ficha.codigo ?? codigo,
+      ...sinIglesia(ficha, nombres.get(organizadorId ?? '') ?? null),
       iglesia: hallada.iglesia,
-      grupo: null,
-      seReune: null,
-      organiza: nombres.get(ficha.organizadorId ?? '') ?? null,
     },
   };
 }
@@ -224,12 +292,15 @@ export async function quienesLeen(
   { id, iglesiaId }: Pick<FichaDeLectura, 'id' | 'iglesiaId'>,
   usuarioId: string,
 ): Promise<readonly AlguienDelGrupo[]> {
-  const personas = await explicando(grupo.participantes(id));
-  const nombres = await nombresEn(
-    iglesia,
-    iglesiaId,
-    personas.map((una) => una.usuarioId),
-  );
+  const personas = await explicando(grupo.participantes(id, iglesiaId === null));
+  const nombres =
+    iglesiaId === null
+      ? deParticipantes(personas)
+      : await nombresEn(
+          iglesia,
+          iglesiaId,
+          personas.map((una) => una.usuarioId),
+        );
   return (
     personas
       .map((una) => ({
@@ -334,6 +405,8 @@ export interface Propuesta {
   /** El de `planEnProyecto` o el de `propioDeLaCasa`, como si fuera para una sola persona. */
   readonly plan: PlanPropio;
   readonly comparto: boolean;
+  /** Cómo quiere que la vean quien la propone. Hace falta cuando no es de una iglesia. */
+  readonly nombre?: string | undefined;
   /**
    * Las que se intentaron antes desde el mismo formulario y no contestaron. Alguna pudo entrar, y
    * lo que se quiere ahora es esta: se retiran antes.
@@ -351,19 +424,26 @@ export interface Propuesta {
  */
 export const idDePropuesta = (
   formulario: string,
-  { sitio, plan, comparto }: Omit<Propuesta, 'id' | 'enVezDe'>,
+  { sitio, plan, comparto, nombre: miNombre }: Omit<Propuesta, 'id' | 'enVezDe'>,
 ): string => {
   const { nombre, lecturas, empieza, dias, guia = null } = plan;
-  const loQueSeManda = [sitio.alcance, sitio.id, nombre, lecturas, empieza, dias, comparto, guia];
+  const deTodas = [sitio.alcance, sitio.id, nombre, lecturas, empieza, dias, comparto, guia];
+  const loQueSeManda = miNombre === undefined ? deTodas : [...deTodas, miNombre];
   return generarUuidDesde(`propuesta/${formulario}/${JSON.stringify(loQueSeManda)}`);
 };
 
 /** Empieza una lectura en grupo, y el plan de quien la propone. */
 export async function proponerLectura(
   { grupo, seguimiento }: Pick<FuentesDelGrupo, 'grupo' | 'seguimiento'>,
-  { id, sitio, plan, comparto, enVezDe = [] }: Propuesta,
+  { id, sitio, plan, comparto, nombre, enVezDe = [] }: Propuesta,
 ): Promise<{ readonly inscripcionId: string; readonly codigo: string | null }> {
   exigirQueNoHiera(plan.nombre);
+  const donde: LecturaNueva['donde'] =
+    sitio.id === null
+      ? { alcance: 'invited', iglesiaId: null, nombre: comoMeVen(nombre) }
+      : sitio.alcance === 'group'
+        ? { alcance: 'group', grupoId: sitio.id }
+        : { alcance: sitio.alcance, iglesiaId: sitio.id };
   for (const otra of enVezDe) {
     try {
       await grupo.retirar(otra);
@@ -372,17 +452,13 @@ export async function proponerLectura(
       if (falloDeLectura(causa) !== 'noEsta') throw causa;
     }
   }
-  const donde: LecturaNueva['donde'] =
-    sitio.alcance === 'group'
-      ? { alcance: 'group', grupoId: sitio.id }
-      : { alcance: sitio.alcance, iglesiaId: sitio.id };
   const { empieza, dias, lecturas, guia = null } = plan;
   const { codigo } = await explicando(
     grupo.crear({ id, donde, titulo: plan.nombre, lecturas, empieza, dias, comparto, guia }),
     {
       noTeToca: 'noPuedesProponer',
       demasiadas: 'demasiadasLecturas',
-      // Leer en grupo sí se puede: lo que el servidor no conoce aún es un plan guiado.
+      // Leer juntos sí se puede: lo que el servidor no conoce aún es un plan guiado.
       ...(guia === null ? {} : { noDisponible: 'guiadoNoDisponible' }),
     },
   );
@@ -398,14 +474,23 @@ export interface Union {
   readonly comparto: boolean;
   readonly desde: DesdeDonde;
   readonly hoy: string;
+  /** Cómo quiere que la vean quien se une. Hace falta cuando no es de una iglesia. */
+  readonly nombre?: string | undefined;
 }
 
 /** Entra en la lectura y pone su plan. Estando dentro, solo pone el plan que faltaba. */
 export async function unirseALectura(
   { grupo, seguimiento }: Pick<FuentesDelGrupo, 'grupo' | 'seguimiento'>,
-  { ficha, comparto, desde, hoy }: Union,
+  { ficha, comparto, desde, hoy, nombre }: Union,
 ): Promise<{ readonly inscripcionId: string }> {
-  await explicando(grupo.unirse({ lecturaId: ficha.id, codigo: ficha.codigo, comparto }));
+  const { id: lecturaId, codigo } = ficha;
+  const entreNosotros = pideNombre({ id: ficha.iglesiaId });
+  // Estando dentro ya se tiene uno, y para cambiarlo hay su sitio.
+  const deMi = entreNosotros && !ficha.participo ? { nombre: comoMeVen(nombre) } : {};
+  await explicando(
+    grupo.unirse({ lecturaId, codigo, comparto, ...deMi }),
+    entreNosotros ? { noCabe: 'noCabenMas' } : {},
+  );
   const { id } = await ponerMiPlan(seguimiento, { ficha, comparto, desde, hoy });
   return { inscripcionId: id };
 }
@@ -624,6 +709,10 @@ export type AccionSobreUnaLectura =
   /** El objetivo de una semana. Con `null` vuelve el del plan o, si no hay, ninguno. */
   | { readonly hacer: 'objetivo'; readonly semana: number; readonly texto: string | null }
   | { readonly hacer: 'terminar' }
+  /** De una de invitación. Con el código que tenía ya no puede volver. */
+  | { readonly hacer: 'sacar'; readonly personaId: string }
+  /** El mío, donde no hay iglesia de la que sacarlo. */
+  | { readonly hacer: 'ponermeNombre'; readonly nombre: string }
   /** Lo que ha escrito quien organiza hace daño. Lo puede decir cualquiera que participe. */
   | { readonly hacer: 'avisarDeObjetivo'; readonly objetivoId: string; readonly motivo: Motivo }
   /** También de quien lidera la iglesia, aunque no participe. */
@@ -667,6 +756,10 @@ export async function hacerEnLaLectura(
       );
     case 'terminar':
       return explicando(grupo.terminar(lecturaId));
+    case 'sacar':
+      return explicando(grupo.sacar({ lecturaId, personaId: accion.personaId }));
+    case 'ponermeNombre':
+      return explicando(grupo.ponermeNombre({ lecturaId, nombre: comoMeVen(accion.nombre) }));
     case 'retirar':
       await explicando(grupo.retirar(lecturaId));
       return seguirPorMiCuenta(fuentes, lecturaId);

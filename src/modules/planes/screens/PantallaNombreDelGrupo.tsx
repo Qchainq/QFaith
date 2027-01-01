@@ -1,4 +1,4 @@
-// Cambiar el nombre de una lectura en grupo. Pantalla pura.
+// Cambiar un nombre: el de la lectura, o el mío en una que no es de una iglesia. Pantalla pura.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,32 +6,39 @@ import { CampoTexto } from '@shared/components/CampoTexto';
 import { Desplazable } from '@shared/components/Desplazable';
 import { PantallaBase } from '@shared/components/PantallaBase';
 import { useIntento } from '@shared/errores/fallos';
-import { LARGO_DEL_TITULO } from '@shared/services/supabase/repositorioLecturaEnGrupo';
+import {
+  LARGO_DEL_NOMBRE,
+  LARGO_DEL_TITULO,
+} from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
 export interface PropsPantallaNombreDelGrupo {
-  readonly titulo: string;
-  readonly alGuardar: (titulo: string) => Promise<void>;
+  /** De quién es. Sin decirlo, de la lectura. */
+  readonly de?: 'lectura' | 'mi';
+  /** El de ahora. */
+  readonly nombre: string;
+  readonly alGuardar: (nombre: string) => Promise<void>;
   /** Cada vez que cambia si hay algo sin guardar. */
   readonly alTocar?: (sinGuardar: boolean) => void;
   readonly alVolver: () => void;
 }
 
 export function PantallaNombreDelGrupo({
-  titulo,
+  de = 'lectura',
+  nombre,
   alGuardar,
   alTocar,
   alVolver,
 }: PropsPantallaNombreDelGrupo) {
   const { t } = useTranslation();
-  const [escrito, setEscrito] = useState(titulo);
+  const [escrito, setEscrito] = useState(nombre);
   const { error, enMarcha, intentar } = useIntento();
   const limpio = escrito.trim();
-  const sinGuardar = limpio !== titulo;
+  const sinGuardar = limpio !== nombre;
   useEffect(() => alTocar?.(sinGuardar), [alTocar, sinGuardar]);
   return (
     <PantallaBase
       forma="formulario"
-      titulo={t('planes.grupo.renombrar.titulo')}
+      titulo={t(de === 'mi' ? 'planes.grupo.miNombre.titulo' : 'planes.grupo.renombrar.titulo')}
       alVolver={alVolver}
       volverInactivo={enMarcha}
       sinGuardar={sinGuardar}
@@ -45,12 +52,16 @@ export function PantallaNombreDelGrupo({
     >
       <Desplazable>
         <CampoTexto
-          etiqueta={t('planes.grupo.renombrar.campo')}
-          ayuda={t('planes.grupo.renombrar.ayuda')}
+          etiqueta={t(
+            de === 'mi' ? 'planes.grupo.proponer.miNombre' : 'planes.grupo.renombrar.campo',
+          )}
+          ayuda={t(
+            de === 'mi' ? 'planes.grupo.proponer.miNombreAyuda' : 'planes.grupo.renombrar.ayuda',
+          )}
           value={escrito}
           onChangeText={setEscrito}
-          maxLength={LARGO_DEL_TITULO}
-          autoCapitalize="sentences"
+          maxLength={de === 'mi' ? LARGO_DEL_NOMBRE : LARGO_DEL_TITULO}
+          autoCapitalize={de === 'mi' ? 'words' : 'sentences'}
           autoFocus
         />
       </Desplazable>

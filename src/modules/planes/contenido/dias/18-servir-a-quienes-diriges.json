@@ -2,23 +2,23 @@
   {
     "leer": ["JHN 10:1-15"],
     "corto": "JHN 10:2-5",
-    "hondo": ["EZK 34:11-16"],
+    "hondo": ["JHN 9:30-41", "EZK 34:11-16"],
     "abre": "personas",
     "es": {
       "titulo": "Por su nombre",
-      "texto": "Jesús habla de un pastor y de cómo trata a sus ovejas: las llama por su nombre, va delante y ellas reconocen su voz. Lo compara con alguien contratado, que sale corriendo cuando ve venir al lobo. Es una buena página para empezar, porque habla de conocer antes que de dirigir.",
+      "texto": "Jesús dice esto justo después de que unos dirigentes echaran a la calle a un hombre que nació ciego y acababa de empezar a ver. Frente a eso, habla de un pastor que llama a sus ovejas por su nombre, va adelante y no huye cuando viene el lobo, como hace el que solo trabaja por la paga. Fíjate en el orden: primero conoce y después guía. Por eso es una buena página para empezar.",
       "preguntas": [
-        "¿Qué diferencias hay entre el pastor y el que solo cobra?",
+        "¿Qué cambia en tu manera de dirigir si conocer va primero?",
         "¿De quién a tu cargo sabes el nombre, pero no cómo está?"
       ],
-      "oracion": "Jesús, buen pastor, tú sabes mi nombre y también cómo llego hoy. Enséñame a conocer así a la gente que me has confiado, antes de pedirle nada. Perdona las veces que vi tareas donde había personas. Que mi voz les suene a alguien que se queda cuando viene el lobo. Amén.",
+      "oracion": "Jesús, buen pastor, tú sabes mi nombre y también cómo llego hoy. Enséñame a conocer así a la gente que me confiaste, antes de pedirle nada. Perdona las veces que vi tareas donde había personas. Que mi voz les suene a alguien que se queda cuando viene el lobo. Amén.",
       "accion": "Haz la lista de tu grupo y pon junto a cada nombre algo que sepas de su vida, más allá de lo que hace. Si alguno queda en blanco, llama hoy a esa persona."
     },
     "en": {
       "titulo": "By name",
-      "texto": "Jesus talks about a shepherd and how he treats his sheep: he calls them by name, he walks ahead of them, and they know his voice. He compares him with a hired hand, who runs off when he sees the wolf coming. It’s a good page to begin with, because it’s about knowing people before leading them.",
+      "texto": "Jesus says this right after some leaders have thrown out a man who was born blind and had just begun to see. Against that, he talks about a shepherd who calls his sheep by name, walks ahead of them and doesn’t run when the wolf comes, the way a hired hand does. Notice the order: first he knows them, then he leads them. That makes it a good page to begin with.",
       "preguntas": [
-        "What differences do you see between the shepherd and the hired hand?",
+        "What changes in the way you lead if knowing people comes first?",
         "Who in your care do you know by name, without knowing how they’re doing?"
       ],
       "oracion": "Jesus, good shepherd, you know my name and how I come to you today. Teach me to know the people you’ve entrusted to me that way, before I ask anything of them. Forgive the times I saw tasks where there were people. May my voice sound to them like someone who stays when the wolf comes. Amen.",
@@ -31,19 +31,19 @@
     "hondo": ["DEU 1:9-18"],
     "es": {
       "titulo": "El consejo de un suegro",
-      "texto": "Moisés pasa el día entero resolviendo los problemas de todos, y la gente espera su turno de la mañana a la noche. Su suegro, Jetro, lo observa y le dice sin rodeos que así se van a agotar él y ellos. Le propone repartir el trabajo entre personas de fiar, y Moisés le hace caso.",
+      "texto": "Moisés pasa el día entero resolviendo los problemas de todos, y la gente espera de la mañana a la noche. Jetro, su suegro, que ni siquiera es de su pueblo, primero mira y pregunta; después le dice sin rodeos que así se van a agotar él y ellos. Su plan no es soltar trabajo a quien pase por ahí: es enseñar, elegir a gente de confianza, darle autoridad de verdad y quedarse solo con lo más difícil.",
       "preguntas": [
-        "¿Qué ve Jetro que Moisés ya no veía?",
+        "¿Qué te frena a ti para repartir: el control, la prisa o la desconfianza?",
         "¿Qué tarea tuya podría hacer bien otra persona, con tu ayuda al principio?"
       ],
-      "oracion": "Señor, me gusta que me necesiten, y a veces por eso no suelto nada. Mándame un Jetro que me diga la verdad con cariño, y que yo sepa hacerle caso. Muéstrame a quién tengo cerca con ganas y con buen corazón, esperando a que yo le haga un hueco. Amén.",
+      "oracion": "Señor, me gusta que me necesiten, y a veces por eso no suelto nada. Mándame un Jetro que me diga la verdad con cariño, y que yo sepa hacerle caso. Muéstrame a quién tengo cerca con ganas y con buen corazón, esperando a que yo le abra un espacio. Amén.",
       "accion": "Escribe todo lo que hiciste por el grupo la semana pasada y marca dos cosas que otra persona podría hacer igual de bien."
     },
     "en": {
       "titulo": "A father-in-law’s advice",
-      "texto": "Moses spends the whole day sorting out everyone’s problems, and people wait from morning till night. His father-in-law, Jethro, watches and tells him plainly that this will wear out both him and them. He suggests sharing the work among people who can be trusted, and Moses listens.",
+      "texto": "Moses spends the whole day sorting out everyone’s problems, and people wait from morning till night. Jethro, his father-in-law, who isn’t even one of his people, first watches and asks; then he tells him plainly that this will wear out both him and them. His plan isn’t to hand work to whoever happens by: it’s to teach, choose people who can be trusted, give them real authority and keep only the hardest cases.",
       "preguntas": [
-        "What does Jethro see that Moses could no longer see?",
+        "What keeps you from sharing the load: control, hurry or lack of trust?",
         "Which of your tasks could someone else do well, with your help at first?"
       ],
       "oracion": "Lord, I like being needed, and sometimes that’s why I don’t let go of anything. Send me a Jethro who tells me the truth kindly, and let me know how to listen. Show me who is close by, willing and good-hearted, waiting for me to make room. Amen.",
@@ -57,9 +57,9 @@
     "cuidado": "ayuda",
     "es": {
       "titulo": "Cuando quien guía no puede más",
-      "texto": "Todos se quejan a la vez y Moisés se derrumba. Le dice a Dios que la carga es demasiada y que así no quiere seguir viviendo. Nadie se lo reprocha: recibe a setenta personas que llevarán el peso con él. Si te sientes así, no lo lleves a solas: díselo hoy a alguien de confianza o a un profesional.",
+      "texto": "El pueblo llora por la comida, todos se quejan a la vez y Moisés se derrumba. Le dice a Dios que la carga es demasiada y que así no quiere seguir viviendo. No recibe un regaño, ni un consejo para organizarse mejor: recibe a setenta personas que llevarán el peso con él. Si te sientes así, no lo lleves a solas: díselo hoy a alguien de confianza o a un profesional.",
       "preguntas": [
-        "¿Qué se atreve a decir Moisés en voz alta?",
+        "¿Qué te dice que la respuesta a Moisés sean personas, y no un regaño?",
         "¿Quién sabe de verdad cuánto te pesa lo que llevas?"
       ],
       "oracion": "Dios, hoy te digo lo que no suelo decir en voz alta: esto pesa, y hay días en que no puedo. Gracias porque Moisés te habló así y no te fuiste. Enséñame a pedir ayuda antes de romperme, y ponme al lado personas que lleven la carga conmigo. Amén.",
@@ -67,9 +67,9 @@
     },
     "en": {
       "titulo": "When the leader is worn out",
-      "texto": "Everyone is complaining at once, and Moses breaks down. He tells God that the load is too much, and that he doesn’t want to go on living like this. He doesn’t get a scolding: he gets seventy people who will carry the weight with him. If you feel that way, don’t carry it alone: tell someone you trust or a professional today.",
+      "texto": "The people are crying about the food, everyone is complaining at once, and Moses breaks down. He tells God that the load is too much, and that he doesn’t want to go on living like this. He doesn’t get a scolding, or tips on being better organized: he gets seventy people who will carry the weight with him. If you feel that way, don’t carry it alone: tell someone you trust or a professional today.",
       "preguntas": [
-        "What does Moses dare to say out loud?",
+        "What does it say to you that the answer to Moses is people, not a scolding?",
         "Who really knows how heavy your load is?"
       ],
       "oracion": "God, today I’m telling you what I don’t usually say out loud: this is heavy, and some days I can’t do it. Thank you that Moses spoke to you like this and you didn’t leave. Teach me to ask for help before I break, and put people beside me who can carry the load with me. Amen.",
@@ -82,9 +82,9 @@
     "hondo": ["LUK 14:7-11", "JHN 13:12-17"],
     "es": {
       "titulo": "Los mejores asientos",
-      "texto": "Santiago y Juan piden los dos puestos de honor, y a los otros diez les sienta mal. Jesús los reúne a todos. Les describe cómo mandan los poderosos que ellos conocen, y les dice que en su grupo será al revés: la medida es servir.",
+      "texto": "Jesús acaba de anunciar, por tercera vez en Marcos, que lo van a matar. Santiago y Juan responden pidiendo los dos puestos de honor, y los otros diez se enojan, quizá porque querían lo mismo. Jesús los reúne a todos y les describe cómo mandan los poderosos que ellos conocen. En su grupo será al revés. No les prohíbe querer ser grandes: le cambia el sentido a la palabra, y la medida es servir.",
       "preguntas": [
-        "¿Qué hay detrás de la petición de los dos hermanos?",
+        "¿Qué buscas tú, en el fondo, cuando quieres que te tomen en cuenta?",
         "¿Qué gesto concreto de servicio le hace falta a tu equipo?"
       ],
       "oracion": "Jesús, a mí también me gustan los buenos asientos: que me nombren, que me consulten, que se note que estuve. Tú viniste a servir. Dame gusto por lo que nadie aplaude, y limpia mis motivos cuando ayudo para que me vean. Que mi equipo descanse un poco gracias a mí. Amén.",
@@ -92,9 +92,9 @@
     },
     "en": {
       "titulo": "The best seats",
-      "texto": "James and John ask for the two places of honor, and the other ten take it badly. Jesus calls them all together. He describes how the powerful people they know give orders, and tells them that in their group it will be the other way around: what counts is serving.",
+      "texto": "Jesus has just said, for the third time in Mark, that he is going to be killed. James and John respond by asking for the two places of honor, and the other ten get angry, maybe because they wanted the same thing. Jesus calls them all together and describes how the powerful people they know give orders. In his group it will be the other way around. He doesn’t forbid them to want to be great: he changes what the word means, and the measure is serving.",
       "preguntas": [
-        "What lies behind the two brothers’ request?",
+        "What are you really looking for when you want to be noticed?",
         "What concrete act of service is your team missing?"
       ],
       "oracion": "Jesus, I like the good seats too: being named, being consulted, having people notice I was there. You came to serve. Give me a taste for what no one applauds, and clean up my motives when I help in order to be seen. May my team get a little rest because of me. Amen.",
@@ -107,9 +107,9 @@
     "hondo": ["JAS 3:13-18", "ECC 4:13"],
     "es": {
       "titulo": "Un rey que no escuchó",
-      "texto": "El pueblo le pide a Roboam, recién llegado al trono, que le aligere la carga. Los consejeros mayores le recomiendan servir a la gente y hablarle bien. Los amigos con los que creció, mostrarse más duro que nadie. Elige lo segundo, y el reino se parte en dos.",
+      "texto": "El pueblo le pide a Roboam, recién llegado al trono, que le aligere la carga que le puso su padre, Salomón. Él empieza bien: pide tres días y consulta. Los consejeros mayores le recomiendan servir a la gente y hablarle con bondad; los amigos con los que creció, mostrarse más duro que nadie. Pregunta a los dos grupos, pero se queda con el que le endulza el oído, y el reino se parte en dos.",
       "preguntas": [
-        "¿Por qué crees que Roboam prefiere el consejo de sus amigos?",
+        "¿Cuándo pediste consejo con la respuesta ya decidida?",
         "¿Quién te dice a ti lo que no te gusta oír?"
       ],
       "oracion": "Señor, qué fácil es buscar el consejo de quien me va a dar la razón. Acércame las voces con más años y también las que me incomodan. Que nunca me haga fuerte a costa de la espalda de mi gente. Y si ya cargué de más a alguien, ayúdame a repararlo pronto. Amén.",
@@ -117,9 +117,9 @@
     },
     "en": {
       "titulo": "A king who didn’t listen",
-      "texto": "Rehoboam has just come to the throne, and the people ask him to lighten their load. The older advisers tell him to serve the people and speak kindly to them. The friends he grew up with tell him to be tougher than anyone. He chooses the second, and the kingdom splits in two.",
+      "texto": "The people ask Rehoboam, who has just come to the throne, to lighten the load his father Solomon put on them. He starts well: he asks for three days and seeks advice. The older advisers tell him to serve the people and speak kindly to them; the friends he grew up with tell him to be tougher than anyone. He asks both groups, but he goes with the one that flatters him, and the kingdom splits in two.",
       "preguntas": [
-        "Why do you think Rehoboam prefers his friends’ advice?",
+        "When have you asked for advice with your mind already made up?",
         "Who tells you the things you don’t like to hear?"
       ],
       "oracion": "Lord, it’s so easy to look for advice from people who are going to agree with me. Bring me closer to older voices, and to the ones that make me uncomfortable. Never let me look strong at the expense of my people’s backs. And if I’ve already put too much on someone, help me set it right soon. Amen.",
@@ -132,19 +132,19 @@
     "hondo": ["EXO 22:25-27", "JAS 1:19-20"],
     "es": {
       "titulo": "Escuchar una queja",
-      "texto": "En plena obra de la muralla, varias familias se quejan a gritos: se han endeudado para comer, y quienes les cobran son de su propio pueblo. Nehemías se enoja, pero antes de hablar lo piensa a solas. Después habla de frente con los responsables y se incluye en la solución.",
+      "texto": "En plena obra de la muralla, varias familias se quejan a gritos: empeñaron campos y casas para comer, y algunas ya entregaron a sus hijos como siervos. Quienes les cobran son de su propio pueblo. Nehemías se enoja mucho, pero antes de hablar lo piensa a solas. Después enfrenta a los responsables, admite que él también prestó, y no se conforma con palabras: pide que devuelvan todo ese mismo día.",
       "preguntas": [
-        "¿Qué pasos da Nehemías entre oír la queja y resolverla?",
+        "¿Qué haces tú entre el momento en que te enojas y el momento en que hablas?",
         "¿Qué queja de tu gente convendría escuchar con más calma?"
       ],
       "oracion": "Dios, cuando alguien se queja, lo primero que me sale es defenderme. Dame el rato a solas que se tomó Nehemías, entre el enojo y la palabra. Que pueda oír el dolor que hay detrás del tono, y reconocer delante de todos la parte que me toca a mí. Amén.",
-      "accion": "Vuelve a una queja que despachaste deprisa: pide que te la cuenten otra vez, toma notas y no contestes hasta mañana."
+      "accion": "Vuelve a una queja que despachaste rápido: pide que te la cuenten otra vez, toma notas y no contestes hasta mañana."
     },
     "en": {
       "titulo": "Hearing a complaint",
-      "texto": "In the middle of building the wall, several families cry out: they’ve gone into debt to eat, and the ones collecting are their own people. Nehemiah gets angry, but before he speaks he thinks it over by himself. Then he faces those responsible, and he includes himself in the solution.",
+      "texto": "In the middle of building the wall, several families cry out: they’ve mortgaged fields and homes to eat, and some have already given up their children as servants. The ones collecting are their own people. Nehemiah gets very angry, but before he speaks he thinks it over by himself. Then he faces those responsible, admits that he has been lending too, and doesn’t settle for words: he asks them to give everything back that same day.",
       "preguntas": [
-        "What steps does Nehemiah take between hearing the complaint and solving it?",
+        "What do you do between the moment you get angry and the moment you speak?",
         "What complaint from your people deserves a calmer hearing?"
       ],
       "oracion": "God, when someone complains, my first reaction is to defend myself. Give me the time alone that Nehemiah took between the anger and the words. Let me hear the pain behind the tone, and admit in front of everyone the part that is mine. Amen.",
@@ -158,19 +158,19 @@
     "abre": "agenda",
     "es": {
       "titulo": "Un rato aparte",
-      "texto": "Los apóstoles vuelven con mucho que contar, y hay tanto movimiento que ni comen. Jesús les propone irse a un lugar tranquilo a descansar. El plan se complica, porque la gente los sigue a pie, pero la invitación queda ahí: descansar también forma parte del trabajo.",
+      "texto": "Los apóstoles vuelven de su primer viaje por los pueblos con mucho que contar, y hay tanto movimiento que ni comen. Jesús no les pide otro esfuerzo ni aprovecha el éxito: les propone irse a un lugar tranquilo a descansar. El plan se complica, porque la gente los sigue a pie y él la atiende con cariño. Aun así, la invitación queda ahí: descansar también forma parte del trabajo.",
       "preguntas": [
-        "¿En qué se fija Jesús cuando vuelven sus amigos?",
+        "¿Qué te llama la atención de que Jesús piense en el descanso en pleno éxito?",
         "¿Cuándo descansa de verdad tu gente, y cuándo descansas tú?"
       ],
-      "oracion": "Jesús, tú viste que ni comían y no les pediste un esfuerzo más: les buscaste un sitio tranquilo. Me cuesta parar, porque siempre falta algo. Recuérdame que la gente es tuya antes que mía. Enséñame a descansar, y que mi equipo pueda descansar sin pedir permiso. Amén.",
-      "accion": "Regálale descanso a tu equipo: acorta o cancela una reunión de esta semana, y usa tú ese hueco para parar de verdad."
+      "oracion": "Jesús, tú viste que ni comían y no les pediste un esfuerzo más: les buscaste un lugar tranquilo. Me cuesta parar, porque siempre falta algo. Recuérdame que la gente es tuya antes que mía. Enséñame a descansar, y que mi equipo pueda descansar sin pedir permiso. Amén.",
+      "accion": "Regálale descanso a tu equipo: acorta o cancela una reunión de esta semana, y usa tú ese rato para parar de verdad."
     },
     "en": {
       "titulo": "Some time apart",
-      "texto": "The apostles come back with a lot to tell, and there is so much coming and going that they can’t even eat. Jesus suggests they go off to a quiet place to rest. The plan gets complicated, because people follow them on foot, but the invitation is still there: rest is part of the work too.",
+      "texto": "The apostles come back from their first trip through the villages with a lot to tell, and there is so much coming and going that they can’t even eat. Jesus doesn’t ask for one more push or try to build on the success: he suggests they go off to a quiet place to rest. The plan gets complicated, because people follow them on foot and he cares for them warmly. Even so, the invitation is still there: rest is part of the work too.",
       "preguntas": [
-        "What does Jesus notice when his friends come back?",
+        "What strikes you about Jesus thinking of rest right in the middle of success?",
         "When do your people really rest, and when do you?"
       ],
       "oracion": "Jesus, you saw they couldn’t even eat, and you didn’t ask for one more push: you found them a quiet place. It’s hard for me to stop, because something is always left to do. Remind me that these people are yours before they’re mine. Teach me to rest, and let my team rest without asking. Amen.",
@@ -183,19 +183,19 @@
     "hondo": ["PSA 51:1-12", "GAL 6:1-2"],
     "es": {
       "titulo": "Natán cuenta una historia",
-      "texto": "David se ha quedado con la mujer de otro hombre y a él lo ha hecho matar. El profeta Natán no empieza por acusarlo: le cuenta el caso de un hombre rico que le quita su única corderita a un pobre. David se indigna, y entonces Natán le dice que ese hombre es él.",
+      "texto": "David se quedó con la mujer de otro hombre y a él lo mandó matar. El profeta Natán no empieza por acusarlo. Como el rey también es juez, le presenta un caso: un hombre rico que le quita a un pobre su única corderita. David se indigna y dicta sentencia, y entonces Natán le dice que ese hombre es él. La historia le dejó ver lo que quizá no habría querido oír de frente.",
       "preguntas": [
-        "¿Por qué crees que Natán elige contar una historia?",
-        "¿Cómo te gusta que te digan que te has equivocado?"
+        "¿Qué abre la historia de Natán que una acusación habría cerrado?",
+        "¿Cómo te gusta que te digan que te equivocaste?"
       ],
-      "oracion": "Señor, me sé de memoria los fallos de otros y me cuesta ver el mío. Gracias por la gente valiente que me lo ha dicho con cuidado. Cuando me toque ser David, que no busque excusas. Y cuando me toque ser Natán, dame respeto, un buen momento y palabras que abran. Amén.",
+      "oracion": "Señor, me sé de memoria los fallos de otros y me cuesta ver el mío. Gracias por la gente valiente que me lo dijo con cuidado. Cuando me toque ser David, que no busque excusas. Y cuando me toque ser Natán, dame respeto, un buen momento y palabras que abran. Amén.",
       "accion": "Dile a una persona honesta que tiene permiso para corregirte, y cuéntale cómo prefieres que te lo diga."
     },
     "en": {
       "titulo": "Nathan tells a story",
-      "texto": "David has taken another man’s wife and had the man killed. The prophet Nathan doesn’t begin by accusing him: he tells him about a rich man who takes a poor man’s only little lamb. David is outraged, and then Nathan tells him that he is that man.",
+      "texto": "David took another man’s wife and had the man killed. The prophet Nathan doesn’t begin by accusing him. Since the king is also a judge, he brings him a case: a rich man who takes a poor man’s only little lamb. David is outraged and passes sentence, and then Nathan tells him that he is that man. The story let him see what he might not have wanted to hear head-on.",
       "preguntas": [
-        "Why do you think Nathan chooses to tell a story?",
+        "What does Nathan’s story open that an accusation would have closed?",
         "How do you like to be told that you’ve made a mistake?"
       ],
       "oracion": "Lord, I know other people’s faults by heart and have trouble seeing my own. Thank you for the brave ones who have told me with care. When it’s my turn to be David, don’t let me look for excuses. And when it’s my turn to be Nathan, give me respect, good timing and words that open doors. Amen.",
@@ -205,20 +205,20 @@
   {
     "leer": ["1TH 2:7-12"],
     "corto": "1TH 2:7-11",
-    "hondo": ["PHP 1:3-8"],
+    "hondo": ["ACT 17:1-10", "PHP 1:3-8"],
     "es": {
       "titulo": "Con cariño de casa",
-      "texto": "Pablo recuerda a los tesalonicenses cómo se portó con ellos, y no usa imágenes de jefe. Dice que los cuidó como una madre que cría a sus hijos y que los animó uno por uno, como un padre. Y añade que trabajaba con sus manos para no ser una carga.",
+      "texto": "Pablo tuvo que salir de Tesalónica de noche y en medio de problemas. Ahora les recuerda por carta cómo se portó con ellos: sin adular a nadie ni buscar dinero o aplausos. Para explicarlo usa imágenes de casa, no de jefe: los cuidó como una madre que cría a sus hijos y los animó uno por uno, como un padre. Y añade que trabajaba con sus manos para no ser una carga.",
       "preguntas": [
         "¿Qué te dice que Pablo hable de cada uno, y no solo del grupo?",
         "¿A quién podrías animar esta semana en persona?"
       ],
       "oracion": "Padre, gracias por quienes se sentaron conmigo sin prisa cuando yo todavía no daba fruto. Quítame la costumbre de hablarle siempre al grupo entero y devuélveme la ternura por cada persona. Que ninguna persona a mi cargo pase un mes sin que alguien se alegre de verla. Amén.",
-      "accion": "Escribe a mano una nota para una sola persona de tu grupo: qué le has visto hacer bien este mes. Y entrégasela en persona."
+      "accion": "Escribe a mano una nota para una sola persona de tu grupo: qué le viste hacer bien este mes. Y entrégasela en persona."
     },
     "en": {
       "titulo": "With a parent’s affection",
-      "texto": "Paul reminds the Thessalonians how he behaved among them, and he doesn’t use the language of a boss. He says he cared for them like a mother nursing her children, and encouraged them one by one, like a father. And he adds that he worked with his hands so as not to be a burden.",
+      "texto": "Paul had to leave Thessalonica at night, in the middle of trouble. Now he reminds them by letter how he behaved among them: no flattery, and no looking for money or applause. To explain it he uses pictures from home, not from a boss’s office: he cared for them like a mother nursing her children, and encouraged them one by one, like a father. And he adds that he worked with his hands so as not to be a burden.",
       "preguntas": [
         "What does it tell you that Paul speaks of each one, and not just the group?",
         "Who could you encourage in person this week?"
@@ -230,12 +230,12 @@
   {
     "leer": ["1SA 30:9-10", "1SA 30:21-25"],
     "corto": "1SA 30:21-25",
-    "hondo": ["1CO 12:21-26"],
+    "hondo": ["1SA 30:1-8", "1CO 12:21-26"],
     "es": {
       "titulo": "Los que se quedaron atrás",
-      "texto": "De los seiscientos hombres de David, doscientos llegan tan cansados al arroyo que no pueden cruzarlo, y se quedan con el equipaje. A la vuelta, algunos quieren dejarlos sin su parte. David se niega: reciben lo mismo los que pelearon y los que esperaron.",
+      "texto": "David y sus seiscientos hombres vuelven a casa y la encuentran quemada, con sus familias secuestradas. Salen a buscarlas, y doscientos llegan al arroyo con tanto cansancio que no pueden cruzarlo; se quedan con el equipaje. A la vuelta, algunos quieren dejarlos sin su parte. David se niega: reciben lo mismo los que pelearon y los que esperaron. Y no lo deja en un favor: lo convierte en norma.",
       "preguntas": [
-        "¿Qué argumentos da cada lado de la discusión?",
+        "¿De qué lado te habrías puesto tú en esa discusión, y por qué?",
         "¿Quién hace en tu grupo un trabajo que casi no se ve?"
       ],
       "oracion": "Señor, tú ves a quien se queda con el equipaje, aunque no salga en la foto. Te nombro ahora a quienes sostienen este grupo desde atrás. Enséñame a contar también el cansancio como parte del servicio, y a repartir por igual lo bueno que recibimos. Nada de esto lo gané yo a solas. Amén.",
@@ -243,9 +243,9 @@
     },
     "en": {
       "titulo": "The ones who stayed behind",
-      "texto": "Of David’s six hundred men, two hundred reach the stream so tired that they can’t cross it, and they stay with the supplies. On the way back, some want to leave them without a share. David refuses: those who fought and those who waited get the same.",
+      "texto": "David and his six hundred men come home to find it burned and their families taken. They set out after them, and two hundred reach the stream so tired that they can’t cross it; they stay with the supplies. On the way back, some want to leave them without a share. David refuses: those who fought and those who waited get the same. And he doesn’t leave it as a favor: he makes it a rule.",
       "preguntas": [
-        "What does each side of the argument say?",
+        "Whose side would you have taken in that argument, and why?",
         "Who in your group does work that hardly anyone sees?"
       ],
       "oracion": "Lord, you see the ones who stay with the supplies, even if they’re not in the photo. I name before you now those who hold this group up from behind. Teach me to count tiredness as part of serving too, and to share evenly the good things we receive. I didn’t win any of this on my own. Amen.",
@@ -258,19 +258,19 @@
     "hondo": ["ROM 12:4-8"],
     "es": {
       "titulo": "Siete personas nuevas",
-      "texto": "En la primera iglesia también hubo quejas: a las viudas de un grupo no les llegaba la ayuda. Los doce no lo niegan ni quieren hacerlo todo. Convocan a la gente, explican qué hace falta y dejan que elijan a siete personas para encargarse.",
+      "texto": "En la primera iglesia también hubo quejas: a las viudas de habla griega no les llegaba la ayuda como a las demás. Los doce no lo niegan ni quieren hacerlo todo. Reúnen a la gente, explican qué hace falta, dicen qué clase de personas buscan y dejan que las elijan. Un detalle: los siete tienen nombre griego. Parece que el encargo quedó en manos de quienes conocían el problema de cerca.",
       "preguntas": [
-        "¿Qué hacen bien los doce al recibir la queja?",
-        "¿A quién podrías dar hoy una responsabilidad de verdad?"
+        "¿Qué te enseña que los doce cuenten el problema y no lleven la solución?",
+        "¿A quién podrías darle hoy una responsabilidad de verdad?"
       ],
-      "oracion": "Espíritu Santo, a veces traigo la respuesta hecha y llamo participar a que me digan que sí. Dame la confianza de los doce: contar el problema y fiarme de la gente. Que no tape las quejas ni quiera resolverlo todo. Y abre camino a quienes todavía no han tenido su oportunidad. Amén.",
+      "oracion": "Espíritu Santo, a veces traigo la respuesta hecha y llamo participar a que me digan que sí. Dame la confianza de los doce: contar el problema y confiar en la gente. Que no tape las quejas ni quiera resolverlo todo. Y abre camino a quienes todavía no han tenido su oportunidad. Amén.",
       "accion": "Cuenta al grupo una necesidad real y pregunta cómo la resolverían y quién podría encargarse. No lleves tú la respuesta."
     },
     "en": {
       "titulo": "Seven new people",
-      "texto": "There were complaints in the first church too: the widows of one group weren’t getting the help. The twelve don’t deny it, and they don’t try to do everything themselves. They call people together, explain what is needed and let them choose seven people to take charge.",
+      "texto": "There were complaints in the first church too: the Greek-speaking widows weren’t getting the help the others were. The twelve don’t deny it, and they don’t try to do everything themselves. They call people together, explain what is needed, say what kind of person to look for and let them choose. One detail: all seven have Greek names. It seems the job went to people who knew the problem up close.",
       "preguntas": [
-        "What do the twelve do well when they get the complaint?",
+        "What do you learn from the twelve sharing the problem and not bringing the solution?",
         "Who could you give a real responsibility to today?"
       ],
       "oracion": "Holy Spirit, sometimes I bring a ready-made answer and call it participation when people say yes. Give me the confidence of the twelve: to lay out the problem and trust people. Don’t let me cover up complaints or try to fix everything. And open the way for those who haven’t had a chance yet. Amen.",
@@ -280,12 +280,12 @@
   {
     "leer": ["JHN 21:1-14"],
     "corto": "JHN 21:9-13",
-    "hondo": ["1KI 19:5-8"],
+    "hondo": ["JHN 18:15-18", "1KI 19:5-8"],
     "es": {
       "titulo": "Un desayuno en la orilla",
-      "texto": "Los discípulos han pasado la noche pescando y no han sacado nada. Al amanecer alguien les habla desde la playa, y cuando llegan a tierra encuentran un fuego encendido, pescado y pan. Es Jesús, y les ha preparado el desayuno.",
+      "texto": "Los discípulos pasaron la noche pescando y no sacaron nada. Al amanecer alguien les habla desde la playa, y al llegar a tierra encuentran unas brasas, pescado y pan. Es Jesús, y les preparó el desayuno. En este evangelio solo hay otras brasas: las del patio donde Pedro dijo que no lo conocía. Esa conversación vendrá después. Antes de hablar de lo que pasó, Jesús les da de comer.",
       "preguntas": [
-        "¿Qué detalles de cuidado hay en esa playa?",
+        "¿Qué te gusta de que Jesús dé de comer antes de hablar de lo que pasó?",
         "¿Qué le prepararías tú a tu equipo después de una mala noche?"
       ],
       "oracion": "Jesús, me conmueve que, después de resucitar, te pusieras a preparar un desayuno. En mi equipo hay gente que viene de una noche larga y sin pesca. Que no pida cuentas antes de ofrecer algo caliente. Y cuando quien llegue sin nada sea yo, déjame sentarme junto a tu fuego. Amén.",
@@ -293,9 +293,9 @@
     },
     "en": {
       "titulo": "Breakfast on the shore",
-      "texto": "The disciples have been fishing all night and have caught nothing. At dawn someone speaks to them from the beach, and when they come ashore they find a fire burning, fish and bread. It’s Jesus, and he has made them breakfast.",
+      "texto": "The disciples spent the night fishing and caught nothing. At dawn someone speaks to them from the beach, and when they come ashore they find burning coals, fish and bread. It’s Jesus, and he has made them breakfast. There is only one other charcoal fire in this gospel: the one in the courtyard where Peter said he didn’t know him. That conversation will come later. Before they talk about what happened, Jesus feeds them.",
       "preguntas": [
-        "What signs of care are there on that beach?",
+        "What do you like about Jesus feeding them before talking about what happened?",
         "What would you make for your team after a bad night?"
       ],
       "oracion": "Jesus, it moves me that after rising from the dead you went and made breakfast. There are people on my team coming off a long night with no catch. Don’t let me ask for results before I offer something warm. And when I’m the one who shows up with nothing, let me sit by your fire. Amen.",
@@ -307,20 +307,20 @@
     "corto": "JHN 3:26-30",
     "hondo": ["NUM 11:26-29"],
     "es": {
-      "titulo": "Alegrarse y dejar sitio",
-      "texto": "Los discípulos de Juan Bautista están molestos: la gente se va con Jesús. Juan no compite. Se compara con el amigo del novio, que en la boda disfruta sin ser el protagonista, y acepta que a él le toca hacerse pequeño.",
+      "titulo": "Alegrarse y dar paso",
+      "texto": "A Juan Bautista lo seguían multitudes, y ahora sus discípulos le cuentan, molestos, que la gente se va con Jesús. Juan no compite ni se hace la víctima. Responde que nadie tiene nada que no haya recibido, y se compara con el amigo del novio, que en la boda disfruta sin ser el protagonista. Acepta que a él le toca hacerse pequeño, y a eso, sorprendentemente, lo llama alegría.",
       "preguntas": [
-        "¿Qué le permite a Juan alegrarse del éxito de otro?",
-        "¿A quién podrías dejarle un sitio que hoy ocupas tú?"
+        "¿Qué crees que le permite a Juan alegrarse del éxito de otro?",
+        "¿A quién podrías dejarle un lugar que hoy ocupas tú?"
       ],
-      "oracion": "Señor, a veces me pincha que a otra persona le vaya mejor en lo que yo hacía. Contágiame la alegría de Juan, la del amigo que disfruta la boda sin ser el centro. Lo que tengo lo recibí de ti. Enséñame a soltarlo a tiempo, con cariño, y a aplaudir de verdad. Amén.",
-      "accion": "Cédele a otra persona un sitio que sueles ocupar tú, como abrir la reunión, enseñar o decidir algo, y escucha como una persona más."
+      "oracion": "Señor, a veces me duele que a otra persona le vaya mejor en lo que yo hacía. Contágiame la alegría de Juan, la del amigo que disfruta la boda sin ser el centro. Lo que tengo lo recibí de ti. Enséñame a soltarlo a tiempo, con cariño, y a aplaudir de verdad. Amén.",
+      "accion": "Cédele a otra persona un lugar que sueles ocupar tú, como abrir la reunión, enseñar o decidir algo, y escucha como una persona más."
     },
     "en": {
       "titulo": "Being glad, and making room",
-      "texto": "John the Baptist’s disciples are upset: people are going over to Jesus. John doesn’t compete. He compares himself to the friend of the groom, who enjoys the wedding without being the center of it, and he accepts that his part is to become smaller.",
+      "texto": "Crowds used to follow John the Baptist, and now his disciples tell him, upset, that people are going over to Jesus. John doesn’t compete or feel sorry for himself. He answers that no one has anything they haven’t been given, and compares himself to the friend of the groom, who enjoys the wedding without being the center of it. He accepts that his part is to become smaller and, surprisingly, he calls that joy.",
       "preguntas": [
-        "What allows John to be glad about someone else’s success?",
+        "What do you think allows John to be glad about someone else’s success?",
         "Who could you give a place to that you fill today?"
       ],
       "oracion": "Lord, sometimes it stings when someone else does better at what I used to do. Let me catch John’s joy, the joy of the friend who enjoys the wedding without being the center of it. What I have, I received from you. Teach me to let it go in time, with affection, and to applaud and mean it. Amen.",
@@ -334,20 +334,20 @@
     "abre": "oracion",
     "es": {
       "titulo": "Una despedida junto al barco",
-      "texto": "Pablo se despide de los responsables de la iglesia de Éfeso y cree que no volverán a verse. Repasa tres años con ellos, con lágrimas incluidas, y les pide que se cuiden ellos mismos y cuiden de los demás. Acaban de rodillas, abrazados y llorando, y lo acompañan al barco.",
+      "texto": "Pablo se despide de los responsables de la iglesia de Éfeso y cree que no volverán a verse. Repasa tres años con ellos, con lágrimas incluidas, y les pide dos cosas en este orden: que se cuiden ellos mismos y que cuiden de los demás. Les recuerda sus propias manos, con las que se ganó la vida sin pedirle nada a nadie. Acaban de rodillas, abrazados y llorando, y lo acompañan al barco.",
       "preguntas": [
-        "¿A quién pide Pablo que cuiden primero, y a quién después?",
-        "¿Qué te gustaría que recordara de ti la gente a la que has servido?"
+        "¿Qué piensas de que Pablo ponga primero el cuidado de uno mismo?",
+        "¿Qué te gustaría que recordara de ti la gente a la que sirves?"
       ],
-      "oracion": "Padre, te devuelvo a cada persona que me has confiado: estaban contigo antes de llegar a mí. Cuídame a mí también, para que pueda cuidar. Que un día me recuerden por haber estado, por las lágrimas compartidas y por las manos que trabajaron, más que por los cargos. Amén.",
-      "accion": "Vuelve a la lista del primer día, completa los huecos que quedaban y ora en voz alta por cada persona, nombre por nombre."
+      "oracion": "Padre, te devuelvo a cada persona que me confiaste: estaban contigo antes de llegar a mí. Cuídame a mí también, para que pueda cuidar. Que un día me recuerden por haber estado, por las lágrimas compartidas y por las manos que trabajaron, más que por los cargos. Amén.",
+      "accion": "Vuelve a la lista del primer día, completa lo que quedó en blanco y ora en voz alta por cada persona, nombre por nombre."
     },
     "en": {
       "titulo": "Goodbye by the ship",
-      "texto": "Paul says goodbye to the leaders of the church in Ephesus, and he believes they won’t see each other again. He looks back over three years with them, tears included, and asks them to take care of themselves and of the others. They end up on their knees, hugging and crying, and they walk him to the ship.",
+      "texto": "Paul says goodbye to the leaders of the church in Ephesus, and he believes they won’t see each other again. He looks back over three years with them, tears included, and asks two things of them, in this order: to take care of themselves, and to take care of the others. He reminds them of his own hands, which earned his living without asking anyone for anything. They end up on their knees, hugging and crying, and they walk him to the ship.",
       "preguntas": [
-        "Who does Paul ask them to take care of first, and who comes next?",
-        "What would you like the people you’ve served to remember about you?"
+        "What do you make of Paul putting care for yourself first?",
+        "What would you like the people you serve to remember about you?"
       ],
       "oracion": "Father, I give back to you each person you’ve entrusted to me: they were with you before they came to me. Take care of me too, so that I can take care of others. One day, may they remember me for being there, for the tears we shared and the hands that worked, more than for any title. Amen.",
       "accion": "Go back to the list from the first day, fill in the gaps that were left, and pray out loud for each person, name by name."

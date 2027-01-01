@@ -46,6 +46,7 @@ import {
 } from '../models/plan';
 import {
   loEscritoEn,
+  seMiraLaSemana,
   type DiaConGuia,
   type LoPropuesto,
   type SemanaPorDentro,
@@ -79,7 +80,7 @@ export interface PropsPantallaDiaGuiado {
   readonly alVolver: () => void;
   readonly alLeer?: ((pasaje: Referencia) => void) | undefined;
   /** Lleva la acción a la agenda, como una tarea. */
-  readonly alApuntar?: ((accion: string) => void) | undefined;
+  readonly alApuntar?: (() => void) | undefined;
   readonly alAbrirSitio?: ((sitio: SitioDeLaAccion) => void) | undefined;
 }
 
@@ -147,6 +148,16 @@ export function PantallaDiaGuiado({
   const posicion = posicionDelDia(numero, totalDias);
   const desde = semana.dias[0]?.numero ?? numero;
   const deLaSemana = t('planes.guiado.semana', { cual: semana.cual, titulo: semana.titulo });
+  const miraLaSemana = guia.esRepaso || (!esencial && seMiraLaSemana(dia, semana));
+  const laSemana = !miraLaSemana ? null : (
+    <>
+      <RepasoDeLaSemana semana={semana} sin={numero} />
+      <ObjetivoDeLaSemana
+        semana={semana}
+        alMarcar={(cumplido) => void cambiando(() => alMarcarObjetivo(semana.cual, cumplido))}
+      />
+    </>
+  );
   const porContestar = preguntas.flatMap((pregunta, i) =>
     esencial && respuestas[i] === '' ? [] : [{ pregunta, i }],
   );
@@ -189,12 +200,12 @@ export function PantallaDiaGuiado({
       <Desplazable separacion="lg">
         <AvisoDeBorrador formulario={formulario} sinCampo={ilegible ? escrito : undefined} />
 
-        {alLlegar.vuelve && seElige ? (
+        {alLlegar.vuelve && !yaLeido ? (
           <Aviso
             icono="amanecer"
             tinte="dorado"
             titulo={t('planes.guiado.vuelve.titulo')}
-            texto={t('planes.guiado.vuelve.texto')}
+            texto={t(seElige ? 'planes.guiado.vuelve.texto' : 'planes.guiado.vuelve.repaso')}
           />
         ) : null}
 
@@ -249,15 +260,7 @@ export function PantallaDiaGuiado({
           )}
         </PasoDelDia>
 
-        {guia.esRepaso ? (
-          <>
-            <RepasoDeLaSemana semana={semana} sin={numero} />
-            <ObjetivoDeLaSemana
-              semana={semana}
-              alMarcar={(cumplido) => void cambiando(() => alMarcarObjetivo(semana.cual, cumplido))}
-            />
-          </>
-        ) : null}
+        {guia.esRepaso ? laSemana : null}
 
         <PasoDelDia parte="reflexiona">
           <Texto nivel="lectura" serif>
@@ -311,7 +314,16 @@ export function PantallaDiaGuiado({
               alAbrirSitio={alAbrirSitio}
             />
           </Superficie>
+          {/* Se dice una vez. Repetido cada día sería ruido. */}
+          {numero === 1 && !yaLeido ? (
+            <Texto nivel="nota" tono="secundario">
+              {t('planes.guiado.aparte')}
+            </Texto>
+          ) : null}
         </PasoDelDia>
+
+        {/* Los que no traen un día para mirar la semana la miran al acabar la última lectura. */}
+        {guia.esRepaso ? null : laSemana}
 
         {ilegible ? null : conAparte ? (
           <Tramo seTrae={valores.reflexion === ''}>

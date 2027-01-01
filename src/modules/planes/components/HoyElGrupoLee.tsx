@@ -1,4 +1,4 @@
-// «Hoy el grupo lee…», arriba de un plan que viene de una lectura en grupo.
+// «Hoy leen juntos…», arriba de un plan que viene de una lectura en grupo.
 //
 // `PantallaUnPlan` le deja el sitio y no sabe nada más: qué lee hoy el grupo, quién la ha
 // leído y qué se puede hacer es cosa de esta pieza y de sus hooks.

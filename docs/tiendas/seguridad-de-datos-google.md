@@ -33,7 +33,7 @@ En todos: **se recoge**, sí; **se comparte**, no; **se procesa de forma efímer
 | **Información personal → ID de usuario** | El de la cuenta | Obligatorio | Gestión de la cuenta, y seguridad |
 | **Información personal → Creencias políticas o religiosas** | Versículos subrayados y capítulos leídos, categorías de las oraciones, hábitos como el ayuno, y a qué iglesia se pertenece | Opcional | |
 | **Información personal → Otra información** | Año de nacimiento, país e idioma | Opcional | |
-| **Actividad en la aplicación → Otro contenido generado por el usuario** | Lo que publica una iglesia, el título de una lectura en grupo, y los datos sueltos de lo que se escribe: fechas, categorías, tipo y tamaño de los archivos | Opcional | |
+| **Actividad en la aplicación → Otro contenido generado por el usuario** | Lo que publica una iglesia, el título, los objetivos y los nombres elegidos de una lectura en grupo, y los datos sueltos de lo que se escribe: fechas, categorías, tipo y tamaño de los archivos | Opcional | |
 | **Actividad en la aplicación → Otras acciones** | Qué hábitos se hicieron, por qué día se va en un plan, a qué eventos se fue y cuándo se conectó el dispositivo | Opcional | |
 | **ID del dispositivo u otros ID** | Un número al azar de cada instalación, y el modelo. No es el de publicidad | Obligatorio | Seguridad |
 

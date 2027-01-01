@@ -1,4 +1,4 @@
-// La portada de lo que se puede empezar. No es una lista de cuarenta: se entra por el tiempo que
+// La portada de lo que se puede empezar. No es una lista de cincuenta: se entra por el tiempo que
 // se tiene, por lo que se está viviendo, o se deja que tres preguntas lo busquen.
 import { useTranslation } from 'react-i18next';
 

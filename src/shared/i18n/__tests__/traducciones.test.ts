@@ -88,8 +88,8 @@ describe('lo que se traduce y lo que se usa', () => {
 
   it('ningún texto se queda sin que nadie lo enseñe', () => {
     const sobran = rutasEs
-      // `_grupo` lo pone `context`: lo mismo, dicho a varias personas.
-      .map((ruta) => ruta.replace(/(_grupo)?(_(zero|one|other))?$/, ''))
+      // Lo de delante lo pone `context`: lo mismo, dicho a varias personas o a quien toque.
+      .map((ruta) => ruta.replace(/(_(grupo|juntos|matrimonio|familia))?(_(zero|one|other))?$/, ''))
       .filter((ruta) => !citadas.has(ruta) && !aTrozos.some((trozo) => ruta.startsWith(trozo)));
 
     expect(sobran).toEqual([]);

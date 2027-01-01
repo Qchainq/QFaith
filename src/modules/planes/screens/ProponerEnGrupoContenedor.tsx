@@ -12,8 +12,9 @@ import { ConQuienSeLee } from '../components/ConQuienSeLee';
 import type { YaConocido } from '../components/descubrir/FilasDePlanes';
 import { numeroDePlan, planDeLaCasa, planesDeLaCasa } from '../contenido/planesDeLaCasa';
 import { useEnviarPropuesta } from '../hooks/useEnviarPropuesta';
+import { useMiNombre } from '../hooks/useMiNombre';
 import { claveDelGrupo } from '../models/clave';
-import { escribirDestino, type SitioDeLectura } from '../models/loDelGrupo';
+import { escribirDestino, pideNombre, type SitioDeLectura } from '../models/loDelGrupo';
 import type { Inscripcion } from '../models/plan';
 import { esquemaFormularioPlan, type FormularioPlan } from '../use-cases/crearPlan';
 import { SIN_FILTRO } from '../use-cases/elegirPlan';
@@ -29,6 +30,8 @@ export interface PropsProponerEnGrupoContenedor {
   readonly sitios: readonly SitioDeLectura[];
   /** Ya se sabe con quién: se viene de ese grupo. */
   readonly grupoId: string | null;
+  /** Ya se sabe que es para la pareja, la familia o unos amigos. */
+  readonly sinIglesia?: boolean | undefined;
   /** El plan guiado que se quiere hacer. */
   readonly guia?: number | undefined;
   readonly hoy: string;
@@ -40,6 +43,7 @@ export interface PropsProponerEnGrupoContenedor {
 export function ProponerEnGrupoContenedor({
   sitios,
   grupoId,
+  sinIglesia = false,
   guia,
   hoy,
   alTocar,
@@ -47,9 +51,16 @@ export function ProponerEnGrupoContenedor({
   alVolver,
 }: PropsProponerEnGrupoContenedor) {
   const { t, i18n } = useTranslation();
-  const delGrupo = sitios.find(({ alcance, id }) => alcance === 'group' && id === grupoId) ?? null;
-  const [sitio, setSitio] = useState(delGrupo);
+  const pedido =
+    sitios.find((uno) =>
+      sinIglesia ? pideNombre(uno) : uno.alcance === 'group' && uno.id === grupoId,
+    ) ?? null;
+  // Con uno solo no hay nada que preguntar.
+  const unico = sitios.length === 1 ? (sitios[0] ?? null) : null;
+  const sabido = pedido ?? unico;
+  const [sitio, setSitio] = useState(sabido);
   const [comparto, setComparto] = useState(false);
+  const [miNombre, setMiNombre] = useMiNombre();
   /** Buscando un plan guiado, y el que se ha tocado. Lo elegido en los filtros se conserva. */
   const [eligiendo, setEligiendo] = useState(false);
   const [filtro, setFiltro] = useState(SIN_FILTRO);
@@ -61,10 +72,20 @@ export function ProponerEnGrupoContenedor({
     return <PantallaConQuienLeer sitios={sitios} alElegir={setSitio} alVolver={alVolver} />;
   }
   const cualGuiado = guia ?? elegido;
-  const alAntes = delGrupo === null ? () => setSitio(null) : alVolver;
+  const alAntes = sabido === null ? () => setSitio(null) : alVolver;
   // El que se ha elegido aquí vuelve a la lista de donde salió, y no a con quién se lee.
   const atras = elegido === null ? alAntes : () => setElegido(null);
-  const conQuien = <ConQuienSeLee sitio={sitio} comparto={comparto} alCompartir={setComparto} />;
+  const deMi = pideNombre(sitio) ? { nombre: miNombre } : {};
+  const conQuien = (alCambiar?: () => void) => (
+    <ConQuienSeLee
+      sitio={sitio}
+      comparto={comparto}
+      alCompartir={setComparto}
+      miNombre={miNombre}
+      alNombrarme={setMiNombre}
+      alCambiar={alCambiar}
+    />
+  );
   const guiado = cualGuiado === null ? null : planDeLaCasa(cualGuiado, i18n.language);
   if (cualGuiado !== null && guiado !== null) {
     const elPlan = propioDeLaCasa({ guia: cualGuiado, idioma: i18n.language, hoy });
@@ -75,9 +96,10 @@ export function ProponerEnGrupoContenedor({
         hoy={hoy}
         avisos={avisos}
         recienElegido={guia === undefined}
-        conQuien={conQuien}
+        // Viniendo de su ficha se ha dado por hecho con quién: se puede cambiar aquí.
+        conQuien={conQuien(pedido !== null && unico === null ? () => setSitio(null) : undefined)}
         alProponer={async (cuando) => {
-          const id = await enviar({ sitio, plan: { ...elPlan, ...cuando }, comparto });
+          const id = await enviar({ sitio, plan: { ...elPlan, ...cuando }, comparto, ...deMi });
           alPropuesta(id, sitio);
         }}
         alVolver={atras}
@@ -107,6 +129,7 @@ export function ProponerEnGrupoContenedor({
         escribirDestino({
           que: 'proponer',
           grupoId: grupoId ?? (sitio.alcance === 'group' ? sitio.id : null),
+          ...(sinIglesia || (grupoId === null && pideNombre(sitio)) ? { sinIglesia: true } : {}),
         }),
       )}
       esquema={esquemaFormularioPlan}
@@ -123,7 +146,7 @@ export function ProponerEnGrupoContenedor({
           paraElGrupo={{
             titulo: t('planes.grupo.proponer.asiQueda'),
             etiqueta: t('planes.grupo.proponer.enviar'),
-            conQuien,
+            conQuien: conQuien(),
             alPlanGuiado: () => {
               // Lo que hubiera a medias se queda guardado: se puede volver a por ello.
               alTocar(false);
@@ -131,7 +154,7 @@ export function ProponerEnGrupoContenedor({
             },
           }}
           alEmpezar={async (plan) => {
-            const id = await enviar({ sitio, plan, comparto });
+            const id = await enviar({ sitio, plan, comparto, ...deMi });
             alPropuesta(id, sitio);
           }}
           alVolver={atras}

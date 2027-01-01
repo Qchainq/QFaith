@@ -11,7 +11,7 @@
         "¿Qué palabras del salmo se parecen a algo que hayas sentido?",
         "¿A dónde te irías tú, si tuvieras alas?"
       ],
-      "oracion": "Señor, yo también querría unas alas algunos días. Se me acelera el corazón y no sé explicarlo bien. Te lo cuento así, desordenado, y dejo a tu lado un rato lo que llevo encima. Quédate aquí conmigo. Amén.",
+      "oracion": "Señor, yo también quisiera unas alas algunos días. Se me acelera el corazón y no sé explicarlo bien. Te lo cuento así, desordenado, y dejo a tu lado un rato lo que llevo encima. Quédate aquí conmigo. Amén.",
       "accion": "Escribe tres palabras que digan cómo estás hoy. Solo tres, sin explicarlas."
     },
     "en": {
@@ -34,7 +34,7 @@
       "titulo": "Dormir, comer y seguir",
       "texto": "Elías acaba de vivir un día enorme en el monte Carmelo y ahora huye al desierto, convencido de que ya no puede más. Nadie lo regaña: un ángel lo despierta dos veces para que coma, y entre una y otra lo deja dormir. Si tu cansancio se parece al suyo, no te lo guardes: cuéntaselo hoy a alguien de confianza o a un profesional.",
       "preguntas": [
-        "¿Qué cuidados recibe Elías antes de que nadie le pregunte nada?",
+        "¿Qué te dice que a Elías lo cuiden antes de preguntarle nada?",
         "¿Qué necesita hoy tu cuerpo: comer, dormir, parar, salir un rato?"
       ],
       "oracion": "Dios, gracias por el pan, el agua y la sombra de un árbol. Hoy no puedo con todo, y te lo digo sin vergüenza. Ayúdame a cuidar este cuerpo que me diste y a dejar que alguien me cuide. Amén.",
@@ -44,7 +44,7 @@
       "titulo": "Sleep, eat, keep going",
       "texto": "Elijah has just had an enormous day on Mount Carmel, and now he runs into the desert, sure that he can’t go on. No one scolds him: an angel wakes him twice so he can eat, and lets him sleep in between. If you’re tired the way he is, don’t keep it to yourself: tell someone you trust or a professional today.",
       "preguntas": [
-        "How is Elijah cared for before anyone asks him a single question?",
+        "What does it say to you that Elijah is cared for before anyone asks him a thing?",
         "What does your body need today: food, sleep, a pause, some fresh air?"
       ],
       "oracion": "God, thank you for bread, for water and for the shade of a tree. I can’t handle everything today, and I’m not ashamed to tell you. Help me take care of this body you gave me, and help me let someone take care of me. Amen.",
@@ -59,8 +59,8 @@
       "titulo": "Una noche difícil",
       "texto": "Es la última noche antes de la cruz, y en Getsemaní Jesús siente angustia. No se la calla: se la cuenta a tres amigos y les pide que se queden despiertos cerca de él. Se duermen, y aun así vuelve tres veces a donde están.",
       "preguntas": [
-        "¿Qué hace Jesús con su angustia en esta escena?",
-        "¿A quién podrías pedirle que se quede un rato contigo cuando lo pasas mal?"
+        "¿Qué te llama la atención de lo que Jesús hace con su angustia?",
+        "¿A quién podrías pedirle que se quede un rato contigo en un momento difícil?"
       ],
       "oracion": "Jesús, tú también tuviste una noche así y no la escondiste. Gracias por decir en voz alta que estabas triste. Enséñame a pedir compañía, y quédate cerca de quien esta noche no puede dormir. Amén.",
       "accion": "Escríbele a alguien de confianza algo tan simple como esto: no estoy en mi mejor día, ¿me haces compañía un rato?"
@@ -69,7 +69,7 @@
       "titulo": "A hard night",
       "texto": "It’s the last night before the cross, and in Gethsemane Jesus is in anguish. He doesn’t keep quiet about it: he tells three friends and asks them to stay awake close by. They fall asleep, and even so he comes back to them three times.",
       "preguntas": [
-        "What does Jesus do with his anguish in this scene?",
+        "What stands out to you about what Jesus does with his anguish?",
         "Who could you ask to stay with you for a while when things are hard?"
       ],
       "oracion": "Jesus, you had a night like this too, and you didn’t hide it. Thank you for saying out loud that you were sad. Teach me to ask for company, and stay close to everyone who can’t sleep tonight. Amen.",
@@ -88,8 +88,8 @@
         "¿Qué visita o qué llamada te devolvió el ánimo alguna vez?",
         "¿Con quién te gustaría hablar esta semana de cómo estás?"
       ],
-      "oracion": "Señor, gracias por las personas que entran por la puerta y cambian el aire de la casa. Te nombro a quien fue un Tito para mí. Que no me dé vergüenza decir cuándo me vendría bien una visita. Amén.",
-      "accion": "Ponle día y hora a esa conversación: con alguien de confianza o con un profesional, si esto dura ya un tiempo."
+      "oracion": "Señor, gracias por las personas que entran por la puerta y cambian el aire de la casa. Te nombro a quien fue un Tito para mí. Que no me dé vergüenza decir cuándo me haría bien una visita. Amén.",
+      "accion": "Ponle día y hora a esa conversación: con alguien de confianza o con un profesional, si esto ya lleva un tiempo."
     },
     "en": {
       "titulo": "Comfort came with a friend",
@@ -108,13 +108,13 @@
     "hondo": ["EXO 16:13-21", "PSA 104:10-17"],
     "es": {
       "titulo": "Los pájaros y las flores",
-      "texto": "Jesús habla a gente preocupada por la comida y por la ropa. Para responder les hace levantar la vista: primero hacia los pájaros, después hacia las flores del campo. Y termina hablando del día de mañana, que todavía no ha llegado.",
+      "texto": "Jesús habla a gente preocupada por la comida y por la ropa. Para responder los hace levantar la vista: primero hacia los pájaros, después hacia las flores del campo. Y termina hablando del día de mañana, que todavía no ha llegado.",
       "preguntas": [
         "¿Qué preocupación de hoy es, en realidad, de otro día?",
         "¿Qué ves a tu alrededor si levantas la vista un minuto?"
       ],
       "oracion": "Padre, se me va la cabeza a mañana, y mañana no ha llegado. Te dejo lo que es de otro día. Para hoy te pido lo justo: pan, un poco de calma y ojos para ver un pájaro en el cable de la luz. Amén.",
-      "accion": "Apunta en un papel una preocupación que sea de otro día, dóblalo y déjalo en un cajón hasta entonces."
+      "accion": "Anota en un papel una preocupación que sea de otro día, dóblalo y déjalo en un cajón hasta entonces."
     },
     "en": {
       "titulo": "The birds and the flowers",

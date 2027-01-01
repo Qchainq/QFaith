@@ -7,17 +7,17 @@
       "titulo": "Un árbol junto al agua",
       "texto": "El libro de los Salmos se abre con dos imágenes: un árbol plantado cerca de un arroyo y la paja que se lleva el viento. No habla de llegar antes que nadie. Habla de dónde tiene uno las raíces.",
       "preguntas": [
-        "¿Qué hace la persona que el salmo compara con el árbol?",
+        "¿En qué momentos te sientes más árbol, y en cuáles más paja?",
         "¿Dónde sientes que tienes tú las raíces?"
       ],
-      "oracion": "Señor, hay días en que me siento más paja que árbol. Acércame al agua. No te pido crecer deprisa, sino raíces que aguanten el verano. Amén.",
+      "oracion": "Señor, hay días en que me siento más paja que árbol. Acércame al agua. No te pido crecer rápido, sino raíces que aguanten el verano. Amén.",
       "accion": "Riega una planta, tuya o de la calle, y mientras cae el agua nombra tres cosas que te sostienen."
     },
     "en": {
       "titulo": "A tree by the water",
       "texto": "The book of Psalms opens with two pictures: a tree planted near a stream, and chaff blown away by the wind. It isn’t about getting there first. It’s about where your roots are.",
       "preguntas": [
-        "What does the person the psalm compares to the tree do?",
+        "When do you feel more like the tree, and when more like the chaff?",
         "Where do you feel your roots are?"
       ],
       "oracion": "Lord, some days I feel more like chaff than like a tree. Bring me close to the water. I’m not asking to grow fast, just for roots that can make it through the summer. Amen.",
@@ -32,21 +32,21 @@
       "titulo": "Mirar el cielo de noche",
       "texto": "Alguien levanta la vista, ve la luna y las estrellas y se siente muy pequeño. Entonces se hace una pregunta: por qué Dios iba a acordarse del ser humano. El salmo empieza y termina con la misma frase, como quien no puede dejar de asombrarse.",
       "preguntas": [
-        "¿Qué responde el salmo a su propia pregunta?",
+        "¿Qué sientes al leer que Dios se acuerda de alguien tan pequeño?",
         "¿Cuándo fue la última vez que algo te dejó sin palabras?"
       ],
       "oracion": "Dios, el cielo es enorme y yo quepo en una ventana. No sé por qué te acuerdas de alguien como yo, pero me alegra. Que no se me pase la luna por ir mirando al suelo. Amén.",
-      "accion": "Hazle una foto al cielo de hoy, tal como esté, y mándasela a alguien que no haya podido salir."
+      "accion": "Tómale una foto al cielo de hoy, tal como esté, y mándasela a alguien que viva lejos o que casi no pueda salir."
     },
     "en": {
       "titulo": "Looking at the night sky",
       "texto": "Someone looks up, sees the moon and the stars and feels very small. Then a question comes: why would God give a thought to human beings? The psalm begins and ends with the same line, like someone who can’t stop marveling.",
       "preguntas": [
-        "How does the psalm answer its own question?",
+        "What is it like to read that God remembers someone so small?",
         "When was the last time something left you speechless?"
       ],
       "oracion": "God, the sky is huge, and I fit inside a window frame. I don’t know why you’d think of someone like me, but I’m glad you do. Don’t let me miss the moon because I’m staring at the ground. Amen.",
-      "accion": "Take a picture of today’s sky, just as it is, and send it to someone who hasn’t been able to get outside."
+      "accion": "Take a picture of today’s sky, just as it is, and send it to someone who lives far away or can hardly get outside."
     }
   },
   {
@@ -54,10 +54,10 @@
     "corto": "PSA 3:1-5",
     "hondo": ["ACT 12:5-9"],
     "es": {
-      "titulo": "Dormir en mitad del lío",
+      "titulo": "Dormir en medio del lío",
       "texto": "El encabezado lo sitúa cuando David huía de su propio hijo, Absalón. Hay enemigos por todas partes y gente que lo da por perdido. Y en el centro del salmo aparece algo muy sencillo: se acostó, durmió y se despertó.",
       "preguntas": [
-        "¿Qué dicen de David los demás, y qué dice él?",
+        "¿Qué te llama la atención de que David duerma con tantos problemas?",
         "¿Qué te ayuda a soltar el día cuando te acuestas?"
       ],
       "oracion": "Señor, me pesan las voces que dicen que esto no tiene arreglo. Esta noche te dejo a ti la guardia. Quiero acostarme, dormir y despertar, así de sencillo. Amén.",
@@ -67,7 +67,7 @@
       "titulo": "Sleeping through it all",
       "texto": "The heading places it when David was fleeing from his own son, Absalom. There are enemies on every side and people who have written him off. And at the center of the psalm there is something very simple: he lay down, slept and woke up.",
       "preguntas": [
-        "What do other people say about David, and what does he say?",
+        "What strikes you about David sleeping with so much going on?",
         "What helps you let go of the day when you go to bed?"
       ],
       "oracion": "Lord, the voices saying this can’t be fixed weigh on me. Tonight I’m leaving the watch to you. I want to lie down, sleep and wake up, as simple as that. Amen.",
@@ -82,7 +82,7 @@
       "titulo": "Para antes de dormir",
       "texto": "Es un salmo de la noche. Quien ora viene de un día de mentiras y de enojo, e invita a repasarlo en silencio, desde la cama. Dice que tiene una alegría que no depende de cómo haya ido la cosecha.",
       "preguntas": [
-        "¿Qué le pide a Dios y qué les dice a los demás?",
+        "¿Qué frase de este salmo te gustaría llevarte a la cama?",
         "¿Qué te gustaría dejar dicho antes de apagar la luz hoy?"
       ],
       "oracion": "Señor, traigo a la cama el enojo de hoy y dos o tres frases que no dije. Te las dejo en la mesita de noche. Que no amanezcan conmigo. Y gracias por lo que me alegró sin que yo hiciera nada. Amén.",
@@ -92,7 +92,7 @@
       "titulo": "Before you go to sleep",
       "texto": "This is a nighttime psalm. The person praying has had a day of lies and anger, and suggests going over it quietly in bed. He says he has a joy that doesn’t depend on how the harvest went.",
       "preguntas": [
-        "What does he ask God for, and what does he say to other people?",
+        "Which line from this psalm would you like to take to bed with you?",
         "What would you like to say before you turn off the light tonight?"
       ],
       "oracion": "Lord, I’m bringing today’s anger to bed with me, and two or three things I never said. I’m leaving them with you on the nightstand. Don’t let them wake up with me. And thank you for what made me glad without my doing anything. Amen.",
@@ -106,9 +106,9 @@
     "abre": "oracion",
     "es": {
       "titulo": "Hasta cuándo",
-      "texto": "Son seis versículos, y en los dos primeros se hace la misma pregunta cuatro veces. No la suaviza ni pide disculpas por preguntar. Al final aparece la confianza, sin que el salmo explique qué ha pasado entre una cosa y otra.",
+      "texto": "Son seis versículos, y en los dos primeros se hace la misma pregunta cuatro veces. No la suaviza ni pide disculpas por preguntar. Al final aparece la confianza, sin que el salmo explique qué pasó entre una cosa y otra.",
       "preguntas": [
-        "¿Qué le duele a quien escribe este salmo?",
+        "¿Cuál de sus cuatro preguntas se parece más a la tuya?",
         "¿Qué pregunta le harías tú a Dios con esa misma franqueza?"
       ],
       "oracion": "¿Hasta cuándo, Señor? Llevo tiempo con esta pregunta y no tengo otra más bonita. No voy a hacer como que ya pasó. Mírame. Si hoy no me sale confiar, quédate tú mientras pregunto. Amén.",
@@ -118,7 +118,7 @@
       "titulo": "How long",
       "texto": "It’s six verses long, and in the first two it asks the same question four times. It doesn’t soften it or apologize for asking. At the end there is trust, and the psalm never explains what happened in between.",
       "preguntas": [
-        "What is hurting the person who wrote this psalm?",
+        "Which of his four questions is most like yours?",
         "What question would you ask God just as plainly?"
       ],
       "oracion": "How long, Lord? I’ve had this question for a while, and I don’t have a prettier one. I’m not going to act as if it’s over. Look at me. If I can’t manage to trust today, stay with me while I ask. Amen.",
@@ -137,7 +137,7 @@
         "¿Qué palabras tuyas de hoy volverías a decir igual?"
       ],
       "oracion": "Dios, tu cielo dice mucho y no levanta la voz. Yo hablo todo el día y a veces no digo nada. Cuida mis palabras de hoy: que sean ciertas y que a alguien le sepan a miel. Amén.",
-      "accion": "Busca un sitio donde dé el sol, o la luz de una ventana, y quédate ahí cinco minutos sin hacer nada más."
+      "accion": "Busca un lugar donde dé el sol, o la luz de una ventana, y quédate ahí cinco minutos sin hacer nada más."
     },
     "en": {
       "titulo": "The sky speaks without words",
@@ -158,17 +158,17 @@
       "titulo": "Las palabras de la cruz",
       "texto": "Según Mateo y Marcos, Jesús gritó el comienzo de este salmo en la cruz. Es la oración de alguien que se siente abandonado y del que otros se burlan. Va y viene entre el dolor y el recuerdo, y ya avanzado el salmo cambia de tono y termina entre mucha gente.",
       "preguntas": [
-        "¿A qué recuerdos se agarra quien ora en los peores momentos?",
+        "¿Qué recuerdo te sostiene a ti cuando no sientes a Dios cerca?",
         "¿Qué te dice que esta oración esté en la Biblia, sin recortar?"
       ],
       "oracion": "Dios mío, hay noches en que te llamo y no oigo nada. Te lo digo a ti, porque Jesús también gritó esto. No me pidas todavía que cante. Quédate cerca aunque no te note. Amén.",
-      "accion": "Escríbele a quien lo esté pasando mal: me acuerdo de ti, no hace falta que contestes. Si hoy eres tú, díselo a alguien de confianza."
+      "accion": "Escríbele a alguien que esté pasando un mal momento: me acuerdo de ti, no hace falta que contestes. Si hoy eres tú, díselo a alguien de confianza."
     },
     "en": {
       "titulo": "Words from the cross",
       "texto": "According to Matthew and Mark, Jesus cried out the opening of this psalm on the cross. It’s the prayer of someone who feels abandoned and is mocked by others. It goes back and forth between pain and memory, and well into the psalm it changes its tone and ends among a crowd of people.",
       "preguntas": [
-        "What memories does the person praying hold on to at the worst moments?",
+        "What memory holds you up when God doesn’t feel close?",
         "What does it say to you that this prayer is in the Bible, uncensored?"
       ],
       "oracion": "My God, there are nights when I call and hear nothing. I’m saying it to you, because Jesus cried this out too. Don’t ask me to sing yet. Stay close even if I can’t feel you. Amen.",
@@ -183,21 +183,21 @@
       "titulo": "Un pastor y una mesa",
       "texto": "El salmo más conocido tiene dos escenas. En la primera hay un pastor, pastos, agua y un valle oscuro. En la segunda hay una casa, una mesa puesta y una copa llena. En las dos, alguien acompaña de cerca.",
       "preguntas": [
-        "¿Qué hace el pastor en cada momento del camino?",
+        "¿En qué parte del camino te ves hoy: los pastos, el agua o el valle oscuro?",
         "¿Qué lugar te da a ti la sensación de estar en casa?"
       ],
-      "oracion": "Señor, ve a mi paso en la parte oscura, que ahí camino despacio. Gracias por los ratos de hierba y de agua, que también los hubo. Y guárdame sitio en esa mesa, con la gente que quiero. Amén.",
-      "accion": "Acompaña hoy a alguien a su paso y no al tuyo: a la parada del autobús, al médico, a comprar el pan."
+      "oracion": "Señor, ve a mi paso en la parte oscura, que ahí camino despacio. Gracias por los ratos de hierba y de agua, que también los hubo. Y guárdame un lugar en esa mesa, con la gente que quiero. Amén.",
+      "accion": "Acompaña hoy a alguien a su paso y no al tuyo: a la tienda, al médico, a tomar el bus. Si no sales con nadie, llama a alguien y escucha sin prisa."
     },
     "en": {
       "titulo": "A shepherd and a table",
       "texto": "The best-known psalm has two scenes. In the first there is a shepherd, pasture, water and a dark valley. In the second there is a house, a table that’s been set and a full cup. In both, someone stays close.",
       "preguntas": [
-        "What does the shepherd do at each point along the way?",
+        "Where on this road do you see yourself today: the pasture, the water or the dark valley?",
         "What place gives you the feeling of being home?"
       ],
       "oracion": "Lord, keep to my pace in the dark part, because I walk slowly there. Thank you for the stretches of grass and water; there have been those too. And save me a place at that table, with the people I love. Amen.",
-      "accion": "Go somewhere with someone today at their pace, not yours: to the bus stop, the doctor, the corner store."
+      "accion": "Go somewhere with someone at their pace today, not yours: the store, the doctor, the bus. If you’re not going out with anyone, call someone and listen without rushing."
     }
   },
   {
@@ -209,7 +209,7 @@
       "titulo": "Una sola cosa",
       "texto": "Empieza con mucha seguridad y a mitad de camino se vuelve una súplica: que Dios no se esconda. Las dos cosas caben en la misma oración. En medio, el poeta dice qué pediría si solo pudiera pedir una cosa.",
       "preguntas": [
-        "¿Qué es lo único que pide, y por qué crees que es eso?",
+        "¿Qué piensas de lo único que pide el poeta?",
         "¿Qué pedirías tú si solo pudieras pedir una cosa?"
       ],
       "oracion": "Señor, por la mañana no le temo a nada y por la tarde te pido que no te escondas. Soy la misma persona. De todo lo que hoy tira de mí, déjame clara una sola cosa: estar contigo. Amén.",
@@ -219,7 +219,7 @@
       "titulo": "Just one thing",
       "texto": "It begins with great confidence, and halfway through it turns into a plea: that God won’t hide. Both fit in the same prayer. In between, the poet says what he would ask for if he could ask for only one thing.",
       "preguntas": [
-        "What is the one thing he asks for, and why do you think that is?",
+        "What do you make of the one thing the poet asks for?",
         "What would you ask for if you could ask for only one thing?"
       ],
       "oracion": "Lord, in the morning nothing scares me, and by the afternoon I’m begging you not to hide. I’m the same person. Out of everything pulling at me today, keep one thing clear: being with you. Amen.",
@@ -232,9 +232,9 @@
     "hondo": ["ECC 3:1-8"],
     "es": {
       "titulo": "Del luto al baile",
-      "texto": "Quien canta ha estado muy mal y lo cuenta ahora que ha salido. Recuerda que en los buenos tiempos se creía a salvo de todo, y que luego llegó el susto. Habla de una noche de llanto y de una mañana distinta, y de cambiar la ropa de luto por ropa de fiesta.",
+      "texto": "Quien canta estuvo muy mal, y lo cuenta ahora que ya salió de eso. Recuerda que en los buenos tiempos se creía a salvo de todo, y que luego llegó el susto. Habla de una noche de llanto y de una mañana distinta, y de cambiar la ropa de luto por ropa de fiesta.",
       "preguntas": [
-        "¿Qué momentos distintos de su vida repasa este salmo?",
+        "¿Qué línea del salmo suena a algo que tú viviste?",
         "¿Qué mañana recuerdas tú después de una noche larga?"
       ],
       "oracion": "Dios, gracias por las mañanas que llegaron cuando ya no las esperaba. Si alguien sigue hoy de noche, o soy yo, ven a sentarte a nuestro lado. El baile puede esperar un poco. Amén.",
@@ -244,7 +244,7 @@
       "titulo": "From mourning to dancing",
       "texto": "The singer has been in a very bad place, and tells the story now that he’s out of it. He remembers that in good times he thought nothing could touch him, and then came the scare. He talks about a night of crying and a different kind of morning, and about trading mourning clothes for party clothes.",
       "preguntas": [
-        "What different moments of his life does this psalm go over?",
+        "Which line in the psalm sounds like something you’ve lived through?",
         "What morning do you remember after a long night?"
       ],
       "oracion": "God, thank you for the mornings that came when I’d stopped expecting them. If someone is still in the night today, or if I am, come and sit beside us. The dancing can wait a little. Amen.",
@@ -258,19 +258,19 @@
     "abre": "agenda",
     "es": {
       "titulo": "Lo que pesa callar",
-      "texto": "Mientras se lo guardaba, dice el poeta, hasta los huesos le dolían. Un día se lo contó a Dios, y lo que encontró fue perdón y un sitio donde esconderse. Es uno de los salmos que hablan de lo que pasa por dentro cuando algo no nos deja en paz.",
+      "texto": "Mientras se lo guardaba, dice el poeta, hasta los huesos le dolían. Un día se lo contó a Dios, y lo que encontró fue perdón y un lugar donde esconderse. Es uno de los salmos que hablan de lo que pasa por dentro cuando algo no nos deja en paz.",
       "preguntas": [
-        "¿Qué cambia en el poeta entre callar y contarlo?",
+        "¿Qué te pasa a ti por dentro cuando te guardas algo?",
         "¿Con quién puedes hablar tú de lo que te pesa?"
       ],
-      "oracion": "Señor, esto que callo me está secando por dentro. Te lo digo a ti primero, con su nombre. Gracias por ser un sitio donde esconderme y no alguien de quien esconderme. Amén.",
+      "oracion": "Señor, esto que callo me está secando por dentro. Te lo digo a ti primero, con su nombre. Gracias por ser un lugar donde esconderme y no alguien de quien esconderme. Amén.",
       "accion": "Pregúntale a alguien de confianza cuándo tiene un rato para hablar contigo. Hoy basta con fijar el día."
     },
     "en": {
       "titulo": "The weight of keeping quiet",
       "texto": "While he kept it to himself, the poet says, even his bones hurt. One day he told God, and what he found was forgiveness and a place to hide. It’s one of the psalms about what goes on inside when something won’t leave us in peace.",
       "preguntas": [
-        "What changes in the poet between keeping quiet and telling it?",
+        "What happens inside you when you keep something to yourself?",
         "Who can you talk to about what weighs on you?"
       ],
       "oracion": "Lord, what I’m keeping quiet is drying me up inside. I’m telling you first, and calling it by its name. Thank you for being a place to hide and not someone to hide from. Amen.",
@@ -283,19 +283,19 @@
     "hondo": ["LUK 1:46-55"],
     "es": {
       "titulo": "Una canción para compartir",
-      "texto": "Es un salmo escrito para compartir: quien lo canta ha salido de un apuro e invita a otros a cantar con él. Habla de oír, de mirar y hasta de saborear. Y dice que Dios está cerca de quien tiene el corazón roto.",
+      "texto": "Es un salmo escrito para compartir: quien lo canta salió de un apuro e invita a otros a cantar con él. Habla de oír, de mirar y hasta de saborear. Y dice que Dios está cerca de quien tiene el corazón roto.",
       "preguntas": [
-        "¿Qué verbos usa el salmo para invitar a otros?",
+        "¿Qué podrías contar tú de un apuro del que saliste?",
         "¿A quién conoces que tenga hoy el corazón roto?"
       ],
-      "oracion": "Señor, gracias por aquel apuro del que salí y que casi nunca cuento. Que mi alegría no le pese a quien hoy tiene el corazón roto, sino que le haga sitio. Acércate a esa persona, y acércame a mí. Amén.",
+      "oracion": "Señor, gracias por aquel apuro del que salí y que casi nunca cuento. Que mi alegría no le pese a quien hoy tiene el corazón roto, sino que le haga espacio. Acércate a esa persona, y acércame a mí. Amén.",
       "accion": "Lleva algo rico a alguien que esté pasando un mal momento y quédate a probarlo con esa persona."
     },
     "en": {
       "titulo": "A song to share",
       "texto": "This psalm was written to be shared: the singer has come through a tight spot and invites others to sing with him. It talks about hearing, looking and even tasting. And it says that God is near to people whose hearts are broken.",
       "preguntas": [
-        "What verbs does the psalm use to invite others in?",
+        "What could you tell about a tight spot you came through?",
         "Who do you know whose heart is broken today?"
       ],
       "oracion": "Lord, thank you for that tight spot I got out of and hardly ever talk about. Don’t let my joy weigh on someone whose heart is broken today; let it make room for them. Come close to that person, and bring me close too. Amen.",
@@ -310,17 +310,17 @@
       "titulo": "Sed",
       "texto": "Un ciervo busca agua, y así se siente quien escribe: lejos, con lágrimas y con gente que le pregunta dónde está su Dios. En medio del salmo se habla a sí mismo y se pregunta por qué está tan abatido. No se regaña por estarlo. Si esa tristeza te dura, cuéntasela a alguien que pueda ayudarte.",
       "preguntas": [
-        "¿Qué recuerda del pasado y qué espera del futuro?",
+        "¿Cómo te hablas a ti cuando se te cae el ánimo?",
         "¿De qué tienes tú sed estos días?"
       ],
-      "oracion": "Dios, tengo sed y te echo de menos. Últimamente las lágrimas son casi lo único que te traigo. No me regañes por estar así. Siéntate conmigo junto al agua hasta que pueda hablar. Amén.",
-      "accion": "Bebe un vaso de agua despacio, sin hacer otra cosa, y dile a Dios de qué más tienes sed."
+      "oracion": "Dios, tengo sed y te extraño. Últimamente las lágrimas son casi lo único que te traigo. No me regañes por estar así. Siéntate conmigo junto al agua hasta que pueda hablar. Amén.",
+      "accion": "Toma un vaso de agua despacio, sin hacer otra cosa, y dile a Dios de qué más tienes sed."
     },
     "en": {
       "titulo": "Thirst",
       "texto": "A deer looks for water, and that is how the writer feels: far away, in tears, with people asking where his God is. In the middle of the psalm he talks to himself and asks why he is so downcast. He doesn’t scold himself for it. If a sadness like that stays with you, tell someone who can help.",
       "preguntas": [
-        "What does he remember from the past, and what does he hope for?",
+        "How do you talk to yourself when your spirits are low?",
         "What are you thirsty for these days?"
       ],
       "oracion": "God, I’m thirsty, and I miss you. Lately tears are almost all I have to bring you. Don’t scold me for being like this. Sit with me by the water until I can talk. Amen.",
@@ -333,19 +333,19 @@
     "hondo": ["1KI 19:9-13"],
     "es": {
       "titulo": "Aunque tiemble la tierra",
-      "texto": "Todo se mueve en este salmo: las montañas, el mar, los reinos. En mitad de tanto ruido hay un río tranquilo que atraviesa una ciudad. Y casi al final, una invitación a quedarse quietos.",
+      "texto": "Todo se mueve en este salmo: las montañas, el mar, los reinos. En medio de tanto ruido hay un río tranquilo que atraviesa una ciudad. Y casi al final, una invitación a quedarse quietos.",
       "preguntas": [
-        "¿Qué cosas hacen ruido en el salmo y cuáles están en calma?",
+        "¿Qué cosas tiemblan o hacen ruido hoy en tu vida?",
         "¿Qué te ayuda a ti a parar un momento?"
       ],
-      "oracion": "Señor, todo se mueve y yo me muevo más: las noticias, las prisas, lo que tiembla en mi casa. Llévame a la orilla de ese río tranquilo. Quiero recordar, aunque sea un minuto, que no todo depende de mí. Amén.",
+      "oracion": "Señor, todo se mueve y yo me muevo más: las noticias, la prisa, lo que tiembla en mi casa. Llévame a la orilla de ese río tranquilo. Quiero recordar, aunque sea un minuto, que no todo depende de mí. Amén.",
       "accion": "Apaga durante diez minutos todo lo que hace ruido en tu casa y escucha qué queda."
     },
     "en": {
       "titulo": "Even if the earth shakes",
       "texto": "Everything moves in this psalm: the mountains, the sea, the kingdoms. In the middle of all that noise there is a quiet river running through a city. And near the end, an invitation to be still.",
       "preguntas": [
-        "What makes noise in this psalm, and what is calm?",
+        "What is shaking or making noise in your life today?",
         "What helps you be still for a moment?"
       ],
       "oracion": "Lord, everything is moving, and I’m moving even more: the news, the rush, whatever is shaking in my own home. Take me to the bank of that quiet river. I want to remember, even for a minute, that it doesn’t all depend on me. Amen.",
@@ -360,7 +360,7 @@
       "titulo": "Después de hacer daño",
       "texto": "El encabezado lo relaciona con uno de los peores momentos de David, cuando el profeta Natán le puso delante lo que había hecho. No se excusa ni reparte la culpa. Pide algo que él no puede fabricar por su cuenta: empezar con un corazón limpio.",
       "preguntas": [
-        "¿Qué pide David, además de que lo perdonen?",
+        "¿Qué te llama la atención de que David no se excuse?",
         "¿Qué te ayuda a reconocer algo que hiciste mal?"
       ],
       "oracion": "Dios, hice daño y no quiero taparlo con explicaciones. Tú ya lo viste. Límpiame, y dame algo que yo no sé fabricar: un corazón nuevo. Cuida también a la persona a quien se lo hice. Amén.",
@@ -370,7 +370,7 @@
       "titulo": "After doing harm",
       "texto": "The heading links it to one of the worst moments in David’s life, when the prophet Nathan faced him with what he had done. He makes no excuses and doesn’t spread the blame around. He asks for something he can’t make on his own: to start again with a clean heart.",
       "preguntas": [
-        "What does David ask for, besides being forgiven?",
+        "What strikes you about David not making excuses?",
         "What helps you admit something you did wrong?"
       ],
       "oracion": "God, I did harm, and I don’t want to cover it with explanations. You already saw it. Make me clean, and give me something I don’t know how to make: a new heart. Take care of the person I hurt, too. Amen.",
@@ -385,21 +385,21 @@
       "titulo": "En silencio",
       "texto": "Alrededor hay gente que miente: dice cosas buenas con la boca y piensa otras. Aun así, el poeta repite dos veces la misma idea: su descanso está en Dios. Después se dirige a los demás y los anima a desahogarse.",
       "preguntas": [
-        "¿Qué frase se repite y qué cambia la segunda vez?",
+        "¿Qué frase de este salmo te da descanso?",
         "¿Qué le contarías a Dios si te desahogaras hoy?"
       ],
       "oracion": "Señor, contigo puedo bajar la guardia. Te vacío los bolsillos: lo que me dijeron, lo que me dolió, lo que no le conté a nadie. No hace falta que salga en orden. Descanso un rato aquí. Amén.",
-      "accion": "Escribe sin parar durante cinco minutos todo lo que llevas dentro. Después rompe el papel en pedazos pequeños."
+      "accion": "Escribe en una hoja, sin orden, lo que llevas dentro. Con cinco líneas basta. Después rompe el papel en pedazos pequeños."
     },
     "en": {
       "titulo": "In silence",
       "texto": "All around there are people who lie: they say kind things out loud and think something else. Even so, the poet says the same thing twice: his rest is in God. Then he turns to others and encourages them to pour out what’s inside.",
       "preguntas": [
-        "Which line comes back, and what changes the second time?",
+        "Which line in this psalm gives you rest?",
         "What would you tell God if you let it all out today?"
       ],
       "oracion": "Lord, with you I can let my guard down. I’m emptying my pockets: what people said to me, what hurt, what I haven’t told anyone. It doesn’t have to come out in order. I’m going to rest here for a while. Amen.",
-      "accion": "Write nonstop for five minutes about everything you’re carrying inside. Then tear the paper into small pieces."
+      "accion": "Write down what you’re carrying inside, in no particular order. Five lines are enough. Then tear the paper into small pieces."
     }
   },
   {
@@ -411,7 +411,7 @@
       "titulo": "Oración en el desierto",
       "texto": "El encabezado lo sitúa en el desierto de Judá, y se nota: habla de tierra seca y de sed. Pero también de noches en vela que se llenan de recuerdos buenos. Es una oración de alguien que tiene muy poco y aun así canta.",
       "preguntas": [
-        "¿Qué recuerdos acompañan al poeta por la noche?",
+        "¿Qué te sorprende de que alguien cante teniendo tan poco?",
         "¿En qué piensas tú cuando no puedes dormir?"
       ],
       "oracion": "Dios, cuando no duermo, el techo es lo único que miro. Ven a esas horas. Recuérdame dónde te encontré otras veces, y que con poca agua también se puede cantar bajito. Amén.",
@@ -421,7 +421,7 @@
       "titulo": "A prayer in the desert",
       "texto": "The heading places it in the desert of Judah, and you can tell: it talks about dry ground and thirst. But it also talks about sleepless nights filled with good memories. It’s a prayer from someone who has very little and sings anyway.",
       "preguntas": [
-        "What memories keep the poet company at night?",
+        "What surprises you about someone singing when they have so little?",
         "What do you think about when you can’t sleep?"
       ],
       "oracion": "God, when I can’t sleep, the ceiling is all I look at. Come at those hours. Remind me where I’ve found you before, and that even with very little water a person can sing softly. Amen.",
@@ -437,7 +437,7 @@
       "titulo": "Para todos los pueblos",
       "texto": "Es breve y mira muy lejos. Pide que Dios nos bendiga, y enseguida dice para qué: para que lo conozca toda la gente de la tierra. El estribillo, repetido, invita a cantar a todas las naciones, y la tierra da su fruto.",
       "preguntas": [
-        "¿Para quién pide cosas buenas este salmo?",
+        "¿Qué te dice que un salmo pida cosas buenas para todos los pueblos?",
         "¿Por qué lugar del mundo te gustaría orar hoy?"
       ],
       "oracion": "Dios de todos los pueblos, hoy oro más lejos de lo normal: por gente que no conozco, que también madruga y se preocupa por sus hijos. Bendice su día. Y lo que me des a mí, que no se quede en mi casa. Amén.",
@@ -447,7 +447,7 @@
       "titulo": "For every people",
       "texto": "It’s short, and it looks far away. It asks for God’s blessing, and says right away what it’s for: so that people all over the earth may know him. The refrain, sung twice, invites every nation to sing, and the land gives its harvest.",
       "preguntas": [
-        "Who does this psalm ask good things for?",
+        "What does it say to you that a psalm asks good things for every people?",
         "What part of the world would you like to pray for today?"
       ],
       "oracion": "God of every people, today I’m praying farther away than usual: for people I don’t know, who also get up early and worry about their children. Bless their day. And whatever you give me, don’t let it stop at my front door. Amen.",
@@ -460,9 +460,9 @@
     "hondo": ["LUK 2:25-32"],
     "es": {
       "titulo": "Cuando llegan las canas",
-      "texto": "Quien habla piensa en la vejez y en las canas. Recuerda que confía en Dios desde joven, y pide que no lo dejen de lado cuando le falten las fuerzas. Todavía le queda algo por hacer: contárselo a los que vienen detrás.",
+      "texto": "Quien habla piensa en la vejez y en las canas. Recuerda que confía en Dios desde joven, y pide que no lo dejen de lado cuando le falten las fuerzas. Todavía le queda algo por hacer: contárselo a los que vienen después.",
       "preguntas": [
-        "¿Qué le preocupa de la vejez, y qué quiere hacer todavía?",
+        "¿Qué te preocupa de envejecer, y qué te gustaría hacer todavía?",
         "¿A qué persona mayor podrías llamar o visitar esta semana?"
       ],
       "oracion": "Señor, me acompañas desde antes de que yo lo supiera. Cuando me falten las fuerzas, no me sueltes. Gracias por las personas mayores que me contaron su historia, y perdona las veces que miré el reloj. Amén.",
@@ -472,7 +472,7 @@
       "titulo": "When the gray hair comes",
       "texto": "The speaker is thinking about old age and gray hair. He remembers trusting God since he was young, and asks not to be cast aside when his strength fails. There is still something he wants to do: tell those who come after him.",
       "preguntas": [
-        "What worries him about growing old, and what does he still want to do?",
+        "What worries you about growing old, and what would you still like to do?",
         "What older person could you call or visit this week?"
       ],
       "oracion": "Lord, you’ve been with me since before I knew it. When my strength runs out, don’t let go of me. Thank you for the older people who told me their stories, and forgive the times I looked at the clock. Amen.",
@@ -487,7 +487,7 @@
       "titulo": "Cuando les va bien a otros",
       "texto": "Asaf confiesa que casi resbala: vio lo bien que les iba a los que hacen daño y sintió envidia. Pensó que portarse bien no servía para nada. Le da vueltas al asunto hasta que entra en el santuario, y allí empieza a verlo de otra manera.",
       "preguntas": [
-        "¿Qué le hace cambiar de mirada a mitad del salmo?",
+        "¿Qué te parece la sinceridad de Asaf al hablar de su envidia?",
         "¿Con quién te comparas más, y qué te deja esa comparación?"
       ],
       "oracion": "Señor, a veces miro la vida de otros y la mía me parece poca. Te lo cuento con algo de vergüenza. Dame la mano y vuelve a enseñarme lo que tengo contigo, que no sale en ninguna foto. Amén.",
@@ -497,7 +497,7 @@
       "titulo": "When others are doing well",
       "texto": "Asaph admits he almost slipped: he saw how well things went for people who do harm, and he was envious. He thought there was no point in doing right. He turns it over in his mind until he goes into the sanctuary, and there he begins to see it differently.",
       "preguntas": [
-        "What changes the way he looks at it halfway through the psalm?",
+        "What do you think of how honest Asaph is about his envy?",
         "Who do you compare yourself with most, and what does it leave you with?"
       ],
       "oracion": "Lord, sometimes I look at other people’s lives, and mine seems small. I’m a little embarrassed to tell you. Take my hand and show me again what I have with you, which doesn’t show up in any photo. Amen.",
@@ -510,19 +510,19 @@
     "hondo": ["PSA 122"],
     "es": {
       "titulo": "Hasta el gorrión tiene nido",
-      "texto": "Es una canción de camino. Quien la canta echa tanto de menos la casa de Dios que envidia a los pájaros que han hecho allí su nido. Habla de peregrinos que cruzan un valle seco y van ganando fuerzas a medida que andan.",
+      "texto": "Es una canción de camino. Quien la canta extraña tanto la casa de Dios que envidia a los pájaros que han hecho allí su nido. Habla de peregrinos que cruzan un valle seco y van ganando fuerzas a medida que caminan.",
       "preguntas": [
-        "¿Qué dice el salmo de la gente que va de camino?",
-        "¿Qué lugar echas tú de menos, y por qué?"
+        "¿Qué te da fuerzas a ti cuando el camino se pone seco?",
+        "¿Qué lugar extrañas tú, y por qué?"
       ],
-      "oracion": "Dios, hasta los pájaros encuentran dónde quedarse cerca de ti. Yo sigo de camino, y a veces el valle viene seco. Dame fuerzas para el tramo de hoy, y gente con quien andarlo. Amén.",
-      "accion": "Busca una foto de un lugar que eches de menos y muéstrasela a alguien mientras le cuentas qué tenía."
+      "oracion": "Dios, hasta los pájaros encuentran dónde quedarse cerca de ti. Yo sigo de camino, y a veces el valle viene seco. Dame fuerzas para el tramo de hoy, y gente con quien caminarlo. Amén.",
+      "accion": "Busca una foto de un lugar que extrañes y muéstrasela a alguien mientras le cuentas qué tenía."
     },
     "en": {
       "titulo": "Even the sparrow has a nest",
       "texto": "This is a song for the road. The singer misses God’s house so much that he envies the birds who have built their nests there. He talks about pilgrims crossing a dry valley and growing stronger as they walk.",
       "preguntas": [
-        "What does the psalm say about people on the way?",
+        "What gives you strength when the road turns dry?",
         "What place do you miss, and why?"
       ],
       "oracion": "God, even the birds find somewhere to stay near you. I’m still on the road, and sometimes the valley is dry. Give me strength for today’s stretch, and people to walk it with. Amen.",
@@ -537,7 +537,7 @@
       "titulo": "Contar los días",
       "texto": "Lleva el nombre de Moisés y mira el tiempo desde muy lejos: para Dios mil años son un rato, y una vida se parece a la hierba. Tiene líneas duras, y aun así acaba pidiendo: aprender a contar los días, y que el trabajo de nuestras manos valga la pena.",
       "preguntas": [
-        "¿Con qué compara el salmo la vida humana?",
+        "¿Qué línea dura de este salmo te hace pensar más?",
         "¿Qué trabajo de tus manos te gustaría que durara?"
       ],
       "oracion": "Señor, los días se me van sin contarlos. Enséñame a notar el de hoy. Y toma lo que hacen mis manos, lo que se ve y lo que mañana estará otra vez por hacer, y dale algo tuyo que dure. Amén.",
@@ -547,7 +547,7 @@
       "titulo": "Counting our days",
       "texto": "It carries the name of Moses, and it looks at time from very far away: to God a thousand years are a moment, and a lifetime is like grass. Some of its lines are hard, and even so it ends by asking: to learn how to count our days, and for the work of our hands to be worthwhile.",
       "preguntas": [
-        "What does the psalm compare human life to?",
+        "Which hard line in this psalm makes you think the most?",
         "What work of your hands would you like to last?"
       ],
       "oracion": "Lord, my days slip by uncounted. Teach me to notice this one. And take what my hands do, both what shows and what has to be done all over again tomorrow, and give it something of yours that lasts. Amen.",
@@ -562,7 +562,7 @@
       "titulo": "Una canción nueva",
       "texto": "Aquí canta todo: la gente, el cielo, el mar, el campo y los árboles del bosque. El salmo pide una canción nueva, no la de siempre, y anima a contar cada día lo bueno que ha hecho Dios. Se lee mejor en voz alta.",
       "preguntas": [
-        "¿Quiénes se van uniendo al canto a lo largo del salmo?",
+        "¿A qué parte de la creación te gustaría oír cantar hoy?",
         "¿Qué canción te levanta el ánimo a ti?"
       ],
       "oracion": "Señor, me sé mis quejas de memoria y me repito. Ponme hoy una canción nueva, aunque desafine. Que me una a los árboles y al mar, que te cantan sin que nadie se lo pida. Amén.",
@@ -571,7 +571,10 @@
     "en": {
       "titulo": "A new song",
       "texto": "Everything sings here: the people, the sky, the sea, the fields and the trees of the forest. The psalm asks for a new song, not the usual one, and invites us to tell, day after day, the good that God has done. It’s better read out loud.",
-      "preguntas": ["Who joins the singing as the psalm goes on?", "What song lifts your spirits?"],
+      "preguntas": [
+        "Which part of creation would you like to hear singing today?",
+        "What song lifts your spirits?"
+      ],
       "oracion": "Lord, I know my complaints by heart, and I keep repeating them. Give me a new song today, even if I sing it off key. Let me join the trees and the sea, who sing to you without anyone asking. Amen.",
       "accion": "Start one conversation today with a piece of good news before getting to what’s going wrong."
     }
@@ -584,7 +587,7 @@
       "titulo": "No olvidar lo bueno",
       "texto": "El poeta se habla a sí mismo para no olvidar lo que ha recibido, y va haciendo la lista. Compara a Dios con un padre que conoce bien a sus hijos y sabe de qué están hechos. Acaba invitando a cantar al universo entero.",
       "preguntas": [
-        "¿Qué cosas buenas va nombrando el salmo?",
+        "¿Cuál de las cosas buenas que nombra el salmo te toca más hoy?",
         "¿Qué tres cosas pondrías tú en tu lista de hoy?"
       ],
       "oracion": "Señor, lo bueno se me olvida antes que lo malo. Gracias por lo de estos días, que fue más de lo que noté. Tú sabes que soy de polvo, y me tratas con cuidado. Que yo trate así a los míos. Amén.",
@@ -594,7 +597,7 @@
       "titulo": "Not forgetting the good",
       "texto": "The poet talks to himself so he won’t forget what he has been given, and he starts making a list. He compares God to a father who knows his children well and knows what they’re made of. He ends by inviting the whole universe to sing.",
       "preguntas": [
-        "What good things does the psalm name along the way?",
+        "Which of the good things the psalm names means the most to you today?",
         "What three things would you put on your list today?"
       ],
       "oracion": "Lord, good things slip my mind faster than bad ones. Thank you for these past few days; there was more in them than I noticed. You know I’m made of dust, and you handle me with care. Let me treat my people that way. Amen.",
@@ -607,12 +610,12 @@
     "hondo": ["MAT 6:26-30"],
     "es": {
       "titulo": "Un paseo por el mundo",
-      "texto": "Es largo y se disfruta como un documental: fuentes, burros salvajes, cigüeñas, cabras en la montaña, leones que salen de noche y gente que va a trabajar por la mañana. Cada criatura tiene su sitio y su hora de comer.",
+      "texto": "Es largo y se disfruta como un documental: fuentes, burros salvajes, cigüeñas, cabras en la montaña, leones que salen de noche y gente que va a trabajar por la mañana. Cada criatura tiene su lugar y su hora de comer.",
       "preguntas": [
         "¿Qué animal o paisaje del salmo te gustaría ver de cerca?",
         "¿Qué parte de la naturaleza que tienes cerca podrías cuidar?"
       ],
-      "oracion": "Dios, qué mundo tan lleno: cigüeñas, cabras, leones que salen de noche, y comida para todos. Gracias porque no gira a mi alrededor. Enséñame a vivir en él sin estropearlo. Amén.",
+      "oracion": "Dios, qué mundo tan lleno: cigüeñas, cabras, leones que salen de noche, y comida para todos. Gracias porque no gira a mi alrededor. Enséñame a vivir en él sin dañarlo. Amén.",
       "accion": "Recoge tres cosas tiradas en la calle, el parque o la playa que tengas más cerca."
     },
     "en": {
@@ -634,7 +637,7 @@
       "titulo": "Levantar la vista",
       "texto": "Es un canto para quien viaja a pie: mira los montes y se pregunta de dónde le vendrá la ayuda. La palabra que más se repite es la de guardar. Guarda de día y de noche, al salir y al volver.",
       "preguntas": [
-        "¿En qué momentos del camino dice que Dios guarda?",
+        "¿En qué momento de tu día te ayudaría recordar este salmo?",
         "¿A quién que esté de viaje, o lejos, te gustaría desearle bien?"
       ],
       "oracion": "Señor, guarda a quienes hoy están en camino: en la carretera, en un avión, lejos de casa. Y guárdame a mí, que también salgo y vuelvo. Gracias porque, mientras duermo, tú no. Amén.",
@@ -644,7 +647,7 @@
       "titulo": "Looking up",
       "texto": "It’s a song for people traveling on foot: the singer looks at the hills and wonders where help will come from. The idea it repeats most is being watched over. By day and by night, going out and coming home.",
       "preguntas": [
-        "At what moments on the road does it say God watches over us?",
+        "At what moment in your day would it help to remember this psalm?",
         "Who is traveling, or far away, that you’d like to wish well?"
       ],
       "oracion": "Lord, watch over everyone who is on the way today: on the road, on a plane, far from home. And watch over me, because I go out and come back too. Thank you that while I sleep, you don’t. Amen.",
@@ -659,7 +662,7 @@
       "titulo": "Sembrar llorando",
       "texto": "Canta la vuelta a casa después del destierro, que se parece a un sueño. Unas Biblias lo cuentan como algo ya vivido y otras como algo que se espera. En las dos queda camino por hacer. El salmo termina con una imagen del campo: alguien que sale a sembrar entre lágrimas y vuelve cantando con la cosecha.",
       "preguntas": [
-        "¿Qué alegría canta el salmo y qué pide todavía?",
+        "¿Qué te gusta de que el salmo junte el llanto y la cosecha?",
         "¿Qué estás sembrando tú ahora que te cuesta esfuerzo?"
       ],
       "oracion": "Señor, siembro con los ojos mojados y todavía no veo brotar nada. Guarda tú la semilla. Y si llega el día de reír, que me acuerde de quienes sembraron conmigo. Amén.",
@@ -669,7 +672,7 @@
       "titulo": "Sowing in tears",
       "texto": "It sings about coming home after the exile, which feels like a dream. Some Bibles tell it as something already lived, others as something still hoped for. In both there is road ahead. The psalm ends with a picture from the fields: someone goes out to sow in tears and comes back singing with the harvest.",
       "preguntas": [
-        "What joy does the psalm sing about, and what does it still ask for?",
+        "What do you like about the psalm putting tears and harvest side by side?",
         "What are you sowing now that takes real effort?"
       ],
       "oracion": "Lord, I’m sowing with wet eyes, and I don’t see anything coming up yet. Take care of the seed. And if the day for laughing comes, help me remember those who sowed beside me. Amen.",
@@ -684,7 +687,7 @@
       "titulo": "Desde lo más hondo",
       "texto": "Ocho versículos que empiezan en el fondo. Quien ora no sube por su cuenta: llama y espera. Se compara con los vigilantes que pasan la noche en pie, pendientes de la primera luz de la mañana. Si tu noche está siendo larga, busca a alguien que la pase contigo.",
       "preguntas": [
-        "¿Cómo es la espera de un vigilante nocturno?",
+        "¿Qué noche de tu vida te recuerda la espera de este vigilante?",
         "¿Qué te ayuda a ti a esperar sin cerrarte?"
       ],
       "oracion": "Señor, te llamo desde abajo. Aquí la noche es larga y no quiero disimularla. Espero como quien mira la ventana a ver si clarea. Si tardas, que al menos alguien espere conmigo. Amén.",
@@ -694,7 +697,7 @@
       "titulo": "From the depths",
       "texto": "Eight verses that begin at the bottom. The person praying doesn’t climb out on his own: he calls and he waits. He compares himself to night watchmen who stay on their feet, looking for the first light of morning. If your night is a long one, find someone to sit through it with you.",
       "preguntas": [
-        "What is waiting like for a night watchman?",
+        "What night in your own life does this watchman’s wait remind you of?",
         "What helps you wait without shutting down?"
       ],
       "oracion": "Lord, I’m calling you from the bottom. The night is long here, and I don’t want to hide it. I wait like someone watching the window for the first light. If you take a while, at least let someone wait with me. Amen.",
@@ -709,7 +712,7 @@
       "titulo": "Alguien que te conoce",
       "texto": "El poeta habla con alguien que lo conoce del todo: cuándo se sienta, qué va a decir, por dónde anda. Se imagina en el cielo, al otro lado del mar y a oscuras, y siempre lo encuentra allí. Hacia el final hay unas líneas duras contra los violentos, y después una petición humilde.",
       "preguntas": [
-        "¿Qué siente el poeta al saberse tan conocido?",
+        "¿Qué te produce a ti que alguien te conozca tan bien?",
         "¿Qué parte de ti te gustaría que alguien conociera mejor?"
       ],
       "oracion": "Dios, tú sabes lo que voy a decir antes de que lo diga, y aun así me dejas decirlo. Conoces también lo que escondo, y sigues aquí. Dame valor para dejarme conocer un poco, también por la gente que me quiere. Amén.",
@@ -719,7 +722,7 @@
       "titulo": "Someone who knows you",
       "texto": "The poet is talking to someone who knows him completely: when he sits down, what he’s about to say, where he goes. He pictures himself in heaven, on the far side of the sea and in the dark, and always finds him there. Near the end there are some harsh lines against violent people, and then a humble request.",
       "preguntas": [
-        "How does the poet feel about being known so well?",
+        "How does it feel to you to be known that well?",
         "What part of you would you like someone to know better?"
       ],
       "oracion": "God, you know what I’m going to say before I say it, and you still let me say it. You know what I hide, too, and you’re still here. Give me the courage to let myself be known a little, by the people who love me too. Amen.",
@@ -732,13 +735,13 @@
     "hondo": ["PSA 1", "REV 5:11-14"],
     "es": {
       "titulo": "El último acorde",
-      "texto": "El libro de los Salmos acaba con una orquesta entera: trompetas, arpas, cuerdas, flautas, panderos y platillos. Después de tanta pregunta y tanto llanto, la última palabra es una invitación a cantar, y no deja fuera a nadie que respire.",
+      "texto": "El libro de los Salmos acaba con una orquesta entera: trompetas, arpas, cuerdas, flautas, panderos y platillos. Después de tanta pregunta y tanto llanto, la última palabra es una invitación a cantar, y no deja afuera a nadie que respire.",
       "preguntas": [
         "¿Qué instrumento serías tú en esa orquesta?",
         "¿Qué salmo de estos treinta te gustaría guardar cerca?"
       ],
       "oracion": "Señor, empecé junto a un árbol callado y termino entre platillos. En medio hubo miedo, sed, rabia y gratitud, y todo cupo. Mientras me quede aliento, que te siga hablando, cante o llore. Amén.",
-      "accion": "Da gracias haciendo ruido: canta, da palmadas o dale a una olla con la cuchara. Un minuto entero."
+      "accion": "Da gracias haciendo ruido: canta, aplaude o dale a una olla con una cuchara. Un minuto entero."
     },
     "en": {
       "titulo": "The last chord",

@@ -5,7 +5,7 @@
     "hondo": ["PSA 8"],
     "es": {
       "titulo": "El primer día libre",
-      "texto": "El ser humano aparece al final del sexto día. Así que su primer día entero en el mundo no es de trabajo: es el séptimo, cuando Dios se detiene. Todavía no ha hecho nada para ganarse un descanso, y ahí está, esperándolo. El jardín que labrar también está en el relato, y es algo bueno. Pero antes de la primera jornada hubo un día sin tarea. Quizá eso diga algo cuando parar nos parece un premio que aún no nos toca.",
+      "texto": "El ser humano aparece al final del sexto día. Así que su primer día entero en el mundo no es de trabajo: es el séptimo, cuando Dios se detiene. La palabra hebrea de donde viene sábado quiere decir justo eso, parar. Nadie ha hecho todavía nada para ganarse un descanso, y ahí está. El jardín que labrar también está en el relato, y es algo bueno. Pero antes de la primera jornada hubo un día sin tarea. Quizá eso diga algo cuando parar nos parece un premio que aún no nos toca.",
       "preguntas": [
         "¿Cómo llegas hoy: con cuánto cansancio y con cuánta prisa?",
         "¿Qué sueles exigirte antes de permitirte parar?"
@@ -15,7 +15,7 @@
     },
     "en": {
       "titulo": "The first day off",
-      "texto": "Human beings show up at the end of day six. So their first full day in the world isn’t a workday: it’s the seventh, when God stops. They haven’t done a thing to earn a rest, and there it is, waiting for them. The garden to tend is in the story too, and it’s good. But before the first shift there was a day with no tasks. That may have something to say when stopping feels like a prize we haven’t won yet.",
+      "texto": "Human beings show up at the end of day six. So their first full day in the world isn’t a workday: it’s the seventh, when God stops. The Hebrew word behind Sabbath means just that, to stop. No one has done a thing yet to earn a rest, and there it is. The garden to tend is in the story too, and it’s good. But before the first shift there was a day with no tasks. That may have something to say when stopping feels like a prize we haven’t won yet.",
       "preguntas": [
         "How are you arriving today: how tired, and how rushed?",
         "What do you usually demand of yourself before you let yourself stop?"
@@ -31,17 +31,17 @@
     "abre": "diario",
     "es": {
       "titulo": "Ladrillos sin paja",
-      "texto": "Moisés pide unos días para que su gente celebre una fiesta, y el faraón les quita la paja y les deja la misma cuota de ladrillos. A quien quiere parar lo llama vago, y luego lo repite. Años después, ya en libertad, se les recuerda el día de reposo con una razón muy concreta: fuiste esclavo. Y alcanza a toda la casa: a quien sirve, a quien viene de fuera, hasta al burro. Descansar era una señal de que el faraón ya no mandaba.",
+      "texto": "Moisés pide unos días para que su gente celebre una fiesta, y el faraón les quita la paja y les deja la misma cuota de ladrillos. A quien quiere parar lo llama perezoso, y luego lo repite. Años después, ya en libertad, reciben un día de reposo. En Éxodo la razón es que Dios también descansó; Deuteronomio da otra: fuiste esclavo. Y alcanza a toda la casa: a quien sirve, a quien viene de afuera, hasta al burro. Descansar era una señal de que el faraón ya no mandaba.",
       "preguntas": [
         "¿Quién o qué hace de faraón en tu vida, aunque a veces seas tú?",
         "¿Qué frase te viene a la cabeza cuando intentas parar?"
       ],
-      "oracion": "Dios que sacas de la esclavitud, tú sabes qué voces me meten prisa y cuáles repito yo. Que no me trate como me trataría el faraón. Y que mi descanso no le cueste el suyo a nadie de mi casa. Amén.",
-      "accion": "Haz una lista de lo que hoy te mete prisa y marca lo que de verdad no puede esperar a mañana. Mira cuántas marcas salen."
+      "oracion": "Dios que sacas de la esclavitud, tú sabes qué voces me apuran y cuáles repito yo. Que no me trate como me trataría el faraón. Y que mi descanso no le cueste el suyo a nadie de mi casa. Amén.",
+      "accion": "Haz una lista de lo que hoy te apura y marca lo que de verdad no puede esperar a mañana. Mira cuántas marcas salen."
     },
     "en": {
       "titulo": "Bricks without straw",
-      "texto": "Moses asks for a few days so his people can hold a feast, and Pharaoh takes away their straw and keeps the brick quota the same. He calls anyone who wants to stop lazy, and then says it again. Years later, once they’re free, they’re reminded of the day of rest with a very specific reason: you were slaves. And it covers the whole household: the servants, the foreigner, even the donkey. Rest was a sign that Pharaoh wasn’t in charge anymore.",
+      "texto": "Moses asks for a few days so his people can hold a feast, and Pharaoh takes away their straw and keeps the brick quota the same. He calls anyone who wants to stop lazy, and then says it again. Later, once they’re free, they’re given a day of rest. In Exodus the reason is that God rested too; Deuteronomy gives another one: you were slaves. And it covers the whole household: the servants, the foreigner, even the donkey. Rest was a sign that Pharaoh wasn’t in charge anymore.",
       "preguntas": [
         "Who or what plays Pharaoh in your life, even if sometimes it’s you?",
         "What line pops into your head when you try to stop?"
@@ -57,13 +57,13 @@
     "abre": "agenda",
     "es": {
       "titulo": "Pan para hoy",
-      "texto": "Cada mañana aparece en el suelo justo lo necesario. Hay quien guarda un poco por si acaso, y al día siguiente está podrido y con gusanos. El sexto día recogen el doble, y esa vez no se estropea: es para poder parar al día siguiente. Aun así, algunos salen a buscar, por si acaso otra vez, y no encuentran nada. Venían de Egipto, donde no se paraba nunca. Fiarse de que con lo de hoy bastaba les llevó tiempo. A nosotros también.",
+      "texto": "Cada mañana aparece en el suelo justo lo necesario. Hay quien guarda un poco por si acaso, y al día siguiente está podrido y con gusanos. El sexto día recogen el doble, y esa vez no se echa a perder: es para poder parar al día siguiente. Aun así, algunos salen a buscar, por si acaso otra vez, y no encuentran nada. Venían de Egipto, donde no se paraba nunca. Confiar en que con lo de hoy bastaba les llevó tiempo. A nosotros también.",
       "preguntas": [
         "¿Qué haces de más, por si acaso, casi todos los días?",
         "¿Qué te da miedo que pase si un día paras?"
       ],
-      "oracion": "Padre, dame el pan de hoy y déjame creer que basta. Me cuesta soltar las cosas a medias; pienso que si no llego yo, no llega nadie. Quédate tú con lo que hoy no me dé tiempo a hacer. Amén.",
-      "accion": "Deja hoy una tarea a medias, a propósito. Apúntala para mañana con una hora y cierra la puerta, el cuaderno o la pantalla."
+      "oracion": "Padre, dame el pan de hoy y déjame creer que basta. Me cuesta soltar las cosas a medias; pienso que si no lo hago yo, no lo hace nadie. Quédate tú con lo que hoy no alcance a hacer. Amén.",
+      "accion": "Deja hoy una tarea a medias, a propósito. Anótala para mañana con una hora y cierra la puerta, el cuaderno o la pantalla."
     },
     "en": {
       "titulo": "Bread for today",
@@ -86,7 +86,7 @@
       "texto": "Elías lleva días corriendo y huyendo, y bajo un arbusto dice que ya basta: quiere morirse. El ángel no le pide explicaciones. Le trae pan y agua, lo deja dormir y lo despierta para que coma otra vez. La conversación llega cuarenta días después, y ahí Dios le habla de otra gente: de Eliseo y de siete mil más. Elías creía que no quedaba nadie. Si tu cansancio se parece al suyo, no lo lleves a solas: cuéntaselo hoy a alguien de confianza o a un profesional.",
       "preguntas": [
         "¿Qué te falta más estos días: comer con calma, dormir o tener compañía?",
-        "¿En qué notas que has llegado al límite, antes de decirlo?"
+        "¿En qué notas que llegaste al límite, antes de decirlo?"
       ],
       "oracion": "Señor, gracias por empezar por el pan y no por las preguntas. Te enseño mi cansancio como está. Cuida este cuerpo, que a veces trato como si fuera de otro, y acércame a alguien con quien hablar. Amén.",
       "accion": "Cena hoy algo que te guste, en la mesa y sin pantallas, y acuéstate media hora antes de lo normal."
@@ -108,7 +108,7 @@
     "hondo": ["PSA 27:1-8"],
     "es": {
       "titulo": "Marta, Marta",
-      "texto": "Marta abre su casa a Jesús y acaba con enfado, entre mil quehaceres. Él no le dice que servir esté mal. Dice su nombre dos veces, como quien pone una mano en el hombro, y nombra lo que ve: muchas cosas, mucha inquietud. Juan cuenta más de ella. Cuando muere su hermano, es ella quien sale al camino a buscar a Jesús. Y en otra cena, con Lázaro ya en la mesa, Marta vuelve a servir. Esta vez nadie cuenta que se queje.",
+      "texto": "Marta abre su casa a Jesús y termina con enojo. Lucas usa para ella un verbo muy gráfico: es como si la jalaran de todos lados. Jesús no le dice que servir esté mal. Dice su nombre dos veces, como quien pone una mano en el hombro, y nombra lo que ve: muchas cosas, mucha inquietud. Juan cuenta más de ella. Cuando muere su hermano, es ella quien sale al camino a buscar a Jesús. Y en otra cena, con Lázaro ya en la mesa, Marta vuelve a servir. Esta vez nadie cuenta que se queje.",
       "preguntas": [
         "¿Con qué tono oyes tú que Jesús dice su nombre?",
         "¿Qué parte de lo que haces por los demás te está quitando la alegría?"
@@ -118,7 +118,7 @@
     },
     "en": {
       "titulo": "Martha, Martha",
-      "texto": "Martha opens her home to Jesus and ends up upset, buried in chores. He doesn’t say serving is wrong. He says her name twice, the way you’d put a hand on someone’s shoulder, and names what he sees: so many things, so much worry. John tells us more about her. When her brother dies, she’s the one who goes out on the road to find Jesus. And at another dinner, with Lazarus now at the table, Martha is serving again. This time no one mentions a complaint.",
+      "texto": "Martha opens her home to Jesus and ends up upset. The verb for her is vivid: as if she were being pulled from every side. Jesus doesn’t say serving is wrong. He says her name twice, like a hand on her shoulder, and names what he sees: so many things, so much worry. John tells us more. When her brother dies, she’s the one who goes out on the road to find Jesus. And at another dinner, with Lazarus now at the table, Martha is serving again. This time no one mentions complaints.",
       "preguntas": [
         "What tone do you hear when Jesus says her name?",
         "Which of the things you do for others is taking away your joy?"
@@ -133,7 +133,7 @@
     "hondo": ["PRO 3:21-26"],
     "es": {
       "titulo": "Alguien se queda en vela",
-      "texto": "David escribe el salmo 3 mientras huye de su propio hijo, y cuenta que se acostó y durmió. El 121 da una pista de cómo: hay alguien que cuida y que no da cabezadas. Y el 127 mira a quien madruga, se acuesta tarde y come con angustia, como si la casa entera se apoyara en sus ojos abiertos. Dormir es soltar el mundo unas horas. Si llevas tiempo sin poder, vale la pena contárselo a un profesional.",
+      "texto": "David escribe el salmo 3 mientras huye de su propio hijo, y cuenta que se acostó y durmió. El 121, que se cantaba de camino a Jerusalén, da una pista de cómo: hay alguien que cuida y que ni siquiera se adormece. Y el 127, del mismo cancionero, mira a quien madruga, se acuesta tarde y come con angustia, como si la casa entera se apoyara en sus ojos abiertos. Dormir es soltar el mundo unas horas. Si llevas tiempo sin poder, vale la pena contárselo a un profesional.",
       "preguntas": [
         "¿Qué te llevas a la cama que podría quedarse fuera?",
         "¿Qué cambia esta noche si hay alguien más velando?"
@@ -143,7 +143,7 @@
     },
     "en": {
       "titulo": "Someone stays awake",
-      "texto": "David writes Psalm 3 while he’s running from his own son, and he says that he lay down and slept. Psalm 121 gives a clue as to how: someone is keeping watch, and he doesn’t nod off. And Psalm 127 looks at those who get up early, go to bed late and eat with a knot in their stomach, as if the whole house leaned on their open eyes. To sleep is to let go of the world for a few hours. If you haven’t been able to for a while, it’s worth telling a professional.",
+      "texto": "David writes Psalm 3 while running from his own son, and says he lay down and slept. Psalm 121, a song for the road to Jerusalem, gives a clue: someone is keeping watch, and he doesn’t nod off. And Psalm 127, from the same songbook, looks at those who get up early, go to bed late and eat with a knot in their stomach, as if the whole house leaned on their open eyes. To sleep is to let go of the world for a few hours. If you can’t lately, it’s worth telling a professional.",
       "preguntas": [
         "What do you take to bed that could stay outside?",
         "What changes tonight if someone else is keeping watch?"
@@ -160,13 +160,13 @@
     "abre": "diario",
     "es": {
       "titulo": "Evaluar mi semana",
-      "texto": "El salmo 131 tiene tres versículos y una imagen: una criatura ya destetada con su madre. No busca leche. Está ahí porque se está bien, y nada más. Mira así tu semana, sin ponerle nota. Quizá paraste cada día, quizá una sola vez y a medias. Las dos cosas cuentan cómo es tu vida ahora mismo, y desde ahí se puede seguir.",
+      "texto": "El salmo 131 tiene tres versículos y una imagen: una criatura ya destetada con su madre. No busca leche. Está ahí porque ahí se siente bien, y nada más. Mira así tu semana, sin ponerle nota. Quizá paraste cada día, quizá una sola vez y a medias. Las dos cosas cuentan cómo es tu vida ahora mismo, y desde ahí se puede seguir.",
       "preguntas": [
         "¿Qué rato de descanso te hizo más bien esta semana, y qué tuvo?",
         "¿Qué se puso en medio cuando querías parar?"
       ],
       "oracion": "Padre, dejo la semana en tus brazos y me quedo ahí un momento, sin pedirte nada. Gracias por los ratos en que pude parar. De los otros también hablaremos. Amén.",
-      "accion": "Escribe una frase que empiece así: descanso de verdad cuando… Acábala con algo que haya pasado estos días."
+      "accion": "Escribe una frase que empiece así: descanso de verdad cuando… Termínala con algo que haya pasado estos días."
     },
     "en": {
       "titulo": "Looking back on my week",
@@ -190,7 +190,7 @@
         "¿Qué reglas sobre el descanso aprendiste, dichas o sin decir?",
         "¿Qué te alivia de verdad a ti, aunque a otros les parezca poca cosa?"
       ],
-      "oracion": "Jesús, tú viste a aquella mujer encorvada antes de que hablara. Mira también lo que me dobla la espalda. Que mi descanso no sea otra obligación, y que deje sitio para aliviar a alguien. Amén.",
+      "oracion": "Jesús, tú viste a aquella mujer encorvada antes de que hablara. Mira también lo que me dobla la espalda. Que mi descanso no sea otra obligación, y que deje lugar para aliviar a alguien. Amén.",
       "accion": "Haz hoy durante un rato algo que te guste y que no sirva para nada: cantar, dibujar, jugar con una pelota."
     },
     "en": {
@@ -210,14 +210,14 @@
     "hondo": ["LUK 5:12-16"],
     "abre": "agenda",
     "es": {
-      "titulo": "Cuando el plan se tuerce",
-      "texto": "Los doce vuelven de su viaje con mil cosas que contar y sin tiempo ni para comer. Jesús les propone ir a un sitio tranquilo. Y el plan se tuerce: la gente los ve salir, va a pie y llega antes que la barca. Jesús se conmueve al verlos y se queda con ellos. Pero no da la calma por perdida. Al final del día manda a los suyos a la barca, despide a todo el mundo y sube al monte a orar.",
+      "titulo": "Cuando el plan se cae",
+      "texto": "Los doce vuelven de su viaje con mil cosas que contar y sin tiempo ni para comer. Jesús les propone ir a un lugar tranquilo. Y el plan se cae: la gente los ve salir, se va a pie y llega antes que la barca. Jesús se conmueve al verlos y se queda con ellos. Pero no da la calma por perdida. Al final del día manda a los suyos a la barca, despide a todo el mundo y sube al monte a orar.",
       "preguntas": [
-        "¿Qué suele estropear tus planes de descanso?",
+        "¿Qué suele arruinar tus planes de descanso?",
         "¿Cuándo vale la pena dejarse interrumpir, y cuándo no?"
       ],
-      "oracion": "Jesús, tú también viste llenarse de gente el sitio tranquilo. Dame cariño para quien llega sin avisar, y memoria para volver después a lo que mi cuerpo pedía. Amén.",
-      "accion": "Pon en la agenda un rato largo de descanso para esta semana, y otro de repuesto por si el primero se tuerce."
+      "oracion": "Jesús, tú también viste llenarse de gente el lugar tranquilo. Dame cariño para quien llega sin avisar, y memoria para volver después a lo que mi cuerpo pedía. Amén.",
+      "accion": "Pon en la agenda un rato largo de descanso para esta semana, y otro de repuesto por si el primero se cae."
     },
     "en": {
       "titulo": "When the plan falls apart",
@@ -236,7 +236,7 @@
     "hondo": ["1CO 3:5-9"],
     "es": {
       "titulo": "Crece mientras duermes",
-      "texto": "Jesús habla de alguien que siembra, se acuesta y se levanta, y mientras tanto la semilla sube sin que sepa cómo. Ese mismo día, al anochecer, Jesús se mete en una barca y es él quien duerme, con la cabeza en un cojín, en plena tormenta. Sus amigos lo despiertan con miedo y le preguntan si no le importa. Le importa: se levanta y calma el mar. Pero el viento no había conseguido quitarle el sueño. Hay cosas que siguen su curso aunque nadie las vigile.",
+      "texto": "Jesús habla de alguien que siembra, se acuesta y se levanta, y mientras tanto la semilla sube sin que sepa cómo. Ese mismo día, al anochecer, Jesús se sube a una barca y es él quien duerme, con la cabeza en un cojín, en plena tormenta. Sus amigos lo despiertan con miedo y le preguntan si no le importa. Le importa: se levanta y calma el mar. Pero el viento no había conseguido quitarle el sueño. Hay cosas que siguen su curso aunque nadie las vigile.",
       "preguntas": [
         "¿Qué asunto sigues vigilando aunque ya hiciste tu parte?",
         "¿Qué se te mueve al encontrar a Jesús dormido en la barca?"
@@ -287,7 +287,7 @@
     "hondo": ["PSA 90"],
     "es": {
       "titulo": "Una mano libre",
-      "texto": "El Eclesiastés lo dibuja con las manos: un puño lleno y tranquilidad, o los dos llenos y el alma en vilo. Después muestra a alguien sin familia que trabaja sin parar y que nunca se ha preguntado para quién. Hay quien vive así porque no le queda otra, y este texto no va contra esa persona. Pero dos puños llenos no dejan ninguna mano libre: ni para saludar, ni para levantar a quien se cae, ni para que nos levanten.",
+      "texto": "El Eclesiastés lo dibuja con las manos: un puño lleno y tranquilidad, o los dos llenos y el alma en vilo. Después muestra a alguien sin familia que trabaja sin parar y que nunca se ha preguntado para quién. A eso lo llama vanidad, que en hebreo es vapor: algo que se va al soplar. Hay quien vive así porque no le queda otra, y este texto no va contra esa persona. Pero dos puños llenos no dejan ninguna mano libre: ni para saludar, ni para levantar a quien se cae.",
       "preguntas": [
         "¿Para quién haces todo lo que haces, y qué diría esa persona?",
         "¿Qué podrías soltar esta semana para tener una mano libre?"
@@ -297,7 +297,7 @@
     },
     "en": {
       "titulo": "One free hand",
-      "texto": "Ecclesiastes draws it with hands: one handful and some peace, or both fists full and a soul on edge. Then it shows us someone with no family who never stops working and has never asked who it’s all for. Some people live like that because they have no choice, and this text isn’t against them. But two full fists leave no hand free: not to wave, not to help up someone who falls, not to be helped up.",
+      "texto": "Ecclesiastes draws it with hands: one handful and some peace, or both fists full and a soul on edge. Then it shows us someone with no family who never stops working and has never asked who it’s all for. The book calls that vanity, which in Hebrew is vapor: one breath and it’s gone. Some people live like that because they have no choice, and this text isn’t against them. But two full fists leave no hand free: not to wave, not to help up someone who falls.",
       "preguntas": [
         "Who is all your work for, and what would they say about it?",
         "What could you put down this week to have one hand free?"
@@ -312,7 +312,7 @@
     "hondo": ["PSA 23"],
     "es": {
       "titulo": "A otro paso",
-      "texto": "Un yugo es una herramienta de trabajo: el madero con el que dos animales tiran a la vez. Cuando Jesús invita a quien llega sin fuerzas, no le ofrece una hamaca. Le ofrece trabajar a su lado y aprender su paso. Se llama a sí mismo manso y humilde, una de las pocas veces que describe su corazón. Lo del descanso para el alma ya estaba en Jeremías, dicho a un pueblo parado en un cruce de caminos. Aquella vez contestaron que no.",
+      "texto": "Un yugo es una herramienta de trabajo: el madero con el que dos animales jalan a la vez. Cuando Jesús invita a quien llega sin fuerzas, no le ofrece una hamaca. Le ofrece trabajar a su lado y aprender su paso. Se llama a sí mismo manso y humilde, una de las pocas veces que describe su corazón. Lo del descanso para el alma ya estaba en Jeremías, dicho a un pueblo parado en un cruce de caminos. Aquella vez contestaron que no.",
       "preguntas": [
         "¿Qué carga de las que llevas nadie te pidió que llevaras?",
         "¿Cómo sería tu trabajo de mañana al paso de Jesús?"
@@ -339,7 +339,7 @@
     "abre": "habitos",
     "es": {
       "titulo": "Evaluar mi camino",
-      "texto": "El primer día leíste que Dios se detuvo el séptimo. Vuelve a leerlo hoy, con lo que has vivido en medio. El salmo 92 lleva en el título que se cantaba en sábado, y acaba comparando a la gente buena con palmeras y cedros que dan fruto hasta en la vejez. A un árbol nadie le mete prisa. El 104 pone la noche y el día en su sitio, y a la gente trabajando hasta la tarde. Hasta la tarde: ahí hay un borde. Mira con calma dónde está el tuyo.",
+      "texto": "El primer día leíste que Dios se detuvo el séptimo. Vuelve a leerlo hoy, con lo que viviste en medio. El salmo 92 lleva en el título que se cantaba en sábado, y termina comparando a la gente buena con palmeras y cedros que dan fruto hasta en la vejez. A un árbol nadie lo apura. El 104 pone la noche y el día en su sitio, y a la gente trabajando hasta la tarde. Hasta la tarde: ahí hay un borde. Mira con calma dónde está el tuyo.",
       "preguntas": [
         "¿Cómo están hoy tu cansancio y tu prisa, si los comparas con el primer día?",
         "¿Qué descanso quieres que siga en tu vida, aunque la semana venga llena?"

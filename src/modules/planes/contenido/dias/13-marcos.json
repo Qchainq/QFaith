@@ -5,7 +5,7 @@
     "hondo": ["ISA 40:1-5"],
     "es": {
       "titulo": "Sin preámbulos",
-      "texto": "Marcos no cuenta nada de la infancia: empieza en el desierto, con Juan, y en un solo capítulo caben el bautismo, los primeros discípulos y un día entero en Cafarnaún. Al anochecer, la ciudad se agolpa a la puerta. Antes de que amanezca, Jesús se va a orar donde no hay nadie.",
+      "texto": "Marcos no cuenta nada de la infancia: empieza en el desierto, con Juan, y en un solo capítulo caben el bautismo, los primeros discípulos y un día entero en Cafarnaún. Al anochecer, toda la ciudad se junta a la puerta. Antes de que amanezca, Jesús se va a orar donde no hay nadie.",
       "preguntas": [
         "¿Qué te sorprende del ritmo de este primer capítulo?",
         "¿Dónde encuentras tú un rato de silencio en un día lleno?"
@@ -33,7 +33,7 @@
       "titulo": "Mesas y techos",
       "texto": "La fama trae también problemas. En este capítulo Jesús atiende a un hombre al que bajan por el techo, llama a un recaudador de impuestos y se sienta a comer con él y con sus amigos. A cada paso, alguien pregunta por qué hace las cosas así.",
       "preguntas": [
-        "¿Qué preguntas le hacen a Jesús, y quién las hace?",
+        "¿Cuál de las preguntas que le hacen a Jesús te harías tú también?",
         "¿Con quién te gustaría compartir mesa, aunque a otros les extrañe?"
       ],
       "oracion": "Jesús, según los demás, te sentaste a la mesa equivocada. Gracias, porque en esa mesa quepo yo. Quítame el miedo a lo que digan, y que en la mía haya silla para quien nadie invita. Amén.",
@@ -43,7 +43,7 @@
       "titulo": "Tables and roofs",
       "texto": "Fame brings trouble too. In this chapter Jesus helps a man who is let down through the roof, calls a tax collector and sits down to eat with him and his friends. At every step, someone asks why he does things that way.",
       "preguntas": [
-        "What questions is Jesus asked, and who asks them?",
+        "Which of the questions people ask Jesus would you ask too?",
         "Who would you like to share a table with, even if others find it odd?"
       ],
       "oracion": "Jesus, according to everyone else, you sat down at the wrong table. Thank you, because there’s room for me at that table. Take away my fear of what people say, and keep a chair at mine for the one nobody invites. Amen.",
@@ -58,7 +58,7 @@
       "titulo": "Doce nombres",
       "texto": "Un hombre con la mano paralizada queda en el centro de una discusión sobre el sábado. Marcos dice que Jesús siente enojo y tristeza a la vez. Después elige a doce, uno por uno, y los suyos piensan que ha perdido la cabeza.",
       "preguntas": [
-        "¿Qué provoca el enojo y la tristeza de Jesús?",
+        "¿Qué te dice que Jesús sienta enojo y tristeza a la vez?",
         "¿Qué haces cuando la gente que te quiere no te entiende?"
       ],
       "oracion": "Jesús, te dolió que una norma pesara más que una mano enferma. Dame ese enojo que cura y no el que rompe. Y gracias por los nombres que has puesto en mi vida, también los que a veces no me entienden. Amén.",
@@ -68,7 +68,7 @@
       "titulo": "Twelve names",
       "texto": "A man with a paralyzed hand ends up in the middle of an argument about the Sabbath. Mark says Jesus feels anger and sadness at the same time. Then he chooses twelve, one by one, and his own people think he’s out of his mind.",
       "preguntas": [
-        "What makes Jesus angry and sad?",
+        "What does it say to you that Jesus feels anger and sadness at the same time?",
         "What do you do when people who love you don’t understand you?"
       ],
       "oracion": "Jesus, it hurt you that a rule mattered more than a man’s hand. Give me the kind of anger that heals, not the kind that breaks things. And thank you for the names you’ve put in my life, even those who don’t always understand me. Amen.",
@@ -83,17 +83,17 @@
       "titulo": "Semillas y tormenta",
       "texto": "Es un día entero de enseñanza a la orilla del lago, con Jesús sentado en una barca. Habla de semillas que crecen mientras el sembrador duerme. Por la noche es él quien duerme, en plena tempestad, y los discípulos lo despiertan con un reproche.",
       "preguntas": [
-        "¿Qué tienen en común las parábolas de este capítulo?",
+        "¿Qué escena o parábola de este capítulo se parece más a tu momento?",
         "¿Qué está creciendo en tu vida sin que lo veas del todo?"
       ],
       "oracion": "Señor, sembré cosas que no veo crecer, y me levanto de noche a mirar la tierra. Enséñame a dormir mientras tú haces tu parte. Y si llega la tormenta, déjame despertarte, aunque sea con un reproche. Amén.",
-      "accion": "Planta algo hoy: una semilla, un esqueje, un diente de ajo en un vaso. Ponlo donde lo veas y déjalo ir a su ritmo."
+      "accion": "Planta algo hoy: una semilla, una ramita, un diente de ajo en un vaso. Ponlo donde lo veas y déjalo ir a su ritmo."
     },
     "en": {
       "titulo": "Seeds and a storm",
       "texto": "It’s a whole day of teaching by the lake, with Jesus sitting in a boat. He talks about seeds that grow while the farmer sleeps. That night he’s the one asleep, in the middle of a storm, and the disciples wake him with a reproach.",
       "preguntas": [
-        "What do the parables in this chapter have in common?",
+        "Which scene or parable in this chapter is most like where you are now?",
         "What is growing in your life without your quite seeing it?"
       ],
       "oracion": "Lord, I’ve planted things I can’t see growing, and I get up at night to check the soil. Teach me to sleep while you do your part. And if the storm comes, let me wake you, even if it’s with a complaint. Amen.",
@@ -108,21 +108,21 @@
       "titulo": "Tres encuentros",
       "texto": "Un hombre al que nadie se acerca, una mujer que lleva doce años enferma y una niña de doce años. Jesús va camino de la casa de la niña y aun así se detiene por la mujer, que solo había tocado su manto. El capítulo termina con algo muy práctico: que le den de comer a la pequeña.",
       "preguntas": [
-        "¿Cómo trata Jesús a cada una de estas tres personas?",
+        "¿Qué te conmueve de cómo trata Jesús a estas tres personas?",
         "¿Qué interrupción de esta semana merecía que te detuvieras?"
       ],
       "oracion": "Jesús, ibas a algo urgente y te detuviste a buscar una cara entre tanta gente. Detente también conmigo, que a veces solo me atrevo a acercarme por detrás. Y dame tiempo para quien me interrumpa hoy. Amén.",
-      "accion": "La próxima vez que alguien te interrumpa hoy, suelta lo que tengas en la mano y escucha hasta que termine."
+      "accion": "La próxima vez que alguien te interrumpa hoy, suelta lo que tengas en la mano y escucha hasta el final. Si no ocurre, llama a alguien y escucha igual."
     },
     "en": {
       "titulo": "Three encounters",
       "texto": "A man no one goes near, a woman who has been ill for twelve years and a twelve-year-old girl. Jesus is on his way to the girl’s house, and he still stops for the woman, who had only touched his cloak. The chapter ends with something very practical: giving the girl something to eat.",
       "preguntas": [
-        "How does Jesus treat each of these three people?",
+        "What moves you about the way Jesus treats these three people?",
         "Which interruption this week was worth stopping for?"
       ],
       "oracion": "Jesus, you were on your way to something urgent, and you stopped to look for one face in the crowd. Stop for me too, because sometimes I only dare to come up from behind. And give me time for whoever interrupts me today. Amen.",
-      "accion": "The next time someone interrupts you today, put down whatever is in your hand and listen until they finish."
+      "accion": "The next time someone interrupts you today, put down what’s in your hand and hear them out. If it doesn’t happen, call someone and listen the same way."
     }
   },
   {
@@ -131,22 +131,22 @@
     "hondo": ["2KI 4:42-44"],
     "es": {
       "titulo": "Lo conocen demasiado",
-      "texto": "En Nazaret lo ven como el carpintero de siempre y no esperan nada de él. Después el capítulo pasa por una fiesta que acaba en crimen, por una multitud que come en la hierba y por una noche de viento en el lago. Entre una cosa y otra, Jesús invita a los suyos a descansar.",
+      "texto": "En Nazaret lo ven como el carpintero de siempre y no esperan nada de él. Después vienen una fiesta que acaba en crimen, una multitud que come en la hierba y una noche de viento en el lago.",
       "preguntas": [
-        "¿Qué diferencia hay entre el banquete de Herodes y la comida en el campo?",
-        "¿A quién has dejado de escuchar por creer que ya lo conoces?"
+        "¿Qué escena de este capítulo se te quedó más?",
+        "¿A quién dejaste de escuchar por creer que ya lo conoces?"
       ],
-      "oracion": "Jesús, en tu pueblo creían saberlo todo de ti y se lo perdieron. No quiero hacerte eso, ni hacérselo a los de mi casa. Dame curiosidad por la gente que veo todos los días. Amén.",
-      "accion": "Hazle a alguien muy cercano una pregunta que no le hayas hecho nunca, y no adivines la respuesta."
+      "oracion": "Jesús, en tu pueblo creían saberlo todo de ti y se lo perdieron. No quiero que me pase contigo, ni con los de mi casa. Dame curiosidad por la gente que veo todos los días. Amén.",
+      "accion": "Hazle a alguien muy cercano una pregunta que nunca le hiciste, y no adivines la respuesta."
     },
     "en": {
       "titulo": "A town that knows him too well",
-      "texto": "In Nazareth they see him as the same old carpenter, and they expect nothing from him. Then the chapter moves through a party that ends in murder, a crowd eating on the grass and a windy night on the lake. In between, Jesus invites his friends to rest.",
+      "texto": "In Nazareth they see him as the same old carpenter, and they expect nothing from him. Then come a party that ends in murder, a crowd eating on the grass and a windy night on the lake.",
       "preguntas": [
-        "How is Herod’s banquet different from the meal in the open air?",
+        "Which scene in this chapter stays with you most?",
         "Who have you stopped listening to because you think you already know them?"
       ],
-      "oracion": "Jesus, in your hometown they thought they knew all about you, and they missed it. I don’t want to do that to you, or to the people in my house. Make me curious about those I see every day. Amen.",
+      "oracion": "Jesus, in your hometown they thought they knew all about you, and they missed it. I don’t want that to happen to me with you, or with the people at home. Make me curious about those I see every day. Amen.",
       "accion": "Ask someone very close to you a question you’ve never asked them, and don’t guess the answer."
     }
   },
@@ -156,7 +156,7 @@
     "hondo": ["LUK 18:1-8", "ISA 35:3-6"],
     "es": {
       "titulo": "Lo que sale de dentro",
-      "texto": "Empieza con una discusión sobre lavarse las manos, y Jesús la lleva a otro sitio: al corazón. Luego viaja a tierra extranjera. Allí una madre no se rinde y le contesta con ingenio, y él atiende a un hombre sordo apartándolo del gentío.",
+      "texto": "Empieza con una discusión sobre lavarse las manos, y Jesús la lleva a otro lugar: al corazón. Luego viaja a tierra extranjera. Allí una madre no se rinde y le contesta con ingenio, y él atiende a un hombre sordo apartándolo del gentío.",
       "preguntas": [
         "¿Qué te gusta de la forma en que esa madre insiste?",
         "¿Qué te gustaría que saliera más a menudo de tu corazón?"
@@ -184,7 +184,7 @@
       "titulo": "La pregunta del centro",
       "texto": "Estamos a mitad del libro. Un ciego recupera la vista en dos pasos: primero ve borroso y después con claridad. Enseguida Jesús pregunta a sus amigos quién creen que es él. Pedro acierta con la palabra, pero no entiende lo que Jesús anuncia a continuación.",
       "preguntas": [
-        "¿Qué ve Pedro con claridad y qué ve todavía borroso?",
+        "¿Qué ves tú con claridad de Jesús, y qué ves todavía borroso?",
         "¿Qué contestarías tú hoy a la pregunta de Jesús?"
       ],
       "oracion": "Jesús, veo borroso. Hay días en que digo quién eres con la palabra justa, y al rato no te entiendo nada. Vuelve a ponerme las manos en los ojos. No me importa que sea en dos veces. Amén.",
@@ -194,7 +194,7 @@
       "titulo": "The question in the middle",
       "texto": "We’re halfway through the book. A blind man gets his sight back in two steps: first everything is blurry, and then it’s clear. Right after that, Jesus asks his friends who they think he is. Peter gets the word right, but he doesn’t understand what Jesus tells them next.",
       "preguntas": [
-        "What does Peter see clearly, and what is still blurry for him?",
+        "What do you see clearly about Jesus, and what is still blurry for you?",
         "What would you answer today to Jesus’ question?"
       ],
       "oracion": "Jesus, my sight is blurry. Some days I say who you are with exactly the right word, and a little later I don’t understand you at all. Lay your hands on my eyes again. I don’t mind if it takes two tries. Amen.",
@@ -207,23 +207,23 @@
     "hondo": ["2PE 1:16-18"],
     "es": {
       "titulo": "Del monte al camino",
-      "texto": "Tres discípulos ven en lo alto de un monte algo que no saben ni contar. Abajo los espera un padre desesperado con su hijo. Y por el camino los doce discuten quién es el más importante, hasta que Jesús se sienta y pone a un niño en medio. Lo de cortarse una mano es una forma exagerada de hablar: no pide que nadie se haga daño.",
+      "texto": "Tres discípulos ven en lo alto de un monte algo que no saben ni contar. Abajo, un padre desesperado espera con su hijo. Por el camino los doce discuten quién es el más importante, y Jesús pone a un niño en medio. Lo de cortarse una mano es una forma exagerada de hablar: no pide que nadie se haga daño.",
       "preguntas": [
-        "¿Qué contraste ves entre lo de arriba y lo de abajo?",
-        "¿Qué te enseña un niño o una niña que conozcas?"
+        "¿Dónde te ves hoy: en el monte, con aquel padre o en la discusión?",
+        "¿Qué te enseñó un niño o una niña hace poco?"
       ],
-      "oracion": "Jesús, me quedaría en lo alto del monte, y la vida está abajo. Creo y también dudo; te traigo las dos cosas, como aquel padre. Y cuando discuta por ser más que nadie, siéntate y ponme delante a un niño. Amén.",
-      "accion": "Haz hoy la tarea que nadie quiere, en casa o en el trabajo, y no le cuentes a nadie quién la hizo."
+      "oracion": "Jesús, me quedaría en lo alto del monte, y la vida está abajo. Creo y también dudo, como aquel padre. Y cuando quiera ser más que nadie, ponme delante a un niño. Amén.",
+      "accion": "Haz hoy en casa o en el trabajo la tarea que nadie quiere, y no cuentes quién la hizo."
     },
     "en": {
       "titulo": "From the mountain to the road",
-      "texto": "Three disciples see something on a mountaintop that they don’t know how to put into words. Down below, a desperate father is waiting with his son. And on the road the twelve argue about who is most important, until Jesus sits down and puts a child in the middle. The part about cutting off a hand is deliberate exaggeration: he isn’t asking anyone to hurt themselves.",
+      "texto": "Three disciples see something on a mountaintop that they can’t put into words. Down below, a desperate father waits with his son. On the road the twelve argue about who is most important, and Jesus puts a child in the middle. The part about cutting off a hand is deliberate exaggeration: he isn’t asking anyone to hurt themselves.",
       "preguntas": [
-        "What contrast do you see between the mountaintop and down below?",
-        "What have you learned from a child you know?"
+        "Where do you see yourself today: on the mountain, with that father or in the argument?",
+        "What has a child taught you lately?"
       ],
-      "oracion": "Jesus, I’d stay up on the mountain, but life is down below. I believe, and I doubt too; I bring you both, like that father did. And when I argue about being the most important, sit down and put a child in front of me. Amen.",
-      "accion": "Take on the chore nobody wants today, at home or at work, and don’t tell anyone who did it."
+      "oracion": "Jesus, I’d stay up on the mountain, but life is down below. I believe, and I doubt too, like that father. And when I want to be more than everyone else, put a child in front of me. Amen.",
+      "accion": "Do the chore nobody wants today, at home or at work, and don’t say who did it."
     }
   },
   {
@@ -232,23 +232,23 @@
     "hondo": ["1KI 3:5-10"],
     "es": {
       "titulo": "Qué quieres que haga",
-      "texto": "Camino de Jerusalén, Jesús habla con niños, con un hombre rico y con dos hermanos que piden los mejores puestos. Lo que dice del divorcio se ha entendido de más de una manera. Al final, un mendigo ciego grita desde la cuneta y muchos lo mandan callar. Jesús les hace a él y a los dos hermanos la misma pregunta: qué quieren.",
+      "texto": "Camino a Jerusalén, Jesús habla con niños, con un hombre rico y con dos hermanos que piden los mejores puestos. Lo que dice del divorcio se ha entendido de más de una manera. Al final, un mendigo ciego grita a la orilla del camino. A él y a los hermanos les hace la misma pregunta: qué quieren.",
       "preguntas": [
-        "¿En qué se distinguen las dos respuestas a esa misma pregunta?",
-        "¿Qué responderías tú si te la hiciera hoy?"
+        "¿A quién te pareces más hoy: a los dos hermanos o al ciego?",
+        "¿Qué responderías tú si Jesús te preguntara qué quieres?"
       ],
-      "oracion": "Jesús, si me preguntaras qué quiero, no sé si pediría un buen asiento o unos ojos nuevos. Prefiero lo segundo. Que te vea a ti, y que vea a quien grita en la cuneta mientras otros lo mandan callar. Amén.",
-      "accion": "Cuando alguien te cuente hoy un problema, pregúntale qué necesita de ti antes de darle consejos."
+      "oracion": "Jesús, no sé si pediría un buen asiento o unos ojos nuevos. Prefiero lo segundo. Que te vea a ti, y que vea a quien grita a la orilla del camino mientras otros lo mandan callar. Amén.",
+      "accion": "Pregúntale hoy a alguien de casa o del trabajo qué necesita de ti esta semana, y escucha sin dar consejos."
     },
     "en": {
       "titulo": "What do you want?",
-      "texto": "On the way to Jerusalem, Jesus talks with children, with a rich man and with two brothers who ask for the best seats. What he says about divorce has been understood in more than one way. At the end, a blind beggar shouts from the roadside and many tell him to be quiet. Jesus asks him and the two brothers the same question: what they want.",
+      "texto": "On the way to Jerusalem, Jesus talks with children, with a rich man and with two brothers who ask for the best seats. What he says about divorce has been understood in more than one way. At the end, a blind beggar shouts from the roadside. Jesus asks him and the brothers the same question: what they want.",
       "preguntas": [
-        "How are the two answers to that same question different?",
-        "What would you say if he asked you today?"
+        "Who are you more like today: the two brothers or the blind man?",
+        "What would you say if Jesus asked you what you want?"
       ],
-      "oracion": "Jesus, if you asked me what I want, I’m not sure if I’d ask for a good seat or for new eyes. I’d rather have the second. Let me see you, and let me see whoever is shouting from the roadside while others tell them to be quiet. Amen.",
-      "accion": "When someone tells you about a problem today, ask what they need from you before giving any advice."
+      "oracion": "Jesus, I’m not sure if I’d ask for a good seat or for new eyes. I’d rather have the second. Let me see you, and let me see whoever is shouting from the roadside while others tell them to be quiet. Amen.",
+      "accion": "Ask someone at home or at work today what they need from you this week, and listen without giving advice."
     }
   },
   {
@@ -257,10 +257,10 @@
     "hondo": ["ZEC 9:9-10"],
     "es": {
       "titulo": "Un burro prestado",
-      "texto": "Jesús entra en Jerusalén montado en un burro que ha pedido prestado, entre ramas y gritos de alegría. Al día siguiente vuelve al templo y vuelca las mesas de quienes han hecho de él un mercado. Desde ahora, el libro cuenta una sola semana.",
+      "texto": "Jesús entra en Jerusalén montado en un burro que pidió prestado, entre ramas y gritos de alegría. Al día siguiente vuelve al templo y vuelca las mesas de quienes han hecho de él un mercado. Desde ahora, el libro cuenta una sola semana.",
       "preguntas": [
         "¿Qué te llama la atención de la forma en que entra en la ciudad?",
-        "¿Qué te gustaría despejar para hacerle sitio a lo importante?"
+        "¿Qué te gustaría despejar para darle espacio a lo importante?"
       ],
       "oracion": "Jesús, otros entran a caballo; tú pediste prestado un burro. Entra así en mi casa, sin asustar a nadie. Y si hay mesas que volcar, empieza por donde yo preferiría que no miraras. Amén.",
       "accion": "Presta hoy algo tuyo a quien le haga falta, o devuelve eso que te prestaron hace tiempo."
@@ -282,23 +282,23 @@
     "hondo": ["DEU 6:4-9", "1KI 17:8-16"],
     "es": {
       "titulo": "Preguntas con trampa",
-      "texto": "Varios grupos se acercan a Jesús con preguntas pensadas para hacerlo caer. Solo un maestro de la ley pregunta de verdad, y los dos se entienden. El capítulo se cierra en silencio, con Jesús mirando a una viuda que echa dos moneditas en la ofrenda.",
+      "texto": "Varios grupos se acercan a Jesús con preguntas pensadas para hacerlo caer. Solo un maestro de la ley pregunta de verdad, y los dos se entienden. Al final, Jesús mira a una viuda que echa dos moneditas en la ofrenda.",
       "preguntas": [
         "¿En qué se nota que una pregunta es sincera?",
-        "¿Qué gesto pequeño has visto tú que valía mucho?"
+        "¿Qué gesto pequeño viste hace poco que valía mucho?"
       ],
       "oracion": "Señor, tú miras donde casi nadie mira: dos moneditas, una pregunta hecha de verdad. Líbrame de preguntar solo para tener razón. Quiero quererte con todo, y también a quien tengo al lado. Amén.",
-      "accion": "Fíjate en alguien cuyo trabajo casi nadie nota y dile hoy qué le has visto hacer y por qué le das las gracias."
+      "accion": "Elige a alguien cuyo trabajo casi nadie nota y dile hoy, en persona o por mensaje, qué le viste hacer y por qué le das las gracias."
     },
     "en": {
       "titulo": "Trick questions",
-      "texto": "Several groups come to Jesus with questions meant to trip him up. Only one teacher of the law really wants to know, and the two of them understand each other. The chapter closes quietly, with Jesus watching a widow drop two small coins into the offering.",
+      "texto": "Several groups come to Jesus with questions meant to trip him up. Only one teacher of the law really wants to know, and the two of them understand each other. At the end, Jesus watches a widow drop two small coins into the offering.",
       "preguntas": [
         "How can you tell when a question is sincere?",
-        "What small gesture have you seen that was worth a lot?"
+        "What small gesture have you seen lately that was worth a lot?"
       ],
       "oracion": "Lord, you look where almost no one looks: two small coins, one honest question. Keep me from asking just to be right. I want to love you with all I have, and the person beside me too. Amen.",
-      "accion": "Notice someone whose work almost nobody sees, and tell them today what you saw them do and why you’re thankful for it."
+      "accion": "Choose someone whose work almost nobody sees and tell them today, in person or by message, what you saw them do and why you’re thankful."
     }
   },
   {
@@ -309,21 +309,21 @@
       "titulo": "Mantenerse despiertos",
       "texto": "Los discípulos admiran las enormes piedras del templo y Jesús les dice que no quedarán en pie. Es un capítulo difícil, lleno de imágenes, y los cristianos lo han leído de varias maneras. Jesús mismo dice que el día y la hora no los sabe nadie; lo que pide es estar atentos.",
       "preguntas": [
-        "¿Qué consejos prácticos encuentras entre tantas imágenes?",
+        "¿Qué te inquieta y qué te da calma en este capítulo?",
         "¿A qué te gustaría prestar más atención esta semana?"
       ],
       "oracion": "Señor, hay páginas que no entiendo, y esta es una. No te pido fechas. Te pido ojos despiertos para lo de hoy: quién está triste en mi casa, qué se me está pasando, dónde andas tú. Amén.",
-      "accion": "Haz un camino de los de siempre sin mirar el teléfono y fíjate en tres cosas que nunca habías visto."
+      "accion": "Recorre hoy un camino de siempre, o tu propia casa, sin mirar el teléfono, y fíjate en tres cosas que nunca habías notado."
     },
     "en": {
       "titulo": "Staying awake",
       "texto": "The disciples admire the huge stones of the temple, and Jesus tells them they won’t be left standing. It’s a hard chapter, full of images, and Christians have read it in different ways. Jesus himself says that no one knows the day or the hour; what he asks for is to stay alert.",
       "preguntas": [
-        "What practical advice do you find among so many images?",
+        "What unsettles you in this chapter, and what gives you calm?",
         "What would you like to pay more attention to this week?"
       ],
       "oracion": "Lord, there are pages I don’t understand, and this is one of them. I’m not asking you for dates. I’m asking for eyes that are awake to today: who is sad in my house, what I’m missing, where you are. Amen.",
-      "accion": "Take one of your usual routes without looking at your phone, and notice three things you’ve never seen before."
+      "accion": "Walk one of your usual routes today, or around your own home, without looking at your phone, and notice three things you never had before."
     }
   },
   {
@@ -332,23 +332,23 @@
     "hondo": ["PSA 55:12-14"],
     "es": {
       "titulo": "La noche más larga",
-      "texto": "Una mujer derrama un perfume carísimo, y Jesús dice que eso se contará en todas partes. Vienen después la cena, el huerto, el beso de Judas y un juicio de madrugada. En el patio, junto al fuego, Pedro dice tres veces que no lo conoce, y acaba llorando.",
+      "texto": "Una mujer derrama un perfume carísimo, y Jesús dice que eso se contará en todas partes. Vienen después la cena, el huerto, el beso de Judas y un juicio de noche. Junto al fuego, Pedro niega tres veces que lo conoce, y acaba llorando.",
       "preguntas": [
-        "¿Quién se queda cerca de Jesús esa noche y quién se aleja?",
+        "¿Qué momento de esta noche te duele más?",
         "¿Con cuál de estas personas te identificas hoy?"
       ],
-      "oracion": "Jesús, en este capítulo alguien te da lo mejor que tiene y alguien dice que no te conoce. Yo he hecho las dos cosas. Gracias porque sabías que Pedro iba a fallar y aun así contaste con él. Amén.",
-      "accion": "Usa hoy con alguien eso que guardas para una ocasión especial: el mantel, la vajilla, el café bueno."
+      "oracion": "Jesús, esa noche alguien te dio lo mejor que tenía y alguien dijo que no te conocía. Yo hice las dos cosas. Gracias porque sabías que Pedro iba a fallar y aun así contaste con él. Amén.",
+      "accion": "Usa hoy con alguien eso que guardas para una ocasión especial: el mantel, el café bueno."
     },
     "en": {
       "titulo": "The longest night",
-      "texto": "A woman pours out a very expensive perfume, and Jesus says people everywhere will hear about it. Then come the supper, the garden, Judas’ kiss and a trial in the dead of night. In the courtyard, by the fire, Peter says three times that he doesn’t know him, and he ends up in tears.",
+      "texto": "A woman pours out a very expensive perfume, and Jesus says people everywhere will hear about it. Then come the supper, the garden, Judas’ kiss and a trial by night. By the fire, Peter says three times that he doesn’t know him, and he ends up in tears.",
       "preguntas": [
-        "Who stays close to Jesus that night, and who pulls away?",
+        "Which moment of this night hurts you most?",
         "Which of these people do you relate to today?"
       ],
-      "oracion": "Jesus, in this chapter someone gives you the best she has and someone says he doesn’t know you. I’ve done both. Thank you that you knew Peter was going to fail and you still counted on him. Amen.",
-      "accion": "Take something you’ve been saving for a special occasion, like the good dishes or the good coffee, and use it today with someone."
+      "oracion": "Jesus, in this story someone gives you the best she has and someone says he doesn’t know you. I’ve done both. Thank you that you knew Peter was going to fail and you still counted on him. Amen.",
+      "accion": "Take something you’ve been saving for a special occasion, like the good coffee, and use it today with someone."
     }
   },
   {
@@ -360,17 +360,17 @@
       "titulo": "Los que estaban allí",
       "texto": "Marcos cuenta la muerte de Jesús con frases cortas. Va nombrando a quien aparece: Simón de Cirene, que volvía del campo; un centurión romano; unas mujeres que miran de lejos; José de Arimatea, que se atreve a pedir el cuerpo. Es un capítulo para leer sin prisa.",
       "preguntas": [
-        "¿Qué hace cada una de estas personas?",
-        "¿Cuándo has acompañado a alguien sin poder arreglar nada?"
+        "¿Con quién de los que estaban allí te quedarías tú?",
+        "¿Cuándo acompañaste a alguien sin poder arreglar nada?"
       ],
       "oracion": "Jesús, no sé qué decir ante esto. Me pongo con las mujeres que miraban de lejos y no se fueron. Por quien hoy carga una cruz que no es suya y por quien entierra a alguien, te pido compañía. Amén.",
-      "accion": "Acompaña hoy un rato a alguien que lo esté pasando mal, en persona o por teléfono, sin intentar arreglarlo."
+      "accion": "Acompaña hoy un rato a alguien que pasa por un momento difícil, en persona o por teléfono, sin intentar arreglarlo."
     },
     "en": {
       "titulo": "The people who were there",
       "texto": "Mark tells the death of Jesus in short sentences. He names the people who appear: Simon of Cyrene, coming in from the fields; a Roman centurion; some women watching from a distance; Joseph of Arimathea, who dares to ask for the body. It’s a chapter to read without hurrying.",
       "preguntas": [
-        "What does each of these people do?",
+        "Which of the people who were there would you stand with?",
         "When have you stayed with someone without being able to fix anything?"
       ],
       "oracion": "Jesus, I don’t know what to say before this. I’ll stand with the women who watched from a distance and didn’t leave. For anyone carrying a cross that isn’t theirs today, and for anyone burying someone they love, I ask that they not be left alone. Amen.",
@@ -388,7 +388,7 @@
         "¿Por qué crees que el mensaje menciona a Pedro por su nombre?",
         "¿Qué escena de Marcos te llevas contigo?"
       ],
-      "oracion": "Jesús, empecé en un desierto y acabo delante de una piedra movida. Yo también me pregunto quién quitará la mía. Gracias porque el recado llevaba el nombre de Pedro. Que lleve el mío, y te sigo a Galilea, a lo de cada día. Amén.",
+      "oracion": "Jesús, empecé en un desierto y acabo delante de una piedra movida. Yo también me pregunto quién quitará la mía. Gracias porque el mensaje llevaba el nombre de Pedro. Que lleve el mío, y te sigo a Galilea, a lo de cada día. Amén.",
       "accion": "Escríbele por su nombre a alguien que ande con la sensación de haber fallado, y dile que sigues contando con esa persona."
     },
     "en": {

@@ -5,7 +5,7 @@
     "hondo": ["PSA 4"],
     "es": {
       "titulo": "Quien te cuida no se duerme",
-      "texto": "El salmo 121 repite hasta seis veces la misma idea: alguien te guarda. Y dice de él algo que entiende cualquiera que se haya levantado a las tres de la mañana: no se duerme, ni una cabezada. Tú velas a alguien pequeño y, mientras tanto, alguien vela por ti. El otro salmo habla de madrugar y trasnochar con angustia, y llama regalo al sueño. No todo depende de que tú sigas en pie.",
+      "texto": "El salmo 121 repite hasta seis veces la misma idea: alguien te guarda. Y dice de él algo que entiende cualquiera que se haya levantado a las tres de la mañana: no se duerme, ni un ratito. Tú velas a alguien pequeño y, mientras tanto, alguien vela por ti. El otro salmo habla de madrugar y trasnochar con angustia, y llama regalo al sueño. No todo depende de que tú sigas en pie.",
       "preguntas": [
         "¿Cómo estás hoy, de verdad, con alguien tan pequeño en tu vida?",
         "¿Qué cambia si alguien te cuida a ti mientras tú cuidas?"
@@ -30,7 +30,7 @@
     "hondo": ["ISA 49:13-16"],
     "es": {
       "titulo": "En sus brazos",
-      "texto": "Marcos cuenta dos veces que Jesús toma a un niño en brazos. La primera, cuando los discípulos vienen de discutir quién es más importante. La segunda, cuando intentan echar a unas familias, como si molestaran, y Jesús se enfada con ellos, no con los niños. No les pide que se callen ni que se estén quietos. Los abraza y los bendice. Eso que haces cien veces al día, casi sin darte cuenta, él también lo hizo.",
+      "texto": "Marcos cuenta dos veces que Jesús toma a un niño en brazos. La primera, cuando los discípulos vienen de discutir quién es más importante. La segunda, cuando intentan echar a unas familias, como si molestaran, y Jesús se enoja con ellos, no con los niños. No les pide que se callen ni que se estén quietos. Los abraza y los bendice. Eso que haces cien veces al día, casi sin darte cuenta, él también lo hizo.",
       "preguntas": [
         "¿Qué momento de ternura de hoy casi se te pasa?",
         "¿Quién te tuvo en brazos a ti, y qué recuerdas de esa persona?"
@@ -81,7 +81,7 @@
     "cuidado": "ayuda",
     "es": {
       "titulo": "El día que levantaste la voz",
-      "texto": "Hay días en que un vaso de leche acaba en un grito, y luego toca mirar cómo duerme con un nudo en la garganta. El salmo compara la ternura de Dios con la de un padre y da la razón: sabe de qué estamos hechos, recuerda que somos polvo. También lo recuerda de ti. Se puede pedir perdón a alguien de dos años y empezar de nuevo antes de la cena. Y si te asusta cómo reaccionas, hablarlo hoy con alguien de confianza o con un profesional es cuidar de los dos.",
+      "texto": "Hay días en que un vaso de leche termina en un grito, y luego toca mirar cómo duerme con un nudo en la garganta. El salmo compara la ternura de Dios con la de un padre y da la razón: sabe de qué estamos hechos, recuerda que somos polvo. También lo recuerda de ti. Se puede pedir perdón a alguien de dos años y empezar de nuevo antes de la cena. Y si te asusta cómo reaccionas, hablarlo hoy con alguien de confianza o con un profesional es cuidar de los dos.",
       "preguntas": [
         "¿Qué culpa te acompaña estos días, dicha sin rodeos?",
         "¿Qué le dirías a alguien a quien quieres si te contara lo mismo?"
@@ -111,7 +111,7 @@
         "¿Qué es lo que más pesa en tus brazos estos días?",
         "¿Quién podría sostenerte un brazo, y con qué cosa concreta?"
       ],
-      "oracion": "Señor, me cuesta decir que no llego a todo. Gracias por quien ya me ha acercado una piedra para sentarme. Dame valor para pedir, y humildad para que me ayuden a su manera. Amén.",
+      "oracion": "Señor, me cuesta decir que no alcanzo a todo. Gracias por quien ya me acercó una piedra para sentarme. Dame valor para pedir, y humildad para que me ayuden a su manera. Amén.",
       "accion": "Manda un mensaje, aunque sea de voz y con una mano, para pedir una sola cosa: una hora, un plato de sopa, un paseo con tu niño o tu niña."
     },
     "en": {
@@ -131,13 +131,13 @@
     "hondo": ["MAT 1:18-25"],
     "es": {
       "titulo": "Una túnica cada año",
-      "texto": "Ana ve a su hijo cuando sube al templo, y cada año le lleva una túnica pequeña hecha por ella. Es fácil imaginarla calculando cuánto habrá crecido. Mardoqueo adopta a su prima Ester, que se quedó sin padres, y cuando se la llevan al palacio pasea todos los días junto al patio para saber cómo está. Ninguna de esas dos casas sale en los cuentos. Cuidar tiene muchas formas: la ropa a punto, la pregunta de cada tarde, quedarse cerca de la puerta.",
+      "texto": "Ana ve a su hijo cuando sube al templo, y cada año le lleva una túnica pequeña hecha por ella. Es fácil imaginarla calculando cuánto habrá crecido. Mardoqueo adopta a su prima Ester, que se quedó sin padres, y cuando se la llevan al palacio pasea todos los días junto al patio para saber cómo está. Ninguna de esas dos casas sale en los cuentos. Cuidar tiene muchas formas: la ropa lista, la pregunta de cada tarde, quedarse cerca de la puerta.",
       "preguntas": [
         "¿Qué haces cada día por tu niño o tu niña sin que casi nadie lo vea?",
         "¿Cómo es tu manera de cuidar, aunque no se parezca a la de otros?"
       ],
       "oracion": "Señor, tú ves la ropa doblada, el biberón de madrugada y la mochila lista. Gracias por habernos juntado, sea como sea que hayamos llegado hasta aquí. Que lo pequeño también cuente. Amén.",
-      "accion": "Guarda una prenda que ya se le haya quedado pequeña, con la fecha y una línea sobre cómo es ahora."
+      "accion": "Guarda una prenda que ya le quedó pequeña, con la fecha y una línea sobre cómo es ahora."
     },
     "en": {
       "titulo": "A little robe every year",

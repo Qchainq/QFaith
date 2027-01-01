@@ -32,7 +32,7 @@ rastrear?**, no.
 | **Información financiera → Otra información financiera** | Lo que se apunta en «Mis finanzas»: ingresos, gastos, saldos, deudas y ahorros. Cifrado: nosotros no lo vemos, pero Apple pide declararlo igual | 2 |
 | **Contenido del usuario → Fotos o vídeos** | Las que se añaden a lo escrito y las de los recibos. Cifradas | 2 |
 | **Contenido del usuario → Datos de audio** | Las notas de voz. Cifradas | 2 |
-| **Contenido del usuario → Otro contenido** | Lo que se escribe, cifrado. Lo que publica una iglesia y el título de una lectura en grupo, sin cifrar | 2, 3 y 6 |
+| **Contenido del usuario → Otro contenido** | Lo que se escribe, cifrado. Lo que publica una iglesia y el título, los objetivos y los nombres elegidos de una lectura en grupo, sin cifrar | 2, 3 y 6 |
 | **Identificadores → ID de usuario** | El de la cuenta | 3 |
 | **Identificadores → ID del dispositivo** | Un número al azar de cada instalación. No es el de publicidad | 3 |
 | **Datos de uso → Otros datos de uso** | Cuándo se conectó cada dispositivo por última vez | 3 |

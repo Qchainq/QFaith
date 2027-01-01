@@ -14,7 +14,13 @@ import {
   type Practica,
   type SemanaDelPlanGuiado,
 } from '../models/guia';
-import type { DiaCompletado, DiaPlan, Inscripcion, Plan } from '../models/plan';
+import {
+  claveDeDia,
+  type DiaCompletado,
+  type DiaPlan,
+  type Inscripcion,
+  type Plan,
+} from '../models/plan';
 import { separarLoEscrito, type LoEscrito } from './respuestas';
 
 /** Lo que hace falta de un plan por dentro. */
@@ -99,12 +105,47 @@ export function semanaPorDentro(
   };
 }
 
+/**
+ * ¿Se mira la semana al acabar este día? El último de cada una, en los planes que no traen un día
+ * escrito para eso. En uno de una sola semana no: ya es el final, y allí se ve entero.
+ */
+export const seMiraLaSemana = (
+  { numero, guia }: Pick<DiaConGuia, 'numero' | 'guia'>,
+  { de, dias }: Pick<SemanaPorDentro, 'de' | 'dias'>,
+): boolean => !guia.esRepaso && de > 1 && dias.at(-1)?.numero === numero;
+
 /** La semana por la que se va. */
 export const semanaDeAhora = (parametros: PlanGuiadoPorDentro): SemanaPorDentro | null =>
   semanaPorDentro(
     parametros,
     semanaDelDia(parametros.inscripcion.diaActual, parametros.dias.length),
   );
+
+/** La acción de un día, para apuntarla en la agenda. */
+export interface AccionParaApuntar {
+  /** Lo que se lee en la lista de tareas. */
+  readonly accion: string;
+  /** Entera, si en la lista no cabe. */
+  readonly notas?: string;
+  /** De qué día es (`claveDeDia`): al hacerla, el plan lo sabe. */
+  readonly accionDe: string;
+}
+
+/** Una tarea con más letra que esto no se lee de un vistazo. */
+const LARGO_DE_UNA_TAREA = 90;
+
+export function paraLaAgenda(
+  inscripcionId: string,
+  { numero, guia: { accion } }: Pick<DiaConGuia, 'numero' | 'guia'>,
+): AccionParaApuntar {
+  const accionDe = claveDeDia(inscripcionId, numero);
+  if (accion.length <= LARGO_DE_UNA_TAREA) return { accion, accionDe };
+  // La primera frase suele decir qué se hace, y las demás cómo.
+  const primera = /^[^.!?:]+[.!?:](?= )/.exec(accion)?.[0];
+  return primera === undefined
+    ? { accion, accionDe }
+    : { accion: primera.replace(/[.:]$/, ''), notas: accion, accionDe };
+}
 
 /** Algo que se propuso otro día, y de lo que todavía no se ha dicho cómo fue. */
 export interface LoPropuesto {
@@ -113,24 +154,56 @@ export interface LoPropuesto {
 }
 
 /**
- * Lo último que se propuso, para preguntar «¿Pudiste?». Solo lo último: una lista de cosas sin
- * hacer sería una deuda. Y no el mismo día: todavía hay tiempo.
+ * Lo que se propuso la última vez que se leyó, para preguntar «¿Pudiste?». Una sola cosa: una
+ * lista de cosas sin hacer sería una deuda. Y no el mismo día: todavía hay tiempo.
+ *
+ * Quien ese día se adelantó leyó varios: vale la de cualquiera de ellos.
  */
 export function loQueSePropuso(
   { dias, delUsuario }: Pick<PlanGuiadoPorDentro, 'dias' | 'delUsuario'>,
   hoy: string,
 ): LoPropuesto | null {
-  const ultimo = delUsuario
+  const deAntes = delUsuario
     .flatMap(({ numero, completadoEn, practica }) =>
-      completadoEn === null ? [] : [{ numero, completadoEn, practica }],
+      completadoEn === null || diaDe(completadoEn) >= hoy
+        ? []
+        : [{ numero, completadoEn, practica }],
     )
-    .sort((a, b) => a.completadoEn.localeCompare(b.completadoEn))
-    .at(-1);
-  if (ultimo?.practica !== 'propuesta' || diaDe(ultimo.completadoEn) >= hoy) return null;
-  const guia = dias.find(({ numero }) => numero === ultimo.numero)?.guia;
-  return guia === undefined || guia.cuidado === 'reserva'
-    ? null
-    : { numero: ultimo.numero, accion: guia.accion };
+    .sort((a, b) => a.completadoEn.localeCompare(b.completadoEn));
+  const ultimaVez = deAntes.at(-1)?.completadoEn;
+  if (ultimaVez === undefined) return null;
+  return (
+    deAntes
+      .filter(
+        ({ completadoEn, practica }) =>
+          practica === 'propuesta' && diaDe(completadoEn) === diaDe(ultimaVez),
+      )
+      .flatMap(({ numero }) => {
+        const guia = dias.find((dia) => dia.numero === numero)?.guia;
+        return guia === undefined || guia.cuidado === 'reserva'
+          ? []
+          : [{ numero, accion: guia.accion }];
+      })
+      .at(-1) ?? null
+  );
+}
+
+/** Terminado el plan, hasta cuándo se pregunta por lo del último día. */
+const DIAS_PARA_PREGUNTARLO = 7;
+
+/**
+ * Lo del último día, que ya no tiene un día siguiente en que preguntarse. Semanas después no: el
+ * plan se abre para recordar, y no para dar cuentas.
+ */
+export function loQueSePropusoAlFinal(
+  parametros: Pick<PlanGuiadoPorDentro, 'dias' | 'delUsuario'>,
+  hoy: string,
+): LoPropuesto | null {
+  const desde = moverDia(hoy, -DIAS_PARA_PREGUNTARLO);
+  const reciente = parametros.delUsuario.some(
+    ({ completadoEn }) => completadoEn !== null && diaDe(completadoEn) >= desde,
+  );
+  return reciente ? loQueSePropuso(parametros, hoy) : null;
 }
 
 /** Los que hacen que volver sea volver, y no seguir. */
@@ -169,20 +242,21 @@ export function antesYDespues({
   dias,
   delUsuario,
 }: Pick<PlanGuiadoPorDentro, 'dias' | 'delUsuario'>): AntesYDespues | null {
-  const contestado = (dia: DiaPlan | undefined, cual: 'primera' | 'ultima') => {
+  const contestado = (dia: DiaPlan | undefined) => {
     if (dia === undefined) return null;
     const reflexion = delUsuario.find(({ numero }) => numero === dia.numero)?.reflexion ?? '';
     const { respuestas } = loEscritoEn(dia, reflexion);
-    const con = respuestas.flatMap((respuesta, i) =>
-      respuesta === '' ? [] : [{ pregunta: dia.preguntas[i] ?? '', respuesta }],
-    );
-    return (cual === 'primera' ? con[0] : con.at(-1)) ?? null;
+    // La que invita a compararse es la primera del último día. Si no se contestó, la siguiente.
+    const cual = respuestas.findIndex((respuesta) => respuesta !== '');
+    return cual < 0
+      ? null
+      : { pregunta: dia.preguntas[cual] ?? '', respuesta: respuestas[cual] ?? '' };
   };
-  const primera = contestado(dias[0], 'primera');
+  const primera = contestado(dias[0]);
   if (primera === null) return null;
   return {
     pregunta: primera.pregunta,
     antes: primera.respuesta,
-    despues: dias.length < 2 ? null : contestado(dias.at(-1), 'ultima'),
+    despues: dias.length < 2 ? null : contestado(dias.at(-1)),
   };
 }

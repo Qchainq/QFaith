@@ -18,12 +18,13 @@ import { Texto } from '@shared/components/Texto';
 import { fechaLegible } from '@shared/i18n/fechas';
 import { useTema } from '@shared/theme/ProveedorTema';
 
+import { CampoDeMiNombre } from '../components/ConQuienSeLee';
 import { QueVeranDeMi } from '../components/QueVeranDeMi';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import { cuandoTerminaElGrupo, dondeVaElGrupo } from '../models/grupo';
 import { tiempoEnCorto, tiempoEnFrase } from '../models/lectura';
-import type { LecturaDelGrupo } from '../models/loDelGrupo';
+import { pideNombre, type LecturaDelGrupo } from '../models/loDelGrupo';
 import { eleccionDeLecturas } from '../models/reparto';
 import type { DesdeDonde } from '../use-cases/lecturaEnGrupo';
 import { planDelGrupo } from '../use-cases/guiaDelGrupo';
@@ -40,6 +41,9 @@ export interface PropsPantallaUnirseAlGrupo {
   readonly menu: readonly AccionDeMenu[];
   /** Lo que se pregunta desde abajo, en vez del botón. */
   readonly hoja?: PropsPantallaBase['pie'];
+  /** Con el que se entra. Solo se pregunta en las que no son de una iglesia. */
+  readonly miNombre: string;
+  readonly alNombrarme: (nombre: string) => void;
   readonly alUnirse: (como: { readonly comparto: boolean; readonly desde: DesdeDonde }) => void;
   readonly alVolver: () => void;
 }
@@ -84,6 +88,8 @@ export function PantallaUnirseAlGrupo({
   hecho = null,
   menu,
   hoja,
+  miNombre,
+  alNombrarme,
   alUnirse,
   alVolver,
 }: PropsPantallaUnirseAlGrupo) {
@@ -207,6 +213,9 @@ export function PantallaUnirseAlGrupo({
         )}
 
         <QueVeranDeMi iglesia={lectura.iglesia} />
+        {participo || !pideNombre({ id: lectura.iglesiaId }) ? null : (
+          <CampoDeMiNombre nombre={miNombre} alEscribir={alNombrarme} />
+        )}
         <GrupoFilas>
           <Interruptor
             etiqueta={t('planes.grupo.compartir.etiqueta')}

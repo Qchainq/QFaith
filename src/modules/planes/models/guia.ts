@@ -41,6 +41,13 @@ export const PARA_QUIEN = [
 ] as const;
 export type ParaQuien = (typeof PARA_QUIEN)[number];
 
+/**
+ * Con quién pide hacerse, si es con alguien de casa. Los de padres no: hay quien cría sin nadie al
+ * lado, y ofrecerle hacerlo con su pareja le dolería.
+ */
+export const entreQuienes = (para: readonly ParaQuien[]): 'matrimonio' | 'familia' | null =>
+  para.includes('matrimonio') ? 'matrimonio' : para.includes('familia') ? 'familia' : null;
+
 /** A dónde lleva la acción de un día, si es algo que se hace aquí dentro. */
 export const SITIOS_DE_LA_ACCION = [
   'oracion',

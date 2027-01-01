@@ -1184,6 +1184,9 @@ sync_revision           BIGINT NOT NULL DEFAULT 0
   tiempo apartado y para qué, cuánto se tarda en llegar, cuánto corre y cuánto lleva una tarea, a
   qué otras espera, y qué predicación prepara. Que alguien aparte tiempo para su familia, o que no
   lo haga, no lo sabe el servidor.
+- De una tarea que salió de un plan de lectura, también qué día de qué plan (`accionDe`). Con eso la
+  que se marca en la Agenda queda hecha en el plan, y al revés. Si el plan se deja o se borra, la tarea
+  sigue: es de la persona.
 - `completed_at` es el único dato suelto. Permite marcar una tarea en un teléfono
   mientras se corrige en otro sin tener que elegir entre las dos versiones.
 - Lo que la agenda enseña de otros módulos no se guarda aquí.
@@ -1276,7 +1279,7 @@ sigue cifrado en `user_reading_plans`.
 
 ```sql
 id                    UUID PRIMARY KEY            -- lo pone el teléfono
-church_id             UUID NOT NULL REFERENCES churches(id) ON DELETE CASCADE
+church_id             UUID NULL REFERENCES churches(id) ON DELETE CASCADE -- vacío: sin iglesia (0050)
 group_id              UUID NULL REFERENCES church_groups(id) ON DELETE CASCADE
 audience              VARCHAR(20) NOT NULL        -- group | church | invited
 organizer_user_id     UUID NULL REFERENCES auth.users(id) ON DELETE SET NULL
@@ -1303,10 +1306,18 @@ después de creada. Diez en marcha por persona, y quinientas personas en cada un
 la iglesia, `organizer_user_id` es siempre alguien que la lidera: si dentro no hay nadie, va vacío
 y la lectura sigue en marcha (0044).
 
+**Sin iglesia (0050).** `church_id` vacío, y entonces `audience` solo puede ser `invited`. La ven quienes
+participan y quien tiene el código; no hay nadie que la lidere ni que la retire, así que quien organiza
+puede sacar a alguien (`sacar_de_lectura`), que además cambia el código. Treinta personas. Se piden
+aparte, con `lecturas_sin_iglesia`, porque una versión anterior de la aplicación no sabría leerlas. El
+código no lleva a quien ha dejado de recibir de alguien de dentro, ni al revés.
+
 ## 52. `group_reading_members`
 
 Quién participa: `reading_id`, `user_id`, `joined_at`, `left_at` y `shares_progress`, falso si
-no se dice otra cosa. **Solo la lee quien participa. Quien lidera la iglesia, tampoco.** Que
+no se dice otra cosa. Sin iglesia, también `display_name`: cómo quiere cada quien que le vean, de 1 a 80
+letras y en claro, como el nombre que se tiene en una iglesia; se borra al salir (0050). **Solo la lee
+quien participa. Quien lidera la iglesia, tampoco.** Que
 alguien no comparta su avance no lo sabe nadie más.
 
 ## 53. `group_reading_marks`

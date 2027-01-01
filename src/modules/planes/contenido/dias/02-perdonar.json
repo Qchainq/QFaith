@@ -11,7 +11,7 @@
         "¿Cuándo te recibió alguien mejor de lo que esperabas?"
       ],
       "oracion": "Padre, a veces llego con el discurso aprendido y la cabeza baja. Gracias porque me ves de lejos y sales al camino antes de que termine la frase. Hoy quiero dejarme abrazar, aunque me cueste creerlo. Amén.",
-      "accion": "Cuando llegue hoy alguien a quien quieres, levántate y sal a su encuentro."
+      "accion": "Cuando llegue hoy alguien a quien quieres, levántate y sal a su encuentro. Si no llega nadie, llama a esa persona y dile que te alegra oír su voz."
     },
     "en": {
       "titulo": "A father who runs",
@@ -21,7 +21,7 @@
         "When has someone welcomed you better than you expected?"
       ],
       "oracion": "Father, sometimes I show up with my speech memorized and my head down. Thank you for seeing me from far away and coming out to the road before I finish my sentence. Today I want to let myself be hugged, even if it’s hard to believe. Amen.",
-      "accion": "When someone you love comes home today, get up and go out to meet them."
+      "accion": "When someone you love comes home today, get up and go out to meet them. If no one comes, call that person and say how good it is to hear their voice."
     }
   },
   {
@@ -30,13 +30,13 @@
     "hondo": ["MAT 20:1-16"],
     "abre": "diario",
     "es": {
-      "titulo": "El hermano que se quedó fuera",
-      "texto": "El hijo mayor vuelve del campo, oye música y se niega a entrar en la fiesta. El padre sale también a buscarlo a él y escucha su enojo entero. Jesús termina ahí: no cuenta si al final entró.",
+      "titulo": "El hermano que se quedó afuera",
+      "texto": "El hijo mayor vuelve del campo, oye música y se niega a entrar a la fiesta. El padre sale también a buscarlo a él y escucha su enojo entero. Jesús termina ahí: no cuenta si al final entró.",
       "preguntas": [
         "¿Qué hay de comprensible en el enojo del hermano mayor?",
         "¿Con cuál de los dos hermanos te identificas más hoy?"
       ],
-      "oracion": "Padre, yo también llevo mis cuentas: lo que hice, lo que nadie me agradeció. Gracias por salir a buscar también a quien se queda fuera. Escucha mi enojo entero antes de que yo decida si entro. Amén.",
+      "oracion": "Padre, yo también llevo mis cuentas: lo que hice, lo que nadie me agradeció. Gracias por salir a buscar también a quien se queda afuera. Escucha mi enojo entero antes de que yo decida si entro. Amén.",
       "accion": "Escribe un enojo que llevas tiempo callando, tal como te sale, sin pedir perdón por sentirlo."
     },
     "en": {
@@ -59,7 +59,7 @@
       "titulo": "Perder la cuenta",
       "texto": "Pedro le pregunta a Jesús hasta cuántas veces se perdona a alguien, y propone un número. Jesús le contesta con otro mucho mayor y con la historia de un hombre al que le perdonan una deuda imposible de pagar, y que después no perdona una pequeña. Si tu herida es grande, ve despacio: perdonar no es volver a donde te hacen daño.",
       "preguntas": [
-        "¿Qué diferencia ves entre las dos deudas de la historia?",
+        "¿Qué te llama la atención del hombre que sale con su deuda perdonada?",
         "¿Qué te han perdonado a ti que recuerdes con agradecimiento?"
       ],
       "oracion": "Señor, me han perdonado cosas que no podía pagar, y a veces se me olvida en cuanto salgo a la calle. Gracias. Llevo cuentas pequeñas, y quizá alguna muy grande. Hoy empiezo por una de las pequeñas. Amén.",
@@ -69,7 +69,7 @@
       "titulo": "Losing count",
       "texto": "Peter asks Jesus how many times he should forgive, and suggests a number. Jesus answers with a much bigger one, and with the story of a man who is let off a debt he could never pay, and then won’t let go of a small one. If your wound is a big one, go slowly: forgiving doesn’t mean going back to where you get hurt.",
       "preguntas": [
-        "What difference do you see between the two debts in the story?",
+        "What strikes you about the man who walks away with his debt forgiven?",
         "What have you been forgiven for that you remember with gratitude?"
       ],
       "oracion": "Lord, I’ve been forgiven things I could never have paid for, and sometimes I forget it as soon as I walk out the door. Thank you. I’m keeping some small accounts, and maybe a very big one. Today I’m starting with one of the small ones. Amen.",
@@ -83,12 +83,12 @@
     "cuidado": "ayuda",
     "es": {
       "titulo": "José y sus hermanos",
-      "texto": "Años atrás, sus hermanos lo vendieron. Ahora José manda en Egipto y ellos no lo reconocen. No se da a conocer el primer día: antes los pone a prueba, como cuentan los capítulos anteriores. Hoy, por fin, dice quién es, y llora tan fuerte que lo oyen desde fuera.",
+      "texto": "Años atrás, sus hermanos lo vendieron. Ahora José manda en Egipto y ellos no lo reconocen. No se da a conocer el primer día: antes los pone a prueba, como cuentan los capítulos anteriores. Hoy, por fin, dice quién es, y llora tan fuerte que lo oyen desde afuera.",
       "preguntas": [
         "¿Qué crees que siente José al decir por fin su nombre?",
         "¿Qué necesitarías ver en alguien para volver a confiar poco a poco?"
       ],
-      "oracion": "Dios, habían pasado años y José todavía lloraba así. Que no me avergüence de cuánto me está durando a mí. Dame ojos para ver quién ha cambiado de verdad, y calma para no correr. Amén.",
+      "oracion": "Dios, habían pasado años y José todavía lloraba así. Que no me avergüence de lo largo que se me está haciendo a mí. Dame ojos para ver quién ha cambiado de verdad, y calma para no correr. Amén.",
       "accion": "Cuéntale a alguien de confianza, o a un profesional, una parte de tu historia que casi nadie conoce. Tú eliges cuánto."
     },
     "en": {
@@ -108,7 +108,7 @@
     "hondo": ["1SA 26:21-25", "PRO 22:3"],
     "es": {
       "titulo": "Perdonar y guardar distancia",
-      "texto": "El rey Saúl persigue a David para matarlo, y un día entra sin saberlo en la cueva donde él se esconde. David puede vengarse y no lo hace. Saúl llora y le da la razón, pero David no se va con él: cada uno sigue su camino, y David vuelve a su refugio.",
+      "texto": "El rey Saúl persigue a David para matarlo, y un día entra, sin saberlo, a la cueva donde él se esconde. David puede vengarse y no lo hace. Saúl llora y le da la razón, pero David no se va con él: cada uno sigue su camino, y David vuelve a su refugio.",
       "preguntas": [
         "¿Por qué crees que David no vuelve a casa con Saúl?",
         "¿Qué distancia te ayuda a cuidarte sin necesidad de devolver el daño?"
@@ -158,13 +158,13 @@
     "hondo": ["GEN 13:5-12"],
     "es": {
       "titulo": "Hasta donde dependa de ti",
-      "texto": "Pablo escribe a los cristianos de Roma sobre cómo tratar a quien les hace mal. Les pide que no se venguen y que busquen la paz con todos, y él mismo reconoce que no todo está en su mano. Hacer las paces es cosa de dos. Dejar de alimentar la venganza puede empezar con uno.",
+      "texto": "Pablo escribe a los cristianos de Roma sobre cómo tratar a quien les hace mal. Les pide que no se venguen y que busquen la paz con todos, y él mismo reconoce que no todo está en sus manos. Hacer las paces es cosa de dos. Dejar de alimentar la venganza puede empezar con uno.",
       "preguntas": [
         "Piensa en un conflicto que te pese: ¿qué parte no depende de ti?",
         "¿Cuál sería un primer paso que te haga bien y sea seguro para ti?"
       ],
       "oracion": "Padre, el primer día te vi correr por el camino. Hoy te dejo lo que no depende de mí: lo que la otra persona haga, diga o sienta. De mi parte, ayúdame a no devolver el golpe y a cuidarme bien. Amén.",
-      "accion": "Pasa el resto del día sin echar leña a ese conflicto: ni una indirecta, ni un comentario, ni una vuelta por su perfil."
+      "accion": "Pasa el resto del día sin echarle leña a ese conflicto: ni una indirecta, ni un comentario, ni una vuelta por su perfil."
     },
     "en": {
       "titulo": "As far as it depends on you",

@@ -285,7 +285,7 @@ const FORMULARIOS: readonly {
   },
   {
     nombre: 'el nombre de una lectura en grupo',
-    pantalla: <PantallaNombreDelGrupo titulo="Rut" alGuardar={nada} alVolver={salir} />,
+    pantalla: <PantallaNombreDelGrupo nombre="Rut" alGuardar={nada} alVolver={salir} />,
     cambios: [escribir(planes.grupo.renombrar.campo)],
   },
   {

@@ -292,24 +292,26 @@ Hay de dos clases, y se llevan igual: los **guiados**, que vienen escritos, y lo
 
 ### Los guiados
 
-Cuarenta y dos planes, en español y en inglés, dentro de la aplicación: se empiezan, se leen y se
+Cincuenta y cinco planes, en español y en inglés, dentro de la aplicación: se empiezan, se leen y se
 terminan sin conexión, y el servidor no sabe cuál sigue nadie.
 
 **No se limitan a asignar capítulos.** Cada día tiene su lectura, una reflexión con preguntas, una
 oración y una acción pequeña que se puede hacer de verdad. Se contesta a cada pregunta en su sitio, y
 la acción se propone, se pasa a la Agenda como tarea o se marca como hecha; al día siguiente se
-pregunta cómo fue, una vez. Cada siete días hay un repaso, con lo que uno mismo escribió esa semana y
-su objetivo.
+pregunta cómo fue, una vez. La tarea y la acción son la misma: la que se marca en un sitio queda
+marcada en el otro. Cada siete días hay un repaso, con lo que uno mismo escribió esa semana y su
+objetivo; también en los planes que no lo traen escrito.
 
 **Para quien es.** Cada plan dice su nivel (para empezar, para seguir, para ir más hondo), cuánto
 lleva cada día (5, 10, 15 o 30 minutos, **medidos** por lo que se lee y se contesta, no puestos a ojo)
-y para quién: quien acaba de creer, jóvenes, solteros, recién casados, matrimonios, familias con hijos
-pequeños o adolescentes, la mitad de la vida, los años maduros, un duelo, líderes y formación para
-servir. Los de **transformación** son para cambiar algo concreto en 21 días: el primero, una vida de
+y para quién: quien acaba de creer, jóvenes, solteros, noviazgo, recién casados, matrimonios, quien cría
+sin pareja, familias con hijos pequeños, adolescentes o ya grandes, la mitad de la vida, los años
+maduros, un duelo, una separación, líderes y formación para servir. Los de **transformación** son para cambiar algo concreto en 21 días: el primero, una vida de
 oración.
 
 **Encontrar el suyo.** Un catálogo por colecciones, con filtros que se suman; y «Encuentra el tuyo»,
-tres preguntas y tres propuestas que dicen por qué. Lo que se contesta no se guarda, y cómo está el
+tres preguntas y tres propuestas que dicen por qué. Se puede contar la etapa o el momento que se vive,
+y entonces va delante el que se escribió para él. Lo que se contesta no se guarda, y cómo está el
 corazón no se usa para recomendar nada. Antes de empezar se ve el plan entero: qué se va a trabajar
 cada semana, cuánto lleva y un día de muestra.
 
@@ -353,9 +355,11 @@ y se encuentra al buscar.
 **Al terminarlo** se ve lo que se leyó y lo que se escribió, y se puede guardar en el Memorial, una
 sola vez y con su recuerdo siempre a un toque, volver a leerlo o crear otro.
 
-**Leer en grupo.** Los de las dos clases. Un grupo, la iglesia entera o quien tenga el código leen lo mismo y empiezan el
-mismo día, y cada quien lo lleva en su teléfono. Antes de unirse se dice qué verán las demás personas:
-el nombre. Lo que se ha leído, solo si se enciende. Quien va por otra lectura elige ir con el grupo o
+**Leer juntos.** Los de las dos clases. Un grupo, la iglesia entera o quien tenga el código leen lo
+mismo y empiezan el mismo día, y cada quien lo lleva en su teléfono. **No hace falta
+estar en una iglesia:** la pareja, la familia o unos amigos lo hacen con un código, desde la ficha de
+cualquier plan, y cada quien dice cómo quiere que le vean. Antes de unirse se dice qué verán las demás
+personas: el nombre. Lo que se ha leído, solo si se enciende. Quien va por otra lectura elige ir con el grupo o
 seguir a su ritmo. A quien lee acompañado se le puede dejar un ánimo de una lista, y una frase corta
 de lo que uno se lleva, que se cifra para cada persona. **Cada semana tiene un objetivo**, el del plan o
 el que ponga quien organiza, y quien quiera cuenta que lo cumplió: se dice quiénes, nunca quién falta.
@@ -372,7 +376,8 @@ chat: no hay respuestas.
 
 **Privacidad.** El plan de cada persona va cifrado entero: cuál es, cada cuánto se lee, lo que se
 contesta y lo que se hace. Lo que lee un grupo es de la iglesia, como un evento, y el servidor lo ve; el
-objetivo de la semana, solo quien participa.
+objetivo de la semana, solo quien participa. Lo que se lee con la pareja, la familia o unos amigos no
+es de ninguna iglesia, y solo lo ve quien tiene el código.
 
 ## Módulo 15 — Mis finanzas
 

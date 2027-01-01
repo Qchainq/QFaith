@@ -75,8 +75,8 @@ de recibir de esa persona. Revisamos los avisos en [plazo: Apple espera que sea 
 
 **No podemos leer las oraciones, los pensamientos ni lo de un acompañamiento**, porque van cifrados. Al
 revisar un aviso solo contamos con quién avisa, quién lo compartió, cuál es, por dónde, el motivo y la
-fecha. Por eso no podemos vigilarlo de antemano. El título de una lectura en grupo y lo que publica
-una iglesia sí podemos leerlo, pero no lo revisamos antes de que se publique.
+fecha. Por eso no podemos vigilarlo de antemano. El título y los objetivos de una lectura en grupo,
+y lo que publica una iglesia, sí podemos leerlos, pero no los revisamos antes de que se publiquen.
 
 Antes de enviar algo a otras personas, la aplicación mira en tu teléfono si lleva insultos o
 amenazas. Si los hay, te avisa o no deja publicarlo. No nos dice qué ha encontrado, ni a nosotros ni

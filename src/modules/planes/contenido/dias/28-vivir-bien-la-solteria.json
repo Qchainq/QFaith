@@ -5,12 +5,12 @@
     "hondo": ["PSA 137:1-6"],
     "es": {
       "titulo": "Plantar un huerto aquí",
-      "texto": "Es una carta para gente que vive lejos de donde querría estar y espera marcharse pronto. Lo que lee es que deshaga las maletas: casas, huertos, una ciudad por la que orar. En la lista también hay bodas, como una cosa más, al lado de las verduras. Nadie dice que la vida empiece después. A veces la soltería se trata como una sala de espera. Quizá quieras casarte y quizá no: el huerto se puede plantar ya.",
+      "texto": "Es una carta para gente que vive lejos de donde querría estar y espera irse pronto. Lo que lee es que deshaga las maletas: casas, huertos, una ciudad por la que orar. En la lista también hay bodas, como una cosa más, al lado de las verduras. Nadie dice que la vida empiece después. A veces la soltería se trata como una sala de espera. Quizá quieras casarte y quizá no: el huerto se puede plantar ya.",
       "preguntas": [
         "¿Cómo vives hoy estar sin pareja: con paz, con tristeza, con prisa, con alivio?",
         "¿Qué has ido dejando para cuando llegue alguien?"
       ],
-      "oracion": "Señor, esta es mi vida, y es la de hoy. Te la traigo entera, con lo que me gusta y con lo que echo de menos. Ayúdame a echar raíces aquí y a no vivir con la maleta hecha. Amén.",
+      "oracion": "Señor, esta es mi vida, y es la de hoy. Te la traigo entera, con lo que me gusta y con lo que me hace falta. Ayúdame a echar raíces aquí y a no vivir con la maleta hecha. Amén.",
       "accion": "Elige algo que guardabas para cuando tuvieras pareja, como la vajilla buena o un viaje, y empieza hoy por algo pequeño."
     },
     "en": {
@@ -30,7 +30,7 @@
     "hondo": ["COL 2:6-10"],
     "es": {
       "titulo": "En la boda de otros",
-      "texto": "Los evangelios no hablan de ninguna esposa de Jesús, y su primera señal la hace en la boda de otros. Allí están también su madre y sus amigos. Él se ocupa de que la fiesta no se acabe antes de tiempo, y casi nadie se entera de quién ha sido. A su vida no le faltaba un trozo. Las bodas ajenas, eso sí, remueven cosas: alegría, envidia, cansancio de contestar que no, que todavía nada. Todo eso cabe, y se le puede contar a alguien que también fue de invitado.",
+      "texto": "Jesús no se casó, y su primera señal la hace en la boda de otros. Allí están también su madre y sus amigos. Él se ocupa de que la fiesta no se acabe antes de tiempo, y casi nadie se entera de quién fue. A su vida no le faltaba un pedazo. Las bodas ajenas, eso sí, remueven cosas: alegría, envidia, cansancio de contestar que no, que todavía nada. Todo eso cabe, y se le puede contar a alguien que también fue de invitado.",
       "preguntas": [
         "¿Qué se te mueve por dentro en las bodas de los demás?",
         "¿Qué hay en tu vida, tal como es, que merezca una fiesta?"
@@ -40,7 +40,7 @@
     },
     "en": {
       "titulo": "At someone else’s wedding",
-      "texto": "The Gospels never mention Jesus having a wife, and his first sign happens at someone else’s wedding. His mother and his friends are there too. He sees to it that the party doesn’t end early, and hardly anyone finds out it was him. There was no piece missing from his life. Still, other people’s weddings can stir things up: joy, envy, the tiredness of saying no, nothing yet. There’s room for all of it, and you can tell it to someone who was a guest as well.",
+      "texto": "Jesus never married, and his first sign happens at someone else’s wedding. His mother and his friends are there too. He sees to it that the party doesn’t end early, and hardly anyone finds out it was him. There was no piece missing from his life. Still, other people’s weddings can stir things up: joy, envy, the tiredness of saying no, nothing yet. There’s room for all of it, and you can tell it to someone who was a guest as well.",
       "preguntas": [
         "What stirs inside you at other people’s weddings?",
         "What is there in your life, just as it is, that deserves a party?"
@@ -81,7 +81,7 @@
     "hondo": ["PSA 142"],
     "es": {
       "titulo": "Antes del invierno",
-      "texto": "Pablo está preso y se acerca el frío. Unos se han ido, a otro lo mandó él mismo, y solo Lucas sigue a su lado. No lo disimula. Le pide a Timoteo cosas muy concretas: que venga pronto, que le traiga el abrigo que dejó en Troas, y los libros. Echar de menos a alguien un domingo por la tarde no significa que lleves mal la soltería. También pasa dentro de los matrimonios. Pablo lo puso por escrito: ven.",
+      "texto": "Pablo está preso y se acerca el frío. Unos se fueron, a otro lo mandó él mismo, y solo Lucas sigue a su lado. No lo disimula. Le pide a Timoteo cosas muy concretas: que venga pronto, que le traiga el abrigo que dejó en Troas, y los libros. Extrañar a alguien un domingo por la tarde no significa que lleves mal la soltería. También pasa dentro de los matrimonios. Pablo lo puso por escrito: ven.",
       "preguntas": [
         "¿A qué hora del día o de la semana te pesa más el silencio?",
         "¿A quién podrías decirle ven con esa misma sencillez?"
@@ -107,10 +107,10 @@
     "abre": "memorial",
     "es": {
       "titulo": "Volver a empezar",
-      "texto": "Noemí se fue de Belén con marido y dos hijos, y vuelve sin ellos. El pueblo entero se pregunta si es ella. Y ella pide que le cambien el nombre: que la llamen Amarga. Nadie la corrige. Dice que vuelve con las manos vacías, y a su lado, sin que la nombre, está Rut, que no quiso soltarla. Quedarse sin pareja, por una muerte o por una separación, duele a su ritmo. Si pesa mucho, no lo lleves a solas: busca a alguien de confianza o a un profesional.",
+      "texto": "Noemí se fue de Belén con su esposo y dos hijos, y vuelve sin ellos. El pueblo entero se pregunta si es ella. Y ella pide que le cambien el nombre: que la llamen Amarga. Nadie la corrige. Dice que vuelve con las manos vacías, y a su lado, sin que la nombre, está Rut, que no quiso soltarla. Quedarse sin pareja, por una muerte o por una separación, duele a su ritmo. Si pesa mucho, no lo lleves a solas: busca a alguien de confianza o a un profesional.",
       "preguntas": [
         "¿Qué nombre le pondrías a lo que estás viviendo ahora?",
-        "¿Quién se ha quedado a tu lado, aunque a veces no lo notes?"
+        "¿Quién se quedó a tu lado, aunque a veces no lo notes?"
       ],
       "oracion": "Dios, a Noemí no le tapaste la boca cuando habló con amargura. Te digo yo también lo que perdí, o lo que nunca llegó. Acompaña a quien hoy vuelve a una casa distinta. Y gracias por quien se quedó. Amén.",
       "accion": "Guarda en tu Memorial el nombre de una persona que se quedó a tu lado en un tiempo difícil, y qué hizo."
@@ -136,7 +136,7 @@
       "texto": "Parece la lista de nombres del final de una película, y es un retrato de familia. Pablo, que vive sin esposa, saluda por su nombre a más de veinte personas: un matrimonio que se jugó la vida por él, dos que compartieron su cárcel, varias mujeres que trabajaron mucho. Y hay una línea pequeñísima sobre la madre de Rufo, que también había sido una madre para él. Quizá un día le puso un plato delante y le preguntó si había comido. Una familia también crece así.",
       "preguntas": [
         "¿Qué nombres saldrían en tu lista, si escribieras una carta así?",
-        "¿A quién le vendría bien un sitio en tu mesa?"
+        "¿A quién le haría bien un lugar en tu mesa?"
       ],
       "oracion": "Señor, gracias por la gente que no lleva mi apellido y me nota en la cara cuando algo va mal. Bendice sus nombres, uno por uno. Y que en mi casa, grande o pequeña, haya siempre una silla de más. Amén.",
       "accion": "Invita a alguien a comer o a tomar café en tu casa esta semana, y pon la fecha hoy. Con lo que haya."
@@ -163,7 +163,7 @@
         "¿Cómo ves hoy estar sin pareja, si lo comparas con el primer día?",
         "¿Qué quieres cuidar en tu vida, venga alguien o no venga?"
       ],
-      "oracion": "Señor, gracias por este trozo de tierra que es mi vida. Unas partes me gustan y otras me duelen. Quédate en todas. Lo que deseo te lo dejo dicho, y mientras tanto riego lo que hay. Amén.",
+      "oracion": "Señor, gracias por este pedazo de tierra que es mi vida. Unas partes me gustan y otras me duelen. Quédate en todas. Lo que deseo te lo dejo dicho, y mientras tanto riego lo que hay. Amén.",
       "accion": "Planta algo, aunque sea una ramita en un vaso, o cuida hoy una planta que ya tengas. Que te recuerde este huerto."
     },
     "en": {

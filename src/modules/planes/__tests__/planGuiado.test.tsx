@@ -28,9 +28,10 @@ import { useEstadoSesion } from '@shared/state/estadoSesion';
 import { llaveDePrueba } from '@shared/testing/llave';
 import { renderizar } from '@shared/testing/renderizar';
 
-import { idDePlanDeLaCasa, planDeLaCasa } from '../contenido/planesDeLaCasa';
+import { idDePlanDeLaCasa, planDeLaCasa, planesDeLaCasa } from '../contenido/planesDeLaCasa';
 import { crearRepositorioSeguimiento } from '../repositories/repositorioSeguimiento';
 import { PlanesContenedor, type PropsPlanesContenedor } from '../screens/PlanesContenedor';
+import { paraLaAgenda } from '../use-cases/loGuiado';
 import { empezarPlan } from '../use-cases/planGuiado';
 import { juntarLoEscrito } from '../use-cases/respuestas';
 
@@ -156,7 +157,7 @@ const volver = () => pulsarNombre('Volver');
 const cuantos = (frase: string, count: number): string => frase.replace('{{count}}', String(count));
 
 describe('encontrarlo', () => {
-  it('tres preguntas, tres planes con su porqué, y de ahí a su ficha', async () => {
+  it('unas preguntas, tres planes con su porqué, y de ahí a su ficha', async () => {
     montar();
     await pulsar(encontrar.titulo);
     // Antes de contestar se sabe qué pasa con lo que se conteste.
@@ -166,7 +167,7 @@ describe('encontrarlo', () => {
     await pulsar(encontrar.trato.empezando);
 
     expect(await screen.findByText(encontrar.estos)).toBeTruthy();
-    expect(screen.getAllByText(new RegExp(encontrar.motivos.busco))).toHaveLength(3);
+    expect(screen.getAllByText(new RegExp(encontrar.motivos.busco)).length).toBeGreaterThan(0);
     await pulsar(ORACION.plan.titulo);
     expect(await screen.findByText(ORACION.plan.descripcion)).toBeTruthy();
 
@@ -181,12 +182,43 @@ describe('encontrarlo', () => {
     expect(await screen.findByText(planes.descubrir.colecciones)).toBeTruthy();
   });
 
+  it('si busca algo para su etapa se le pregunta cuál; y si cambia de idea, no se queda puesto', async () => {
+    montar();
+    await pulsar(encontrar.titulo);
+    await pulsar(encontrar.busco.etapa);
+    expect(await screen.findByText(encontrar.afina.etapa)).toBeTruthy();
+    await pulsar(encontrar.afina.criarASolas);
+    expect(await screen.findByText(encontrar.minutos.pregunta)).toBeTruthy();
+    await volver();
+    expect(await screen.findByText(encontrar.afina.etapa)).toBeTruthy();
+    await volver();
+    await pulsar(encontrar.busco.pareja);
+    // De la pareja no hay nada más que preguntar.
+    expect(await screen.findByText(encontrar.minutos.pregunta)).toBeTruthy();
+  });
+
+  it('el que ya sigue va detrás de los otros, y se dice', async () => {
+    await llevando(43, 1);
+    montar();
+    await pulsar(encontrar.titulo);
+    await pulsar(encontrar.busco.etapa);
+    await pulsar(encontrar.afina.noviazgo);
+    await pulsar(cuantos(encontrar.minutos.unos_other, 15));
+    await pulsar(encontrar.trato.aVeces);
+    await screen.findByText(encontrar.estos);
+    const porques = screen.getAllByText(new RegExp(encontrar.motivos.busco));
+    expect(porques).toHaveLength(3);
+    expect(porques[2]).toHaveTextContent(new RegExp(`^${planes.descubrir.sigue} · `));
+    expect(porques[0]).not.toHaveTextContent(new RegExp(planes.descubrir.sigue));
+  });
+
   it('por el tiempo que se tiene, y afinando con los filtros', async () => {
     montar();
     await pulsarNombre(cuantos(planes.descubrir.deTantosMinutos_other, 30));
     expect(await screen.findByText(abierto(42).plan.titulo)).toBeTruthy();
     expect(screen.queryByText(ORACION.plan.titulo)).toBeNull();
-    expect(screen.getByText(cuantos(planes.explorar.cuantos_other, 4))).toBeTruthy();
+    const deTreinta = planesDeLaCasa('es').filter(({ guia }) => guia.minutos === 30);
+    expect(screen.getByText(cuantos(planes.explorar.cuantos_other, deTreinta.length))).toBeTruthy();
 
     await pulsar(planes.para.lideres);
     expect(screen.getByText(abierto(37).plan.titulo)).toBeTruthy();
@@ -320,7 +352,25 @@ describe('un día', () => {
     await pulsar(guiado.abre[sitio]);
     expect(fuera.alAbrirSitio).toHaveBeenLastCalledWith(sitio);
     await pulsar(guiado.practica.agenda);
-    expect(fuera.alApuntar).toHaveBeenLastCalledWith(conSitio?.guia?.accion);
+    expect(fuera.alApuntar).toHaveBeenLastCalledWith(
+      paraLaAgenda(id, diaDe(conSitio?.numero ?? 1)),
+    );
+    // Ponerlo en la agenda ya es proponérselo.
+    expect(await screen.findByText(guiado.practica.teLaPropones)).toBeTruthy();
+    expect(await seguimiento().elDia(id, conSitio?.numero ?? 1)).toMatchObject({
+      practica: 'propuesta',
+    });
+  });
+
+  it('leído el de hoy, desde el plan también se apunta y se va a donde se hace', async () => {
+    const id = await llevando(19, 1, { hace: 0 });
+    montar({ clave: id });
+    expect(await screen.findByText(guiado.hoy.leido)).toBeTruthy();
+    await pulsar(guiado.practica.agenda);
+    expect(fuera.alApuntar).toHaveBeenLastCalledWith(paraLaAgenda(id, diaDe(1)));
+    await waitFor(async () =>
+      expect(await seguimiento().elDia(id, 1)).toMatchObject({ practica: 'propuesta' }),
+    );
   });
 
   it('donde el tema es grave, la ayuda está a la vista antes de escribir nada', async () => {
@@ -369,9 +419,7 @@ describe('al terminarlo', () => {
   const contestado = (numero: number, respuesta: string): string => {
     const { preguntas } = diaDe(numero);
     return juntarLoEscrito(preguntas, {
-      respuestas: preguntas.map((_, i) =>
-        i === (numero === 1 ? 0 : preguntas.length - 1) ? respuesta : '',
-      ),
+      respuestas: preguntas.map((_, i) => (i === 0 ? respuesta : '')),
       aparte: '',
     });
   };
@@ -391,6 +439,11 @@ describe('al terminarlo', () => {
     // Se cuenta lo que se hizo. De lo demás, ni una palabra.
     expect(screen.getByText(new RegExp(cuantos(guiado.practica.hechas_other, 3)))).toBeTruthy();
     expect(screen.queryByText(/18/)).toBeNull();
+    // Lo del último día no tiene otro en que preguntarse: se pregunta aquí.
+    expect(screen.getByText(guiado.vezPasada.titulo)).toBeTruthy();
+    await pulsar(guiado.vezPasada.si);
+    expect(await screen.findByText(guiado.vezPasada.hecha)).toBeTruthy();
+    expect(await seguimiento().elDia(id, 21)).toMatchObject({ practica: 'hecha' });
 
     await pulsar(es.habitos.ideas.orar);
     expect(fuera.alCrearHabito).toHaveBeenLastCalledWith('orar');

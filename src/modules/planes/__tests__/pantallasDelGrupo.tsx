@@ -231,10 +231,10 @@ const codigo = (
 );
 
 export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement])[] = [
-  ['Leer en grupo', () => <LaPuerta lo={TODAS} deAntes />],
-  ['Leer en grupo, sin ninguna', () => <LaPuerta />],
-  ['Leer en grupo, sin iglesia', () => <LaPuerta lo={{ sitios: [] }} />],
-  ['Leer en grupo, sin el servidor al día', () => <LaPuerta lo={null} />],
+  ['Leer juntos', () => <LaPuerta lo={TODAS} deAntes />],
+  ['Leer juntos, sin ninguna', () => <LaPuerta />],
+  ['Leer juntos, sin iglesia', () => <LaPuerta lo={{ sitios: [] }} />],
+  ['Leer juntos, sin el servidor al día', () => <LaPuerta lo={null} />],
   [
     'El código de una lectura',
     () =>
@@ -255,6 +255,8 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
         trabajando={false}
         fallo={null}
         menu={[]}
+        miNombre=""
+        alNombrarme={nada}
         alUnirse={nada}
         alVolver={nada}
       />
@@ -343,6 +345,8 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
         trabajando={false}
         fallo={null}
         menu={[]}
+        miNombre=""
+        alNombrarme={nada}
         alUnirse={nada}
         alVolver={nada}
       />
@@ -398,7 +402,15 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
         lecturas={guiadaDePrueba().lecturas}
         hoy={HOY}
         avisos={AVISOS}
-        conQuien={<ConQuienSeLee sitio={SITIOS[0]!} comparto={false} alCompartir={nada} />}
+        conQuien={
+          <ConQuienSeLee
+            sitio={SITIOS[0]!}
+            comparto={false}
+            alCompartir={nada}
+            miNombre="Luis"
+            alNombrarme={nada}
+          />
+        }
         alProponer={nadaPronto}
         alVolver={nada}
       />
@@ -406,7 +418,7 @@ export const PANTALLAS_DEL_GRUPO: readonly (readonly [string, () => ReactElement
   ],
   [
     'El nombre de una lectura',
-    () => <PantallaNombreDelGrupo titulo="Rut" alGuardar={nadaPronto} alVolver={nada} />,
+    () => <PantallaNombreDelGrupo nombre="Rut" alGuardar={nadaPronto} alVolver={nada} />,
   ],
   [
     'Preparar la reunión del grupo',

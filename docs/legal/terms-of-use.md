@@ -76,8 +76,8 @@ can also stop receiving from that person. We review reports within [plazo: Apple
 
 **We can’t read the prayers, thoughts or journeys people share**, because they’re encrypted. When we review a
 report we only have who is reporting, who shared it, which one it is, how it was shared, the reason
-and the date. That’s why we can’t monitor it in advance. We can read the title of a group reading and
-what a church publishes, but we don’t review it before it’s published.
+and the date. That’s why we can’t monitor it in advance. We can read the title and the goals of a group
+reading, and what a church publishes, but we don’t review them before they’re published.
 
 Before something is sent to other people, the app checks it on your phone for insults or threats. If
 there are any, it warns you or won’t publish it. It doesn’t tell us or anyone else what it found, and

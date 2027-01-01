@@ -40,13 +40,13 @@ import {
   useMisPlanes,
   usePlanesGuardados,
   usePlanPorDentro,
-  usePonerPractica,
   useReescribirReflexion,
   useRepetirPlan,
   useSaltarALectura,
   useTraerMisPlanes,
   type PlanPorDentro,
 } from '../hooks/usePlanes';
+import { usePracticaDelDia } from '../hooks/usePracticaDelDia';
 import { guiaDe, planesDeLaCasa } from '../contenido/planesDeLaCasa';
 import { claveDeAjustes, inscripcionDeAjustes } from '../models/clave';
 import { semanaDelDia, type SitioDeLaAccion } from '../models/guia';
@@ -65,9 +65,12 @@ import { conObjetivosDelGrupo } from '../use-cases/guiaDelGrupo';
 import { miPlanDe } from '../use-cases/lecturaEnGrupo';
 import {
   loQueSePropuso,
+  loQueSePropusoAlFinal,
+  paraLaAgenda,
   semanaPorDentro,
   tieneGuia,
   vuelveTrasUnosDias,
+  type AccionParaApuntar,
 } from '../use-cases/loGuiado';
 import { porDondeVa } from '../use-cases/porDondeVa';
 import { alTerminar } from '../use-cases/recorrido';
@@ -95,7 +98,7 @@ export type DentroDelPlan =
 /** Lo que se hace en otro módulo con lo de un día. Al cerrarlo se vuelve al plan. */
 export interface FueraDelPlan {
   /** Apunta la acción de un día como una tarea. */
-  readonly alApuntar?: ((accion: string) => void) | undefined;
+  readonly alApuntar?: ((accion: AccionParaApuntar) => void) | undefined;
   readonly alAbrirSitio?: ((sitio: SitioDeLaAccion) => void) | undefined;
   /** Un hábito de los que se proponen (`habitos/models/ideas`). */
   readonly alCrearHabito?: ((idea: string) => void) | undefined;
@@ -139,7 +142,7 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
   const borrar = useBorrarPlan();
   const salirYBorrar = useSalirYBorrarElPlan();
   const anotarRecuerdo = useAnotarRecuerdoDelPlan();
-  const practica = usePonerPractica();
+  const practica = usePracticaDelDia();
   const objetivo = useDecirDelObjetivo();
 
   const inscripcion = (mios.data ?? []).find((una) => una.id === id) ?? null;
@@ -334,6 +337,10 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
       <PantallaPlanTerminado
         plan={plan}
         sePuedeRepetir={sePuedeRepetir}
+        propuesto={loQueSePropusoAlFinal(plan, hoy)}
+        alPonerPractica={async (cual, dicho) => {
+          await practica.mutateAsync({ inscripcionId: id, numero: cual, practica: dicho });
+        }}
         guardado={recuerdo !== null}
         ocupado={ocupado}
         fallo={fallo}
@@ -383,6 +390,12 @@ export function UnPlanContenedor(props: PropsUnPlanContenedor) {
       alMarcarObjetivo={(semana, cumplido) =>
         objetivo.mutate({ inscripcionId: id, semana, cumplido, loVeEl })
       }
+      alApuntar={
+        props.alApuntar === undefined
+          ? undefined
+          : (dia) => props.alApuntar?.(paraLaAgenda(id, dia))
+      }
+      alAbrirSitio={props.alAbrirSitio}
       alVerTodas={verTodas}
       alAjustar={() => alIr({ que: 'ajustar' })}
       alBorrar={() => alBorrar(false)}
@@ -432,7 +445,7 @@ function UnDia({
   const marcarPasaje = useMarcarPasaje();
   const desmarcar = useDesmarcarDia();
   const saltar = useSaltarALectura();
-  const ponerPractica = usePonerPractica();
+  const ponerPractica = usePracticaDelDia();
   const decirObjetivo = useDecirDelObjetivo();
 
   const total = plan?.plan.dias ?? null;
@@ -559,7 +572,11 @@ function UnDia({
                   loVeEl,
                 });
               }}
-              alApuntar={fuera.alApuntar}
+              alApuntar={
+                fuera.alApuntar === undefined
+                  ? undefined
+                  : () => fuera.alApuntar?.(paraLaAgenda(id, dia))
+              }
               alAbrirSitio={fuera.alAbrirSitio}
             />
           );

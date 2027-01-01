@@ -1,4 +1,4 @@
-// Contenedor de la lectura en grupo: todo lo que hay detrás de «Leer en grupo».
+// Contenedor de la lectura en grupo: todo lo que hay detrás de «Leer juntos».
 //
 // Lo abre y lo cierra `PlanesContenedor`, en su vista `grupo`. Aquí se llega a cada lectura: en
 // las que se está, a las que se puede unir, la de un código y la que se propone. Lo de una por
@@ -18,6 +18,7 @@ import {
   useLecturasDelGrupo,
   useUnirseALectura,
 } from '../hooks/useLecturaEnGrupo';
+import { useMiNombre } from '../hooks/useMiNombre';
 import { leerDestino, type LecturaDelGrupo } from '../models/loDelGrupo';
 import { PantallaCodigoDelGrupo } from './PantallaCodigoDelGrupo';
 import { PantallaLeerEnGrupo } from './PantallaLeerEnGrupo';
@@ -34,6 +35,8 @@ type Vista =
   | {
       readonly en: 'proponer';
       readonly grupoId: string | null;
+      /** Es para la pareja, la familia o unos amigos. */
+      readonly sinIglesia?: boolean | undefined;
       /** Un plan guiado, si se viene de su ficha. */
       readonly guia?: number | undefined;
     }
@@ -60,7 +63,12 @@ function alLlegar(destino: string): Vista {
     case 'codigo':
       return { en: 'codigo' };
     case 'proponer':
-      return { en: 'proponer', grupoId: pedido.grupoId, guia: pedido.guia };
+      return {
+        en: 'proponer',
+        grupoId: pedido.grupoId,
+        guia: pedido.guia,
+        sinIglesia: pedido.sinIglesia,
+      };
     case 'lectura':
       return { en: 'lectura', id: pedido.id };
     case 'reunion':
@@ -73,7 +81,7 @@ function alLlegar(destino: string): Vista {
 export interface PropsLecturaEnGrupoContenedor {
   /** Lo que va detrás de `claveDelGrupo`. Vacío, la puerta. */
   readonly destino: string;
-  /** A donde se estaba antes de abrir «Leer en grupo». */
+  /** A donde se estaba antes de abrir «Leer juntos». */
   readonly alVolver: () => void;
   readonly alAbrirPlan: AbrirMiPlan;
   /** Cada vez que cambia si hay algo sin guardar. */
@@ -101,6 +109,7 @@ export function LecturaEnGrupoContenedor({
   useAvanceAlDia();
   const buscar = useBuscarPorCodigo();
   const unirse = useUnirseALectura();
+  const [miNombre, setMiNombre] = useMiNombre();
 
   const ir = (a: Vista): void => {
     buscar.reset();
@@ -126,7 +135,7 @@ export function LecturaEnGrupoContenedor({
         alTocar={alTocar}
         alAbrirPlan={alAbrirPlan}
         alAbrirEnLaAgenda={alAbrirEnLaAgenda}
-        alProponerOtra={(grupoId) => ir({ en: 'proponer', grupoId })}
+        alProponerOtra={(conQuienes) => ir({ en: 'proponer', ...conQuienes })}
         alSalir={aLaPuerta}
         alVolver={atras}
       />
@@ -172,9 +181,11 @@ export function LecturaEnGrupoContenedor({
         trabajando={unirse.isPending}
         fallo={falloDeLoUltimo([unirse, 'errores.cambio'])}
         menu={[]}
+        miNombre={miNombre}
+        alNombrarme={setMiNombre}
         alUnirse={(como) =>
           unirse.mutate(
-            { ficha: lectura, hoy, ...como },
+            { ficha: lectura, hoy, nombre: miNombre, ...como },
             {
               onSuccess: () =>
                 ir({ en: 'lectura', id: lectura.id, hecho: t('planes.grupo.ficha.hecha') }),
@@ -202,6 +213,7 @@ export function LecturaEnGrupoContenedor({
       <ProponerEnGrupoContenedor
         sitios={datos.sitios}
         grupoId={vista.grupoId}
+        sinIglesia={vista.sinIglesia}
         guia={vista.guia}
         hoy={hoy}
         alTocar={alTocar}
@@ -220,12 +232,17 @@ export function LecturaEnGrupoContenedor({
     );
   }
 
-  // Se venía a terminar una propuesta, y ya no se está en ninguna iglesia. De un plan guiado no hay
-  // nada escrito que salvar: la puerta dice qué hace falta para leer en grupo.
+  // Se venía a terminar una propuesta, y ya no hay con quién: ni iglesia, ni un servidor que admita
+  // leer sin ella. De un plan guiado no hay
+  // nada escrito que salvar: la puerta dice qué hace falta para leer juntos.
   if (vista.en === 'proponer' && vista.guia === undefined && lista.alDia) {
     return (
       <DejadoAMedias
-        destino={{ que: 'proponer', grupoId: vista.grupoId }}
+        destino={{
+          que: 'proponer',
+          grupoId: vista.grupoId,
+          ...(vista.sinIglesia === true ? { sinIglesia: true } : {}),
+        }}
         alAcabar={aLaPuertaSinMas}
         alVolver={atras}
       />

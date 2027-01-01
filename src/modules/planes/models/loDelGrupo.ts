@@ -23,7 +23,8 @@ import type { DelGrupo } from './planPropio';
 
 /** Una ficha con los nombres de lo que señala. */
 export interface LecturaDelGrupo extends FichaDeLectura {
-  readonly iglesia: string;
+  /** `null`, como `iglesiaId`, en la de unas personas que se han invitado. */
+  readonly iglesia: string | null;
   /** El de su grupo, si es de uno y se sabe. */
   readonly grupo: string | null;
   /** Cómo se llama quien la organiza. `null` si no se sabe, o si ya no hay nadie. */
@@ -35,16 +36,27 @@ export interface LecturaDelGrupo extends FichaDeLectura {
 /** Con quién se puede leer: un grupo, toda la iglesia, o quien tenga el código. */
 export interface SitioDeLectura {
   readonly alcance: FichaDeLectura['alcance'];
-  /** El del grupo en `group`, y el de la iglesia en los demás. */
-  readonly id: string;
+  /** El del grupo en `group`, y el de la iglesia en los demás. `null` si no es de ninguna. */
+  readonly id: string | null;
   /** El del grupo, o el de la iglesia. */
   readonly nombre: string;
-  readonly iglesia: string;
+  readonly iglesia: string | null;
 }
+
+/** Con la pareja, la familia o unos amigos: quien tenga el código, sea de donde sea. */
+export const SIN_IGLESIA: SitioDeLectura = {
+  alcance: 'invited',
+  id: null,
+  nombre: '',
+  iglesia: null,
+};
+
+/** Si hay que decir aquí cómo se quiere que la vean a una: no hay iglesia de la que sacarlo. */
+export const pideNombre = ({ id }: Pick<SitioDeLectura, 'id'>): boolean => id === null;
 
 export interface LecturasDelGrupo {
   readonly lecturas: readonly LecturaDelGrupo[];
-  /** Vacío es que no se está en ninguna iglesia. */
+  /** Vacío es que no se está en ninguna iglesia, y que el servidor no admite leer sin ella. */
   readonly sitios: readonly SitioDeLectura[];
   /** La iglesia que todavía no ha contestado, si se ha pedido entrar en alguna. */
   readonly esperando: string | null;
@@ -54,7 +66,7 @@ const esquemaDescanso = z.object({ desde: z.string(), hasta: z.string() });
 
 const esquemaLectura = z.object({
   id: z.string(),
-  iglesiaId: z.string(),
+  iglesiaId: z.string().nullable(),
   grupoId: z.string().nullable(),
   alcance: z.enum(ALCANCES_DE_LECTURA),
   organizadorId: z.string().nullable(),
@@ -71,7 +83,7 @@ const esquemaLectura = z.object({
   participo: z.boolean(),
   comparto: z.boolean(),
   puedoRetirarla: z.boolean(),
-  iglesia: z.string(),
+  iglesia: z.string().nullable(),
   grupo: z.string().nullable(),
   organiza: z.string().nullable(),
   // Lo que se guardó antes de que se supiera esto sigue valiendo.
@@ -95,9 +107,9 @@ export const esquemaLecturasDelGrupo: z.ZodType<LecturasDelGrupo> = z.object({
   sitios: z.array(
     z.object({
       alcance: z.enum(ALCANCES_DE_LECTURA),
-      id: z.string(),
+      id: z.string().nullable(),
       nombre: z.string(),
-      iglesia: z.string(),
+      iglesia: z.string().nullable(),
     }),
   ),
   esperando: z.string().nullable(),
@@ -175,12 +187,21 @@ export type DestinoDelGrupo =
   | { readonly que: 'puerta' | 'codigo' }
   /**
    * `grupoId`: ya se sabe con quién, que se viene de ese grupo. `guia`: ya se sabe qué, que se
-   * viene de la ficha de un plan guiado.
+   * viene de la ficha de un plan guiado. `sinIglesia`: es para la pareja, la familia o unos
+   * amigos, y no hay que preguntar con quién.
    */
-  | { readonly que: 'proponer'; readonly grupoId: string | null; readonly guia?: number }
+  | {
+      readonly que: 'proponer';
+      readonly grupoId: string | null;
+      readonly guia?: number;
+      readonly sinIglesia?: true;
+    }
   | { readonly que: 'lectura'; readonly id: string }
   | { readonly que: 'reunion'; readonly id: string }
   | { readonly que: 'escribir'; readonly id: string; readonly numero: number };
+
+/** Va donde iría el grupo, y ninguno se llama así: los suyos son UUID. */
+const ENTRE_NOSOTROS = 'sin-iglesia';
 
 export function escribirDestino(destino: DestinoDelGrupo): string {
   switch (destino.que) {
@@ -188,12 +209,14 @@ export function escribirDestino(destino: DestinoDelGrupo): string {
       return '';
     case 'codigo':
       return 'codigo';
-    case 'proponer':
+    case 'proponer': {
+      const conQuien = destino.sinIglesia === true ? ENTRE_NOSOTROS : destino.grupoId;
       return [
         'proponer',
-        ...(destino.grupoId === null && destino.guia === undefined ? [] : [destino.grupoId ?? '']),
+        ...(conQuien === null && destino.guia === undefined ? [] : [conQuien ?? '']),
         ...(destino.guia === undefined ? [] : [destino.guia]),
       ].join(':');
+    }
     case 'lectura':
     case 'reunion':
       return `${destino.que}:${destino.id}`;
@@ -208,7 +231,13 @@ export function leerDestino(escrito: string): DestinoDelGrupo {
   if (que === 'codigo') return { que };
   if (que === 'proponer') {
     const guia = Number(numero);
-    return { que, grupoId: id === '' ? null : id, ...(guia > 0 ? { guia } : {}) };
+    const sinIglesia = id === ENTRE_NOSOTROS;
+    return {
+      que,
+      grupoId: id === '' || sinIglesia ? null : id,
+      ...(guia > 0 ? { guia } : {}),
+      ...(sinIglesia ? { sinIglesia } : {}),
+    };
   }
   if ((que === 'lectura' || que === 'reunion') && id !== '') return { que, id };
   if (que === 'escribir' && id !== '' && Number(numero) > 0) {

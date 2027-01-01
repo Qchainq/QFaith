@@ -81,6 +81,7 @@ export const esquemaFormularioApunte = z.object({
   repeticion: esquemaRepeticion.nullable(),
   /** No se escriben aquí: se llevan para no perderlos al guardar. */
   acuerdoDe: z.string().default(''),
+  accionDe: z.string().default(''),
   /** A quién se le encarga una tarea. */
   encargadaA: z.string().default(''),
   // Lo de organizarse. Lo que se dejó a medias antes de que existiera no lo dice.
@@ -162,6 +163,7 @@ const SIN_NADA = {
   aviso: null,
   repeticion: null,
   acuerdoDe: '',
+  accionDe: '',
   encargadaA: '',
   avisoPedido: false,
   ...SIN_ORGANIZAR,
@@ -179,12 +181,19 @@ export const formularioNuevo = (
   partida,
 });
 
-/** Uno nuevo con algo ya puesto: un hueco que se ha elegido, para qué es. La frase no lo toca. */
+/**
+ * Uno nuevo con algo ya puesto: un hueco que se ha elegido, para qué es. La frase no lo toca.
+ * `accionDe`, si es la acción de un día de un plan.
+ */
 export const formularioConEsto = (
   partida: FormularioApunte['partida'],
   yaSabido: Partial<DatosDeApunte>,
   cuando: Ahora,
-): FormularioApunte => cambiarAMano(formularioNuevo(partida), yaSabido, cuando);
+  accionDe = '',
+): FormularioApunte => ({
+  ...cambiarAMano(formularioNuevo(partida), yaSabido, cuando),
+  accionDe,
+});
 
 /** Lo guardado, como se escribe. De lo que se repite, la vez que se está cambiando. */
 export function formularioDe(apunte: Apunte, dia: string): FormularioApunte {
@@ -209,6 +218,7 @@ export function formularioDe(apunte: Apunte, dia: string): FormularioApunte {
     aviso: apunte.aviso,
     repeticion: apunte.repeticion,
     acuerdoDe: apunte.acuerdoDe,
+    accionDe: apunte.accionDe ?? '',
     encargadaA: apunte.encargadaA,
     ...loDeOrganizar(apunte),
     // Todo es suyo: cambiar una cosa no puede mover las demás por su cuenta.
@@ -469,6 +479,7 @@ export function borradorDe(valores: FormularioApunte): BorradorApunte {
     aviso: valores.aviso,
     repeticion: valores.repeticion,
     acuerdoDe: valores.acuerdoDe,
+    ...(valores.accionDe === '' ? {} : { accionDe: valores.accionDe }),
     encargadaA: valores.encargadaA,
     ...loDeOrganizar(valores),
     // Un rato que ya es para la familia no cuenta como tiempo de preparar el sermón.

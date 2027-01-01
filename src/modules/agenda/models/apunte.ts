@@ -77,6 +77,11 @@ export const esquemaContenidoApunte = z.object({
   /** De una tarea, a quién se le encargó. Vacío si es de quien la apunta. */
   encargadaA: z.string().max(LARGO_DE_UN_NOMBRE).catch(''),
   ...LO_DE_ORGANIZAR,
+  /**
+   * De una tarea que es la acción de un día de un plan, de cuál (`claveDeDia`). Al hacerla, el
+   * plan lo sabe; de quien ya no lo tiene, es una tarea como las demás.
+   */
+  accionDe: z.string().max(64).optional().catch(undefined),
   /** De qué serie se separó, al cambiar una vez o las que venían. Es la misma reunión. */
   sigueA: z.string().max(64).optional().catch(undefined),
   /**

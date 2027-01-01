@@ -33,7 +33,7 @@
     "hondo": ["RUT 4:13-17"],
     "es": {
       "titulo": "Se quedó con ella",
-      "texto": "Noemí ha enterrado a su marido y a sus dos hijos. Le insiste a Rut en que se vuelva, y Rut se queda. Al llegar a Belén, Noemí cuenta que regresa vacía, y Rut está ahí, a su lado, oyéndolo. El libro no dice que la corrija, ni que pida que la cuenten a ella. Acompañar un dolor a veces es eso: caminar al lado de una tristeza que ni siquiera te nombra. Al final serán las vecinas quienes le digan a Noemí cuánto vale esa nuera.",
+      "texto": "Noemí enterró a su esposo y a sus dos hijos. Le insiste a Rut en que regrese, y Rut se queda. Al llegar a Belén, Noemí cuenta que regresa vacía, y Rut está ahí, a su lado, oyéndolo. El libro no dice que la corrija, ni que pida que la cuenten a ella. Acompañar un dolor a veces es eso: caminar al lado de una tristeza que ni siquiera te nombra. Al final serán las vecinas quienes le digan a Noemí cuánto vale esa nuera.",
       "preguntas": [
         "¿Qué te habría salido decir al oír que Noemí volvía vacía?",
         "¿Qué tristeza de alguien te cuesta escuchar sin intentar arreglarla?",
@@ -55,58 +55,58 @@
     }
   },
   {
-    "leer": ["JOB 2:11-13", "JOB 4:1-8", "JOB 16:1-7", "JOB 42:7-9", "PRO 18:1-17"],
-    "corto": "JOB 2:11-13",
-    "hondo": ["JAS 1:19-27"],
+    "leer": ["MRK 9:14-27", "MRK 10:46-52", "PRO 18:1-17", "PRO 20:5-6"],
+    "corto": "MRK 9:20-24",
+    "hondo": ["JHN 4:5-26", "JAS 1:19-27"],
     "es": {
-      "titulo": "Siete días sin hablar",
-      "texto": "Los amigos de Job empiezan muy bien. Viene cada uno de su tierra, lloran con él y se sientan en el suelo siete días sin decir nada. Lo estropean al hablar. Elifaz busca una explicación, y la que encuentra le echa la culpa a Job. Él les dice que su consuelo cansa. Al final del libro, es Dios quien les dice a los amigos que no han hablado bien. Aquel silencio del principio no era falta de ayuda. Tal vez fue lo mejor que le dieron.",
+      "titulo": "Preguntas que abren espacio",
+      "texto": "Un padre trae a su hijo, y el muchacho cae al suelo delante de todos. Antes de hacer nada, Jesús le pregunta cuánto tiempo lleva así. Desde niño, contesta el padre, y por fin puede contarlo. A Bartimeo, que es ciego y lo llamó a gritos, le pregunta qué quiere. Preguntar lo que crees saber no es hacer teatro: es dejar que la otra persona ponga sus palabras. Proverbios llama tontería a responder sin haber oído, y habla del corazón como de un agua profunda. Se saca despacio.",
       "preguntas": [
-        "¿Qué crees que hizo hablar a los amigos después de tanto silencio?",
-        "¿Qué frase te dijeron con buena intención en un mal momento, y te dolió?",
-        "¿En qué notas que alguien ya se ha sentido escuchado?"
-      ],
-      "oracion": "Señor, me salen los consejos antes que el silencio. Perdona las veces que expliqué un dolor que no era mío. Dame paciencia para sentarme en el suelo con quien sufre, y callar contigo al lado. Amén.",
-      "accion": "En una conversación de hoy, espera tres segundos antes de contestar y repite con tus palabras lo que has oído."
-    },
-    "en": {
-      "titulo": "Seven days without a word",
-      "texto": "Job’s friends start out very well. Each one comes from his own place, they cry with him, and they sit on the ground for seven days without saying a word. They ruin it when they speak. Eliphaz looks for an explanation, and the one he finds puts the blame on Job. Job tells them their comfort is tiring. At the end of the book it’s God who tells the friends they haven’t spoken well. That early silence wasn’t a lack of help. It may have been the best thing they gave him.",
-      "preguntas": [
-        "What do you think made the friends speak after so much silence?",
-        "What did someone say to you with good intentions, in a bad moment, that hurt?",
-        "How can you tell when someone has finally felt heard?"
-      ],
-      "oracion": "Lord, advice comes out of me faster than silence. Forgive me for the times I explained a pain that wasn’t mine. Give me patience to sit on the ground with someone who is suffering, and to be quiet with you beside me. Amen.",
-      "accion": "In one conversation today, wait three seconds before you answer, and repeat in your own words what you heard."
-    }
-  },
-  {
-    "leer": ["LUK 24:13-35", "MRK 10:46-52", "PRO 20:5-6"],
-    "corto": "LUK 24:17-21",
-    "hondo": ["JHN 4:5-26"],
-    "abre": "personas",
-    "es": {
-      "titulo": "Preguntas que hacen sitio",
-      "texto": "Dos discípulos caminan tristes, y Jesús resucitado les pregunta de qué hablan. Luego pregunta qué ha pasado, y nadie lo sabía mejor que él. Los deja contarlo todo, también que ya no esperan nada. A Bartimeo, que es ciego y lo ha llamado a gritos, le pregunta qué quiere. Preguntar lo que crees saber no es hacer teatro: es dejar que la otra persona ponga sus palabras. Proverbios habla del corazón como de un agua profunda. Se saca despacio.",
-      "preguntas": [
-        "¿Qué habría cambiado si Jesús les hubiera dicho quién era desde el principio?",
+        "¿Qué crees que sintió ese padre cuando alguien le preguntó desde cuándo?",
         "¿Qué preguntas haces tú que en el fondo son consejos?",
         "¿Qué te gustaría que alguien te preguntara a ti esta semana?"
       ],
-      "oracion": "Jesús, tú sabías la respuesta y aun así preguntaste. Quítame las ganas de adivinar y de terminar las frases de otros. Dame curiosidad de la buena, y aguante para esperar lo que tarde en salir. Amén.",
-      "accion": "Prepara dos preguntas abiertas para la próxima vez que se vean. Repásalas: que ninguna lleve un consejo escondido."
+      "oracion": "Jesús, había mucha gente y mucha prisa, y aun así preguntaste. Quítame las ganas de adivinar y de terminar las frases de otros. Dame curiosidad de la buena, y paciencia para esperar lo que tarde en salir. Amén.",
+      "accion": "En una conversación de hoy, haz una pregunta abierta, espera tres segundos antes de contestar y repite con tus palabras lo que oíste."
     },
     "en": {
       "titulo": "Questions that make room",
-      "texto": "Two disciples are walking along, sad, and the risen Jesus asks what they’re talking about. Then he asks what happened, and no one knew better than he did. He lets them tell all of it, even that they’ve stopped hoping. Bartimaeus is blind and has been shouting for him, and Jesus asks him what he wants. Asking what you think you already know isn’t an act: it lets the other person find their own words. Proverbs speaks of the heart as deep water. You draw it up slowly.",
+      "texto": "A father brings his son, and the boy falls down in front of everyone. First of all, Jesus asks how long he’s been like this. Since he was little, says the father, who at last gets to tell it. Bartimaeus is blind and has been shouting for him, and Jesus asks what he wants. Asking what you think you know isn’t an act: it lets the other person find their own words. Proverbs finds it silly to answer before listening, and sees the heart as deep water. You draw it up slowly.",
       "preguntas": [
-        "What would have changed if Jesus had told them who he was from the start?",
+        "What do you think that father felt when someone asked him how long it had been?",
         "What questions do you ask that are really advice?",
         "What would you like someone to ask you this week?"
       ],
-      "oracion": "Jesus, you knew the answer and you still asked. Take away my urge to guess, and to finish other people’s sentences. Give me the good kind of curiosity, and the patience to wait for what takes time to come out. Amen.",
-      "accion": "Prepare two open questions for the next time you meet. Go over them: make sure neither one is hiding a piece of advice."
+      "oracion": "Jesus, there was a crowd and a hurry, and you still asked. Take away my urge to guess, and to finish other people’s sentences. Give me the good kind of curiosity, and the patience to wait for what takes time to come out. Amen.",
+      "accion": "In one conversation today, ask an open question, wait three seconds before you answer, and repeat in your own words what you heard."
+    }
+  },
+  {
+    "leer": ["ACT 8:26-40", "2TI 3:14-17", "COL 3:12-17"],
+    "corto": "ACT 8:30-35",
+    "hondo": ["NEH 8:1-8"],
+    "abre": "biblia",
+    "es": {
+      "titulo": "Una página entre los dos",
+      "texto": "Un viajero va en su carro leyendo a Isaías en voz alta. Felipe no le suelta una charla: le pregunta si lo entiende. El hombre lo invita a subir, y es él quien hace la siguiente pregunta: de quién habla esa página. Felipe empieza justo ahí y llega hasta Jesús. Así se puede abrir la Biblia con alguien: pocos versículos, la misma página para los dos y las preguntas de quien lee. No hace falta saberlo todo. Un no sé, vamos a buscarlo, también es compañía.",
+      "preguntas": [
+        "¿Qué sientes al pensar en abrir la Biblia con alguien: ganas, nervios, vergüenza?",
+        "¿Quién te ayudó a entender una página de la Biblia, y cómo lo hizo?",
+        "¿Qué diez versículos te gustaría leer con esta persona, y por qué esos?"
+      ],
+      "oracion": "Señor, gracias por quien se sentó a mi lado a leer. Dame un oído como el de Felipe. Que no use tu Palabra para ganar ni para lucirme. Siéntate tú con los dos, y enséñanos la página a los dos. Amén.",
+      "accion": "Invita hoy a esta persona a leer diez versículos entre los dos y a decir, cada quien, qué le llamó la atención. Lucas 15:1-10 es un buen comienzo."
+    },
+    "en": {
+      "titulo": "One page between you",
+      "texto": "A traveler is in his chariot, reading Isaiah out loud. Philip doesn’t launch into a talk: he asks whether he understands it. The man invites him up, and he’s the one who asks the next question: who is this page about. Philip starts right there and gets to Jesus. You can open the Bible with someone like that: a few verses, one page between you, and the reader’s own questions. No one needs to know everything. I don’t know, let’s look it up, is good company too.",
+      "preguntas": [
+        "What do you feel when you think of opening the Bible with someone: eager, nervous, shy?",
+        "Who helped you understand a page of the Bible, and how did they do it?",
+        "Which ten verses would you like to read with this person, and why those?"
+      ],
+      "oracion": "Lord, thank you for whoever sat beside me to read. Give me an ear like Philip’s. Keep me from using your Word to win or to show off. Sit down with the two of us, and teach us both from the page. Amen.",
+      "accion": "Invite this person today to read ten verses with you, and to each say what stood out. Luke 15:1-10 is a good place to start."
     }
   },
   {
@@ -115,9 +115,9 @@
     "hondo": ["2CO 1:23-24", "LUK 15:11-24"],
     "es": {
       "titulo": "Su vida no es tuya",
-      "texto": "Jesús mira al hombre rico y lo quiere: Marcos lo cuenta así, antes de la frase difícil. Le dice la verdad, y el hombre se va triste. Jesús no sale detrás, ni rebaja lo que ha dicho. Lo deja ir. A Pedro, que pregunta qué será de su compañero, le contesta que eso no le toca. Y Pablo se ve como quien planta; el crecimiento no lo da él. Se puede querer mucho a alguien sin decidir en su lugar con quién se casa, en qué trabaja o cuándo cambia.",
+      "texto": "Jesús mira al hombre rico y lo quiere: Marcos lo cuenta así, antes de la frase difícil. Le dice la verdad, y el hombre se va triste. Jesús no corre detrás de él, ni rebaja lo que dijo. Lo deja ir. A Pedro, que pregunta qué será de su compañero, le contesta que eso no le toca. Y Pablo se ve como quien planta; el crecimiento no lo da él. Se puede querer mucho a alguien sin decidir en su lugar con quién se casa, en qué trabaja o cuándo cambia.",
       "preguntas": [
-        "¿Qué te dice de Jesús que quisiera a aquel hombre y lo dejara marchar?",
+        "¿Qué te dice de Jesús que quisiera a aquel hombre y lo dejara irse?",
         "¿Qué decisión de alguien te está costando respetar?",
         "¿Cuándo pasas de acompañar a dirigir, y en qué se te nota?"
       ],
@@ -143,11 +143,11 @@
     "abre": "personas",
     "es": {
       "titulo": "Lo que te cuentan",
-      "texto": "En el salmo 41 alguien está enfermo y recibe una visita. Quien viene le habla con buenas palabras y, al salir a la calle, lo cuenta todo. Peor todavía: al enfermo le ha fallado un amigo que comía en su mesa. Proverbios llama fiel a quien sabe guardar un asunto ajeno. Tampoco se cuenta como motivo de oración, si no te han dicho que sí. Solo hay un límite, y es bueno decirlo desde el principio: si alguien corre peligro, no se guarda en secreto. Se busca ayuda.",
+      "texto": "En el salmo 41 alguien está enfermo y recibe una visita. Quien viene le habla con buenas palabras y, al salir a la calle, lo cuenta todo. Peor todavía: al enfermo le falló un amigo que comía en su mesa. Proverbios llama fiel a quien sabe guardar un asunto ajeno. Tampoco se cuenta como motivo de oración, si no te han dicho que sí. Solo hay un límite, y es bueno decirlo desde el principio: si alguien corre peligro, no se guarda en secreto. Se busca ayuda.",
       "preguntas": [
-        "¿Qué siente quien habla en el salmo cuando la visita sale por la puerta?",
-        "¿Quién ha guardado bien algo tuyo, y qué hizo eso con la confianza que le tienes?",
-        "¿Cuándo has contado algo ajeno con buena intención, y qué pasó después?"
+        "¿Qué parte de este salmo te suena conocida, por haberla vivido o por haberla hecho?",
+        "¿Quién guardó bien algo tuyo, y qué hizo eso con la confianza que le tienes?",
+        "¿Cuándo contaste algo ajeno con buena intención, y qué pasó después?"
       ],
       "oracion": "Señor, me han puesto cosas delicadas en las manos. Cuida mi boca. Perdona lo que conté de más. Y dame claridad para hablar, y pronto, cuando callar deje a alguien en peligro. Amén.",
       "accion": "Repasa tus mensajes y tus notas. Protege lo que te contaron en confianza, y borra lo que ya no haga falta guardar."
@@ -156,7 +156,7 @@
       "titulo": "What they tell you",
       "texto": "In Psalm 41 someone is sick and has a visitor. The visitor speaks kindly and then, out on the street, tells all. Worse still: a friend who used to eat at the sick person’s table has let him down. Proverbs calls a person faithful when they know how to keep someone else’s matter. It isn’t for sharing as a prayer request either, unless they’ve said yes. There’s just one limit, and it’s good to say it from the start: if someone is in danger, it isn’t kept secret. You get help.",
       "preguntas": [
-        "What does the person in the psalm feel when the visitor walks out the door?",
+        "What part of this psalm sounds familiar to you, because you lived it or because you did it?",
         "Who has kept something of yours well, and what did that do to your trust in them?",
         "When have you shared someone else’s story with good intentions, and what happened next?"
       ],
@@ -172,7 +172,7 @@
       "titulo": "Hasta la posada",
       "texto": "El samaritano venda las heridas, sube al hombre a su animal y lo lleva a una posada. Al día siguiente se va. Deja dinero, deja a alguien a cargo y dice que volverá. Nadie diría que lo abandonó. Pablo pide llevar las cargas de otros, y tres versículos después dice que cada cual lleva la suya. Hay cosas que te quedan grandes: una adicción, una depresión, violencia en casa. Ahí se busca un profesional y se sigue cerca. Si hay peligro ahora, se llama a emergencias.",
       "preguntas": [
-        "¿Qué hace el samaritano con sus manos, y qué deja en manos de otro?",
+        "¿Qué te llama la atención de lo que el samaritano hace él mismo, y de lo que deja en manos de otro?",
         "¿Qué te queda grande de lo que vive la persona que acompañas?",
         "Pablo tenía cerca a Lucas, que era médico. ¿En quién te apoyas tú mientras acompañas?"
       ],
@@ -183,7 +183,7 @@
       "titulo": "As far as the inn",
       "texto": "The Samaritan bandages the man’s wounds and takes him to an inn. The next day he goes. He leaves money, puts someone else in charge and says he’s coming back. No one would call that abandoning him. Paul asks us to carry each other’s burdens, and three verses later says each one carries their own. Some things are too big for you: an addiction, a depression, violence at home. Then you look for a professional and stay close. If there’s danger now, call emergency services.",
       "preguntas": [
-        "What does the Samaritan do with his own hands, and what does he leave to someone else?",
+        "What do you notice about what the Samaritan does himself, and about what he leaves to someone else?",
         "What is too big for you in what this person is going through?",
         "Paul had Luke, a doctor, close by. Who do you lean on while you walk alongside others?"
       ],
@@ -197,7 +197,7 @@
     "hondo": ["ROM 16:3-5"],
     "es": {
       "titulo": "Aparte y con cariño",
-      "texto": "Priscila y Aquila hacen tiendas y abren su casa: Pablo vivió y trabajó con ellos. Un día oyen a Apolos en la sinagoga. Habla de maravilla y le falta una parte. No lo corrigen delante de todos: se lo llevan aparte y le explican mejor el camino. Y él no se hunde. Poco después, los hermanos escriben una carta para que lo reciban en otra región, y allí ayuda mucho. Una corrección así se recuerda como un regalo. Ayuda haber compartido antes la mesa.",
+      "texto": "Priscila y Aquila abren su casa: Pablo vivió y trabajó con ellos. Un día oyen a Apolos en la sinagoga. Habla de maravilla y le falta una parte. No lo corrigen delante de todos: se lo llevan aparte y le explican mejor el camino. Pronto se va a ayudar a otra región, y nadie lo retiene. Aparte no es a escondidas. Se acompaña donde otros lo sepan; con menores, nunca a solas y siempre con su familia enterada. Y sin volverse imprescindible: esa persona necesita a más gente.",
       "preguntas": [
         "¿Qué crees que ayudó a Apolos a dejarse enseñar, con lo bien que hablaba?",
         "¿Quién te corrigió alguna vez de una manera que te hizo bien, y cómo fue?",
@@ -208,7 +208,7 @@
     },
     "en": {
       "titulo": "In private and with love",
-      "texto": "Priscilla and Aquila make tents and open their home: Paul lived and worked with them. One day they hear Apollos in the synagogue. He speaks wonderfully, and he’s missing a piece. They don’t correct him in front of everyone: they take him aside and explain the way more fully. He doesn’t fall apart. Soon the believers write a letter so he’s welcomed in another region, where he helps a lot. A correction like that is remembered as a gift. It helps to have shared a table first.",
+      "texto": "Priscilla and Aquila open their home: Paul lived and worked with them. One day they hear Apollos in the synagogue. He speaks wonderfully, and he’s missing a piece. They don’t correct him in public: they take him aside and explain the way more fully. Soon he leaves to help elsewhere, and no one holds him back. In private isn’t in secret. Meet where others know about it; with minors, never alone and always with their family informed. And don’t become the only one they lean on.",
       "preguntas": [
         "What do you think helped Apollos accept being taught, when he spoke so well?",
         "Who has corrected you in a way that did you good, and what was it like?",
@@ -219,30 +219,32 @@
     }
   },
   {
-    "leer": ["ACT 9:26-31", "ACT 11:19-26", "ACT 15:36-41", "2TI 4:9-18"],
-    "corto": "ACT 15:36-41",
-    "hondo": ["ACT 13:1-13", "COL 4:7-11"],
+    "leer": ["COL 1:3-12", "JAS 5:13-18", "LUK 22:31-34", "1SA 23:14-18", "2CO 1:8-11"],
+    "corto": "COL 1:9-12",
+    "hondo": ["EPH 3:14-21"],
+    "abre": "oracion",
+    "cuidado": "ayuda",
     "es": {
-      "titulo": "Otra oportunidad",
-      "texto": "En Jerusalén todos temen a Saulo, y Bernabé lo toma y lo presenta. Más tarde va a buscarlo a Tarso. Y cuando propone llevar otra vez a Marcos, que los había dejado a mitad de un viaje, Pablo se niega y los dos amigos se separan. El libro no dice quién tenía razón. Sabemos cómo sigue: Pablo, ya preso, pide que le traigan a Marcos porque le ayuda. Dar otra oportunidad no es confiarlo todo de golpe, ni volver a donde te hacen daño. Es no dejar a alguien encerrado en su peor día.",
+      "titulo": "Orar en las dos direcciones",
+      "texto": "Pablo escribe a una iglesia que casi no conoce y le cuenta qué pide por ella: sabiduría, frutos, aguante, alegría. No pide que todo les salga fácil. En otra carta, es él quien necesita que oren por él. Santiago lo dice con una palabra griega que pone dos veces, unos a otros: contarse las faltas y orar. Nadie es siempre el que ayuda. Y a Pedro, Jesús le dice que ya oró por él, antes de que falle. Orar con alguien puede ser así de corto: una frase tuya y una suya.",
       "preguntas": [
-        "¿Qué vio Bernabé en Saulo y en Marcos que otros no veían?",
-        "¿Quién confió en ti cuando había motivos para dudar?",
-        "¿A quién recuerdas solo por su peor día, y qué sería prudente hacer?"
+        "¿Qué parte de la oración de Pablo te gustaría que alguien dijera por ti?",
+        "¿Quién ora por ti, y cuándo fue la última vez que se lo pediste?",
+        "¿Qué le pedirías hoy a Dios para esta persona, sin decirle cómo hacerlo?"
       ],
-      "oracion": "Señor, gracias por quien me presentó cuando nadie se fiaba. Dame un corazón así, y también cabeza, para no poner a nadie en peligro. Que yo no sea quien cierre la puerta que tú dejas abierta. Amén.",
-      "accion": "Presenta hoy a una persona a alguien que pueda abrirle una puerta, y di en voz alta lo bueno que ves en ella."
+      "oracion": "Padre, te nombro a esta persona. Dale sabiduría, aguante y alegría. No te digo cómo: tú la conoces mejor que yo. Y que yo también me deje cuidar, y sepa decirle qué necesito. Amén.",
+      "accion": "Pregúntale hoy a esta persona qué quiere que pidas por ella, y cuéntale algo tuyo. Para orar basta una frase cada quien, también por teléfono."
     },
     "en": {
-      "titulo": "Another chance",
-      "texto": "In Jerusalem everyone fears Saul, and Barnabas brings him in. Later he goes to Tarsus to find him. When he wants to take Mark again, who had left them mid-journey, Paul refuses and the two friends part ways. The book doesn’t say who was right. We know what came later: Paul, a prisoner, asks for Mark because he’s a help to him. Another chance isn’t trusting someone with everything at once, or going back to where you get hurt. It’s not locking a person in their worst day.",
+      "titulo": "Praying both ways",
+      "texto": "Paul writes to a church he hardly knows and tells them what he asks for them: wisdom, fruit, endurance, joy. He doesn’t ask for everything to be easy. In another letter, he’s the one who needs their prayers. James uses one Greek word twice, one another: telling our faults and praying. No one is always the helper. And Jesus tells Peter that he has already prayed for him, before Peter fails. Praying with someone can be that short: one sentence from you and one from them.",
       "preguntas": [
-        "What did Barnabas see in Saul and in Mark that others didn’t?",
-        "Who trusted you when there were reasons to doubt?",
-        "Who do you remember only for their worst day, and what would be wise to do?"
+        "What part of Paul’s prayer would you like someone to say for you?",
+        "Who prays for you, and when did you last ask them to?",
+        "What would you ask God for this person today, without telling him how to do it?"
       ],
-      "oracion": "Lord, thank you for the person who spoke up for me when no one trusted me. Give me a heart like that, and good sense too, so I don’t put anyone in danger. Let me not be the one who shuts a door you leave open. Amen.",
-      "accion": "Introduce someone today to a person who could open a door for them, and say out loud the good you see in them."
+      "oracion": "Father, I name this person to you. Give them wisdom, endurance and joy. I’m not telling you how: you know them better than I do. And let me be cared for too, and know how to say what I need. Amen.",
+      "accion": "Ask this person today what they’d like you to pray for, and share something of yours. One sentence each is enough for praying, even over the phone."
     }
   },
   {
@@ -255,12 +257,12 @@
       "titulo": "Pasar lo recibido",
       "texto": "Pablo recuerda las lágrimas de Timoteo, el nombre de su abuela y el de su madre. Conoce su historia. Y le pide que lo recibido se lo confíe a otros, que a su vez enseñen: gente que Pablo quizá no conocerá. De los responsables de Éfeso se despide de rodillas, entre abrazos y llanto, y los deja en manos de Dios. El primer día leíste que los doce fueron llamados a estar con Jesús y a ser enviados. Las dos cosas eran cuidado. También lo es ir haciendo menos falta.",
       "preguntas": [
-        "¿Cómo acompañas hoy, en comparación con lo que escribiste el primer día?",
-        "¿Qué has aprendido tú de la persona que acompañas?",
+        "¿Cómo acompañas hoy, comparado con lo que escribiste el primer día?",
+        "¿Qué aprendiste tú de la persona que acompañas?",
         "¿Qué puede hacer ya sin ti, y cómo lo van a celebrar?"
       ],
       "oracion": "Señor, gracias por dejarme caminar un tramo con esta persona. No me pertenece. Dale otras amistades, otras mesas y una fe suya. Y ponme también a mí a alguien al lado. Amén.",
-      "accion": "Dile por escrito qué has visto crecer en su vida, y pregúntale cómo le gustaría que siguieran."
+      "accion": "Dile por escrito qué viste crecer en su vida, y pregúntale cómo le gustaría seguir."
     },
     "en": {
       "titulo": "Passing the baton",

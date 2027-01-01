@@ -228,7 +228,9 @@ export function PantallaLecturaEnGrupo({
               <Fila
                 icono="calendario"
                 tinte="dorado"
-                titulo={t('planes.grupo.grupo.reunion')}
+                titulo={t('planes.grupo.grupo.reunion', {
+                  context: lectura.iglesiaId === null ? 'juntos' : '',
+                })}
                 detalle={t('planes.grupo.grupo.reunionDetalle')}
                 alPulsar={alPrepararReunion}
               />

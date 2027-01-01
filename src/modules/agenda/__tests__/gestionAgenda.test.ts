@@ -10,6 +10,7 @@ import {
   alternarHecha,
   cambiarDesde,
   guardarApunte,
+  marcarLaAccion,
   pasarA,
   ponerDeNuevo,
   prepararApunte,
@@ -720,6 +721,39 @@ describe('marcar tareas', () => {
       hechas: [],
       completadaEn: null,
     });
+  });
+
+  it('la acción de un plan se hace y se desdice desde él, y no toca las demás', async () => {
+    const { repositorio } = montarAgenda();
+    const suya = await guardarApunte(repositorio, { ...TAREA, accionDe: 'mi-plan:3' });
+    const deOtroDia = await guardarApunte(repositorio, { ...TAREA, accionDe: 'mi-plan:4' });
+    const suelta = await guardarApunte(repositorio, TAREA);
+    const decir = async (hecha: boolean) => {
+      const { apuntes } = await repositorio.leer();
+      return marcarLaAccion(repositorio, apuntes, { accionDe: 'mi-plan:3', hecha }, AHORA);
+    };
+    const cuando = async (id: string) => (await repositorio.obtener(id))?.completadaEn;
+
+    expect(await decir(true)).toBe(true);
+    expect(await cuando(suya.id)).toBe(AHORA);
+    expect(await cuando(deOtroDia.id)).toBeNull();
+    expect(await cuando(suelta.id)).toBeNull();
+    // Ya lo estaba: no se vuelve a guardar.
+    expect(await decir(true)).toBe(false);
+    expect(await decir(false)).toBe(true);
+    expect(await cuando(suya.id)).toBeNull();
+  });
+
+  it('corregirla no la separa de su plan; hecha cita, el plan no la marca', async () => {
+    const { repositorio } = montarAgenda();
+    const suya = await guardarApunte(repositorio, { ...TAREA, accionDe: 'mi-plan:3' });
+    const corregida = await guardarApunte(repositorio, { ...suya, titulo: 'Con otro nombre' });
+    expect(corregida.accionDe).toBe('mi-plan:3');
+    await guardarApunte(repositorio, { ...corregida, ...CITA, id: suya.id });
+    const { apuntes } = await repositorio.leer();
+    const dicho = { accionDe: 'mi-plan:3', hecha: true };
+    expect(await marcarLaAccion(repositorio, apuntes, dicho, AHORA)).toBe(false);
+    expect((await repositorio.obtener(suya.id))?.completadaEn).toBeNull();
   });
 
   it('pasarla a mañana: la misma tarea, y de una serie solo esa vez', async () => {

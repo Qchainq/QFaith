@@ -1,6 +1,6 @@
 // Las lecturas en grupo del servidor, sin red. Para las pruebas.
 //
-// Hace lo justo de lo que hacen las migraciones 0038, 0044 y 0049, que tienen las suyas en SQL:
+// Hace lo justo de lo que hacen las migraciones 0038, 0044, 0049 y 0050, que tienen las suyas en SQL:
 // quién ve qué, con qué motivo se dice que no, y que repetir no cambia nada.
 import { ErrorApp } from '@shared/errores/erroresApp';
 import { diaDeLaSemanaDe, moverDia } from '@shared/i18n/calendario';
@@ -9,6 +9,7 @@ import type { CopiaSellada, Motivo } from '@shared/services/supabase/repositorio
 import {
   MAXIMO_DE_DESCANSOS,
   MAXIMO_DE_LECTURAS_ORGANIZADAS,
+  MAXIMO_SIN_IGLESIA,
   type Animo,
   type FichaDeLectura,
   type RepositorioLecturaEnGrupo,
@@ -61,7 +62,14 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
   const datos = {
     lecturas: [] as Fila[],
     /** Quién está en cuál, y si comparte. En el orden en que se unió. */
-    personas: [] as { lecturaId: string; usuarioId: string; comparto: boolean; desde: string }[],
+    personas: [] as {
+      lecturaId: string;
+      usuarioId: string;
+      comparto: boolean;
+      desde: string;
+      /** El que ha elegido, en las que no son de una iglesia. */
+      nombre: string | null;
+    }[],
     marcas: [] as {
       lecturaId: string;
       usuarioId: string;
@@ -74,16 +82,19 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
     objetivos: [] as { id: string; lecturaId: string; semana: number; texto: string; de: string }[],
     cumplidos: [] as { lecturaId: string; usuarioId: string; semana: number }[],
     avisos: [] as { readonly de: string; readonly sobre: string; readonly motivo: Motivo }[],
-    /** Cómo está la conexión, y si el servidor ya sabe de esto. `sinObjetivos`: sin la 0049. */
-    red: 'bien' as 'bien' | 'cortada' | 'sinMigracion' | 'sinObjetivos',
+    /**
+     * Cómo está la conexión, y si el servidor ya sabe de esto. `sinObjetivos`: sin la 0049.
+     * `soloDeIglesia`: sin la 0050.
+     */
+    red: 'bien' as 'bien' | 'cortada' | 'sinMigracion' | 'sinObjetivos' | 'soloDeIglesia',
   };
 
-  const miembro = (yo: string, iglesiaId: string) =>
+  const miembro = (yo: string, iglesiaId: string | null) =>
     memoria.datos.membresias.find(
       (una) =>
         una.user_id === yo && una.church_id === iglesiaId && una.membership_status === 'active',
     );
-  const lidera = (yo: string, iglesiaId: string): boolean =>
+  const lidera = (yo: string, iglesiaId: string | null): boolean =>
     LIDERAN.includes(miembro(yo, iglesiaId)?.role ?? '');
   const enGrupo = (yo: string, grupoId: string): boolean =>
     memoria.datos.deGrupo.some(
@@ -131,6 +142,19 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
       pasa();
       if (datos.red === 'sinObjetivos') throw dice('PGRST202');
     };
+    /** Las que llegaron con la 0050. */
+    const pasaSinIglesia = (): void => {
+      pasaConObjetivos();
+      if (datos.red === 'soloDeIglesia') throw dice('PGRST202');
+    };
+    const conNombre = (nombre: string | undefined): string => {
+      const limpio = nombre?.trim() ?? '';
+      if (limpio === '') throw dice('22023');
+      return limpio;
+    };
+    /** Quien la organiza, por el nombre que ha elegido. Solo donde no hay iglesia que lo diga. */
+    const organiza = (fila: Fila): string | null =>
+      fila.iglesiaId === null ? (dentro(fila.organizadorId ?? '', fila.id)?.nombre ?? null) : null;
     const esDeSusSemanas = (fila: Fila, semana: number): void => {
       const de = cuantasSemanas(fila.lecturas.length, fila.guia === null ? fila.dias.length : 7);
       if (semana < 1 || semana > de) throw dice('22023');
@@ -192,11 +216,25 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
           .map(ficha)
           .sort((a, b) => Number(b.participo) - Number(a.participo));
       },
+      lecturasSinIglesia: async () => {
+        pasaSinIglesia();
+        return datos.lecturas
+          .filter((una) => una.iglesiaId === null && dentro(yo, una.id) !== undefined)
+          .map((una) => ({ ficha: ficha(una), organiza: organiza(una) }));
+      },
       porCodigo: async (escrito) => {
         pasa();
         const codigo = escrito.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
         const fila = datos.lecturas.find((una) => una.codigo === codigo);
         if (fila === undefined) return { clase: 'noExiste' };
+        if (fila.iglesiaId === null) {
+          return {
+            clase: 'encontrada',
+            iglesia: null,
+            organiza: organiza(fila),
+            ficha: ficha(fila),
+          };
+        }
         const iglesia = memoria.datos.iglesias.find(({ id }) => id === fila.iglesiaId);
         return miembro(yo, fila.iglesiaId) === undefined
           ? {
@@ -204,10 +242,16 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
               iglesia: iglesia?.name ?? '',
               codigoDeIglesia: iglesia?.slug ?? '',
             }
-          : { clase: 'encontrada', iglesia: iglesia?.name ?? '', ficha: ficha(fila) };
+          : {
+              clase: 'encontrada',
+              iglesia: iglesia?.name ?? '',
+              organiza: null,
+              ficha: ficha(fila),
+            };
       },
       crear: async ({ id, donde, titulo, lecturas, empieza, dias, comparto, guia = null }) => {
-        if (guia === null) pasa();
+        if ('nombre' in donde) pasaSinIglesia();
+        else if (guia === null) pasa();
         else pasaConObjetivos();
         const ya = datos.lecturas.find((una) => una.id === id);
         if (ya !== undefined) return { codigo: ya.codigo };
@@ -218,10 +262,12 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
             ? (memoria.datos.grupos.find((uno) => uno.id === donde.grupoId)?.church_id ?? '')
             : donde.iglesiaId;
         const puede =
-          miembro(yo, iglesiaId) !== undefined &&
-          (grupoId === null || enGrupo(yo, grupoId)) &&
-          (donde.alcance !== 'church' || lidera(yo, iglesiaId));
+          'nombre' in donde ||
+          (miembro(yo, iglesiaId) !== undefined &&
+            (grupoId === null || enGrupo(yo, grupoId)) &&
+            (donde.alcance !== 'church' || lidera(yo, iglesiaId)));
         if (!puede) throw dice('42501');
+        const nombre = 'nombre' in donde ? conNombre(donde.nombre) : null;
         const mias = datos.lecturas.filter((una) => una.organizadorId === yo && !una.cerrada);
         if (mias.length >= MAXIMO_DE_LECTURAS_ORGANIZADAS) throw dice('PT429');
         const codigo = donde.alcance === 'invited' ? `ABCDEFG${2 + mias.length}` : null;
@@ -242,25 +288,38 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
           codigo,
           guia,
         });
-        datos.personas.push({ lecturaId: id, usuarioId: yo, comparto, desde: `${(cuenta += 1)}` });
+        datos.personas.push({
+          lecturaId: id,
+          usuarioId: yo,
+          comparto,
+          desde: `${(cuenta += 1)}`,
+          nombre,
+        });
         return { codigo };
       },
-      unirse: async ({ lecturaId, codigo, comparto }) => {
-        pasa();
+      unirse: async ({ lecturaId, codigo, comparto, nombre }) => {
+        if (nombre === undefined) pasa();
+        else pasaSinIglesia();
         const fila = esta(lecturaId);
         const ya = dentro(yo, lecturaId);
         if (ya === undefined) {
           const llega =
-            miembro(yo, fila.iglesiaId) !== undefined &&
+            (fila.iglesiaId === null || miembro(yo, fila.iglesiaId) !== undefined) &&
             (fila.grupoId === null || enGrupo(yo, fila.grupoId)) &&
             (fila.alcance !== 'invited' || fila.codigo === codigo);
           if (!llega) throw dice('PT404');
           if (fila.cerrada) throw dice('PT410');
+          if (fila.iglesiaId === null) {
+            puedoCompartir();
+            const hay = datos.personas.filter((una) => una.lecturaId === lecturaId).length;
+            if (hay >= MAXIMO_SIN_IGLESIA) throw dice('PT409');
+          }
           datos.personas.push({
             lecturaId,
             usuarioId: yo,
             comparto,
             desde: `${(cuenta += 1)}`,
+            nombre: fila.iglesiaId === null ? conNombre(nombre) : null,
           });
         } else ya.comparto = comparto;
         if (fila.organizadorId === null) pasarLaOrganizacion(fila);
@@ -276,12 +335,40 @@ export function crearLecturasEnMemoria(memoria: Iglesia) {
         const fila = datos.lecturas.find((una) => una.id === lecturaId);
         if (fila !== undefined) pasarLaOrganizacion(fila);
       },
-      participantes: async (lecturaId) => {
-        pasa();
+      ponermeNombre: async ({ lecturaId, nombre }) => {
+        pasaSinIglesia();
+        const suyo = participo(lecturaId);
+        if (esta(lecturaId).iglesiaId !== null) throw dice('PT404');
+        puedoCompartir();
+        suyo.nombre = conNombre(nombre);
+      },
+      sacar: async ({ lecturaId, personaId }) => {
+        pasaSinIglesia();
+        const fila = organizo(lecturaId);
+        if (fila.alcance !== 'invited' || personaId === yo) throw dice('42501');
+        if (dentro(personaId, lecturaId) === undefined) return;
+        datos.personas = quita(
+          datos.personas,
+          (una) => una.usuarioId === personaId && una.lecturaId === lecturaId,
+        );
+        olvidarLoLeido(personaId, lecturaId);
+        datos.copias = quita(
+          datos.copias,
+          (una) => una.lecturaId === lecturaId && (una.de === personaId || una.para === personaId),
+        );
+        fila.codigo = `OTR${(cuenta += 1)}`.padEnd(8, 'X');
+      },
+      participantes: async (lecturaId, conSuNombre = false) => {
+        if (conSuNombre) pasaSinIglesia();
+        else pasa();
         if (dentro(yo, lecturaId) === undefined) return [];
         return datos.personas
           .filter((una) => una.lecturaId === lecturaId)
-          .map(({ usuarioId, desde }) => ({ usuarioId, desde }));
+          .map(({ usuarioId, desde, nombre }) => ({
+            usuarioId,
+            desde,
+            nombre: conSuNombre ? nombre : null,
+          }));
       },
       compartirAvance: async ({ lecturaId, comparto }) => {
         pasa();

@@ -1,6 +1,7 @@
-// Leer la Biblia en grupo: lo que tienen en común unas personas de la misma iglesia.
+// Leer la Biblia en grupo: lo que tienen en común unas personas de la misma iglesia, o las que se
+// han invitado con un código sin estar en ninguna.
 //
-// Qué se lee, desde cuándo y qué días es vida de la iglesia y va en claro, como un evento. Lo
+// Qué se lee, desde cuándo y qué días es de todas ellas y va en claro, como un evento. Lo
 // que alguien se lleva de una lectura llega aquí **ya sellado** para quien lo va a leer
 // (`crypto/comparticion.ts`, `contextoDePensamiento`): este archivo nunca ve un texto. El plan de
 // cada persona y por dónde va no pasan por aquí; están cifrados en su inscripción.
@@ -12,6 +13,9 @@
 // Los planes guiados y el objetivo de cada semana llegaron después (0049). Sin ella se sigue
 // leyendo en grupo como antes: las fichas no los traen (`objetivos: null`), y solo falla lo que es
 // de ellos.
+//
+// Leer sin iglesia es de la 0050. Se piden aparte (`lecturasSinIglesia`): si eso contesta que no lo
+// conoce, no se ofrece, y lo demás sigue igual.
 import { z } from 'zod';
 
 import { ErrorApp, esErrorApp } from '@shared/errores/erroresApp';
@@ -39,9 +43,13 @@ export const LARGO_DEL_PENSAMIENTO = 280;
 export const LARGO_DEL_TITULO = 80;
 export const LARGO_DEL_CODIGO = 8;
 export const LARGO_DEL_OBJETIVO = 200;
+/** Con el que se quiere que la vean a una donde no hay iglesia. */
+export const LARGO_DEL_NOMBRE = 80;
 /** En marcha a la vez, por persona. */
 export const MAXIMO_DE_LECTURAS_ORGANIZADAS = 10;
 export const MAXIMO_DE_PARTICIPANTES = 500;
+/** Sin iglesia: es para gente que se conoce. */
+export const MAXIMO_SIN_IGLESIA = 30;
 export const MAXIMO_DE_DESCANSOS = 12;
 /** Cuántas trae la lista. Primero, aquellas en las que se participa. */
 export const MAXIMO_DE_FICHAS = 60;
@@ -64,7 +72,8 @@ export interface ObjetivoDelGrupo {
 
 export interface FichaDeLectura {
   readonly id: string;
-  readonly iglesiaId: string;
+  /** `null` en las de quienes se han invitado sin estar en ninguna: siempre con un código. */
+  readonly iglesiaId: string | null;
   /** Solo en las de un grupo. */
   readonly grupoId: string | null;
   readonly alcance: AlcanceDeLectura;
@@ -98,6 +107,12 @@ export interface FichaDeLectura {
   readonly objetivos: readonly ObjetivoDelGrupo[] | null;
 }
 
+/** Una de las que no son de una iglesia. El nombre de quien la organiza no hay otro sitio donde verlo. */
+export interface FichaSinIglesia {
+  readonly ficha: FichaDeLectura;
+  readonly organiza: string | null;
+}
+
 /** Lo que hay detrás de un código de invitación. */
 export type LecturaPorCodigo =
   | { readonly clase: 'noExiste' }
@@ -107,11 +122,20 @@ export type LecturaPorCodigo =
       readonly iglesia: string;
       readonly codigoDeIglesia: string;
     }
-  | { readonly clase: 'encontrada'; readonly iglesia: string; readonly ficha: FichaDeLectura };
+  | {
+      readonly clase: 'encontrada';
+      /** `null` si no es de ninguna. */
+      readonly iglesia: string | null;
+      /** Cómo se llama quien la organiza. Solo se dice aquí cuando no es de una iglesia. */
+      readonly organiza: string | null;
+      readonly ficha: FichaDeLectura;
+    };
 
 export interface Participante {
   readonly usuarioId: string;
   readonly desde: string;
+  /** El que ha elegido para esta, si no es de una iglesia. Allí es el que tenga en ella. */
+  readonly nombre: string | null;
 }
 
 /** Alguien que ya la ha leído y ha querido decirlo. */
@@ -148,7 +172,9 @@ export interface LecturaNueva {
   readonly id: string;
   readonly donde:
     | { readonly alcance: 'group'; readonly grupoId: string }
-    | { readonly alcance: 'church' | 'invited'; readonly iglesiaId: string };
+    | { readonly alcance: 'church' | 'invited'; readonly iglesiaId: string }
+    /** Sin iglesia. Hace falta decir cómo se quiere que la vean a una. */
+    | { readonly alcance: 'invited'; readonly iglesiaId: null; readonly nombre: string };
   readonly titulo: string;
   readonly lecturas: readonly string[];
   readonly empieza: string;
@@ -178,7 +204,7 @@ const POR_CODIGO = {
  *   · `suspendido`: esa persona tiene suspendido compartir.
  *   · `noTeToca`: lo decide quien organiza, o quien lidera la iglesia.
  *   · `noEsta`: se retiró, se ha salido, o el código no es ese.
- *   · `noCabe`: ya hay 500 personas al unirse, o doce descansos al poner uno.
+ *   · `noCabe`: ya hay 500 personas al unirse (30 sin iglesia), o doce descansos al poner uno.
  *   · `cerrada`: terminó, y ya no se une nadie ni se mueve el calendario.
  *   · `noComparto`: se quiere apuntar lo leído sin compartir el avance.
  *   · `aunNoLlega`: se escribe sobre una a la que el grupo tardará en llegar (0044).
@@ -202,7 +228,7 @@ const esquemaDia = z.string().refine(esDia);
 
 const columnasDeFicha = {
   id: z.string(),
-  church_id: z.string(),
+  church_id: z.string().nullable(),
   group_id: z.string().nullable(),
   audience: z.enum(ALCANCES_DE_LECTURA),
   organizer_user_id: z.string().nullable(),
@@ -257,25 +283,49 @@ const comoFicha = (fila: z.infer<z.ZodObject<typeof columnasDeFicha>>): FichaDeL
 
 const esquemaFicha = z.object(columnasDeFicha).transform(comoFicha);
 
-const deQueIglesia = { church_name: z.string(), church_slug: z.string() };
+/** Lo de la 0050. */
+const deQuien = { organizer_name: z.string().nullable().default(null) };
+const esquemaSinIglesia = z
+  .object({ ...columnasDeFicha, ...deQuien })
+  .transform((fila): FichaSinIglesia => ({
+    ficha: comoFicha(fila),
+    organiza: fila.organizer_name,
+  }));
+
 const esquemaPorCodigo = z.discriminatedUnion('belongs', [
-  z.object({ belongs: z.literal(false), ...deQueIglesia }).transform((fila): LecturaPorCodigo => ({
-    clase: 'otraIglesia',
-    iglesia: fila.church_name,
-    codigoDeIglesia: fila.church_slug,
-  })),
   z
-    .object({ belongs: z.literal(true), ...deQueIglesia, ...columnasDeFicha })
+    .object({ belongs: z.literal(false), church_name: z.string(), church_slug: z.string() })
+    .transform((fila): LecturaPorCodigo => ({
+      clase: 'otraIglesia',
+      iglesia: fila.church_name,
+      codigoDeIglesia: fila.church_slug,
+    })),
+  z
+    .object({
+      belongs: z.literal(true),
+      church_name: z.string().nullable(),
+      ...columnasDeFicha,
+      ...deQuien,
+    })
     .transform((fila): LecturaPorCodigo => ({
       clase: 'encontrada',
       iglesia: fila.church_name,
+      organiza: fila.organizer_name,
       ficha: comoFicha(fila),
     })),
 ]);
 
 const esquemaParticipante = z
-  .object({ user_id: z.string(), joined_at: z.string() })
-  .transform((fila): Participante => ({ usuarioId: fila.user_id, desde: fila.joined_at }));
+  .object({
+    user_id: z.string(),
+    joined_at: z.string(),
+    display_name: z.string().nullable().default(null),
+  })
+  .transform((fila): Participante => ({
+    usuarioId: fila.user_id,
+    desde: fila.joined_at,
+    nombre: fila.display_name,
+  }));
 
 const esquemaMarca = z
   .object({
@@ -364,6 +414,10 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
   const lecturas = (): Promise<readonly FichaDeLectura[]> =>
     preguntar('lecturas_en_grupo', {}, esquemaFicha);
 
+  /** Las mías que no son de una iglesia. `noDisponible` si el servidor no admite leer sin ella. */
+  const lecturasSinIglesia = (): Promise<readonly FichaSinIglesia[]> =>
+    preguntar('lecturas_sin_iglesia', {}, esquemaSinIglesia);
+
   /** Da igual cómo se escriba: con minúsculas, espacios o guiones. */
   async function porCodigo(codigo: string): Promise<LecturaPorCodigo> {
     const filas = await preguntar('lectura_por_codigo', { p_codigo: codigo }, esquemaPorCodigo);
@@ -388,20 +442,30 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
         // Solo si lo es: con él, un servidor sin la 0049 no conoce la función, y una lectura por
         // capítulos no tiene por qué esperar a esa migración.
         ...(typeof nueva.guia === 'number' ? { p_guia: nueva.guia } : {}),
+        // Lo mismo, con la 0050.
+        ...('nombre' in donde ? { p_nombre: donde.nombre } : {}),
       },
       z.object({ join_code: z.string().nullable() }),
     );
     return { codigo: creada?.join_code ?? null };
   }
 
-  /** Quién participa. Solo lo sabe quien participa: a los demás les sale vacío. */
-  async function participantes(lecturaId: string): Promise<readonly Participante[]> {
+  /**
+   * Quién participa. Solo lo sabe quien participa: a los demás les sale vacío.
+   *
+   * @param conNombre En las que no son de una iglesia. Pedirlo a un servidor sin la 0050 es un error.
+   */
+  async function participantes(
+    lecturaId: string,
+    conNombre = false,
+  ): Promise<readonly Participante[]> {
     return exigir(
       await rest.peticion({
         metodo: 'GET',
         ruta:
           `/group_reading_members?reading_id=eq.${lecturaId}` +
-          '&select=user_id,joined_at&order=joined_at.asc,user_id.asc',
+          `&select=user_id,joined_at${conNombre ? ',display_name' : ''}` +
+          '&order=joined_at.asc,user_id.asc',
       }),
       'leer:group_reading_members',
       esquemaParticipante,
@@ -532,6 +596,7 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
 
   return {
     lecturas,
+    lecturasSinIglesia,
     porCodigo,
     crear,
     /** Con el código solo si es de invitación. Estando dentro, cambia si se comparte el avance. */
@@ -539,11 +604,26 @@ export function crearRepositorioLecturaEnGrupo(rest: ClienteRest) {
       readonly lecturaId: string;
       readonly codigo: string | null;
       readonly comparto: boolean;
+      /** Donde no hay iglesia. Un servidor sin la 0050 no conoce la función con él. */
+      readonly nombre?: string | undefined;
     }) =>
       llamar('unirse_a_lectura', {
         p_lectura: parametros.lecturaId,
         p_codigo: parametros.codigo,
         p_comparto: parametros.comparto,
+        ...(parametros.nombre === undefined ? {} : { p_nombre: parametros.nombre }),
+      }),
+    /** Cómo quiero que me vean en una que no es de una iglesia. */
+    ponermeNombre: (parametros: { readonly lecturaId: string; readonly nombre: string }) =>
+      llamar('ponerme_nombre_en_lectura', {
+        p_lectura: parametros.lecturaId,
+        p_nombre: parametros.nombre,
+      }),
+    /** Solo quien organiza, y en las de invitación: el código cambia, y el de antes ya no vale. */
+    sacar: (parametros: { readonly lecturaId: string; readonly personaId: string }) =>
+      llamar('sacar_de_lectura', {
+        p_lectura: parametros.lecturaId,
+        p_persona: parametros.personaId,
       }),
     /** Allí se borra lo que se compartía. El plan de la persona no se toca. */
     salir: (lecturaId: string) => llamar('salir_de_lectura', { p_lectura: lecturaId }),

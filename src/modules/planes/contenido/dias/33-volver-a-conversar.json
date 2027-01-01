@@ -1,23 +1,23 @@
 [
   {
-    "leer": ["GEN 3:1-13", "GEN 3:20-21", "PSA 139:1-12"],
+    "leer": ["GEN 2:18-25", "GEN 3:6-13", "PSA 139:1-12"],
     "corto": "GEN 3:8-13",
     "hondo": ["PSA 130"],
     "abre": "diario",
     "es": {
-      "titulo": "¿Dónde estás?",
-      "texto": "Hace un momento estaban desnudos y tranquilos. Ahora se cubren, se esconden entre los árboles y, cuando toca hablar, él la señala a ella y ella a la serpiente. El relato no recoge ni una palabra entre los dos. Dios llama, y lo primero que dice es una pregunta: dónde estás. Es una buena pregunta para empezar, porque no viene con la culpa repartida. Y antes de que dejen el huerto, él mismo les hace ropa.",
+      "titulo": "¿Dónde estamos los dos?",
+      "texto": "Las primeras palabras de Adán que guarda la Biblia son sobre ella, y suenan a poema: hueso de mis huesos. Una página después vuelve a nombrarla, y ya suena a queja: la mujer que me diste. Ella señala a la serpiente. Entre los dos, ni una palabra. Muchas parejas conocen ese camino, y casi nunca se recorre en un día. En medio de los árboles, Dios hace una pregunta: dónde estás. Sirve para empezar, porque no viene con la culpa repartida.",
       "preguntas": [
         "¿Cómo está hoy la conversación con tu pareja, contada sin adornos?",
         "¿Qué usas para esconderte cuando algo duele: el trabajo, el teléfono, las bromas?",
-        "¿Qué echas de menos de las conversaciones de antes?"
+        "¿Qué extrañas de las conversaciones de antes?"
       ],
       "oracion": "Dios, me preguntas dónde estoy y me cuesta contestar. Duermo al lado de alguien y a veces parece que vivimos lejos. No quiero seguir detrás de los árboles. Aquí estoy. Amén.",
       "accion": "Escribe en tu diario, en cuatro líneas, dónde crees que están los dos hoy. Es para ti; lo leerás otra vez al final."
     },
     "en": {
-      "titulo": "Where are you?",
-      "texto": "A moment ago they were naked and at ease. Now they cover up, hide among the trees and, when it’s time to speak, he points at her and she points at the serpent. The story doesn’t record a single word between the two of them. God calls out, and the first thing he says is a question: where are you. It’s a good one to start with, because it doesn’t arrive with the blame already handed out. And before they leave the garden, he makes clothes for them himself.",
+      "titulo": "Where are the two of us?",
+      "texto": "The first words of Adam that the Bible keeps are about her, and they sound like a poem: bone of my bones. A page later he mentions her again, and it sounds like a complaint: the woman you gave me. She points at the serpent. Between the two of them, not a word. Many couples know that road, and it’s hardly ever traveled in one day. In among the trees, God asks a question: where are you. It’s a good one to start with, because it doesn’t arrive with the blame already handed out.",
       "preguntas": [
         "How is conversation with your spouse today, told plainly?",
         "What do you hide behind when something hurts: work, your phone, jokes?",
@@ -33,20 +33,20 @@
     "hondo": ["JHN 4:31-42"],
     "es": {
       "titulo": "Empezar por un vaso de agua",
-      "texto": "Es mediodía. Jesús está cansado y tiene sed, y una de las conversaciones más largas del evangelio empieza así, pidiendo agua. Un favor, nada profundo. La mujer contesta con desconfianza, luego con curiosidad, y poco a poco acaban hablando de su vida y de Dios. Al irse, hasta se deja allí el cántaro. Si en casa hace tiempo que solo se habla de las compras y de los horarios, no hace falta un gran discurso. Lo hondo también empieza por algo pequeño.",
+      "texto": "Es mediodía. Jesús está cansado y tiene sed, y una de las conversaciones más largas del evangelio empieza así, pidiendo agua. Un favor, nada profundo. La mujer contesta con desconfianza, luego con curiosidad, y poco a poco terminan hablando de su vida y de Dios. Al irse, hasta deja allí el cántaro. Si en casa hace tiempo que solo se habla de las compras y de los horarios, no hace falta un gran discurso. Lo hondo también empieza por algo pequeño.",
       "preguntas": [
-        "¿Qué hace Jesús para que ella siga hablando, en vez de cerrarse?",
+        "¿Qué te llama la atención de cómo Jesús logra que ella siga hablando?",
         "¿De qué hablan casi siempre tu pareja y tú, y qué tema se fue quedando fuera?",
         "¿Cuándo se habla mejor en tu casa: al cocinar, de camino a algo, antes de dormir?"
       ],
       "oracion": "Jesús, tú empezaste pidiendo agua. Quítame la idea de que hace falta una gran conversación. Dame hoy una frase pequeña y sincera, y ganas de oír la respuesta. Amén.",
-      "accion": "Llévale a tu pareja algo de beber y pregúntale: ¿qué ha sido lo más raro de tu día? Quédate hasta que acabe de contarlo."
+      "accion": "Llévale a tu pareja algo de beber y pregúntale: ¿qué fue lo más raro de tu día? Quédate hasta que termine de contarlo."
     },
     "en": {
       "titulo": "Starting with a drink of water",
       "texto": "It’s noon. Jesus is tired and thirsty, and one of the longest conversations in the Gospels starts this way, asking for water. A favor, nothing deep. The woman answers with suspicion, then with curiosity, and little by little they end up talking about her life and about God. When she leaves, even her water jar stays behind. If at home it’s been only groceries and schedules for a while, there’s no need for a big speech. Deep things start small too.",
       "preguntas": [
-        "What does Jesus do that keeps her talking instead of closing up?",
+        "What strikes you about the way Jesus keeps her talking?",
         "What do you and your spouse nearly always talk about, and which topic got left out along the way?",
         "When does talking go best at home: while cooking, on the way somewhere, before sleep?"
       ],
@@ -55,30 +55,30 @@
     }
   },
   {
-    "leer": ["JOB 2:11-13", "JOB 16:1-6", "JHN 11:17-37", "PRO 18:13"],
-    "corto": "JOB 2:11-13",
+    "leer": ["JHN 11:17-37", "JOB 16:1-6", "PRO 18:13"],
+    "corto": "JHN 11:32-36",
     "hondo": ["JOB 6:14-30"],
     "es": {
-      "titulo": "Siete días sin decir nada",
-      "texto": "Los amigos de Job hicieron algo enorme: se sentaron con él en el suelo una semana entera, callados, porque veían cuánto dolía. Lo estropearon al abrir la boca para explicarle lo que le pasaba. Jesús, delante de María, no le explica la muerte de su hermano. Llora con ella. Escuchar sin arreglar cuesta mucho, sobre todo con quien más se quiere. Muchas veces la otra persona no busca una solución. Busca no estar a solas con lo suyo.",
+      "titulo": "La misma frase, dos respuestas",
+      "texto": "Muere Lázaro, y sus dos hermanas le dicen a Jesús la misma frase, cada una por su lado: si hubieras estado aquí. Con Marta, él conversa: hay preguntas, respuestas, esperanza. A María no le explica nada. La ve llorar, y llora. La frase era igual; lo que cada una necesitaba, no. En pareja pasa mucho: la queja de hoy suena a la de ayer, y contestamos en automático. Job, cansado de consejos, les dijo a sus amigos que así no se consuela. Preguntar qué hace falta ya es escuchar.",
       "preguntas": [
-        "¿Qué te dice de Jesús que llore antes de hacer nada?",
+        "¿Qué te llama la atención de cómo trata Jesús a cada hermana?",
         "¿Cuándo das consejos demasiado pronto, y qué te empuja a hacerlo?",
         "¿Qué te ayuda más cuando algo va mal: que te digan algo o que se queden?"
       ],
-      "oracion": "Señor, tengo la boca llena de soluciones. Enséñame a sentarme en el suelo con quien sufre, sin prisa y sin lección. Que mi silencio acompañe, y que nunca lo use para castigar. Amén.",
-      "accion": "Cuando tu pareja te cuente hoy algo que le pesa, guarda los consejos y pregunta: ¿quieres que te ayude o que te escuche?"
+      "oracion": "Señor, tengo la boca llena de soluciones. Enséñame a notar cuándo hace falta una palabra y cuándo basta con quedarse. Que mi silencio acompañe, y que nunca lo use para castigar. Amén.",
+      "accion": "Pregúntale a tu pareja qué fue lo que más le pesó hoy. Antes de opinar, pregunta también: ¿quieres que te ayude o que te escuche?"
     },
     "en": {
-      "titulo": "Seven days without a word",
-      "texto": "Job’s friends did something enormous: they sat on the ground with him for a whole week, in silence, because they saw how much it hurt. They spoiled it when they opened their mouths to explain what was happening to him. Jesus, in front of Mary, doesn’t explain her brother’s death. He cries with her. Listening without fixing is hard, most of all with the person we love most. Many times the other person isn’t looking for a solution. They’re looking not to be alone with it.",
+      "titulo": "The same words, two answers",
+      "texto": "Lazarus dies, and his two sisters each tell Jesus the same thing: if only you had been here. With Martha, he talks: there are questions, answers, hope. To Mary he explains nothing. He sees her crying, and he cries. The words were the same; what each needed was not. It happens in marriage: today’s complaint sounds like yesterday’s, and we answer on autopilot. Job, tired of advice, told his friends that this was no way to comfort. Asking what’s needed is already listening.",
       "preguntas": [
-        "What does it tell you about Jesus that he cries before doing anything?",
+        "What do you notice about how Jesus treats each sister?",
         "When do you give advice too soon, and what pushes you to do it?",
         "What helps you more when something goes wrong: people saying something, or people staying?"
       ],
-      "oracion": "Lord, my mouth is full of solutions. Teach me to sit on the ground with someone who is hurting, without hurry and without a lesson. May my silence keep company, and may I never use it to punish. Amen.",
-      "accion": "When your spouse tells you about something heavy today, hold the advice and ask: do you want me to help or to listen?"
+      "oracion": "Lord, my mouth is full of solutions. Teach me to notice when a word is needed and when it’s enough to stay. May my silence keep company, and may I never use it to punish. Amen.",
+      "accion": "Ask your spouse what weighed on them most today. Before you give an opinion, ask this too: do you want me to help or to listen?"
     }
   },
   {
@@ -94,7 +94,7 @@
         "¿Qué crees saber de tu pareja que quizá ya cambió?"
       ],
       "oracion": "Dios, tú oíste a Ana cuando solo movía los labios. Dame ese oído para quien vive conmigo. Perdóname las veces que pregunté con prisa, o para tener razón. Amén.",
-      "accion": "Pregúntale a tu pareja: ¿qué es lo que más te pesa estos días? Después deja diez segundos de silencio, aunque se haga raro."
+      "accion": "Pregúntale a tu pareja: ¿qué es lo que más te pesa estos días? Después deja diez segundos de silencio, aunque se sienta raro."
     },
     "en": {
       "titulo": "Asking and waiting",
@@ -115,14 +115,14 @@
     "abre": "agenda",
     "es": {
       "titulo": "Cuéntamelo otra vez",
-      "texto": "Dos discípulos caminan hacia Emaús con la tristeza encima. Jesús los alcanza, no lo reconocen, y él les pregunta de qué hablan. Conoce esa historia mejor que nadie: le ha pasado a él. Aun así deja que la cuenten entera, desilusión incluida, antes de decir lo suyo. Seguro que hay relatos de tu pareja que ya has oído muchas veces. Quien los repite no suele olvidar que los contó. A veces espera que, por fin, alguien los oiga bien.",
+      "texto": "Dos discípulos caminan hacia Emaús con la tristeza encima. Jesús los alcanza, no lo reconocen, y él les pregunta de qué hablan. Conoce esa historia mejor que nadie: le pasó a él. Aun así deja que la cuenten entera, desilusión incluida, antes de decir lo suyo. Seguro que hay relatos de tu pareja que ya has oído muchas veces. Quien los repite no suele olvidar que los contó. A veces espera que, por fin, alguien los oiga bien.",
       "preguntas": [
         "¿Por qué crees que Jesús pregunta algo que ya sabe?",
         "¿Qué historia repite tu pareja, y qué puede haber debajo?",
-        "¿Qué esperabas de estos años que no ha llegado, y a quién se lo has contado?"
+        "¿Qué esperabas de estos años que no llegó, y a quién se lo contaste?"
       ],
       "oracion": "Jesús, tú que te acercas a quien camina triste, acércate a esta casa. Dame paciencia para oír hasta el final lo que creo que ya sé. Quédate esta noche a nuestra mesa. Amén.",
-      "accion": "Proponle a tu pareja un paseo corto y pídele que te cuente algo de antes de conocerte. Pregunta por un detalle nuevo."
+      "accion": "Proponle a tu pareja una caminata corta y pídele que te cuente algo de antes de conocerte. Pregunta por un detalle nuevo."
     },
     "en": {
       "titulo": "Tell me again",
@@ -142,7 +142,7 @@
     "hondo": ["MRK 10:46-52"],
     "es": {
       "titulo": "Detenerse en medio de la prisa",
-      "texto": "La hija de Jairo se está muriendo y no hay tiempo que perder. Entonces Jesús se detiene. Alguien ha tocado su ropa entre el gentío y él quiere saber quién. A sus discípulos les parece absurdo; él sigue mirando alrededor. La mujer se acerca temblando y le cuenta toda la verdad, y detrás hay doce años de enfermedad. Él la llama hija y no la apura. Casi nunca hay un buen momento para escuchar. Lo hace bueno quien se detiene.",
+      "texto": "La hija de Jairo se está muriendo y no hay tiempo que perder. Entonces Jesús se detiene. Alguien tocó su ropa entre el gentío y él quiere saber quién. A sus discípulos les parece absurdo; él sigue mirando alrededor. La mujer se acerca temblando y le cuenta toda la verdad, y detrás hay doce años de enfermedad. Él la llama hija y no la apura. Casi nunca hay un buen momento para escuchar. Lo hace bueno quien se detiene.",
       "preguntas": [
         "¿Qué se habría quedado sin decir si Jesús hubiera seguido de largo?",
         "¿Qué es lo que más interrumpe las conversaciones en tu casa?",
@@ -170,14 +170,14 @@
     "hondo": ["PSA 116:1-9"],
     "es": {
       "titulo": "Mirar la semana: escuchar",
-      "texto": "Un proverbio compara lo que alguien lleva dentro con agua muy honda, y dice que quien entiende sabe llegar a ella. Esta semana has bajado el cubo unas cuantas veces. Quizá subió algo, quizá volvió vacío. Si lees esto con tu pareja, hoy es buen día para contarse cómo ha ido. Si lo haces a solas, también vale: lo que está en tu mano es bajar el cubo con cuidado. Lo que la otra persona haga con eso no es cosa tuya ni culpa tuya.",
+      "texto": "Un proverbio compara lo que alguien lleva dentro con agua muy honda, y dice que quien entiende sabe llegar a ella. Esta semana bajaste el balde unas cuantas veces. Quizá subió algo, quizá volvió vacío. Si lees esto con tu pareja, hoy es buen día para contarse cómo fue. Si lo haces a solas, también sirve: lo que está en tu mano es bajar el balde con cuidado. Lo que la otra persona haga con eso no es cosa tuya ni culpa tuya.",
       "preguntas": [
-        "¿Qué has oído esta semana que no sabías o habías olvidado?",
-        "¿Qué te ha costado más: callar, preguntar o esperar?",
+        "¿Qué oíste esta semana que no sabías o habías olvidado?",
+        "¿Qué te costó más: callar, preguntar o esperar?",
         "¿Qué te gustaría seguir haciendo la semana que viene?"
       ],
-      "oracion": "Señor, tú estás cerca de los corazones rotos, y también de los que se cansaron de intentarlo. Gracias por lo poco o lo mucho que hemos hablado. Ayúdame a seguir escuchando. Amén.",
-      "accion": "Cuéntale a tu pareja una cosa que has aprendido de ella estos días al escucharla."
+      "oracion": "Señor, tú estás cerca de los corazones rotos, y también de los que se cansaron de intentarlo. Gracias por lo poco o lo mucho que hablamos. Ayúdame a seguir escuchando. Amén.",
+      "accion": "Cuéntale a tu pareja una cosa que aprendiste de ella estos días al escucharla."
     },
     "en": {
       "titulo": "Looking back: listening",
@@ -201,7 +201,7 @@
       "texto": "El profeta Natán le habla a David de un rico que le quitó a un pobre su única cordera. David se indigna y dicta sentencia, sin darse cuenta de que está hablando de sí mismo. Jesús lo cuenta con humor: alguien con una viga en el ojo se ofrece a sacar una mota. Antes de decir lo que duele, ayuda mirar lo propio. No es cargar con toda la culpa ni tapar lo que hizo la otra persona. Es llegar a la conversación con algo más que una lista de quejas.",
       "preguntas": [
         "¿Por qué crees que se ve antes la mota ajena que la viga propia?",
-        "¿Cuál ha sido tu parte en este silencio, y cuál no te toca cargar?",
+        "¿Cuál es tu parte en este silencio, y cuál no te toca cargar?",
         "¿Qué queja tuya esconde en realidad una petición?"
       ],
       "oracion": "Señor, veo enseguida lo que hacen los demás y tardo en ver lo mío. Enséñamelo con cuidado, para que pueda mirarlo. Y líbrame también de culparme por lo que no hice. Amén.",
@@ -226,14 +226,14 @@
     "abre": "diario",
     "es": {
       "titulo": "La carta que costó escribir",
-      "texto": "Entre Pablo y los corintios algo se había torcido, y él prefirió no volver a presentarse en medio de la tristeza. Les escribió. Cuenta que lo hizo llorando, y no para herir: quería que supieran cuánto los quería. Después no encontraba descanso, y en algún momento hasta se arrepintió de haberla mandado. Por fin, Tito le trajo noticias. Decir lo que cuesta se parece a eso. El cariño va por delante, y aun así no se controla cómo llega.",
+      "texto": "Entre Pablo y los corintios algo se había dañado, y él prefirió no volver a presentarse en medio de la tristeza. Les escribió. Cuenta que lo hizo llorando, y no para herir: quería que supieran cuánto los quería. Después no encontraba descanso, y en algún momento hasta se arrepintió de haberla mandado. Por fin, Tito le trajo noticias. Decir lo que cuesta se parece a eso. El cariño va por delante, y aun así no se controla cómo llega.",
       "preguntas": [
         "¿Qué te llama la atención de cómo cuenta Pablo lo que le dolió?",
         "¿Qué llevas tiempo queriendo decir y se te queda en la garganta?",
         "¿Qué temes que pase si lo dices?"
       ],
       "oracion": "Señor, tengo algo dentro que no encuentra por dónde salir. Dame palabras claras y amables. Que se note el cariño antes que el reproche, y que yo también pueda oír la respuesta. Amén.",
-      "accion": "Escribe una carta corta para tu pareja: qué echas de menos y por qué te importa. Espera a mañana para decidir si se la das."
+      "accion": "Escribe una carta corta para tu pareja: qué extrañas y por qué te importa. Espera a mañana para decidir si se la das."
     },
     "en": {
       "titulo": "The letter that was hard to write",
@@ -254,14 +254,14 @@
     "abre": "agenda",
     "es": {
       "titulo": "Hablar por medio de otros",
-      "texto": "Isaac habla con Esaú. Rebeca lo oye y habla con Jacob. En todo el capítulo ella solo se dirige a su marido al final, y le cuenta la mitad: se queja de las mujeres de allí y calla que un hijo quiere matar al otro. Quizá nadie decidió dejar de hablarse. Las casas pueden acabar funcionando con recados que van por los hijos, por un mensaje o por una puerta que suena más fuerte de lo normal. Se entiende algo, pero no lo importante.",
+      "texto": "Isaac habla con Esaú. Rebeca lo oye y habla con Jacob. En todo el capítulo ella solo le habla a su esposo al final, y le cuenta la mitad: se queja de las mujeres de allí y calla que un hijo quiere matar al otro. Quizá nadie decidió dejar de hablarse. Las casas pueden terminar funcionando con recados que van por los hijos, por un mensaje o por una puerta que suena más fuerte de lo normal. Se entiende algo, pero no lo importante.",
       "preguntas": [
         "¿Qué podría haber cambiado en esta familia si los dos hubieran hablado antes?",
         "¿Por dónde mandas los recados que te cuesta dar en persona?",
         "¿Qué mitad de la historia te estás guardando, y para protegerte de qué?"
       ],
-      "oracion": "Dios, en mi casa también hay rodeos. Perdóname por lo que he contado a otros antes que a mi pareja. Dame valor para hablar de frente y calma para hacerlo bien. Amén.",
-      "accion": "Elige un asunto que has ido mandando por mensajes o por otras personas y pregúntale a tu pareja qué día le viene bien hablarlo."
+      "oracion": "Dios, en mi casa también hay rodeos. Perdóname por lo que conté a otros antes que a mi pareja. Dame valor para hablar de frente y calma para hacerlo bien. Amén.",
+      "accion": "Elige un asunto que has ido mandando por mensajes o por otras personas y pregúntale a tu pareja qué día le queda bien hablarlo."
     },
     "en": {
       "titulo": "Talking through other people",
@@ -282,7 +282,7 @@
     "cuidado": "reserva",
     "es": {
       "titulo": "Cuando hablar da miedo",
-      "texto": "Saúl intenta clavar a David en la pared con su lanza, y David no se queda a hablarlo: se va. Su mujer lo ayuda a salir por la ventana, y él va a contárselo todo a Samuel. Hay silencios que vienen del cansancio, y otros que vienen del miedo. Si en tu relación hay miedo, control o violencia, este plan no es el camino, y no se arregla aguantando ni orando más. Lo primero es estar a salvo y pedir ayuda a alguien de confianza o a un profesional.",
+      "texto": "Saúl intenta clavar a David en la pared con su lanza, y David no se queda a hablarlo: se va. Su esposa lo ayuda a salir por la ventana, y él va a contárselo todo a Samuel. Hay silencios que vienen del cansancio, y otros que vienen del miedo. Si en tu relación hay miedo, control o violencia, este plan no es el camino, y no se arregla aguantando ni orando más. Lo primero es estar a salvo y pedir ayuda a alguien de confianza o a un profesional.",
       "preguntas": [
         "¿Cómo te sientes justo antes de decir en casa algo que quizá no guste?",
         "¿Qué hace que una persona pueda decir lo que piensa sin miedo?",
@@ -304,25 +304,25 @@
     }
   },
   {
-    "leer": ["LUK 15:11-24", "LUK 19:1-10", "MAT 5:23-24"],
+    "leer": ["LUK 15:11-24", "GEN 33:1-11", "MAT 5:23-24"],
     "corto": "LUK 15:17-21",
     "hondo": ["LUK 15:25-32"],
     "es": {
       "titulo": "Perdón, sin peros",
-      "texto": "El hijo que se fue prepara su frase antes de volver, y es una frase limpia: dice que hizo mal y a quién. No habla del hambre que hubo ni de la mala suerte. Zaqueo va por otro lado y pone cifras: si a alguien le quitó algo, le devolverá el cuádruple. Un perdón suele romperse en la palabra pero, tan pequeña y tan capaz de borrar todo lo de antes. Ayuda más nombrar el daño, dejar fuera las excusas y preguntar cómo repararlo.",
+      "texto": "El hijo ensaya por el camino una frase limpia: dice que hizo mal, y a quién. Su padre corre y lo abraza antes de oírla. Ya tiene el abrazo, y aun así la dice. A Jacob le pasa algo parecido: su hermano lo abraza primero, y él insiste en reparar. En muchas casas la pelea se apaga sin que nadie la nombre: se vuelve a hablar del recibo de la luz, y aquello se queda por dentro. Ayuda decirlo aunque ya haya paz: nombrar el daño, dejar fuera el pero y preguntar cómo repararlo.",
       "preguntas": [
-        "¿Qué te llama la atención de la frase que prepara el hijo?",
+        "¿Qué te dice que el hijo diga su frase cuando ya tiene el abrazo?",
         "¿Por qué daño concreto quieres pedir perdón, aunque fuera sin intención?",
         "¿Qué podrías reparar, además de decirlo?"
       ],
-      "oracion": "Padre, he hecho daño a quien más quiero, a veces sin darme cuenta. Lo nombro delante de ti, sin adornos. Quítame las excusas de la boca y muéstrame algo concreto con que reparar. Amén.",
+      "oracion": "Padre, le hice daño a quien más quiero, a veces sin darme cuenta. Lo nombro delante de ti, sin adornos. Quítame las excusas de la boca y muéstrame algo concreto con que reparar. Amén.",
       "accion": "Pídele perdón a tu pareja por una sola cosa, sin ningún pero. Luego pregúntale: ¿qué te ayudaría ahora?"
     },
     "en": {
       "titulo": "Sorry, with no buts",
-      "texto": "The son who left prepares his line before going back, and it’s a clean one: he says he did wrong, and to whom. He doesn’t mention the famine or his bad luck. Zacchaeus takes another road and puts numbers on it: if he took something from anyone, he’ll give back four times as much. An apology usually breaks at the word but, so small and so able to erase everything before it. It helps more to name the hurt, leave out the excuses and ask how to repair it.",
+      "texto": "On the road, the son rehearses a clean line: he did wrong, and to whom. His father runs and hugs him before hearing it. He has the hug, and he says it anyway. It’s similar with Jacob: his brother hugs him first, and he insists on making it right. In many homes a fight fades without anyone naming it: we go back to talking about the light bill, and it stays inside. It helps to say it even when there’s peace: name the hurt, leave out the but and ask how to repair it.",
       "preguntas": [
-        "What do you notice about the line the son prepares?",
+        "What does it tell you that the son says his line when he already has the hug?",
         "What specific hurt do you want to apologize for, even if you didn’t mean it?",
         "What could you repair, besides saying it?"
       ],
@@ -336,14 +336,14 @@
     "hondo": ["GEN 42:18-24"],
     "es": {
       "titulo": "El perdón tiene su tiempo",
-      "texto": "José llora tan fuerte que lo oyen fuera. Besa a sus hermanos, los mismos que lo vendieron, y parece que ya está todo arreglado. Pero años después muere el padre y ellos vuelven a asustarse: no acaban de creerse el perdón. José llora otra vez y les habla con cariño. Perdonar y volver a confiar no van al mismo paso. Nadie puede meterle prisa a quien salió herido, y perdonar no obliga a quedarse donde el daño sigue. Si la herida es grande, ayuda no recorrer esto a solas.",
+      "texto": "José llora tan fuerte que lo oyen afuera. Besa a sus hermanos, los mismos que lo vendieron, y parece que ya está todo arreglado. Pero años después muere el padre y ellos vuelven a asustarse: no terminan de creerse el perdón. José llora otra vez y les habla con cariño. Perdonar y volver a confiar no van al mismo paso. Nadie puede apurar a quien salió herido, y perdonar no obliga a quedarse donde el daño sigue. Si la herida es grande, ayuda no recorrer esto a solas.",
       "preguntas": [
         "¿Por qué crees que los hermanos seguían dudando después de tanto tiempo?",
         "¿Qué te haría falta ver para confiar un poco más?",
         "¿Qué perdón te cuesta creer que te hayan dado?"
       ],
       "oracion": "Señor, hay cosas que quiero perdonar y todavía duelen. No quiero fingir que ya pasó. Acompáñame al paso que pueda, y dame gente buena cerca mientras tanto. Amén.",
-      "accion": "Cuéntale a tu pareja algo reciente que te ha ayudado a confiar un poco más. Si hoy no toca decirlo, escríbelo para ti."
+      "accion": "Cuéntale a tu pareja algo reciente que te ayudó a confiar un poco más. Si hoy no toca decirlo, escríbelo para ti."
     },
     "en": {
       "titulo": "Forgiveness takes its time",
@@ -364,10 +364,10 @@
     "hondo": ["PSA 103:8-14"],
     "es": {
       "titulo": "Mirar la semana: decir",
-      "texto": "Quien escribe el salmo 32 recuerda lo que le costó callar: el cuerpo gastado, las fuerzas secas como en pleno verano. Y el alivio de decirlo por fin. El salmo 85 imagina un encuentro: la verdad se cruza con la misericordia, y la paz le da un beso a la justicia. De eso ha tratado esta semana: que la verdad no llegue sin cariño, ni el cariño sin verdad. Mira con calma qué se dijo, qué quedó a medias y qué prefiere esperar.",
+      "texto": "Quien escribe el salmo 32 recuerda lo que le costó callar: el cuerpo gastado, las fuerzas secas como en pleno verano. Y el alivio de decirlo por fin. El salmo 85 imagina un encuentro: la verdad se cruza con la misericordia, y la paz le da un beso a la justicia. De eso trató esta semana: que la verdad no llegue sin cariño, ni el cariño sin verdad. Mira con calma qué se dijo, qué quedó a medias y qué prefiere esperar.",
       "preguntas": [
-        "¿Qué se ha podido decir esta semana que antes no salía?",
-        "¿Qué ha quedado a medias, y cuánto tiempo necesita?",
+        "¿Qué se pudo decir esta semana que antes no salía?",
+        "¿Qué quedó a medias, y cuánto tiempo necesita?",
         "¿Quién podría acompañar a los dos si algo pesa demasiado?"
       ],
       "oracion": "Señor, gracias por cada palabra que costó y aun así salió. Cuida las que todavía no encuentran su momento. Que en esta casa la verdad y el cariño se sienten a la misma mesa. Amén.",
@@ -392,13 +392,13 @@
     "abre": "agenda",
     "es": {
       "titulo": "Volver a abrir los pozos",
-      "texto": "Isaac encuentra llenos de tierra los pozos de su padre. Los vuelve a abrir y les pone los nombres de antes. Luego cava otros. Por uno hay pelea, por el siguiente también, y al tercero lo llama Rehobot, porque por fin hay sitio para todos. Una pareja también tiene pozos tapados: la música, los paseos, esa broma que solo entienden los dos. Puede que no se secaran. Se fueron llenando de tierra, poco a poco, mientras se atendía todo lo demás.",
+      "texto": "Isaac encuentra llenos de tierra los pozos de su padre. Los vuelve a abrir y les pone los nombres de antes. Luego cava otros. Por uno hay pelea, por el siguiente también, y al tercero lo llama Rehobot, porque por fin hay lugar para todos. Una pareja también tiene pozos tapados: la música, las salidas, esa broma que solo entienden los dos. Puede que no se secaran. Se fueron llenando de tierra, poco a poco, mientras se atendía todo lo demás.",
       "preguntas": [
         "¿Qué te dice que Isaac les devuelva a los pozos su nombre de antes?",
         "¿Qué pozo de los dos se fue tapando, y con qué tierra?",
         "¿Cuál sería el más fácil de volver a abrir esta semana?"
       ],
-      "oracion": "Señor, aquí hubo agua, y me acuerdo. Ayúdame a quitar tierra sin desanimarme y sin buscar culpables. Llévanos a un sitio ancho donde quepamos los dos. Amén.",
+      "oracion": "Señor, aquí hubo agua, y me acuerdo. Ayúdame a quitar tierra sin desanimarme y sin buscar culpables. Llévanos a un lugar ancho donde quepamos los dos. Amén.",
       "accion": "Elige algo que hacían los dos al principio y dejó de pasar. Proponle a tu pareja repetirlo y ponle día en la agenda."
     },
     "en": {
@@ -419,13 +419,13 @@
     "hondo": ["REV 2:1-7"],
     "es": {
       "titulo": "Levantarse a abrir",
-      "texto": "Él llama a la puerta de noche, con el pelo mojado de rocío. Ella ya se acostó y piensa en lo práctico: se quitó la ropa, se lavó los pies. Cuando se levanta a abrir, él ya no está. Se querían, y no coincidieron. Muchas parejas conocen esa puerta: alguien propone hablar y la otra persona contesta tarde. El poema no acaba ahí. Ella sale a buscarlo y, cuando le preguntan qué tiene de especial, lo describe con todo detalle.",
+      "texto": "Él llama a la puerta de noche, con el pelo mojado de rocío. Ella ya se acostó y piensa en lo práctico: se quitó la ropa, se lavó los pies. Cuando se levanta a abrir, él ya no está. Se querían, y no coincidieron. Muchas parejas conocen esa puerta: alguien propone hablar y la otra persona contesta tarde. El poema no termina ahí. Ella sale a buscarlo y, cuando le preguntan qué tiene de especial, lo describe con todo detalle.",
       "preguntas": [
         "¿Qué excusas pequeñas aparecen en la escena, y cuáles te suenan?",
         "¿Cuándo quiso tu pareja contarte algo y contestaste tarde?",
         "¿Qué invitación pequeña, a hablar o a salir un rato, podrías aceptar esta semana?"
       ],
-      "oracion": "Señor, a veces llamamos a destiempo. Dame reflejos para levantarme cuando alguien quiere hablar conmigo, y paciencia cuando sea yo quien espera fuera. Amén.",
+      "oracion": "Señor, a veces llamamos a destiempo. Dame reflejos para levantarme cuando alguien quiere hablar conmigo, y paciencia cuando sea yo quien espera afuera. Amén.",
       "accion": "Habla bien de tu pareja delante de otra persona, con un detalle concreto, igual que en el poema."
     },
     "en": {
@@ -450,9 +450,9 @@
       "preguntas": [
         "¿Qué se notaría de los dos mirando un rato por la ventana de tu casa?",
         "¿Qué hacía reír antes a tu pareja, y qué te hacía reír a ti?",
-        "¿Qué se ha vuelto demasiado serio en casa, y desde cuándo?"
+        "¿Qué se volvió demasiado serio en casa, y desde cuándo?"
       ],
-      "oracion": "Dios, tú inventaste la risa y yo la tengo medio guardada. Danos esta semana un rato tonto, sin problemas que resolver. Que volvamos a jugar un poco. Amén.",
+      "oracion": "Dios, tú inventaste la risa y yo la tengo medio guardada. Danos esta semana un rato de risa, sin problemas que resolver. Que volvamos a jugar un poco. Amén.",
       "accion": "Busca una foto o un video de los dos que dé risa y mándaselo a tu pareja con una sola frase."
     },
     "en": {
@@ -474,24 +474,24 @@
     "abre": "agenda",
     "es": {
       "titulo": "Llevar el peso entre los dos",
-      "texto": "A Moisés le pesan los brazos, y de esos brazos depende el día. Aarón y Hur no le dan ánimos desde lejos. Le acercan una piedra para que se siente y le sostienen las manos, uno a cada lado, hasta la puesta de sol. Muchas parejas hablan solo para repartirse tareas, y debajo de cada tarea hay un cansancio que nadie nombra. Pablo dice que cada quien lleva lo suyo, y también que las cargas se llevan entre todos. En una casa caben las dos cosas.",
+      "texto": "Josué pelea en el valle, y arriba, en el cerro, a Moisés se le caen los brazos. Son dos frentes el mismo día, y desde uno casi no se ve el otro. Quizá Josué nunca supo cuánto pesaban esas manos. Lo notaron Aarón y Hur, que estaban cerca y acercaron una piedra. En una casa pasa igual: cada quien cree que su frente es el más duro. Pablo dice que cada cual lleva lo suyo, y también que las cargas se llevan entre todos. Caben las dos cosas.",
       "preguntas": [
-        "¿Qué te gusta de la manera de ayudar de Aarón y Hur?",
+        "¿Cuál es tu frente en esta casa, y cuál es el de tu pareja?",
         "¿Qué peso de tu pareja conoces, y cuál sospechas que no te cuenta?",
-        "¿Qué piedra te vendría bien a ti para poder sentarte un rato?"
+        "¿Qué piedra te haría bien a ti para poder sentarte un rato?"
       ],
-      "oracion": "Señor, a los dos nos pesan los brazos. Enséñame a acercar una piedra antes que una opinión, y a dejarme sostener cuando no puedo más. Amén.",
+      "oracion": "Señor, a los dos nos pesan los brazos, y no siempre lo vemos. Enséñame a acercar una piedra antes que una opinión, y a dejarme sostener cuando no puedo más. Amén.",
       "accion": "Pregúntale a tu pareja: ¿qué te puedo quitar de encima esta semana? Ponlo en tu agenda y hazlo sin anunciarlo."
     },
     "en": {
       "titulo": "Carrying the weight together",
-      "texto": "Moses’ arms are getting heavy, and the day depends on those arms. Aaron and Hur don’t cheer him on from a distance. They bring him a stone to sit on and hold up his hands, one on each side, until sunset. Many couples talk only to divide up chores, and under each chore there’s a tiredness no one names. Paul says each person carries their own load, and also that we carry one another’s burdens. A home has room for both.",
+      "texto": "Joshua is fighting down in the valley, and up on the hill Moses’ arms keep dropping. Two fronts on the same day, and from one you can hardly see the other. Maybe Joshua never knew how heavy those hands got. The ones who noticed were Aaron and Hur, who were close by and brought a stone. It’s the same at home: each one thinks their own front is the hardest. Paul says each person carries their own load, and also that we carry one another’s burdens. There’s room for both.",
       "preguntas": [
-        "What do you like about the way Aaron and Hur help?",
+        "What is your front in this home, and what is your spouse’s?",
         "What weight of your spouse’s do you know about, and which one do you suspect they aren’t telling you?",
         "What stone would you like, so you could sit down for a while?"
       ],
-      "oracion": "Lord, both of us have heavy arms. Teach me to bring a stone before I bring an opinion, and to let myself be held up when I can’t go on. Amen.",
+      "oracion": "Lord, both of us have heavy arms, and we don’t always see it. Teach me to bring a stone before I bring an opinion, and to let myself be held up when I can’t go on. Amen.",
       "accion": "Ask your spouse: what can I take off your plate this week? Put it on your calendar and do it without announcing it."
     }
   },
@@ -501,11 +501,11 @@
     "hondo": ["1CO 13"],
     "es": {
       "titulo": "Darse los dos",
-      "texto": "Esta página de Efesios se ha leído de muchas maneras, y las iglesias no entienden igual lo que dice del marido y de la mujer. El capítulo empieza hablando a todos, y la medida que pone es Jesús, que amó hasta darse. A sus amigos, que discutían por los mejores puestos, él les dijo que entre ellos no se trataba de mandar. Aquí nadie recibe permiso para dominar ni encargo de aguantar un daño. Se lee mejor cuando a los dos les toca querer y a los dos les toca ser queridos.",
+      "texto": "Esta página de Efesios se ha leído de muchas maneras, y las iglesias no entienden igual lo que dice del esposo y de la esposa. El capítulo empieza hablando a todos, y la medida que pone es Jesús, que amó hasta darse. A sus amigos, que discutían por los mejores puestos, él les dijo que entre ellos no se trataba de mandar. Aquí nadie recibe permiso para dominar ni encargo de aguantar un daño. Se lee mejor cuando a los dos les toca querer y a los dos les toca ser queridos.",
       "preguntas": [
         "¿Qué te remueve al leer esta página, y de dónde te viene?",
         "¿Cómo se nota en tu casa que los dos cuidan y los dos reciben?",
-        "¿Qué ha hecho tu pareja por ti que le costó, y cómo se lo has agradecido?"
+        "¿Qué hizo tu pareja por ti que le costó, y cómo se lo agradeciste?"
       ],
       "oracion": "Jesús, tú amaste dándote, sin obligar a nadie. Enséñanos a querernos así, con libertad. Que en esta casa cuidar no le toque siempre a la misma persona. Amén.",
       "accion": "Cuéntale a tu pareja una vez en que notaste que te cuidaba, con todos los detalles que recuerdes."
@@ -529,7 +529,7 @@
     "abre": "agenda",
     "es": {
       "titulo": "Un rato fijo cada semana",
-      "texto": "Moisés no pide un gran discurso al año. Habla de palabras que salen en casa, por el camino, al acostarse y al levantarse. Lo importante se sostiene en ratos pequeños que se repiten. Jesús habla de dos casas a las que les cae la misma tormenta, y la diferencia estaba hecha de antes, por debajo, donde nadie mira. Lo que se ha abierto estas semanas también pide un suelo así: un rato corto y fijo, que no dependa de tener ganas.",
+      "texto": "Moisés no pide un gran discurso al año. Habla de palabras que salen en casa, por el camino, al acostarse y al levantarse. Lo importante se sostiene en ratos pequeños que se repiten. Jesús habla de dos casas a las que les cae la misma tormenta, y la diferencia estaba hecha de antes, por debajo, donde nadie mira. Lo que se abrió estas semanas también pide un suelo así: un rato corto y fijo, que no dependa de tener ganas.",
       "preguntas": [
         "¿Qué te dice que la tormenta llegue a las dos casas?",
         "¿Qué día y a qué hora sería realista para los dos?",
@@ -558,14 +558,14 @@
     "abre": "memorial",
     "es": {
       "titulo": "Mirar el camino",
-      "texto": "El primer día leíste una pregunta hecha en un huerto: dónde estás. Hoy vuelves a ella. Josué manda sacar doce piedras del río para que, cuando los hijos pregunten, haya una historia que contar. El salmo habla de quien sale llorando con la semilla y vuelve con los brazos llenos. Quizá hoy hay mucho que contar. Quizá poco. Quizá ha quedado claro que hace falta ayuda de alguien más, y verlo también es un paso. Cualquiera de esas respuestas vale.",
+      "texto": "El primer día leíste una pregunta hecha en un huerto: dónde estás. Hoy vuelves a ella. Josué manda sacar doce piedras del río para que, cuando los hijos pregunten, haya una historia que contar. El salmo habla de quien sale llorando con la semilla y vuelve con los brazos llenos. Quizá hoy hay mucho que contar. Quizá poco. Quizá quedó claro que hace falta ayuda de alguien más, y verlo también es un paso. Cualquiera de esas respuestas sirve.",
       "preguntas": [
         "¿Cómo está hoy la conversación con tu pareja, comparada con el primer día?",
         "¿Qué momento de estas semanas guardarías como una de esas piedras?",
         "¿Qué paso, pequeño o con ayuda de alguien, viene ahora?"
       ],
-      "oracion": "Señor, hace tres semanas me costaba decirte dónde estaba. Hoy te lo digo con más calma. Gracias por lo que se ha abierto. Lo que sigue cerrado te lo confío, y sigo contigo mañana. Amén.",
-      "accion": "Lee lo que escribiste el primer día. Guarda en tu Memorial una cosa que haya cambiado y cuéntasela a tu pareja."
+      "oracion": "Señor, hace tres semanas me costaba decirte dónde estaba. Hoy te lo digo con más calma. Gracias por lo que se abrió. Lo que sigue cerrado te lo confío, y sigo contigo mañana. Amén.",
+      "accion": "Lee lo que escribiste el primer día. Guarda en tu Memorial una cosa que cambió y cuéntasela a tu pareja."
     },
     "en": {
       "titulo": "Looking back on the road",

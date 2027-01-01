@@ -15,7 +15,8 @@ const LINEAS = [
   { cual: 'nunca', icono: 'privacidad', tinte: 'azul' },
 ] as const satisfies readonly { cual: string; icono: NombreIcono; tinte: string }[];
 
-export function QueVeranDeMi({ iglesia }: { readonly iglesia: string }) {
+/** @param iglesia De cuál es, o `null` si no es de ninguna. */
+export function QueVeranDeMi({ iglesia }: { readonly iglesia: string | null }) {
   const { t } = useTranslation();
   const { colores, espaciado } = useTema();
   return (
@@ -28,7 +29,11 @@ export function QueVeranDeMi({ iglesia }: { readonly iglesia: string }) {
             style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md - 2 }}
           >
             <Icono nombre={icono} color={colores.tintes[tinte].color} tamano={20} />
-            <Texto style={{ flex: 1 }}>{t(`planes.grupo.queVeran.${cual}`, { iglesia })}</Texto>
+            <Texto style={{ flex: 1 }}>
+              {cual === 'nombre' && iglesia === null
+                ? t('planes.grupo.queVeran.nombreElegido')
+                : t(`planes.grupo.queVeran.${cual}`, { iglesia })}
+            </Texto>
           </View>
         ))}
       </Superficie>

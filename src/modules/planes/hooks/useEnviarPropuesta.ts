@@ -16,6 +16,8 @@ export interface LoQueSePropone {
   readonly sitio: SitioDeLectura;
   readonly plan: PlanPropio;
   readonly comparto: boolean;
+  /** El mío, si no es de una iglesia. */
+  readonly nombre?: string | undefined;
 }
 
 export function useEnviarPropuesta(hoy: string): {

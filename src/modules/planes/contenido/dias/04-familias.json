@@ -7,7 +7,7 @@
       "titulo": "Dos hermanos frente a frente",
       "texto": "Jacob engañó a su hermano Esaú y pasó muchos años lejos. Hoy lo ve venir con cuatrocientos hombres y teme lo peor. Lo que ocurre no se lo esperaba: Esaú corre hacia él, lo abraza y lloran los dos.",
       "preguntas": [
-        "¿Qué hace cada hermano para acercarse al otro?",
+        "¿Qué gesto de estos dos hermanos te conmueve más?",
         "¿A quién de tu familia te gustaría escribirle dos líneas?"
       ],
       "oracion": "Señor, en mi familia también hay silencios largos. Tú sabes lo que pasó y lo que falta por decir. Si un encuentro puede hacernos bien, ve preparándolo. Y en lo que todavía me da miedo, acompáñame. Amén.",
@@ -17,7 +17,7 @@
       "titulo": "Two brothers, face to face",
       "texto": "Jacob cheated his brother Esau and spent many years far away. Today he sees him coming with four hundred men and fears the worst. What happens is not what he expected: Esau runs to him, hugs him, and they both cry.",
       "preguntas": [
-        "What does each brother do to get closer to the other?",
+        "Which gesture between these two brothers moves you most?",
         "Who in your family would you like to write a couple of lines to?"
       ],
       "oracion": "Lord, there are long silences in my family too. You know what happened and what hasn’t been said. If meeting again could do us good, start getting it ready. And be with me in what still scares me. Amen.",
@@ -29,20 +29,20 @@
     "corto": "EXO 2:3-8",
     "hondo": ["EXO 15:19-21", "HEB 11:23-26"],
     "es": {
-      "titulo": "Una cesta en el río",
-      "texto": "El faraón ha mandado matar a los niños hebreos. Una madre esconde al suyo tres meses y luego lo deja en una cesta, entre los juncos del río. A Moisés lo salvan varias mujeres: su madre, su hermana, que vigila de lejos, y la hija del propio faraón.",
+      "titulo": "Una canasta en el río",
+      "texto": "El faraón mandó matar a los niños hebreos. Una madre esconde al suyo tres meses y luego lo deja en una canasta, entre los juncos del río. A Moisés lo salvan varias mujeres: su madre, su hermana, que vigila de lejos, y la hija del propio faraón.",
       "preguntas": [
-        "¿Qué se atreve a hacer cada una de estas mujeres?",
+        "¿Cuál de estas mujeres te parece más valiente, y por qué?",
         "¿Quién te cuidó en tu infancia sin que se notara?"
       ],
-      "oracion": "Dios, gracias por quien vigiló mi cesta desde la orilla: quien me arropaba, quien no se dormía hasta oírme llegar. Casi nunca se lo dije. Enséñame a cuidar así, sin hacer ruido. Amén.",
+      "oracion": "Dios, gracias por quien vigiló mi canasta desde la orilla: quien me arropaba, quien no se dormía hasta oírme llegar. Casi nunca se lo dije. Enséñame a cuidar así, sin hacer ruido. Amén.",
       "accion": "Dale las gracias a una de esas personas por algo muy concreto. Si ya no está, dile su nombre a Dios."
     },
     "en": {
       "titulo": "A basket in the river",
       "texto": "Pharaoh has ordered the Hebrew baby boys killed. One mother hides hers for three months and then leaves him in a basket among the reeds of the river. Several women save Moses: his mother, his sister, watching from a distance, and Pharaoh’s own daughter.",
       "preguntas": [
-        "What does each of these women dare to do?",
+        "Which of these women seems bravest to you, and why?",
         "Who looked after you when you were little without making a show of it?"
       ],
       "oracion": "God, thank you for whoever watched over my basket from the riverbank: the one who tucked me in, the one who couldn’t sleep until I got home. I hardly ever said it. Teach me to care for people that way, without making noise about it. Amen.",
@@ -55,10 +55,10 @@
     "hondo": ["RUT 4:13-17"],
     "es": {
       "titulo": "Me quedo contigo",
-      "texto": "Noemí ha perdido a su marido y a sus dos hijos lejos de su tierra. Decide volver y anima a sus nueras a rehacer su vida. Una se despide llorando; la otra, Rut, que es extranjera, elige quedarse con ella.",
+      "texto": "Noemí perdió a su esposo y a sus dos hijos lejos de su tierra. Decide volver y anima a sus nueras a rehacer su vida. Una se despide llorando; la otra, Rut, que es extranjera, elige quedarse con ella.",
       "preguntas": [
-        "¿Qué pierde y qué gana Rut al quedarse con Noemí?",
-        "¿Quién se ha quedado a tu lado cuando podía haberse ido?"
+        "¿Qué crees que Rut vio en Noemí para no irse?",
+        "¿Quién se quedó a tu lado cuando podía irse?"
       ],
       "oracion": "Señor, gracias por la gente que se quedó cuando había razones para irse. Ayúdame a hacer como Rut: caminar al lado de alguien sin discursos y sin querer arreglarle la pena. Y cuando la pena sea mía, que yo también me deje acompañar. Amén.",
       "accion": "Hazle compañía un rato a alguien que haya perdido algo o a alguien: una visita corta, una llamada, un café sin prisa."
@@ -67,7 +67,7 @@
       "titulo": "I’m staying with you",
       "texto": "Naomi has lost her husband and her two sons far from home. She decides to go back, and urges her daughters-in-law to start over. One says goodbye in tears; the other, Ruth, a foreigner, chooses to stay with her.",
       "preguntas": [
-        "What does Ruth lose, and what does she gain, by staying with Naomi?",
+        "What do you think Ruth saw in Naomi that made her stay?",
         "Who has stayed by your side when they could have left?"
       ],
       "oracion": "Lord, thank you for the people who stayed when there were reasons to leave. Help me do what Ruth did: walk beside someone without speeches and without trying to fix their grief. And when the grief is mine, help me let someone walk with me. Amen.",
@@ -82,17 +82,17 @@
       "titulo": "Una madre en el desierto",
       "texto": "Los celos rompen la casa de Abraham, y Agar se ve en el desierto con su hijo, sin agua. Se aparta para no verlo morir y se echa a llorar. El relato cuenta que Dios oye la voz del niño y que ella descubre un pozo que no había visto.",
       "preguntas": [
-        "¿Qué cambia para Agar cuando sabe que Dios ha oído a su hijo?",
+        "¿Qué significa para ti que Dios oiga la voz de ese niño?",
         "¿Qué familia conoces que esté pasando un desierto y a la que puedas acompañar?"
       ],
-      "oracion": "Dios, tú oíste a un niño en mitad del desierto. Mira a las madres y a los padres que crían sin ayuda y a quien hoy se queda sin agua. Y enséñame el pozo que tengo cerca y todavía no he visto. Amén.",
+      "oracion": "Dios, tú oíste a un niño en medio del desierto. Mira a las madres y a los padres que crían sin ayuda y a quien hoy se queda sin agua. Y enséñame el pozo que tengo cerca y todavía no he visto. Amén.",
       "accion": "Ofrécele a esa familia una ayuda con día y hora: llevarle la cena, cuidar de los niños un rato, hacerle las compras."
     },
     "en": {
       "titulo": "A mother in the desert",
       "texto": "Jealousy breaks up Abraham’s household, and Hagar finds herself in the desert with her son and no water left. She moves away so she won’t see him die, and she bursts into tears. The story says that God hears the boy’s voice, and that she notices a well she hadn’t seen.",
       "preguntas": [
-        "What changes for Hagar once she knows that God has heard her son?",
+        "What does it mean to you that God hears that boy’s voice?",
         "What family do you know that is going through a desert, and could use your company?"
       ],
       "oracion": "God, you heard a boy in the middle of the desert. Look on the mothers and fathers raising children without help, and on anyone who has run out of water today. And show me the well that’s close by and that I haven’t seen yet. Amen.",
@@ -107,7 +107,7 @@
       "titulo": "Tres días buscándolo",
       "texto": "Jesús tiene doce años. Vuelven de la fiesta en caravana, y sus padres tardan un día en darse cuenta de que no está con los parientes. Lo encuentran al tercer día en el templo, entre los maestros. Su madre le dice lo que ha sufrido, y no entienden del todo su respuesta.",
       "preguntas": [
-        "¿Qué hace María con lo que todavía no entiende?",
+        "¿Qué te llama la atención de cómo guarda María lo que no entiende?",
         "¿Qué te cuesta entender de alguien de tu familia?"
       ],
       "oracion": "Señor, hay cosas de los míos que no entiendo por más vueltas que les doy. Ayúdame a guardarlas sin convertirlas en reproche. Y acompaña a quien hoy busca a un hijo y no lo encuentra. Amén.",
@@ -117,7 +117,7 @@
       "titulo": "Three days looking for him",
       "texto": "Jesus is twelve. They are heading home from the festival with a crowd, and it takes his parents a day to realize he isn’t with the relatives. They find him on the third day in the temple, among the teachers. His mother tells him how worried they were, and they don’t fully understand his answer.",
       "preguntas": [
-        "What does Mary do with what she doesn’t understand yet?",
+        "What strikes you about the way Mary holds on to what she doesn’t understand?",
         "What do you find hard to understand about someone in your family?"
       ],
       "oracion": "Lord, there are things about my own people I don’t understand, however much I turn them over. Help me hold them without turning them into blame. And be with anyone who is searching for a child today and can’t find them. Amen.",
@@ -134,7 +134,7 @@
       "texto": "Pablo escribe a Timoteo, que es joven, y se acuerda de sus lágrimas y de su gente. Nombra a dos mujeres de su casa: su madre, Eunice, y su abuela, Loida. De ellas dice que la fe estuvo allí primero.",
       "preguntas": [
         "¿Qué te dice que Pablo se acuerde de sus nombres?",
-        "¿Qué has recibido de alguien mayor de tu familia, o de alguien que hizo de familia?"
+        "¿Qué has recibido de alguien mayor de tu familia, o de alguien que fue como familia?"
       ],
       "oracion": "Padre, gracias por Loida, por Eunice y por los nombres de mi propia historia. Te digo uno despacio. De esa persona aprendí algo que todavía uso. Que yo también deje algo bueno en alguien más joven. Amén.",
       "accion": "Guarda en tu Memorial el nombre de esa persona y una cosa que aprendiste de ella."
@@ -156,11 +156,11 @@
     "hondo": ["ACT 1:12-14", "MRK 3:31-35"],
     "abre": "agenda",
     "es": {
-      "titulo": "Una casa con sitio",
+      "titulo": "Siempre cabe alguien más",
       "texto": "Junto a la cruz están la madre de Jesús, otras mujeres y un discípulo. Jesús los mira y confía a cada uno al cuidado del otro; desde ese día, él la recibe en su casa. El salmo habla de lo mismo con otras palabras: de huérfanos, de viudas y de gente sola que encuentra un hogar.",
       "preguntas": [
-        "¿Qué deja resuelto Jesús para los suyos en ese momento?",
-        "¿A quién podrías hacerle un sitio en tu mesa este mes?"
+        "¿Qué te conmueve de que Jesús piense en su madre en ese momento?",
+        "¿A quién podrías hacerle un lugar en tu mesa este mes?"
       ],
       "oracion": "Señor, la semana empezó con dos hermanos que se abrazan y termina con una familia que nace junto a una cruz. Dale casa a quien hoy cena sin compañía. Y en la mía, que siempre haya una silla de más. Amén.",
       "accion": "Invita a esa persona: dile qué día y a qué hora la esperas, aunque el menú sea sencillo."
@@ -169,7 +169,7 @@
       "titulo": "A home with room",
       "texto": "Beside the cross stand Jesus’ mother, other women and one disciple. Jesus sees them and puts each in the other’s care; from that day, the disciple takes her into his home. The psalm speaks of the same thing in other words: orphans, widows and lonely people who find a home.",
       "preguntas": [
-        "What does Jesus take care of for his people at that moment?",
+        "What moves you about Jesus thinking of his mother at a moment like that?",
         "Who could you make room for at your table this month?"
       ],
       "oracion": "Lord, the week began with two brothers hugging and ends with a family being born beside a cross. Give a home to anyone who is eating dinner alone tonight. And in mine, let there always be an extra chair. Amen.",

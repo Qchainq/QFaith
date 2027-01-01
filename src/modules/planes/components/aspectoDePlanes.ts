@@ -1,5 +1,5 @@
 // Con qué se reconoce cada colección. Los planes de una llevan todos su icono: en una lista de
-// cuarenta se ve de qué va cada uno sin leerlo.
+// más de cincuenta se ve de qué va cada uno sin leerlo.
 import type { NombreIcono } from '@shared/components/Icono';
 import type { NombreTinte } from '@shared/theme/tokens';
 

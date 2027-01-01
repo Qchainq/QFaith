@@ -2,26 +2,26 @@
   {
     "leer": ["GEN 12:1-9"],
     "corto": "GEN 12:1-5",
-    "hondo": ["GEN 15:1-6"],
+    "hondo": ["GEN 11:1-9", "GEN 15:1-6"],
     "es": {
       "titulo": "Salir sin mapa",
-      "texto": "Abram tiene setenta y cinco años cuando Dios le pide que deje su tierra y la casa de su padre. No le dice cuál es el destino: ya se lo mostrará. Sale con Sarai, con su sobrino Lot y con todo lo que tienen, y por el camino va levantando altares.",
+      "texto": "Un capítulo antes, en Babel, la gente quería hacerse famosa y no moverse de allí. Abram, con setenta y cinco años, hace lo contrario: deja su tierra y la casa de su padre sin saber el destino, porque Dios solo le dice que ya se lo mostrará. Y cuando llega, en esa tierra ya vive otra gente. Ahí, con la promesa todavía en el aire, levanta un altar. Luego sigue caminando y levanta otro.",
       "preguntas": [
-        "¿Qué deja atrás Abram y qué se lleva con él?",
-        "¿Cuándo has dado un paso sin tener el mapa completo?"
+        "¿Qué te dice que Abram levante un altar antes de ver cumplido nada?",
+        "¿Cuándo diste un paso sin tener el mapa completo, y qué te sostuvo?"
       ],
       "oracion": "Dios, me gustaría ver el mapa entero antes de salir, y no lo tengo. Tengo el día de hoy y a quienes vienen conmigo. Acompáñame en este tramo, y que sepa parar por el camino para darte las gracias. Amén.",
-      "accion": "Haz un trayecto conocido por una calle distinta de la de siempre, sin mirar el mapa."
+      "accion": "Empieza hoy algo pequeño sin tener resuelto el final: una solicitud, una conversación, la primera página. Da solo el primer paso."
     },
     "en": {
       "titulo": "Leaving without a map",
-      "texto": "Abram is seventy-five when God asks him to leave his country and his father’s house. No one tells him where he’s going: he will be shown. He sets out with Sarai, with his nephew Lot and with everything they own, and along the way he builds altars.",
+      "texto": "One chapter earlier, at Babel, people wanted to make themselves famous and stay put. Abram, at seventy-five, does the opposite: he leaves his country and his father’s house without knowing where he’s going, because God only says it will be shown to him. And when he arrives, other people already live there. Right there, with the promise still up in the air, he builds an altar. Then he walks on and builds another.",
       "preguntas": [
-        "What does Abram leave behind, and what does he take with him?",
-        "When have you taken a step without having the whole map?"
+        "What does it say to you that Abram builds an altar before anything has come true?",
+        "When did you take a step without having the whole map, and what held you up?"
       ],
       "oracion": "God, I’d like to see the whole map before I set out, and I don’t have it. I have today, and the people who are coming with me. Be with me on this stretch, and help me stop along the way to thank you. Amen.",
-      "accion": "Take a familiar trip by a different street than usual, without checking the map."
+      "accion": "Start something small today without knowing how it ends: an application, a conversation, a first page. Take just the first step."
     }
   },
   {
@@ -31,9 +31,9 @@
     "abre": "diario",
     "es": {
       "titulo": "Creer a medias",
-      "texto": "Un padre lleva años viendo sufrir a su hijo, y nadie ha podido ayudarlo. Cuando Jesús le habla de creer, el hombre contesta con la frase más sincera de la escena: dice que cree y, a la vez, pide ayuda porque le falta fe. Jesús atiende al muchacho.",
+      "texto": "Jesús baja del monte y encuentra una discusión: sus discípulos no pudieron ayudar a un muchacho, y ahora todos opinan. En medio está un padre que lleva años viéndolo sufrir. Le pide ayuda a Jesús con un si puedes, y Jesús le devuelve la frase. Entonces dice lo más sincero de la escena: cree y, a la vez, necesita ayuda porque le falta fe. Jesús no espera a que la tenga entera para atender a su hijo.",
       "preguntas": [
-        "¿Qué te parece la respuesta de ese padre?",
+        "¿Qué cambia para ti que Jesús no espere una fe completa para ayudar?",
         "¿En qué parte de tu vida conviven hoy la fe y la duda?"
       ],
       "oracion": "Jesús, creo, y hay una parte de mí que no llega. Te traigo las dos, porque no sé separarlas. Y te pido por quienes llevan años viendo sufrir a alguien que quieren. Amén.",
@@ -41,9 +41,9 @@
     },
     "en": {
       "titulo": "Half believing",
-      "texto": "A father has spent years watching his son suffer, and no one has been able to help. When Jesus talks to him about believing, the man gives the most honest answer in the scene: he says he believes and, in the same breath, asks for help with the part that doesn’t. Jesus helps the boy.",
+      "texto": "Jesus comes down from the mountain and walks into an argument: his disciples couldn’t help a boy, and now everyone has an opinion. In the middle is a father who has spent years watching him suffer. He asks Jesus for help with an if you can, and Jesus hands the phrase back to him. Then he says the most honest thing in the scene: he believes and, at the same time, needs help because he doesn’t. Jesus doesn’t wait for his faith to be complete before helping his son.",
       "preguntas": [
-        "What do you make of that father’s answer?",
+        "What changes for you, knowing Jesus doesn’t wait for complete faith before he helps?",
         "Where in your life do faith and doubt live side by side today?"
       ],
       "oracion": "Jesus, I believe, and there’s a part of me that can’t get there. I bring you both, because I don’t know how to pull them apart. And I pray for those who have spent years watching someone they love suffer. Amen.",
@@ -56,20 +56,20 @@
     "hondo": ["ISA 43:1-3", "MRK 4:35-41"],
     "es": {
       "titulo": "Unos pasos sobre el agua",
-      "texto": "Es de madrugada, hay viento en contra y los discípulos llevan horas peleando con las olas. Ven a alguien caminar sobre el agua y se asustan. Pedro baja de la barca, da unos pasos, se fija en el viento y empieza a hundirse. Grita, y Jesús lo agarra enseguida.",
+      "texto": "Jesús mandó a los suyos a la barca y se quedó orando. O sea que el viento en contra los encuentra haciendo lo que él les pidió. De madrugada ven a alguien caminar sobre el agua y se asustan. Pedro baja, da unos pasos, se fija en el viento y empieza a hundirse. Mira el orden de lo que sigue: Jesús primero lo agarra, y solo después le pregunta por qué dudó.",
       "preguntas": [
-        "¿Qué hace bien Pedro en esta escena, aunque se asuste?",
-        "¿Qué viento te distrae más estos días?"
+        "¿Cómo te suena la pregunta de Jesús a Pedro, si antes ya lo agarró?",
+        "¿Qué viento te distrae más estos días, y a quién le has pedido ayuda?"
       ],
-      "oracion": "Señor, la oración de Pedro cabe en dos palabras, y hoy me sirve. He estado mirando demasiado el viento. Agárrame cuando me hunda. Y gracias por los pasos que sí di. Amén.",
+      "oracion": "Señor, la oración de Pedro cabe en dos palabras, y hoy me sirve. Llevo días mirando demasiado el viento. Agárrame cuando me hunda. Y gracias por los pasos que sí di. Amén.",
       "accion": "Silencia durante una hora lo que más viento te trae: las noticias, un grupo, una aplicación."
     },
     "en": {
       "titulo": "A few steps on the water",
-      "texto": "It’s the middle of the night, the wind is against them and the disciples have been fighting the waves for hours. They see someone walking on the water and get scared. Peter climbs out of the boat, takes a few steps, notices the wind and starts to sink. He cries out, and Jesus grabs him right away.",
+      "texto": "Jesus sent his friends off in the boat and stayed behind to pray. So the wind against them finds them doing exactly what he asked. Before dawn they see someone walking on the water, and they’re scared. Peter climbs out, takes a few steps, notices the wind and starts to sink. Look at the order of what comes next: Jesus grabs him first, and only then asks him why he doubted.",
       "preguntas": [
-        "What does Peter do well in this scene, even though he gets scared?",
-        "What wind is distracting you most these days?"
+        "How does Jesus’ question to Peter sound to you, knowing he had already grabbed him?",
+        "What wind is distracting you most these days, and who have you asked for help?"
       ],
       "oracion": "Lord, Peter’s prayer is just three words long, and today it works for me. I’ve been staring at the wind too much. Grab hold of me when I sink. And thank you for the steps I did take. Amen.",
       "accion": "For one hour, mute whatever brings you the most wind: the news, a group chat, an app."
@@ -81,23 +81,23 @@
     "hondo": ["ACT 10:1-8"],
     "es": {
       "titulo": "Un oficial romano",
-      "texto": "Un centurión, extranjero y con mando, tiene enfermo a un criado al que aprecia mucho. Manda recado a Jesús con otras personas y le dice que no hace falta que entre en su casa: le basta con su palabra. Jesús se queda admirado y se lo comenta a la gente.",
+      "texto": "Un centurión, extranjero y con cien hombres a su mando, tiene enfermo a un criado al que aprecia. Los ancianos judíos lo recomiendan: dicen que se lo merece, porque ayudó a construir la sinagoga. Él manda a decir otra cosa: que no se siente digno de recibir a Jesús en casa y que le basta su palabra, porque sabe lo que es confiar en una orden. Jesús se admira, y dice que no había visto una fe así entre los suyos.",
       "preguntas": [
-        "¿Cómo trata este hombre a los que tiene cerca?",
-        "¿De quién, fuera de tu círculo, has aprendido algo sobre la fe?"
+        "¿Qué te llama la atención de lo que este hombre dice de sí mismo?",
+        "¿De quién, fuera de tu círculo, aprendiste algo sobre la fe?"
       ],
-      "oracion": "Jesús, te maravilló la fe de un extranjero. A mí me sale pensar que solo los míos saben algo de ti. Gracias por quien me ha enseñado desde fuera. Y cuida de quien hoy pasa una enfermedad cerca de mí. Amén.",
-      "accion": "Interésate por alguien que trabaja contigo o te atiende: su nombre, cómo le va, cómo están los suyos."
+      "oracion": "Jesús, te maravilló la fe de un extranjero. A mí me sale pensar que solo los míos saben algo de ti. Gracias por quien me enseñó desde afuera. Y cuida de quien hoy pasa una enfermedad cerca de mí. Amén.",
+      "accion": "Pregúntale a alguien que vive la fe de otra manera qué le ayuda a confiar. Escucha sin comparar, y anota una cosa que quieras recordar."
     },
     "en": {
       "titulo": "A Roman officer",
-      "texto": "A centurion, a foreigner with authority, has a servant he cares about, and the servant is very sick. He sends word to Jesus through other people and tells him there’s no need to come into his house: a word from him is enough. Jesus is amazed, and says so to the crowd.",
+      "texto": "A centurion, a foreigner in command of a hundred men, has a servant he cares about, and the servant is very sick. The Jewish elders recommend him: they say he deserves it, because he had their synagogue built. He sends a different message: that he doesn’t feel worthy to have Jesus in his house, and that a word is enough, because he knows what it is to trust an order. Jesus is amazed, and says he hasn’t seen faith like this among his own people.",
       "preguntas": [
-        "How does this man treat the people around him?",
+        "What stands out to you about what this man says about himself?",
         "Who, outside your own circle, has taught you something about faith?"
       ],
       "oracion": "Jesus, a foreigner’s faith amazed you. I tend to think that only my own people know anything about you. Thank you for those who taught me from the outside. And take care of anyone near me who is sick today. Amen.",
-      "accion": "Take an interest in someone who works with you or waits on you: their name, how they’re doing, how their family is."
+      "accion": "Ask someone who lives out their faith differently what helps them trust. Listen without comparing, and write down one thing you want to remember."
     }
   },
   {
@@ -106,20 +106,20 @@
     "hondo": ["HAB 2:1-4", "PSA 13"],
     "es": {
       "titulo": "Un profeta que protesta",
-      "texto": "Habacuc empieza su libro quejándose: ve violencia por todas partes y le parece que Dios no contesta. El libro es una conversación entre los dos. Termina con una canción en la que nada ha mejorado todavía, ni la cosecha ni el ganado, y aun así él decide cantar.",
+      "texto": "Habacuc vive en Judá poco antes de que llegue el ejército de Babilonia. Otros profetas le hablan al pueblo de parte de Dios; él empieza al revés, hablándole a Dios de parte de quien sufre. Pregunta hasta cuándo, recibe una respuesta que no le gusta y vuelve a preguntar. El libro acaba con una canción: imagina el campo sin fruto y los corrales vacíos, y aun así decide cantar.",
       "preguntas": [
-        "¿Qué te llama la atención de cómo le habla Habacuc a Dios?",
-        "¿Qué pregunta tuya sigue esperando respuesta?"
+        "¿Qué te dice que una queja así esté dentro de la Biblia?",
+        "¿Qué pregunta tuya sigue esperando respuesta, y qué haces mientras tanto?"
       ],
       "oracion": "Dios, ¿hasta cuándo? Te lo pregunto a ti porque contigo se puede. Veo cosas que no entiendo y que duelen. Habacuc acabó cantando; a mí todavía no me sale. Guárdame la canción para cuando pueda. Amén.",
       "accion": "Pon una canción que te acompañe cuando no entiendes nada, y escúchala entera sin hacer otra cosa."
     },
     "en": {
       "titulo": "A prophet who protests",
-      "texto": "Habakkuk opens his book with a complaint: he sees violence everywhere and it seems to him that God doesn’t answer. The book is a conversation between the two of them. It ends with a song in which nothing has improved yet, not the harvest, not the herds, and he decides to sing anyway.",
+      "texto": "Habakkuk lives in Judah shortly before the army of Babylon arrives. Other prophets speak to the people for God; he starts the other way around, speaking to God for those who suffer. He asks how long, gets an answer he doesn’t like and asks again. The book ends with a song: he pictures fields with no crops and empty pens, and he decides to sing anyway.",
       "preguntas": [
-        "What stands out to you about the way Habakkuk talks to God?",
-        "What question of yours is still waiting for an answer?"
+        "What does it say to you that a complaint like this is in the Bible?",
+        "What question of yours is still waiting for an answer, and what do you do in the meantime?"
       ],
       "oracion": "God, how long? I’m asking you because with you I can. I see things I don’t understand, and they hurt. Habakkuk ended up singing; I can’t yet. Keep the song for me until I’m able. Amen.",
       "accion": "Play a song that keeps you company when nothing makes sense, and listen to all of it without doing anything else."
@@ -131,9 +131,9 @@
     "hondo": ["JHN 11:14-16", "JUD 1:20-22"],
     "es": {
       "titulo": "Tomás quiere verlo",
-      "texto": "Tomás no estaba cuando los demás vieron a Jesús, y no le basta con que se lo cuenten. Pasan ocho días y sigue con ellos, con su duda. Jesús vuelve, repite casi palabra por palabra lo que Tomás había pedido y le ofrece las manos.",
+      "texto": "A Tomás se le recuerda por dudar, pero es el mismo que un día propuso ir con Jesús aunque les costara la vida. No estaba cuando los demás lo vieron, y no le basta con que se lo cuenten. Pasan ocho días y sigue con ellos, con su duda. Jesús vuelve, repite casi palabra por palabra lo que Tomás había pedido y le ofrece las manos. Y de quien más dudaba sale una de las confesiones de fe más grandes del evangelio.",
       "preguntas": [
-        "¿Qué te dice que el grupo siguiera contando con Tomás esos ocho días?",
+        "¿Qué te gusta de que el grupo siguiera contando con Tomás esos ocho días?",
         "¿Con quién puedes hablar de tus dudas con tranquilidad?"
       ],
       "oracion": "Señor, gracias por no venir corriendo a callar a Tomás, y por volver. Gracias por quienes no me echaron cuando dudé. Muéstrate a tu manera, y enséñame a esperarte en compañía. Amén.",
@@ -141,9 +141,9 @@
     },
     "en": {
       "titulo": "Thomas wants to see",
-      "texto": "Thomas wasn’t there when the others saw Jesus, and hearing about it isn’t enough for him. Eight days go by and he’s still with them, doubt and all. Jesus comes back, repeats what Thomas had asked for almost word for word, and holds out his hands.",
+      "texto": "Thomas is remembered for doubting, but he’s the same man who once suggested going with Jesus even if it cost them their lives. He wasn’t there when the others saw him, and hearing about it isn’t enough. Eight days go by and he’s still with them, doubt and all. Jesus comes back, repeats what Thomas had asked for almost word for word, and holds out his hands. And the one who doubted most says one of the greatest things anyone says about Jesus in the whole gospel.",
       "preguntas": [
-        "What does it tell you that Thomas was still part of the group those eight days?",
+        "What do you like about the group still counting Thomas in during those eight days?",
         "Who can you talk to about your doubts without worrying?"
       ],
       "oracion": "Lord, thank you for not rushing in to silence Thomas, and for coming back. Thank you for the people who didn’t push me out when I doubted. Show yourself in your own way, and teach me to wait for you alongside others. Amen.",
@@ -153,24 +153,24 @@
   {
     "leer": ["HEB 11:1-16", "HEB 12:1-2"],
     "corto": "HEB 11:8-13",
-    "hondo": ["HEB 11:32-40"],
+    "hondo": ["HEB 11:32-40", "GEN 18:9-15"],
     "abre": "memorial",
     "es": {
       "titulo": "Una fila muy larga",
-      "texto": "La carta a los Hebreos hace una lista de personas que confiaron: Abel, Noé, Abraham, Sara y muchas más. Dice algo que sorprende: murieron sin ver cumplido lo que esperaban. Después las imagina a todas como público de una carrera en la que ahora corremos nosotros.",
+      "texto": "La carta a los Hebreos se escribió para creyentes con cansancio, algunos a punto de dejarlo todo. Para animarlos les da nombres: Abel, Noé, Abraham, Sara y muchos más. Dice algo que sorprende: murieron sin ver cumplido todo lo que esperaban. Y no les faltaron preguntas; Sara llegó a reírse de la promesa. Después los imagina a todos alrededor de una carrera en la que ahora corremos nosotros.",
       "preguntas": [
-        "¿Qué nombre de la lista te gustaría conocer mejor?",
-        "¿Quién añadirías tú a esa lista, de la gente que has conocido?"
+        "¿Qué te produce saber que murieron sin ver todo lo que esperaban?",
+        "¿A quién añadirías tú a esa lista, de la gente que conoces?"
       ],
       "oracion": "Padre, el primer día Abram salía sin mapa, y hoy lo encuentro en una fila larguísima. Gracias por quienes corrieron antes que yo, también con preguntas. Hoy corro mi tramo mirando a Jesús. Amén.",
       "accion": "Guarda en tu Memorial el nombre que añadirías a esa lista y qué te enseñó su manera de confiar."
     },
     "en": {
       "titulo": "A very long line",
-      "texto": "The letter to the Hebrews makes a list of people who trusted: Abel, Noah, Abraham, Sarah and many more. It says something surprising: they died without seeing what they were waiting for. Then it pictures them all as the crowd at a race that we are running now.",
+      "texto": "The letter to the Hebrews was written to tired believers, some of them close to giving it all up. To encourage them it gives them names: Abel, Noah, Abraham, Sarah and many more. It says something surprising: they died without seeing everything they were waiting for. And they weren’t short on questions; Sarah even laughed at the promise. Then it pictures them all around a race that we are running now.",
       "preguntas": [
-        "Which name on the list would you like to know better?",
-        "Who would you add to that list, from the people you’ve known?"
+        "How does it sit with you that they died without seeing everything they hoped for?",
+        "Who would you add to that list, from the people you know?"
       ],
       "oracion": "Father, on the first day Abram set out without a map, and today I find him in a very long line. Thank you for those who ran before me, with questions of their own. Today I run my stretch looking at Jesus. Amen.",
       "accion": "Save in your Memorial the name you’d add to that list, and what their way of trusting taught you."

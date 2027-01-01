@@ -24,11 +24,11 @@ import { LoQueSeLleva } from '../components/LoQueSeLleva';
 import { SemanaDelPlan } from '../components/SemanaDelPlan';
 import { useFrasesDelPlan } from '../hooks/useFrasesDelPlan';
 import type { PlanPorDentro } from '../hooks/usePlanes';
-import type { Practica } from '../models/guia';
+import type { Practica, SitioDeLaAccion } from '../models/guia';
 import { tituloDePlan } from '../models/nombreDeLectura';
 import { diasLeidos, posicionEnPlan } from '../models/plan';
 import { aMedida } from '../models/planPropio';
-import { cuantasHechas, semanaDeAhora, tieneGuia } from '../use-cases/loGuiado';
+import { cuantasHechas, semanaDeAhora, tieneGuia, type DiaConGuia } from '../use-cases/loGuiado';
 import { porDondeVa } from '../use-cases/porDondeVa';
 import { librosQueTermina } from '../use-cases/recorrido';
 
@@ -37,7 +37,7 @@ export interface PropsPantallaUnPlan {
   readonly hoy: string;
   /** De otra vez que se empezó y se dejó: se relee, y se puede borrar. */
   readonly reemplazada: boolean;
-  /** «Hoy el grupo lee…», si el plan viene de un grupo. */
+  /** «Hoy leen juntos…», si el plan viene de un grupo. */
   readonly delGrupo?: ReactNode;
   /** Mientras se guarda algo: el mismo botón no se pulsa dos veces. */
   readonly ocupado: boolean;
@@ -54,6 +54,9 @@ export interface PropsPantallaUnPlan {
   /** En uno guiado: qué pasó con la acción de un día, y el objetivo de una semana. */
   readonly alPonerPractica: (numero: number, practica: Practica | null) => void;
   readonly alMarcarObjetivo: (semana: number, cumplido: boolean) => void;
+  /** Lleva la acción de un día a la agenda. */
+  readonly alApuntar?: ((dia: DiaConGuia) => void) | undefined;
+  readonly alAbrirSitio?: ((sitio: SitioDeLaAccion) => void) | undefined;
   readonly alVerTodas: () => void;
   readonly alAjustar: () => void;
   readonly alBorrar: () => void;
@@ -96,6 +99,8 @@ export function PantallaUnPlan({
   alRetomar,
   alPonerPractica,
   alMarcarObjetivo,
+  alApuntar,
+  alAbrirSitio,
   alVerTodas,
   alAjustar,
   alBorrar,
@@ -162,6 +167,8 @@ export function PantallaUnPlan({
             ocupado={ocupado}
             alAbrir={alAbrir}
             alPonerPractica={alPonerPractica}
+            alApuntar={alApuntar}
+            alAbrirSitio={alAbrirSitio}
           />
         ) : (
           <LecturaDeHoy

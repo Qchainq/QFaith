@@ -11,7 +11,7 @@ import { Superficie } from '@shared/components/Superficie';
 import { Texto } from '@shared/components/Texto';
 import { useTema } from '@shared/theme/ProveedorTema';
 
-import type { Practica } from '../../models/guia';
+import type { Practica, SitioDeLaAccion } from '../../models/guia';
 import type { DiaConGuia } from '../../use-cases/loGuiado';
 import { HacerHoy } from './HacerHoy';
 
@@ -24,6 +24,9 @@ export interface PropsHoyEnElPlan {
   readonly ocupado: boolean;
   readonly alAbrir: (numero: number) => void;
   readonly alPonerPractica: (numero: number, practica: Practica | null) => void;
+  /** Lleva la acción de ese día a la agenda. */
+  readonly alApuntar?: ((dia: DiaConGuia) => void) | undefined;
+  readonly alAbrirSitio?: ((sitio: SitioDeLaAccion) => void) | undefined;
 }
 
 function Encabezado({
@@ -62,6 +65,8 @@ export function HoyEnElPlan({
   ocupado,
   alAbrir,
   alPonerPractica,
+  alApuntar,
+  alAbrirSitio,
 }: PropsHoyEnElPlan) {
   const { t } = useTranslation();
   if (leidoHoy !== null) {
@@ -79,6 +84,8 @@ export function HoyEnElPlan({
               practica={practica}
               ocupado={ocupado}
               alPoner={(cual) => alPonerPractica(dia.numero, cual)}
+              alApuntar={alApuntar === undefined ? undefined : () => alApuntar(dia)}
+              alAbrirSitio={alAbrirSitio}
             />
           </View>
         )}

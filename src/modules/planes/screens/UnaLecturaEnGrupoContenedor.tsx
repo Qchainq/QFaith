@@ -26,7 +26,10 @@ import { horaDe } from '@shared/i18n/horas';
 import { compartirTexto } from '@shared/services/compartir/texto';
 import { generarUuid } from '@shared/services/crypto/aleatoriedad';
 import { MOTIVOS } from '@shared/services/supabase/repositorioComparticion';
-import type { Animo } from '@shared/services/supabase/repositorioLecturaEnGrupo';
+import {
+  MAXIMO_SIN_IGLESIA,
+  type Animo,
+} from '@shared/services/supabase/repositorioLecturaEnGrupo';
 
 import { DejadoAMedias } from '../components/DejadoAMedias';
 import { OpcionesDeUnPensamiento } from '../components/LoQueSeLlevan';
@@ -45,6 +48,7 @@ import {
   useUnirseALectura,
 } from '../hooks/useLecturaEnGrupo';
 import { useFrasesDelGrupo } from '../hooks/useFrasesDelGrupo';
+import { useMiNombre } from '../hooks/useMiNombre';
 import { useMisPlanes, usePlanPorDentro, type PlanPorDentro } from '../hooks/usePlanes';
 import { claveDelGrupo } from '../models/clave';
 import { esquemaFormularioReunion, type FormularioReunion } from '../models/formulariosDelGrupo';
@@ -58,6 +62,8 @@ import {
 import {
   animoConocido,
   escribirDestino,
+  pideNombre,
+  type AlguienDelGrupo,
   type LecturaDelGrupo,
   type Pensamiento,
 } from '../models/loDelGrupo';
@@ -99,7 +105,11 @@ export interface PropsUnaLecturaEnGrupoContenedor {
   readonly alTocar: (sinGuardar: boolean) => void;
   readonly alAbrirPlan: AbrirMiPlan;
   readonly alAbrirEnLaAgenda?: ((apunteId: string, dia: string) => void) | undefined;
-  readonly alProponerOtra: (grupoId: string | null) => void;
+  /** Con quienes la leían. */
+  readonly alProponerOtra: (conQuienes: {
+    readonly grupoId: string | null;
+    readonly sinIglesia: boolean;
+  }) => void;
   /** Ya no se está en ella, o ya no está. Con lo que hay que decir. */
   readonly alSalir: (hecho: string) => void;
   readonly alVolver: () => void;
@@ -212,7 +222,7 @@ type Vista =
   | { readonly en: 'grupo' }
   | { readonly en: 'una'; readonly numero: number }
   | { readonly en: 'escribir'; readonly numero: number; readonly desde: 'grupo' | 'una' }
-  | { readonly en: 'unirse' | 'descansos' | 'renombrar' }
+  | { readonly en: 'unirse' | 'descansos' | 'renombrar' | 'miNombre' }
   | { readonly en: 'objetivos' }
   /** El de una semana, para ponerlo o cambiarlo. */
   | { readonly en: 'objetivo'; readonly semana: number; readonly antes: Vista }
@@ -228,6 +238,7 @@ type Vista =
 /** Lo que sale desde abajo, sin irse de donde se está. */
 type Hoja =
   | { readonly de: 'quienes' | 'invitar' | 'salir' | 'terminar' | 'retirar' }
+  | { readonly de: 'sacar'; readonly persona: AlguienDelGrupo }
   | { readonly de: 'objetivo'; readonly semana: number }
   | { readonly de: 'pensamiento'; readonly cual: Pensamiento };
 
@@ -300,6 +311,8 @@ function PorDentro({
   const { usuarioId } = useSincronizacion();
   const { participo, cerrada, personas } = lectura;
   const organizo = lectura.organizadorId === usuarioId;
+  const entreNosotros = pideNombre({ id: lectura.iglesiaId });
+  const [miNombre, setMiNombre] = useMiNombre();
   const donde = dondeVaElGrupo(lectura, diaDeMirarla(lectura, hoy));
   /** La de hoy, o la última que ha leído el grupo. */
   const reciente = Math.max(1, llegaronA(donde));
@@ -308,7 +321,7 @@ function PorDentro({
   const semanaDeAhora = semanaDeLaLectura(lectura, reciente);
 
   const lo = useLoDeUnaLectura(participo ? lectura : null, numero);
-  const quienes = useQuienesLeen(lectura, hoja?.de === 'quienes');
+  const quienes = useQuienesLeen(lectura, hoja?.de === 'quienes' || vista.en === 'miNombre');
   const unirse = useUnirseALectura();
   const hacer = useHacerEnLaLectura(id);
   const conUno = useHacerConUnPensamiento(id);
@@ -454,16 +467,47 @@ function PorDentro({
             personas={quienes.data}
             sinCargar={cargaFallida(quienes)}
             organizadorId={lectura.organizadorId}
+            alSacar={
+              organizo && !cerrada && lectura.alcance === 'invited'
+                ? (persona) => setHoja({ de: 'sacar', persona })
+                : undefined
+            }
+            alCambiarMiNombre={
+              entreNosotros && participo ? () => ir({ en: 'miNombre' }) : undefined
+            }
             alCerrar={() => setHoja(null)}
           />
         );
+      case 'sacar': {
+        const { usuarioId: personaId, nombre } = hoja.persona;
+        return (
+          <HojaConPregunta
+            titulo={t('planes.grupo.sacar.titulo', {
+              nombre: nombre ?? t('planes.grupo.sinNombre'),
+            })}
+            quePasa={t('planes.grupo.sacar.quePasa')}
+            confirmar={t('planes.grupo.sacar.si')}
+            trabajando={hacer.isPending}
+            alConfirmar={() =>
+              hacerEsto({ hacer: 'sacar', personaId }, () =>
+                decirArriba(t('planes.grupo.sacar.hecho')),
+              )
+            }
+            alCerrar={() => setHoja({ de: 'quienes' })}
+          />
+        );
+      }
       case 'invitar':
         return (
           <HojaInferior titulo={t('planes.grupo.grupo.invitar')} alCerrar={() => setHoja(null)}>
             <CodigoParaCompartir
               codigo={lectura.codigo ?? ''}
               rotulo={t('planes.grupo.codigo.deLaLectura')}
-              nota={t('planes.grupo.codigo.soloDeAqui', { iglesia: lectura.iglesia })}
+              nota={
+                entreNosotros
+                  ? t('planes.grupo.codigo.soloParaTuGente', { caben: MAXIMO_SIN_IGLESIA })
+                  : t('planes.grupo.codigo.soloDeAqui', { iglesia: lectura.iglesia })
+              }
               mensaje={t('planes.grupo.codigo.mensaje', {
                 titulo: lectura.titulo,
                 codigo: lectura.codigo,
@@ -583,11 +627,13 @@ function PorDentro({
         fallo={fallo}
         hecho={uniendose === null ? hecho : null}
         menu={participo ? [] : [...paraRetirar, ...paraAvisar]}
+        miNombre={miNombre}
+        alNombrarme={setMiNombre}
         alUnirse={(como) => {
           empezarDeNuevo();
           setUniendose(lectura);
           unirse.mutate(
-            { ficha: lectura, hoy, ...como },
+            { ficha: lectura, hoy, nombre: miNombre, ...como },
             {
               onSuccess: () => {
                 setVista(EL_GRUPO);
@@ -641,10 +687,25 @@ function PorDentro({
   if (vista.en === 'renombrar') {
     return (
       <PantallaNombreDelGrupo
-        titulo={lectura.titulo}
+        nombre={lectura.titulo}
         alTocar={alTocar}
         alGuardar={async (titulo) => {
           await hacer.mutateAsync({ hacer: 'renombrar', titulo });
+          alGrupo();
+        }}
+        alVolver={alGrupo}
+      />
+    );
+  }
+
+  if (vista.en === 'miNombre') {
+    return (
+      <PantallaNombreDelGrupo
+        de="mi"
+        nombre={quienes.data?.find(({ soyYo }) => soyYo)?.nombre ?? ''}
+        alTocar={alTocar}
+        alGuardar={async (nombre) => {
+          await hacer.mutateAsync({ hacer: 'ponermeNombre', nombre });
           alGrupo();
         }}
         alVolver={alGrupo}
@@ -704,7 +765,7 @@ function PorDentro({
         tipo="user_reading_plans"
         clave={claveDelGrupo(escribirDestino({ que: 'reunion', id }))}
         esquema={esquemaFormularioReunion}
-        titulo={t('planes.grupo.reunion.titulo')}
+        titulo={t('planes.grupo.reunion.titulo', { context: entreNosotros ? 'juntos' : '' })}
         forma="clara"
         alVolver={alGrupo}
         alTocar={alTocar}
@@ -713,6 +774,7 @@ function PorDentro({
           <PantallaReunionDelGrupo
             calendario={lectura}
             nombre={lectura.alcance === 'group' ? frases.conQuien(lectura) : lectura.titulo}
+            entreNosotros={entreNosotros}
             hoy={hoy}
             loQueSeBuscaba={(dia) => {
               const hasta = llegaronA(dondeVaElGrupo(lectura, dia));
@@ -885,14 +947,14 @@ function PorDentro({
                   compartirTexto(
                     t('planes.grupo.contar.mensaje', {
                       titulo: lectura.titulo,
-                      nombre: lectura.grupo ?? lectura.iglesia,
+                      nombre: lectura.grupo ?? lectura.iglesia ?? '',
                     }),
                   ),
                 'errores.generico',
               )
       }
       recienPropuesta={recienPropuesta}
-      alProponerOtra={() => alProponerOtra(lectura.grupoId)}
+      alProponerOtra={() => alProponerOtra({ grupoId: lectura.grupoId, sinIglesia: entreNosotros })}
       alVolver={alVolver}
     />
   );

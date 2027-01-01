@@ -71,11 +71,7 @@ ULTIMA="$(basename "${ARCHIVOS[${#ARCHIVOS[@]} - 1]}" .sql)"
     printf "  if not exists (select 1 from public.schema_migrations where version = '%s') then\n" "$ANTERIOR"
     printf "    raise exception 'Antes de esto falta aplicar la migración %s. No se ha cambiado nada.';\n" "$ANTERIOR"
     printf '  end if;\n'
-    # Pegarlas dos veces pararía igual, en la primera cosa que ya existe, pero con un error
-    # que parece una avería.
-    printf "  if exists (select 1 from public.schema_migrations where version = '%s') then\n" "$ULTIMA"
-    printf "    raise exception 'Estas migraciones ya están puestas. No hay que hacer nada más.';\n"
-    printf '  end if;\nend $$;\n'
+    printf 'end $$;\n'
   fi
 
   for archivo in "${ARCHIVOS[@]}"; do
@@ -86,8 +82,10 @@ ULTIMA="$(basename "${ARCHIVOS[${#ARCHIVOS[@]} - 1]}" .sql)"
       cat "$archivo"
       continue
     fi
-    # Quien pegó la entrega anterior tiene ya alguna de estas, y no todas. Cada una se mira y se
-    # salta si está: si no, pararía en su primera tabla con un error que parece una avería.
+    # Quien pegó la entrega anterior tiene ya alguna de estas, o todas. Cada una se mira y se
+    # salta si está: si no, pararía en su primera tabla con un error que parece una avería. Y con
+    # todas puestas acaba diciendo LISTO igual, que es la verdad: decirlo con una excepción sale
+    # en rojo en el panel, y quien lo ve cree que ha roto algo.
     if grep -qF "$ETIQUETA" "$archivo"; then
       echo "✗ $archivo lleva $ETIQUETA dentro, y con eso se cortaría a la mitad" >&2
       exit 1

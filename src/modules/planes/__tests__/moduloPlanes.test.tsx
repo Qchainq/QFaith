@@ -264,7 +264,23 @@ describe('leer un día', () => {
     expect(await screen.findByText('Mateo 6')).toBeTruthy();
     expect(screen.getByText('Mateo 6:25-34')).toBeTruthy();
     expect(await screen.findByText('Texto del día 1.')).toBeTruthy();
-    expect(await screen.findByText('¿Qué te preocupa hoy?')).toBeTruthy();
+    // Cada pregunta con su sitio para contestarla, y al final, hablarlo con Dios y vivirlo.
+    expect(await screen.findByLabelText('¿Qué te preocupa hoy?')).toBeTruthy();
+    expect(screen.getByText(planes.paraTerminar.ora)).toBeTruthy();
+    expect(screen.getByText(planes.paraTerminar.vive)).toBeTruthy();
+  });
+
+  it('lo que se contesta a una pregunta queda debajo de ella, y vuelve a su sitio', async () => {
+    montar();
+    await empezar();
+    await abrirElDia(1);
+    fireEvent.changeText(await screen.findByLabelText('¿Qué te preocupa hoy?'), 'El trabajo');
+    fireEvent.changeText(screen.getByLabelText(CAMPO), REFLEXION);
+    await marcarlo();
+    await act(async () => void fireEvent.press(await parada(1, 'leido')));
+
+    expect((await screen.findByLabelText('¿Qué te preocupa hoy?')).props.value).toBe('El trabajo');
+    expect(screen.getByLabelText(CAMPO).props.value).toBe(REFLEXION);
   });
 
   it('sus pasajes se pueden leer en la Biblia, sin perder lo escrito', async () => {
@@ -289,7 +305,7 @@ describe('leer un día', () => {
     await abrirElDia(1);
 
     await screen.findByLabelText(CAMPO);
-    expect(screen.getByText(es.comun.opcional, { exact: false })).toBeTruthy();
+    expect(screen.getByText(planes.preguntasDetalle)).toBeTruthy();
     expect(screen.getByText(planes.soloTu)).toBeTruthy();
   });
 
@@ -340,7 +356,7 @@ describe('leer un día', () => {
     await releer(1);
 
     expect(await screen.findByDisplayValue(REFLEXION)).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText('Lo que escribiste'), `${REFLEXION} Y más.`);
+    fireEvent.changeText(screen.getByLabelText(CAMPO), `${REFLEXION} Y más.`);
     await pulsar('Guardar lo que escribí');
     await esperarQueSeVaya(() => screen.queryByText('Guardar lo que escribí'));
     await volver();
@@ -364,7 +380,7 @@ describe('leer un día', () => {
     await empezar();
     await abrirElDia(1);
 
-    const campo = await screen.findByDisplayValue('');
+    const campo = await screen.findByLabelText(CAMPO);
     await act(async () => {
       fireEvent.changeText(campo, REFLEXION);
     });
@@ -787,8 +803,7 @@ describe('releer los días anteriores', () => {
     await screen.findByText('Texto del día 3.');
     return id;
   };
-  const corregir = (texto: string) =>
-    fireEvent.changeText(screen.getByLabelText('Lo que escribiste'), texto);
+  const corregir = (texto: string) => fireEvent.changeText(screen.getByLabelText(CAMPO), texto);
 
   it('se va hacia atrás y se vuelve, y cada día enseña lo suyo', async () => {
     await enElTercero();
@@ -975,7 +990,7 @@ describe('releer los días anteriores', () => {
 
     expect(await screen.findByText(/^Lo que escribiste este día no se puede abrir/)).toBeTruthy();
     expect(screen.getByText('Texto del día 2.')).toBeTruthy();
-    expect(screen.queryByLabelText('Lo que escribiste')).toBeNull();
+    expect(screen.queryByLabelText(CAMPO)).toBeNull();
   });
 
   it('de un día retirado del plan queda lo que se escribió', async () => {
@@ -1018,10 +1033,7 @@ describe('lo que se deja a medias', () => {
     });
   const aMedias = () => sincronizacion.almacen.listarBorradores();
   const sinNadaAMedias = () => waitFor(async () => expect(await aMedias()).toEqual([]));
-  const campo = () =>
-    screen.findByLabelText(
-      new RegExp(`${planes.reflexion.slice(1, -1)}|${planes.loQueEscribiste}`),
-    );
+  const campo = () => screen.findByLabelText(CAMPO);
   const escribir = async (texto: string) => void fireEvent.changeText(await campo(), texto);
   const escrito = async (): Promise<string> => (await campo()).props.value;
   /** El sistema cierra la aplicación con algo escrito y sin guardar. */

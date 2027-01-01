@@ -6,14 +6,21 @@ import { Fila } from '@shared/components/Fila';
 import { GrupoFilas } from '@shared/components/GrupoFilas';
 import type { NombreIcono } from '@shared/components/Icono';
 import { PantallaBase } from '@shared/components/PantallaBase';
+import type { NombreTinte } from '@shared/theme/tokens';
 
 import type { SitioDeLectura } from '../models/loDelGrupo';
 
-const ICONO: Readonly<Record<SitioDeLectura['alcance'], NombreIcono>> = {
-  group: 'iglesia',
-  church: 'iglesia',
-  invited: 'clave',
+interface ComoSeVe {
+  readonly icono: NombreIcono;
+  readonly tinte: NombreTinte;
+}
+
+const DE_LA_IGLESIA: Readonly<Record<SitioDeLectura['alcance'], ComoSeVe>> = {
+  group: { icono: 'iglesia', tinte: 'oliva' },
+  church: { icono: 'iglesia', tinte: 'arcilla' },
+  invited: { icono: 'clave', tinte: 'dorado' },
 };
+const ENTRE_NOSOTROS: ComoSeVe = { icono: 'inicio', tinte: 'azul' };
 
 export interface PropsPantallaConQuienLeer {
   readonly sitios: readonly SitioDeLectura[];
@@ -35,16 +42,16 @@ export function PantallaConQuienLeer({ sitios, alElegir, alVolver }: PropsPantal
         <GrupoFilas>
           {sitios.map((sitio) => {
             const { alcance, id, nombre, iglesia } = sitio;
+            const cual = id === null ? 'juntos' : alcance;
             return (
               <Fila
                 key={`${alcance}:${id}`}
-                icono={ICONO[alcance]}
-                tinte={alcance === 'group' ? 'oliva' : alcance === 'church' ? 'arcilla' : 'dorado'}
-                titulo={alcance === 'group' ? nombre : t(`planes.grupo.proponer.${alcance}`)}
+                {...(id === null ? ENTRE_NOSOTROS : DE_LA_IGLESIA[alcance])}
+                titulo={alcance === 'group' ? nombre : t(`planes.grupo.proponer.${cual}`)}
                 detalle={
                   alcance === 'group'
                     ? t('planes.grupo.proponer.group')
-                    : t(`planes.grupo.proponer.${alcance}Detalle`, { iglesia })
+                    : t(`planes.grupo.proponer.${cual}Detalle`, { iglesia })
                 }
                 alPulsar={() => alElegir(sitio)}
               />

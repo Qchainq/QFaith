@@ -37,6 +37,8 @@ export interface PropsPantallaReunionDelGrupo {
   readonly loQueSeBuscaba?: (dia: string) => LoQueSeBuscaba;
   /** Con quién es: el grupo, la iglesia o el nombre de la lectura. */
   readonly nombre: string;
+  /** No es de una iglesia: no hay reunión, sino un rato para hablarlo. */
+  readonly entreNosotros?: boolean;
   readonly hoy: string;
   /** La próxima vez que se reúnen, si se sabe. Si no, hoy y sin hora. */
   readonly proxima?: { readonly dia: string; readonly hora: string } | null;
@@ -53,6 +55,7 @@ export function PantallaReunionDelGrupo({
   calendario,
   loQueSeBuscaba = () => ({}),
   nombre,
+  entreNosotros = false,
   hoy,
   proxima = null,
   id,
@@ -63,9 +66,10 @@ export function PantallaReunionDelGrupo({
 }: PropsPantallaReunionDelGrupo) {
   const { t, i18n } = useTranslation();
   const { espaciado } = useTema();
+  const context = entreNosotros ? 'juntos' : '';
   const formulario = useFormulario<FormularioReunion>({
     partida: {
-      titulo: t('planes.grupo.reunion.nombrePuesto', { nombre }),
+      titulo: t('planes.grupo.reunion.nombrePuesto', { nombre, context }),
       dia: proxima?.dia ?? hoy,
       hora: proxima?.hora ?? '',
       puntos: null,
@@ -93,7 +97,7 @@ export function PantallaReunionDelGrupo({
     return (
       <PantallaBase
         forma="clara"
-        titulo={t('planes.grupo.reunion.titulo')}
+        titulo={t('planes.grupo.reunion.titulo', { context })}
         sinPestanas
         seCierra
         alVolver={alVolver}
@@ -125,7 +129,7 @@ export function PantallaReunionDelGrupo({
   return (
     <PantallaBase
       forma="clara"
-      titulo={t('planes.grupo.reunion.titulo')}
+      titulo={t('planes.grupo.reunion.titulo', { context })}
       descripcion={t('planes.grupo.reunion.nota')}
       conCandado
       sinPestanas

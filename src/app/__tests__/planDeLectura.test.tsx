@@ -436,6 +436,54 @@ describe('un plan guiado', () => {
     await enElDia();
   });
 
+  it('hecha en la agenda, el plan ya lo sabe; y lo que se dice en el plan, la agenda', async () => {
+    const enElPlan = (cual: 'hecha' | 'propuesta') =>
+      waitFor(() =>
+        expect(
+          screen.getAllByRole('button', { name: guiado.practica[cual] }).at(-1)!.props
+            .accessibilityState,
+        ).toMatchObject({ selected: true }),
+      );
+    const enLaAgenda = (hecha: boolean) =>
+      waitFor(() =>
+        expect(
+          screen.getAllByRole('checkbox', { name: laTarea }).at(-1)!.props.accessibilityState,
+        ).toMatchObject({ checked: hecha }),
+      );
+    const laTarea = new RegExp(`^${uno.guia!.accion.slice(0, 30)}`);
+    const alDia = async () => {
+      await pulsar(elDelCamino());
+      await pulsar(con(guiado.hoy.abrir, { dia: 1 }));
+      await enElDia();
+    };
+    const aInicio = async () => {
+      await atras.pulsar();
+      await pulsar(comun.cerrar);
+      await enInicio();
+    };
+
+    await alDia();
+    await pulsar(guiado.practica.agenda);
+    await screen.findByDisplayValue(uno.guia!.accion);
+    await pulsar(comun.guardar);
+    await enElDia();
+    await enElPlan('propuesta');
+    await aInicio();
+
+    await irA('agenda');
+    await pulsar(laTarea, 'checkbox');
+    await enLaAgenda(true);
+    await irA('inicio');
+    await alDia();
+    await enElPlan('hecha');
+
+    // Tocarlo otra vez lo deja sin decir, y la tarea vuelve a estar por hacer.
+    await pulsar(guiado.practica.hecha);
+    await aInicio();
+    await irA('agenda');
+    await enLaAgenda(false);
+  });
+
   it('una meta de terminarlo cuenta sus días', async () => {
     await crear('meta');
     await pulsar(new RegExp(`^${metas.clases.plan}`));

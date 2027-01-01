@@ -24,7 +24,7 @@ import {
 
 import type { LoDeUnaLectura, Pensamiento } from '../models/loDelGrupo';
 import { semanaDelGrupo, semanaDeLaLectura } from './guiaDelGrupo';
-import { explicando, nombresEn, type FuentesDelGrupo } from './lecturaEnGrupo';
+import { explicando, nombresEnLaLectura, type FuentesDelGrupo } from './lecturaEnGrupo';
 
 const esquemaPensamiento = z.object({
   texto: z.string().trim().min(1).max(LARGO_DEL_PENSAMIENTO),
@@ -62,13 +62,14 @@ export type LecturaPorMirar = Pick<
  * objetivo de esa semana, si hay alguno.
  */
 export async function verLoDeUnaLectura(
-  { grupo, iglesia }: Pick<FuentesDelGrupo, 'grupo' | 'iglesia'>,
+  fuentes: Pick<FuentesDelGrupo, 'grupo' | 'iglesia'>,
   ficha: LecturaPorMirar,
   numero: number,
   usuarioId: string,
   miPar: () => ParDeClavesComparticion,
 ): Promise<LoDeUnaLectura> {
-  const { id, iglesiaId } = ficha;
+  const { grupo } = fuentes;
+  const { id } = ficha;
   const cual = { lecturaId: id, numero };
   const semana = semanaDeLaLectura(ficha, numero);
   // En qué idioma se mire da igual: lo que se quiere saber es si hay alguno.
@@ -81,7 +82,7 @@ export async function verLoDeUnaLectura(
       hayObjetivo ? grupo.quienHaCumplido({ lecturaId: id, semana }) : [],
     ]),
   );
-  const nombres = await nombresEn(iglesia, iglesiaId, [
+  const nombres = await nombresEnLaLectura(fuentes, ficha, [
     ...marcas.map((una) => una.usuarioId),
     ...sellados.map(({ autorId }) => autorId),
     ...cumplieron,

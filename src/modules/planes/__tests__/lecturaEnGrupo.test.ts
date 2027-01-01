@@ -1,7 +1,8 @@
-// Leer en grupo, con varias personas y un teléfono cada una.
+// Leer juntos, con varias personas y un teléfono cada una.
 //
 // Lo que manda es que el plan de cada cual es suyo: el servidor sabe qué lee el grupo, y de
 // cada persona solo lo que ella haya querido contar.
+import { ErrorApp } from '@shared/errores/erroresApp';
 import { fingirHoy } from '@shared/testing/fingirHoy';
 
 import { dondeVaElGrupo } from '../models/grupo';
@@ -74,10 +75,19 @@ const marcasDe = (quien: string) =>
     .filter(({ usuarioId }) => usuarioId === quien)
     .map(({ numero, animo }) => [numero, animo]);
 
+/** Con quien se quiera, sin iglesia de por medio: lo tiene cualquiera. */
+const SIN_IGLESIA = { alcance: 'invited', id: null, iglesia: null, nombre: '' };
+
 describe('Qué hay', () => {
   it('sin iglesia no se pregunta por ninguna lectura, y se sabe que no se está en ninguna', async () => {
     const nadie = gente.telefonoDe('de-fuera');
-    // Aunque el servidor todavía no sepa de esto, se le explica igual.
+    // Sin iglesia también se puede leer con quien se quiera.
+    expect(await verLecturas(nadie.fuentes, 'de-fuera')).toEqual({
+      lecturas: [],
+      sitios: [SIN_IGLESIA],
+      esperando: null,
+    });
+    // Si el servidor todavía no sabe de esto, no se ofrece lo que iba a fallar.
     gente.lecturas.datos.red = 'sinMigracion';
     expect(await verLecturas(nadie.fuentes, 'de-fuera')).toEqual({
       lecturas: [],
@@ -94,7 +104,7 @@ describe('Qué hay', () => {
     });
     const nuevo = gente.telefonoDe('nuevo');
     expect(await verLecturas(nuevo.fuentes, 'nuevo')).toMatchObject({
-      sitios: [],
+      sitios: [SIN_IGLESIA],
       esperando: 'Iglesia de prueba',
     });
   });
@@ -102,13 +112,14 @@ describe('Qué hay', () => {
   it('se puede leer con el grupo propio o con quien se invite; con toda la iglesia, quien la lidera', async () => {
     const deLuis = await verLecturas(luis.fuentes, 'luis');
     expect(deLuis.sitios.map(({ alcance, nombre }) => [alcance, nombre])).toEqual([
+      ['invited', ''],
       ['group', 'Los jueves en casa'],
       ['invited', 'Iglesia de prueba'],
     ]);
     const marta = gente.telefonoDe('marta');
     expect(
       (await verLecturas(marta.fuentes, 'marta')).sitios.map(({ alcance }) => alcance),
-    ).toEqual(['church', 'invited']);
+    ).toEqual(['invited', 'church', 'invited']);
   });
 
   it('la del grupo la ven los demás, con el nombre de quien la organiza', async () => {
@@ -676,6 +687,123 @@ describe('Llevarla', () => {
   });
 });
 
+describe('Sin iglesia, con quien se quiera', () => {
+  const PAREJA = propioDeLaCasa({ guia: 32, idioma: 'es', hoy: HOY });
+  const elCodigo = (): string => gente.lecturas.datos.lecturas[0]!.codigo!;
+  const proponerla = (extra: Partial<Propuesta> = {}) =>
+    proponer(luis, {
+      sitio: { alcance: 'invited', id: null },
+      plan: PAREJA,
+      nombre: ' Luis ',
+      ...extra,
+    });
+  const entrar = async (quien: Telefono, nombre: string, codigo = elCodigo()) => {
+    const hallada = await buscarPorCodigo(quien.fuentes, codigo);
+    if (hallada.clase !== 'encontrada') throw new Error(hallada.clase);
+    return unirseALectura(quien.fuentes, {
+      ficha: hallada.lectura,
+      comparto: false,
+      desde: 'principio',
+      hoy: HOY,
+      nombre,
+    });
+  };
+  const nombres = async (quien: Telefono) =>
+    (await quienesLeen(quien.fuentes, await laFicha(quien), quien.yo)).map(({ nombre }) => nombre);
+
+  it('un plan para la pareja: con el código se entra, aunque no se esté en ninguna', async () => {
+    const { inscripcionId, codigo } = await proponerla();
+    expect(codigo).toMatch(/^[A-Z2-9]{8}$/);
+    const suPareja = gente.telefonoDe('de-fuera');
+    const suyo = await entrar(suPareja, 'Sol');
+
+    expect(await laFicha(suPareja)).toMatchObject({
+      guia: 32,
+      iglesiaId: null,
+      iglesia: null,
+      organiza: 'Luis',
+      personas: 2,
+      participo: true,
+    });
+    expect(await nombres(luis)).toEqual(['Luis', 'Sol']);
+    // Cada quien, el suyo, en su teléfono.
+    for (const [quien, id] of [
+      [luis, inscripcionId],
+      [suPareja, suyo.inscripcionId],
+    ] as const) {
+      expect(await quien.fuentes.seguimiento.obtener(id)).toMatchObject({
+        propio: { guia: 32, grupo: { id: ID } },
+      });
+    }
+    // Ni quien lidera la iglesia de quien la propone: no es de ella.
+    const marta = gente.telefonoDe('marta');
+    expect((await verLecturas(marta.fuentes, 'marta')).lecturas).toEqual([]);
+  });
+
+  it('sin un nombre no se propone ni se entra, ni con uno que pueda herir', async () => {
+    const sinNombre = { claveMensaje: 'planes.grupo.errores.sinTuNombre' };
+    await expect(proponerla({ nombre: '  ' })).rejects.toMatchObject(sinNombre);
+    expect(gente.lecturas.datos.lecturas).toEqual([]);
+    expect(await luis.fuentes.seguimiento.inscripciones()).toEqual([]);
+
+    await proponerla();
+    await expect(entrar(ana, '')).rejects.toMatchObject(sinNombre);
+    await expect(entrar(ana, 'Puta')).rejects.toBeInstanceOf(ErrorApp);
+    expect(gente.lecturas.datos.personas).toHaveLength(1);
+    expect(await ana.fuentes.seguimiento.inscripciones()).toEqual([]);
+  });
+
+  it('el nombre se cambia, y lo ven los demás', async () => {
+    await proponerla();
+    await entrar(ana, 'Ana');
+    await hacerEnLaLectura(ana.fuentes, 'ana', ID, { hacer: 'ponermeNombre', nombre: ' Anita ' });
+    expect(await nombres(luis)).toEqual(['Anita', 'Luis']);
+    await expect(
+      hacerEnLaLectura(ana.fuentes, 'ana', ID, { hacer: 'ponermeNombre', nombre: ' ' }),
+    ).rejects.toMatchObject({ claveMensaje: 'planes.grupo.errores.sinTuNombre' });
+  });
+
+  it('quien la organiza saca a quien no debía estar, y el código de antes ya no abre', async () => {
+    await proponerla();
+    const antes = elCodigo();
+    await entrar(ana, 'Ana');
+    // Nadie más puede.
+    await expect(
+      hacerEnLaLectura(ana.fuentes, 'ana', ID, { hacer: 'sacar', personaId: 'luis' }),
+    ).rejects.toMatchObject({ claveMensaje: 'planes.grupo.errores.noTeToca' });
+
+    await hacerEnLaLectura(luis.fuentes, 'luis', ID, { hacer: 'sacar', personaId: 'ana' });
+    await expect(laFicha(ana)).rejects.toThrow('no la ve');
+    expect(await nombres(luis)).toEqual(['Luis']);
+    await expect(entrar(ana, 'Ana', antes)).rejects.toThrow('noExiste');
+    // Su plan se queda con ella, y al ponerse al día sigue como suyo.
+    expect(await ana.fuentes.seguimiento.inscripciones()).toHaveLength(1);
+  });
+
+  it('caben treinta, y a quien llega después se le dice', async () => {
+    await proponerla();
+    for (let i = 2; i <= 30; i += 1) {
+      await gente.lecturas.para(`persona-${i}`).unirse({
+        lecturaId: ID,
+        codigo: elCodigo(),
+        comparto: false,
+        nombre: `Persona ${i}`,
+      });
+    }
+    await expect(entrar(ana, 'Ana')).rejects.toMatchObject({
+      claveMensaje: 'planes.grupo.errores.noCabenMas',
+    });
+  });
+
+  it('con un servidor que todavía no sabe de esto no se ofrece, y lo de la iglesia sigue', async () => {
+    gente.lecturas.datos.red = 'soloDeIglesia';
+    const { sitios } = await verLecturas(luis.fuentes, 'luis');
+    expect(sitios.map(({ iglesia }) => iglesia)).not.toContain(null);
+    await proponer(luis);
+    expect(await laFicha(ana)).toMatchObject({ iglesia: 'Iglesia de prueba' });
+  });
+});
+
 describe('Un plan guiado, en grupo', () => {
   const ORACION = propioDeLaCasa({ guia: 19, idioma: 'es', hoy: HOY });
   const proponerlo = (extra: Partial<Propuesta> = {}) =>
@@ -713,7 +841,7 @@ describe('Un plan guiado, en grupo', () => {
     );
   });
 
-  it('con un servidor que todavía no sabe de esto se dice, y leer en grupo sigue como estaba', async () => {
+  it('con un servidor que todavía no sabe de esto se dice, y lo demás sigue como estaba', async () => {
     gente.lecturas.datos.red = 'sinObjetivos';
     await expect(proponerlo()).rejects.toMatchObject({
       claveMensaje: 'planes.grupo.errores.guiadoNoDisponible',

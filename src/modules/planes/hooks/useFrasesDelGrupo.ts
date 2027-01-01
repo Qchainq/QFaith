@@ -19,8 +19,8 @@ import {
 const POR_SU_NOMBRE = 3;
 
 export interface FrasesDelGrupo {
-  /** «Los jueves en casa», «Toda la iglesia». */
-  readonly conQuien: (lectura: Pick<LecturaDelGrupo, 'alcance' | 'grupo'>) => string;
+  /** «Los jueves en casa», «Toda la iglesia», «Entre ustedes». */
+  readonly conQuien: (lectura: Pick<LecturaDelGrupo, 'alcance' | 'grupo' | 'iglesiaId'>) => string;
   /** «Ana, Luis y 4 personas más». Nunca de cuántas en total. */
   readonly nombres: (personas: readonly AlguienDelGrupo[]) => string;
   /** «Empezaron el 28 de diciembre», «Empiezan mañana». */
@@ -82,10 +82,10 @@ export function useFrasesDelGrupo(hoy: string): FrasesDelGrupo {
     };
 
     return {
-      conQuien: ({ alcance, grupo }) =>
+      conQuien: ({ alcance, grupo, iglesiaId }) =>
         alcance === 'group'
           ? (grupo ?? t('planes.grupo.titulo'))
-          : t(`planes.grupo.conQuien.${alcance}`),
+          : t(`planes.grupo.conQuien.${iglesiaId === null ? 'juntos' : alcance}`),
       nombres: (personas) => {
         const conNombre = personas.flatMap(({ nombre }) => (nombre === null ? [] : [nombre]));
         // Con cuatro no se dice «y 1 persona más»: ocupa lo mismo que su nombre.

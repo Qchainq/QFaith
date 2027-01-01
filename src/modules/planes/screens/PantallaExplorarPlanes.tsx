@@ -88,7 +88,14 @@ export function PantallaExplorarPlanes({
         {coleccion !== null ? null : (
           <>
             {fila('minutos', MINUTOS, (count) => t('planes.propio.lectura.minutos', { count }))}
-            {fila('nivel', NIVELES, (nivel) => t(`planes.niveles.${nivel}`))}
+            <View style={{ gap: espaciado.sm }}>
+              {fila('nivel', NIVELES, (nivel) => t(`planes.niveles.${nivel}`))}
+              {filtro.nivel === null ? null : (
+                <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
+                  {t(`planes.nivelesDetalle.${filtro.nivel}`)}
+                </Texto>
+              )}
+            </View>
             {fila('para', PARA_ALGUIEN, (quien) => t(`planes.para.${quien}`))}
             <Texto nivel="nota" tono="secundario" accessibilityLiveRegion="polite">
               {t('planes.explorar.cuantos', { count: vistos.length })}

@@ -10,8 +10,8 @@
         "¿Qué animal te gusta más, y qué tiene de especial?",
         "¿Qué cosa buena ves ahora mismo en esta mesa?"
       ],
-      "oracion": "Dios, gracias por las ballenas, por los pájaros y por los bichos pequeños. Gracias por cada persona que está en esta mesa. Enséñanos a ver lo bueno. Amén.",
-      "accion": "Cada quien dibuja un animal sin decir cuál, y los demás lo adivinan. Después colgamos los dibujos en la cocina."
+      "oracion": "Dios, gracias por las ballenas, por los pájaros y por los animalitos más pequeños. Gracias por cada persona que está en esta mesa. Enséñanos a ver lo bueno. Amén.",
+      "accion": "Por turnos, alguien hace de un animal sin hablar y los demás adivinan cuál es. Para otro rato: dibujarlo y colgarlo en la cocina."
     },
     "en": {
       "titulo": "The day of the animals",
@@ -21,7 +21,7 @@
         "What good thing can you see at this table right now?"
       ],
       "oracion": "God, thank you for the whales, for the birds and for the tiny bugs. Thank you for every person at this table. Teach us to see what is good. Amen.",
-      "accion": "Everyone draws an animal without saying which one, and the others guess. Then we hang the drawings in the kitchen."
+      "accion": "Taking turns, someone acts out an animal without talking and the others guess which one. For later: draw it and hang it in the kitchen."
     }
   },
   {
@@ -33,7 +33,7 @@
       "texto": "Noé, su familia y un montón de animales llevan mucho tiempo dentro del arca. Noé abre la ventana y suelta un cuervo. Luego suelta una paloma, que vuelve porque no encuentra dónde posarse, y él saca la mano y la mete dentro. Espera una semana y prueba otra vez. Ahora la paloma trae en el pico una hoja de olivo. Es una sola hoja, pero quiere decir que pronto podrán salir. A veces las buenas noticias llegan así de pequeñas.",
       "preguntas": [
         "¿Qué ruidos crees que se oían dentro del arca?",
-        "¿Cuándo te ha costado mucho esperar?"
+        "¿Cuándo te costó mucho esperar?"
       ],
       "oracion": "Señor, esperar nos cuesta. Gracias por las buenas noticias que llegan en pequeño, como una hoja. Acompaña a quienes hoy esperan algo importante. Amén.",
       "accion": "Jugamos al arca: cada quien elige un animal y, a la cuenta de tres, suenan todos a la vez. Luego, silencio total hasta contar diez."
@@ -43,7 +43,7 @@
       "texto": "Noah, his family and a whole lot of animals have been inside the ark for a long time. Noah opens the window and lets out a raven. Then he lets out a dove, which comes back because it can’t find anywhere to land, and he reaches out his hand and brings it inside. He waits a week and tries again. This time the dove has an olive leaf in its beak. It’s only one leaf, but it means that soon they can go out. Sometimes good news comes that small.",
       "preguntas": [
         "What noises do you think you could hear inside the ark?",
-        "When has it been really hard for you to wait?"
+        "When was it really hard for you to wait?"
       ],
       "oracion": "Lord, waiting is hard for us. Thank you for good news that comes in small sizes, like a leaf. Be with everyone who is waiting for something important today. Amen.",
       "accion": "We play ark: everyone picks an animal and, on the count of three, all make its sound at once. Then total silence while we count to ten."
@@ -61,7 +61,7 @@
         "¿Quién trabajó para que hoy tengamos esto en la mesa?"
       ],
       "oracion": "Gracias, Señor, por esta comida y por todas las manos que la trajeron hasta aquí. Acuérdate de quien hoy tiene la mesa vacía, y enséñanos a compartir. Amén.",
-      "accion": "Hacemos de cuervos: preparamos algo rico en secreto y se lo dejamos a alguien de casa o de cerca, sin decir quién fue."
+      "accion": "Hacemos de cuervos: decidimos en secreto a quién de casa o de cerca darle una sorpresa rica. Para otro rato: prepararla y dejársela sin decir quién fue."
     },
     "en": {
       "titulo": "Ravens with bread",
@@ -71,7 +71,7 @@
         "Who worked so that we could have this on the table today?"
       ],
       "oracion": "Thank you, Lord, for this food and for all the hands that brought it here. Remember those whose table is empty today, and teach us to share. Amen.",
-      "accion": "We play ravens: we make something tasty in secret and leave it for someone at home or nearby, without saying who it was."
+      "accion": "We play ravens: we secretly decide who, at home or nearby, gets a tasty surprise. For later: make it and leave it for them without saying who it was."
     }
   },
   {
@@ -86,7 +86,7 @@
         "¿Quién falta hoy en esta mesa y te gustaría que estuviera?"
       ],
       "oracion": "Señor, tú ves lo que otros no ven. Gracias por lo que cada persona lleva dentro. Que en esta casa nadie se quede fuera, tampoco la persona más pequeña. Amén.",
-      "accion": "Llamamos a alguien que hoy falta en la mesa, como la abuela o un primo, y le contamos entre todos la historia de David."
+      "accion": "Llamamos a alguien que hoy falta en la mesa, como la abuela o un primo, solo para decirle que le guardamos su lugar. Si no contesta, le dejamos un mensaje."
     },
     "en": {
       "titulo": "Someone is missing at the table",
@@ -96,7 +96,7 @@
         "Who is missing from this table today that you wish were here?"
       ],
       "oracion": "Lord, you see what others don’t. Thank you for what each person carries inside. In this home, may no one be left out, not even the smallest. Amen.",
-      "accion": "We call someone who is missing from the table today, like Grandma or a cousin, and together we tell them the story of David."
+      "accion": "We call someone who is missing from the table today, like Grandma or a cousin, just to say we’re saving their place. If there’s no answer, we leave a message."
     }
   },
   {
@@ -130,13 +130,13 @@
     "hondo": ["MAT 18:12-14"],
     "es": {
       "titulo": "Hasta encontrarla",
-      "texto": "Un pastor tiene cien ovejas y se le pierde una. Podría pensar que con noventa y nueve ya tiene bastante. Pero sale a buscarla, se la pone en los hombros y vuelve contento. Una mujer tiene diez monedas y se le pierde una. Enciende una luz, barre la casa y mira en cada rincón. Los dos acaban igual: llaman a la gente que tienen cerca para celebrarlo. Jesús dice que en el cielo también se ponen así de contentos cuando alguien vuelve.",
+      "texto": "Un pastor tiene cien ovejas y se le pierde una. Podría pensar que con noventa y nueve ya tiene bastante. Pero sale a buscarla, se la pone en los hombros y vuelve contento. Una mujer tiene diez monedas y se le pierde una. Enciende una luz, barre la casa y mira en cada rincón. Los dos terminan igual: llaman a la gente que tienen cerca para celebrarlo. Jesús dice que en el cielo también se ponen así de contentos cuando alguien vuelve.",
       "preguntas": [
         "¿Qué cosa perdiste una vez, y cómo fue encontrarla?",
         "¿Cómo te sientes cuando alguien sale a buscarte?"
       ],
       "oracion": "Señor, gracias por buscarnos de uno en uno. Si alguien de esta casa está triste y no lo dice, ayúdanos a encontrarlo pronto. Y que sepamos hacer fiesta juntos. Amén.",
-      "accion": "Escondemos una moneda o una cuchara y la buscamos entre todos. Quien la encuentre elige cómo lo celebramos."
+      "accion": "Alguien esconde una cuchara cerca de la mesa y los demás la buscan mientras contamos hasta treinta. Cuando aparece, aplaudimos todos."
     },
     "en": {
       "titulo": "Until it’s found",
@@ -146,7 +146,7 @@
         "How do you feel when someone goes out looking for you?"
       ],
       "oracion": "Lord, thank you for looking for us one by one. If someone in this home is sad and isn’t saying so, help us find them soon. And teach us to celebrate together. Amen.",
-      "accion": "We hide a coin or a spoon and everyone looks for it. Whoever finds it chooses how we celebrate."
+      "accion": "Someone hides a spoon near the table and the others look for it while we count to thirty. When it turns up, we all clap."
     }
   },
   {
@@ -181,13 +181,13 @@
     "hondo": ["PSA 145:8-16"],
     "es": {
       "titulo": "El almuerzo de un niño",
-      "texto": "Hay muchísima gente que va a tener hambre. Felipe hace cuentas y el dinero no alcanza. Andrés ve a un muchacho con cinco panes y dos peces pequeños, y le parece muy poco. Jesús toma ese almuerzo, da gracias y lo reparte. Todos comen lo que quieren, y con los trozos de pan que sobran se llenan doce cestas. Del muchacho no sabemos ni el nombre. Solo sabemos que estaba allí, y que lo suyo sirvió.",
+      "texto": "Hay muchísima gente que va a tener hambre. Felipe hace cuentas y el dinero no alcanza. Andrés ve a un muchacho con cinco panes y dos peces pequeños, y le parece muy poco. Jesús toma ese almuerzo, da gracias y lo reparte. Todos comen lo que quieren, y con los pedazos de pan que sobran se llenan doce cestas. Del muchacho no sabemos ni el nombre. Solo sabemos que estaba allí, y que lo suyo sirvió.",
       "preguntas": [
         "¿Qué crees que contó ese muchacho al llegar a su casa?",
         "¿Qué tienes tú que podrías compartir con alguien?"
       ],
       "oracion": "Jesús, lo nuestro a veces parece poco: un rato, un dibujo, medio pan. Aquí está. Enséñanos a repartir, y que nadie se quede sin su parte. Amén.",
-      "accion": "Elegimos entre todos algo para dar esta semana, como comida, ropa o un juguete que esté bien, y lo dejamos junto a la puerta."
+      "accion": "Elegimos entre todos algo para dar esta semana, como comida, ropa o un juguete que esté bien. Para otro rato: buscarlo y dejarlo junto a la puerta."
     },
     "en": {
       "titulo": "A boy’s lunch",
@@ -197,7 +197,7 @@
         "What do you have that you could share with someone?"
       ],
       "oracion": "Jesus, what we have sometimes looks small: a little time, a drawing, half a loaf. Here it is. Teach us to share, and may no one be left without their part. Amen.",
-      "accion": "Together we choose something to give this week, like food, clothes or a toy in good shape, and we leave it by the door."
+      "accion": "Together we choose something to give this week, like food, clothes or a toy in good shape. For later: find it and leave it by the door."
     }
   },
   {
@@ -212,7 +212,7 @@
         "¿Qué prepararías si Jesús viniera hoy a cenar?",
         "¿A qué persona conoces a la que casi nunca invitan?"
       ],
-      "oracion": "Jesús, tú llamas a cada persona por su nombre. Ayúdanos a ver a quien se queda aparte y a hacerle sitio. Que nuestra puerta sea fácil de abrir. Amén.",
+      "oracion": "Jesús, tú llamas a cada persona por su nombre. Ayúdanos a ver a quien se queda aparte y a hacerle lugar. Que nuestra puerta sea fácil de abrir. Amén.",
       "accion": "Ponemos hoy un plato de más en la mesa y decidimos juntos a quién vamos a invitar, y qué día."
     },
     "en": {
@@ -237,8 +237,8 @@
         "¿Qué cara pondrías si ahora se abriera un agujero en este techo?",
         "¿Quién te ayuda a ti cuando no puedes?"
       ],
-      "oracion": "Señor, gracias por quienes nos han llevado cuando no podíamos. Hoy te nombramos a alguien que está enfermo o triste. Danos ideas para ayudar, aunque sean raras. Amén.",
-      "accion": "Hacemos una tarjeta entre todos, cada quien con su dibujo o su frase, para alguien que esté pasando unos días difíciles."
+      "oracion": "Señor, gracias por quienes nos llevaron cuando no podíamos. Hoy te nombramos a alguien que está enfermo o triste. Danos ideas para ayudar, aunque sean raras. Amén.",
+      "accion": "En una hoja, cada quien pone una palabra o un dibujo rápido para alguien que está pasando días difíciles. Para otro rato: terminarla y entregarla."
     },
     "en": {
       "titulo": "A hole in the roof",
@@ -248,7 +248,7 @@
         "Who helps you when you can’t do something?"
       ],
       "oracion": "Lord, thank you for the people who have carried us when we couldn’t go on. Today we name someone who is sick or sad. Give us ideas for helping, even strange ones. Amen.",
-      "accion": "We make one card together, each person with a drawing or a line, for someone who is having a few hard days."
+      "accion": "On one sheet of paper, everyone adds a word or a quick drawing for someone who is having a few hard days. For later: finish it and deliver it."
     }
   },
   {
@@ -257,13 +257,13 @@
     "hondo": ["PHP 2:1-8"],
     "es": {
       "titulo": "Jesús con una toalla",
-      "texto": "En aquel tiempo se andaba con sandalias por caminos de polvo, y lavar los pies de los invitados solía tocarle a quien servía en la casa. Esa noche, en plena cena, se levanta Jesús. Se ata una toalla, echa agua en un cuenco y va lavando los pies de sus amigos. Pedro primero dice que no, y luego quiere que le lave también las manos y la cabeza. Al terminar, Jesús vuelve a la mesa y les pide que hagan lo mismo entre ellos. A veces querer a alguien se parece a lavar un plato.",
+      "texto": "En aquel tiempo la gente iba en sandalias por caminos de polvo, y lavar los pies de los invitados solía tocarle a quien servía en la casa. Esa noche, en plena cena, se levanta Jesús. Se ata una toalla, echa agua en un recipiente y les lava los pies a sus amigos. Pedro primero dice que no, y luego quiere que le lave también las manos y la cabeza. Al terminar, Jesús vuelve a la mesa y les pide que hagan lo mismo entre ellos. A veces querer a alguien se parece a lavar un plato.",
       "preguntas": [
         "¿Qué tarea de casa te gusta menos, y quién la suele hacer?",
         "¿Qué crees que pensó Pedro al ver a Jesús con la toalla?"
       ],
       "oracion": "Jesús, eras el maestro y te pusiste a lavar pies. Enséñanos a ayudarnos sin que nadie lo mande, y a dar las gracias a quien recoge cada día. Amén.",
-      "accion": "Cada quien limpia los zapatos de otra persona de la familia y se los deja listos para mañana."
+      "accion": "Hoy cada quien recoge el plato de otra persona, y no el suyo. Para otro rato: limpiarle los zapatos y dejárselos listos para mañana."
     },
     "en": {
       "titulo": "Jesus with a towel",
@@ -273,7 +273,7 @@
         "What do you think Peter thought when he saw Jesus with the towel?"
       ],
       "oracion": "Jesus, you were the teacher and you started washing feet. Teach us to help each other without being told, and to say thank you to whoever cleans up every day. Amen.",
-      "accion": "Each person cleans the shoes of someone else in the family and leaves them ready for tomorrow."
+      "accion": "Today each person clears someone else’s plate instead of their own. For later: clean that person’s shoes and leave them ready for tomorrow."
     }
   },
   {
@@ -282,7 +282,7 @@
     "hondo": ["PSA 126"],
     "es": {
       "titulo": "Seis tinajas hasta arriba",
-      "texto": "Hay una boda en Caná y se acaba el vino. María, la madre de Jesús, se da cuenta y se lo dice. Él pide que llenen de agua seis tinajas de piedra, muy grandes, y los que sirven las llenan hasta arriba. Cuando el encargado de la fiesta la prueba, ya es vino, y del mejor, y no sabe de dónde ha salido. Los que cargaron el agua, sí. Juan cuenta que esta fue la primera de sus señales. Y ocurrió en una fiesta.",
+      "texto": "Hay una boda en Caná y se acaba el vino. María, la madre de Jesús, se da cuenta y se lo dice. Él pide que llenen de agua seis tinajas de piedra, muy grandes, y los que sirven las llenan hasta arriba. Cuando el encargado de la fiesta la prueba, ya es vino, y del mejor, y no sabe de dónde salió. Los que cargaron el agua, sí. Juan cuenta que esta fue la primera de sus señales. Y ocurrió en una fiesta.",
       "preguntas": [
         "¿Cuál es la mejor fiesta que recuerdas, y qué pasó?",
         "¿Qué alegría pequeña de hoy merece un brindis?"
@@ -313,7 +313,7 @@
         "¿Cómo te gusta que te reciban cuando llegas a casa?"
       ],
       "oracion": "Señor, gracias por la gente que ora por nosotros sin que lo sepamos. Ayúdanos a escuchar a quien trae una buena noticia, y a abrir pronto la puerta. Amén.",
-      "accion": "Hoy recibimos con fiesta a la próxima persona de la familia que entre por la puerta: con aplausos, con un abrazo o con una canción."
+      "accion": "Decidimos cómo recibir con fiesta a la próxima persona que entre por la puerta, con aplausos o con una canción, y lo ensayamos una vez ahora mismo."
     },
     "en": {
       "titulo": "Rhoda forgets to open the door",
@@ -323,7 +323,7 @@
         "How do you like to be welcomed when you get home?"
       ],
       "oracion": "Lord, thank you for the people who pray for us without our knowing it. Help us listen to whoever brings good news, and open the door quickly. Amen.",
-      "accion": "Today we give a party welcome to the next family member who comes through the door: with clapping, a hug or a song."
+      "accion": "We decide how to give a party welcome to the next person who comes through the door, with clapping or a song, and we practice it once right now."
     }
   },
   {
@@ -339,8 +339,8 @@
         "¿Qué historia de estas dos semanas le contarías a alguien?",
         "¿Qué nos gustaría seguir haciendo en esta mesa?"
       ],
-      "oracion": "Señor, gracias por estos días juntos. Quédate en nuestra mesa cuando haya risas y también cuando haya enfados. Y si falta alguien, ayúdanos a guardarle el sitio. Amén.",
-      "accion": "Elegimos un día y una hora para seguir leyendo en la mesa. Lo escribimos en un papel y firma todo el mundo, aunque sea con un garabato."
+      "oracion": "Señor, gracias por estos días juntos. Quédate en nuestra mesa cuando haya risas y también cuando haya enojos. Y si falta alguien, ayúdanos a guardarle el lugar. Amén.",
+      "accion": "Elegimos un día y una hora para seguir leyendo en la mesa. Lo escribimos en un papel y firmamos todos, aunque sea con un garabato."
     },
     "en": {
       "titulo": "Our table, once more",

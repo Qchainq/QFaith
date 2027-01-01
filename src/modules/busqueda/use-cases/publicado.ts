@@ -52,7 +52,7 @@ export function planesQueSeEncuentran(
     plan,
     inscripcion: laDe(plan, inscripciones),
   }));
-  // Lo que se sigue, delante: entre cuarenta que se parecen, es el que casi siempre se busca.
+  // Lo que se sigue, delante: entre tantos que se parecen, es el que casi siempre se busca.
   const cuanto = (una: Inscripcion | undefined): number =>
     una === undefined ? 2 : estaViva(una) ? 0 : 1;
   conLaSuya.sort((uno, otro) => cuanto(uno.inscripcion) - cuanto(otro.inscripcion));

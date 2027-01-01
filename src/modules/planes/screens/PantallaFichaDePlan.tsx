@@ -27,6 +27,7 @@ import type { RecordatorioPedido } from '@shared/services/notificaciones/servici
 
 import { AsiEsUnDia } from '../components/descubrir/AsiEsUnDia';
 import { DiasDeUnPlan, SemanaASemana } from '../components/descubrir/SemanaASemana';
+import { entreQuienes } from '../models/guia';
 import { fichaEnFrase, tituloDePlan } from '../models/nombreDeLectura';
 import type { DiaPlan, Inscripcion, Plan } from '../models/plan';
 import { SIN_AJUSTES, type AjustesDePlan } from '../models/planPropio';
@@ -50,7 +51,7 @@ export interface PropsPantallaFichaDePlan {
   /** El suyo, por dentro. */
   readonly alSeguir: (inscripcion: Inscripcion) => void;
   readonly alRepetir: (inscripcion: Inscripcion) => void;
-  /** Con las personas de su iglesia. Sin ello no se ofrece: no es uno de la casa. */
+  /** Con su pareja, su familia, unos amigos o su grupo. Sin ello no se ofrece: no es uno de la casa. */
   readonly alHacerloEnGrupo?: (() => void) | undefined;
   readonly alRecomendar: () => void;
   readonly alVolver: () => void;
@@ -87,6 +88,7 @@ export function PantallaFichaDePlan({
           descansos: [],
         });
   const terminado = suya?.estado === 'completed';
+  const entre = entreQuienes(guia?.para ?? []);
   const deAlguien = (guia?.para ?? []).filter((quien) => quien !== 'todos');
 
   return (
@@ -138,11 +140,18 @@ export function PantallaFichaDePlan({
         <Texto nivel="lectura" serif>
           {plan.descripcion}
         </Texto>
-        {deAlguien.length === 0 ? null : (
+        {guia === undefined ? null : (
           <Texto nivel="nota" tono="secundario">
-            {t('planes.ficha.para', {
-              quien: deAlguien.map((quien) => t(`planes.para.${quien}`)).join(' · '),
-            })}
+            {[
+              ...(deAlguien.length === 0
+                ? []
+                : [
+                    t('planes.ficha.para', {
+                      quien: deAlguien.map((quien) => t(`planes.para.${quien}`)).join(' · '),
+                    }),
+                  ]),
+              t(`planes.nivelesDetalle.${guia.nivel}`),
+            ].join('\n')}
           </Texto>
         )}
 
@@ -192,10 +201,10 @@ export function PantallaFichaDePlan({
         <GrupoFilas>
           {alHacerloEnGrupo === undefined ? null : (
             <Fila
-              icono="iglesia"
+              icono={entre === null ? 'iglesia' : 'inicio'}
               tinte="oliva"
-              titulo={t('planes.ficha.enGrupo')}
-              detalle={t('planes.ficha.enGrupoDetalle')}
+              titulo={t('planes.ficha.enGrupo', { context: entre ?? '' })}
+              detalle={t('planes.ficha.enGrupoDetalle', { context: entre ?? '' })}
               alPulsar={alHacerloEnGrupo}
             />
           )}

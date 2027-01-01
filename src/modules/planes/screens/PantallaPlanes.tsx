@@ -1,7 +1,7 @@
 // Planes de lectura. Pantalla pura.
 //
 // Arriba, lo que se sigue. Después, cómo encontrar otro: con tres preguntas, por el tiempo que se
-// tiene o por lo que se está viviendo; hacérselo a medida y leer en grupo. Al final, lo que ya se
+// tiene o por lo que se está viviendo; hacérselo a medida y leer juntos. Al final, lo que ya se
 // leyó. El camino de arriba es el del primero de los que se siguen.
 //
 // Se cuenta lo leído, nunca lo que falta: «4 días leídos» dice cuánto se ha recorrido;

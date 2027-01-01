@@ -342,13 +342,18 @@ describe('leerlo', () => {
     await seguimiento().completarDia({ inscripcionId: id, numero: 1, totalDias: 5 });
     montar(id);
     await tocar(propio.plan.recordar);
-    const campo = await screen.findByLabelText(
-      new RegExp(es.planes.preguntasDeSiempre.recordar.replace('?', '\\?')),
-    );
-    expect(screen.queryByText(es.planes.loQueEscribiste)).toBeNull();
-    fireEvent.changeText(campo, 'Rut se queda.');
+    const { dios, recordar } = es.planes.preguntasDeSiempre;
+    fireEvent.changeText(await screen.findByLabelText(recordar), 'Rut se queda.');
+    // Las otras dos también se pueden contestar, cada una en su sitio.
+    fireEvent.changeText(screen.getByLabelText(dios), 'Que no suelta a nadie.');
     await tocar(es.planes.guardarReflexion);
-    expect(await screen.findByLabelText(new RegExp(es.planes.loQueEscribiste))).toBeTruthy();
+    await waitFor(async () =>
+      expect((await seguimiento().elDia(id, 1))?.reflexion).toBe(
+        `Rut se queda.\n\n${dios}\nQue no suelta a nadie.`,
+      ),
+    );
+    expect(screen.getByLabelText(recordar).props.value).toBe('Rut se queda.');
+    expect(screen.getByLabelText(dios).props.value).toBe('Que no suelta a nadie.');
     await volver();
     expect(await screen.findByRole('button', { name: es.planes.loQueEscribiste })).toBeTruthy();
   });

@@ -1,4 +1,4 @@
-// Encontrar un plan entre cuarenta: por lo que se puede filtrar, y por lo que se busca.
+// Encontrar un plan entre más de cincuenta: por lo que se puede filtrar, y por lo que se busca.
 //
 // Lo que se contesta en «Encuentra el tuyo» no se guarda ni sale de aquí: dice mucho de lo que
 // alguien está viviendo. Tampoco se mira el Pulso ni nada de lo que haya escrito. Se elige con lo
@@ -6,6 +6,7 @@
 import type { PlanDeLaCasa } from '../contenido/planesDeLaCasa';
 import {
   COLECCIONES,
+  MINUTOS,
   type Coleccion,
   type MinutosDeUnDia,
   type Nivel,
@@ -23,7 +24,7 @@ export const SIN_FILTRO: FiltroDePlanes = { minutos: null, nivel: null, para: nu
 /**
  * Los que cumplen todo lo que se ha elegido. Uno para todos no sale al buscar para alguien.
  *
- * Salen juntos los de cada tema, y los temas en el orden de la portada: cuarenta títulos por
+ * Salen juntos los de cada tema, y los temas en el orden de la portada: cincuenta títulos por
  * número no dicen nada, y así se recorren de un vistazo.
  */
 export const filtrarPlanes = <P extends PlanDeLaCasa>(
@@ -62,6 +63,37 @@ export const BUSCO = [
 ] as const;
 export type LoQueSeBusca = (typeof BUSCO)[number];
 
+/**
+ * Lo que se pregunta después a quien busca algo para su etapa, o está pasando un momento difícil.
+ * Sin ello no se sabría qué proponer: a quien cría solo no le sirve uno para recién casados.
+ */
+export const AFINAR = {
+  etapa: [
+    'juventud',
+    'empezarDeAdulto',
+    'noviazgo',
+    'solteria',
+    'recienCasados',
+    'criar',
+    'criarASolas',
+    'mitadDelCamino',
+    'anosMaduros',
+  ],
+  momentoDificil: [
+    'ansiedad',
+    'desanimo',
+    'duelo',
+    'separacion',
+    'perdonar',
+    'volver',
+    'cansancio',
+    'dudas',
+  ],
+} as const;
+export type Afinado = (typeof AFINAR)['etapa' | 'momentoDificil'][number];
+
+export const seAfina = (busco: LoQueSeBusca): busco is keyof typeof AFINAR => busco in AFINAR;
+
 /** Cómo se lleva cada quien con la Biblia. Dice de qué nivel conviene que sea. */
 export const TRATO_CON_LA_BIBLIA = ['empezando', 'aVeces', 'aMenudo'] as const;
 export type TratoConLaBiblia = (typeof TRATO_CON_LA_BIBLIA)[number];
@@ -69,26 +101,53 @@ export type TratoConLaBiblia = (typeof TRATO_CON_LA_BIBLIA)[number];
 export interface Respuestas {
   readonly minutos: MinutosDeUnDia;
   readonly busco: LoQueSeBusca;
+  /** Solo si `seAfina(busco)`. */
+  readonly afina?: Afinado;
   readonly trato: TratoConLaBiblia;
 }
 
-/** Los que mejor contestan a cada cosa, el primero antes. Después, los de esas colecciones. */
-const RESPONDEN: Readonly<
-  Record<
-    LoQueSeBusca,
-    { readonly planes: readonly number[]; readonly colecciones: readonly Coleccion[] }
-  >
-> = {
+interface LosQueResponden {
+  /** El que mejor contesta, antes. */
+  readonly planes: readonly number[];
+  /** De dónde se completa, si de los suyos no hay bastantes que quepan en el tiempo. */
+  readonly colecciones?: readonly Coleccion[];
+}
+
+const RESPONDEN: Readonly<Record<Exclude<LoQueSeBusca, keyof typeof AFINAR>, LosQueResponden>> = {
   orar: { planes: [19, 14, 22], colecciones: ['transformacion'] },
-  conocerAJesus: { planes: [21, 20, 13, 42], colecciones: ['primeros'] },
-  conocerLaBiblia: { planes: [12, 13, 14, 15, 37, 42], colecciones: ['biblia'] },
+  conocerAJesus: { planes: [21, 55, 20, 13, 44, 45], colecciones: ['primeros'] },
+  conocerLaBiblia: { planes: [12, 13, 14, 44, 15, 54, 46, 45, 42, 37], colecciones: ['biblia'] },
   cambiar: { planes: [24, 23, 22, 19, 26, 25], colecciones: ['transformacion'] },
-  momentoDificil: { planes: [31, 1, 11, 25, 2, 10], colecciones: ['dificiles'] },
-  pareja: { planes: [33, 3, 32], colecciones: ['familia'] },
-  familia: { planes: [36, 4, 34, 35], colecciones: ['familia'] },
-  etapa: { planes: [8, 27, 28, 29, 30], colecciones: ['etapas'] },
-  servir: { planes: [18, 38, 7, 5, 6, 39], colecciones: ['lideres', 'ministerio'] },
-  ensenar: { planes: [40, 41, 39, 37], colecciones: ['ministerio', 'lideres'] },
+  pareja: { planes: [33, 3, 32, 43] },
+  familia: { planes: [36, 50, 4] },
+  servir: { planes: [18, 47, 38, 7, 5, 48, 6, 39] },
+  ensenar: { planes: [41, 48, 40, 53, 39, 37], colecciones: ['ministerio', 'lideres'] },
+};
+
+const RESPONDEN_A_LO_SUYO: Readonly<Record<Afinado, readonly number[]>> = {
+  juventud: [8, 27, 43],
+  empezarDeAdulto: [27, 43, 28],
+  noviazgo: [43, 27, 23],
+  solteria: [28, 27, 22],
+  recienCasados: [32, 3, 33],
+  criar: [34, 35, 50, 36],
+  criarASolas: [51, 36, 34, 35],
+  mitadDelCamino: [29, 47, 25],
+  anosMaduros: [30, 49, 14],
+  ansiedad: [1, 25, 14],
+  desanimo: [11, 14, 54],
+  duelo: [31, 11, 14],
+  separacion: [52, 11, 14],
+  perdonar: [2, 24, 23],
+  volver: [24, 21, 20, 54],
+  cansancio: [25, 29, 11],
+  dudas: [10, 21, 55],
+};
+
+const quienesResponden = ({ busco, afina }: Respuestas): LosQueResponden => {
+  if (!seAfina(busco)) return RESPONDEN[busco];
+  const suyos: readonly Afinado[] = afina === undefined ? AFINAR[busco] : [afina];
+  return { planes: suyos.flatMap((uno) => RESPONDEN_A_LO_SUYO[uno]) };
 };
 
 const NIVEL_PARA: Readonly<Record<TratoConLaBiblia, readonly Nivel[]>> = {
@@ -97,8 +156,8 @@ const NIVEL_PARA: Readonly<Record<TratoConLaBiblia, readonly Nivel[]>> = {
   aMenudo: ['intermedio', 'profundo'],
 };
 
-/** Por qué sale. Se dice con palabras debajo de cada uno. */
-export const MOTIVOS = ['busco', 'tiempo', 'nivel'] as const;
+/** Por qué sale. Se dice con palabras debajo de cada uno; si pide más tiempo, también se dice. */
+export const MOTIVOS = ['busco', 'tiempo', 'pideMas', 'nivel'] as const;
 export type Motivo = (typeof MOTIVOS)[number];
 
 export interface Recomendado {
@@ -108,36 +167,76 @@ export interface Recomendado {
 
 const CUANTOS = 3;
 
+/** El que pide un poco más de tiempo del que se dijo. */
+const unPocoMas = (minutos: MinutosDeUnDia): MinutosDeUnDia =>
+  MINUTOS[MINUTOS.indexOf(minutos) + 1] ?? minutos;
+
 /**
  * Los tres que mejor van con lo que se ha contestado, el mejor antes.
  *
- * Manda lo que se busca. Después, que quepa en el tiempo que hay: a quien tiene cinco minutos no
- * se le propone uno de treinta salvo que no haya otro. Y por último, el nivel.
+ *   · Si ha dicho qué vive, delante va el escrito para eso, aunque pida un poco más de tiempo: a
+ *     quien se acaba de separar no se le pone antes otro porque sea más corto.
+ *   · Luego, los que contestan a lo que busca y caben en su tiempo; los que piden un poco más; los
+ *     parecidos que sí caben; y uno de treinta minutos a quien tiene cinco, si no queda otro.
+ *   · Los que ya conoce, detrás: busca uno nuevo.
  */
 export function recomendarPlanes(
   planes: readonly PlanDeLaCasa[],
-  { minutos, busco, trato }: Respuestas,
+  respuestas: Respuestas,
+  conocidos: ReadonlySet<string> = new Set(),
 ): readonly Recomendado[] {
-  const { planes: primero, colecciones } = RESPONDEN[busco];
-  return planes
+  const { minutos, trato, afina } = respuestas;
+  const { planes: primero, colecciones = [] } = quienesResponden(respuestas);
+  const todos = planes
     .flatMap((plan) => {
       const { numero, coleccion, minutos: suyos, nivel } = plan.guia;
       const puesto = primero.indexOf(numero);
-      if (puesto < 0 && !colecciones.includes(coleccion)) return [];
+      const responde = puesto >= 0;
+      if (!responde && !colecciones.includes(coleccion)) return [];
       const cabe = suyos <= minutos;
+      const casiCabe = suyos <= unPocoMas(minutos);
       const suNivel = NIVEL_PARA[trato].includes(nivel);
+      const tanda =
+        afina !== undefined && puesto === 0 && casiCabe
+          ? 0
+          : responde && cabe
+            ? 1
+            : responde && casiCabe
+              ? 2
+              : cabe
+                ? 3
+                : 4;
       const vale =
-        (puesto < 0 ? 0 : 6 - puesto / 2) +
-        (suyos === minutos ? 4 : cabe ? 2 : -6) +
-        (suNivel ? 3 : 0);
-      const motivos = MOTIVOS.filter((cual) =>
-        cual === 'busco' ? true : cual === 'tiempo' ? cabe : suNivel,
-      );
-      return [{ plan, motivos, vale }];
+        (responde ? 6 - puesto / 2 : 0) +
+        (suyos === minutos ? 4 : cabe ? 2 : 0) +
+        (suNivel ? 5 : 0);
+      const es: Readonly<Record<Motivo, boolean>> = {
+        busco: responde,
+        tiempo: cabe,
+        pideMas: !cabe,
+        nivel: suNivel,
+      };
+      return [
+        {
+          plan,
+          motivos: MOTIVOS.filter((cual) => es[cual]),
+          responde,
+          tanda: tanda + (conocidos.has(plan.id) ? 5 : 0),
+          vale,
+        },
+      ];
     })
-    .sort((a, b) => b.vale - a.vale || a.plan.guia.numero - b.plan.guia.numero)
-    .slice(0, CUANTOS)
-    .map(({ plan, motivos }) => ({ plan, motivos }));
+    .sort(
+      (a, b) => a.tanda - b.tanda || b.vale - a.vale || a.plan.guia.numero - b.plan.guia.numero,
+    );
+  const vistos = todos.slice(0, CUANTOS);
+  // Uno de lo que busca, siempre. Aunque todos pidan más tiempo del que dijo: que lo sepa.
+  const suyo = vistos.some(({ responde }) => responde)
+    ? undefined
+    : todos.find((uno) => uno.responde);
+  return [...(suyo === undefined ? vistos : [...vistos.slice(0, -1), suyo])].map(
+    ({ plan, motivos }) => ({ plan, motivos }),
+  );
 }
 
 /**

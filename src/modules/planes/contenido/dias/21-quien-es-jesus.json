@@ -5,8 +5,8 @@
     "hondo": ["MRK 2:13-17"],
     "abre": "diario",
     "es": {
-      "titulo": "Un hombre rico en un árbol",
-      "texto": "Zaqueo manda sobre los que cobran impuestos para Roma. Es rico, y en Jericó no le tienen cariño. Quiere saber quién es Jesús, pero es bajito y la gente le tapa la vista, así que echa a correr y se sube a un árbol, a la vista de todos. Contaba con mirar desde lejos. Jesús se detiene justo debajo, lo llama por su nombre y se invita a su casa. Primero llega la visita. Lo de devolver el dinero viene después.",
+      "titulo": "¿Quién buscaba a quién?",
+      "texto": "Esta parece la historia de un hombre que busca a Jesús. Zaqueo es rico, vive de cobrar impuestos y se sube a un árbol para verlo pasar. Pero fíjate en quién encuentra a quién. Jesús levanta la vista, sabe su nombre y pide quedarse en su casa ese mismo día. La gente se molesta: a nadie le parece una buena casa para quedarse. Él no la elige por la fama de su dueño. Al final dice a qué vino: a buscar lo que estaba perdido. Resulta que el buscado era Zaqueo.",
       "preguntas": [
         "¿Quién es Jesús para ti hoy, dicho como te salga?",
         "¿Desde qué distancia lo miras, y qué te gustaría ver mejor?"
@@ -15,8 +15,8 @@
       "accion": "Escribe la pregunta que le harías a Jesús si se detuviera debajo de tu ventana. Guárdala: el último día vuelves a ella."
     },
     "en": {
-      "titulo": "A rich man up a tree",
-      "texto": "Zacchaeus is in charge of the people who collect taxes for Rome. He’s rich, and nobody in Jericho is fond of him. He wants to see who Jesus is, but he’s short and the crowd blocks his view, so he takes off running and climbs a tree in front of everyone. He was planning to watch from a distance. Jesus stops right below, calls him by name and invites himself over. The visit comes first. Paying the money back comes later.",
+      "titulo": "Who was looking for whom?",
+      "texto": "This looks like the story of a man searching for Jesus. Zacchaeus is rich, lives off collecting taxes, and climbs a tree to watch him go by. But notice who finds whom. Jesus looks up, knows his name and asks to stay at his house that very day. People are upset: no one thinks it’s a good house to stay in. He doesn’t choose it by its owner’s reputation. At the end he says why he came: to look for what was lost. It turns out the one being looked for was Zacchaeus.",
       "preguntas": [
         "Who is Jesus to you today, in whatever words come out?",
         "From what distance are you watching him, and what would you like to see better?"
@@ -81,23 +81,23 @@
     "hondo": ["MRK 2:1-12"],
     "es": {
       "titulo": "La visita que nadie esperaba",
-      "texto": "Simón ha invitado a Jesús a comer, y entra una mujer con mala fama en la ciudad. Llora a los pies de Jesús, los seca con su pelo y los perfuma. No dice ni una palabra en toda la escena. Simón piensa mal de los dos, sin abrir la boca, y Jesús le contesta a eso que no ha dicho. Después se vuelve hacia ella y le pregunta a él si la ve. Simón solo había visto su fama. En la mesa acaban con la misma pregunta que en la barca: quién es este.",
+      "texto": "Simón invitó a Jesús a comer, y entra una mujer con mala fama en la ciudad. Llora a los pies de Jesús, los seca con su pelo y los perfuma. No dice ni una palabra en toda la escena. Simón piensa mal de los dos, sin abrir la boca, y Jesús le contesta a eso que no dijo. Después se vuelve hacia ella y le pregunta a él si la ve. Simón solo había visto su fama. En la mesa acaban con la misma pregunta que en la barca: quién es este.",
       "preguntas": [
-        "¿Qué ve Jesús en esta mujer que los demás no ven?",
+        "¿Qué te llama la atención de cómo mira Jesús a esta mujer?",
         "¿Con quién de esa mesa te identificas más hoy, y por qué?"
       ],
       "oracion": "Jesús, me da miedo que me miren como miraron a esa mujer, y también sé mirar así. Si tú ves algo más que mi fama y mis errores, quiero sentarme cerca de ti. Amén.",
-      "accion": "Si hoy alguien habla mal de una persona que no está delante, di algo bueno de ella o cambia de tema."
+      "accion": "Elige a alguien de quien se suele hablar mal y di hoy algo bueno de esa persona, a ella misma o a alguien más."
     },
     "en": {
       "titulo": "The guest no one expected",
       "texto": "Simon has invited Jesus to dinner, and in walks a woman with a bad name in town. She cries at Jesus’ feet, dries them with her hair and pours perfume on them. She doesn’t say a word in the whole scene. Simon thinks badly of them both without opening his mouth, and Jesus answers what he hasn’t said. Then he turns toward her and asks Simon if he sees her. All Simon had seen was her reputation. The table ends up with the same question as the boat: who is this?",
       "preguntas": [
-        "What does Jesus see in this woman that the others don’t?",
+        "What strikes you about the way Jesus looks at this woman?",
         "Who at that table do you relate to most today, and why?"
       ],
       "oracion": "Jesus, I dread being looked at the way they looked at that woman, and I know how to look at people that way too. If you see more than my reputation and my mistakes, I want to sit close to you. Amen.",
-      "accion": "If someone speaks badly today about a person who isn’t there, say something good about them or change the subject."
+      "accion": "Choose someone people tend to speak badly about, and say something good about them today, to them or to someone else."
     }
   },
   {
@@ -106,9 +106,9 @@
     "hondo": ["JHN 11:1-16"],
     "es": {
       "titulo": "Dos hermanas, la misma frase",
-      "texto": "Cuando Jesús llega, Lázaro lleva cuatro días en la tumba. Sus hermanas salen a verlo por separado y las dos le dicen lo mismo: que con él allí su hermano no habría muerto. A Marta le contesta hablando de la vida. Con María no explica nada. Pregunta dónde lo han puesto, y llora. Un rato después va a llamar a su amigo para que salga. Sabía lo que iba a hacer, y aun así se detuvo a llorar con ellas.",
+      "texto": "Cuando Jesús llega, Lázaro lleva cuatro días en la tumba. Sus hermanas salen a verlo por separado y las dos le dicen lo mismo: que con él allí su hermano no habría muerto. A Marta le contesta hablando de la vida. Con María no explica nada. Pregunta dónde lo pusieron, y llora. Un rato después va a llamar a su amigo para que salga. Sabía lo que iba a hacer, y aun así se detuvo a llorar con ellas.",
       "preguntas": [
-        "¿Qué te dice de Jesús que llore antes de hacer nada?",
+        "¿Qué necesitarías tú hoy: que Jesús te hable, como a Marta, o que llore contigo, como con María?",
         "¿Qué le dirías tú sobre algo que te duele y que no evitó?"
       ],
       "oracion": "Jesús, hay pérdidas que no entiendo, y a veces pienso que llegaste tarde. Hoy no te pido una explicación. Si de verdad lloras con la gente, quédate un rato conmigo. Amén.",
@@ -118,7 +118,7 @@
       "titulo": "Two sisters, the same words",
       "texto": "By the time Jesus arrives, Lazarus has been in the tomb four days. His sisters come out to meet him separately, and both tell him the same thing: if he’d been there, their brother wouldn’t have died. With Martha, he talks about life. With Mary, he explains nothing. He asks where they’ve laid him, and he cries. A little later he’s going to call his friend out. He knew what he was about to do, and he still stopped to cry with them.",
       "preguntas": [
-        "What does it tell you about Jesus that he cries before he does anything?",
+        "What would you need today: for Jesus to talk with you, as with Martha, or to cry with you, as with Mary?",
         "What would you say to him about something painful he didn’t prevent?"
       ],
       "oracion": "Jesus, there are losses I don’t understand, and sometimes I think you got there late. I’m not asking for an explanation today. If you really do cry with people, stay with me for a while. Amen.",
@@ -131,17 +131,17 @@
     "hondo": ["MRK 15:16-32", "PSA 22:1-11"],
     "es": {
       "titulo": "El soldado que estaba enfrente",
-      "texto": "Para el centurión es un día de trabajo. Esa mañana los soldados se han burlado de Jesús y lo han clavado en una cruz, y él está allí de pie, justo enfrente. Lo oye gritar que Dios lo ha abandonado, que es como empieza un salmo muy antiguo. Lo ve morir. Y dice que era Hijo de Dios. En todo el libro de Marcos es la primera persona que lo afirma así, y no lo hace después de un milagro. Lo hace delante de un hombre muerto.",
+      "texto": "Para el centurión, un oficial romano, es un día de trabajo. Esa mañana los soldados se burlaron de Jesús y lo clavaron en una cruz, y él está allí de pie, justo enfrente. Lo oye gritar que Dios lo abandonó, que es como empieza un salmo muy antiguo. Lo ve morir. Y dice que era Hijo de Dios. En todo el libro de Marcos es la primera persona que lo afirma así, y no lo hace después de un milagro. Lo hace delante de un hombre muerto.",
       "preguntas": [
         "¿Qué crees que vio el centurión en esa manera de morir?",
         "¿Qué te cuesta más entender de un Dios que acaba en una cruz?"
       ],
-      "oracion": "Jesús, no sé qué hacer con tu cruz. Me cuesta mirarla y tampoco quiero pasar de largo. Si tú gritaste que Dios estaba lejos, entonces puedo contarte cuándo me ha pasado a mí. Amén.",
+      "oracion": "Jesús, no sé qué hacer con tu cruz. Me cuesta mirarla y tampoco quiero pasar de largo. Si tú gritaste que Dios estaba lejos, entonces puedo contarte cuándo me pasó a mí. Amén.",
       "accion": "Busca tres minutos sin música ni teléfono y lee otra vez el pasaje, despacio y en voz alta."
     },
     "en": {
       "titulo": "The soldier standing there",
-      "texto": "For the centurion, it’s a day at work. That morning the soldiers have mocked Jesus and nailed him to a cross, and he’s standing right there, facing him. He hears him cry out that God has abandoned him, which is how a very old psalm begins. He watches him die. And he says this man was the Son of God. In the whole book of Mark he’s the first person to say it like that, and he doesn’t say it after a miracle. He says it in front of a dead man.",
+      "texto": "For the centurion, a Roman officer, it’s a day at work. That morning the soldiers have mocked Jesus and nailed him to a cross, and he’s standing right there, facing him. He hears him cry out that God has abandoned him, which is how a very old psalm begins. He watches him die. And he says this man was the Son of God. In the whole book of Mark he’s the first person to say it like that, and he doesn’t say it after a miracle. He says it in front of a dead man.",
       "preguntas": [
         "What do you think the centurion saw in that way of dying?",
         "What is hardest for you to understand about a God who ends up on a cross?"
@@ -157,10 +157,10 @@
     "abre": "diario",
     "es": {
       "titulo": "No era el jardinero",
-      "texto": "María Magdalena llora junto a la tumba. Tiene a Jesús delante y lo toma por el jardinero. Lo reconoce cuando él dice una sola palabra: su nombre. Con Zaqueo también empezó así, debajo de un árbol. La otra lectura es de meses antes, en un camino. Jesús pregunta qué dice la gente de él, y después qué dicen ellos, los que lo conocen de cerca. Pedro dio su respuesta. La pregunta sigue abierta, y nadie te mete prisa.",
+      "texto": "María Magdalena llora junto a la tumba. Tiene a Jesús enfrente y lo confunde con el jardinero. Lo reconoce cuando él dice una sola palabra: su nombre. Con Zaqueo también empezó así, debajo de un árbol. La otra lectura es de meses antes, en un camino. Jesús pregunta qué dice la gente de él, y después qué dicen ellos, los que lo conocen de cerca. Pedro dio su respuesta. La pregunta sigue abierta, y nadie te apura.",
       "preguntas": [
         "¿Quién es Jesús para ti ahora, después de estos siete días?",
-        "¿Qué encuentro se te ha quedado más dentro, y qué tenía de tuyo?"
+        "¿Qué encuentro se te quedó más adentro, y qué tenía de tuyo?"
       ],
       "oracion": "Jesús, gracias por estos días. Sigo con preguntas, y también con más ganas de conocerte. Si sabes mi nombre, me gustaría aprender a reconocer tu voz. Amén.",
       "accion": "Busca la pregunta que escribiste el primer día. Debajo, contesta en una línea a la que hace Jesús: quién es él para ti."

@@ -2,6 +2,7 @@
 //
 // Tranquila: qué se leyó, de cuándo a cuándo y lo que se escribió por el camino. No dice cuánto
 // se tardó, ni pide nada a cambio.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -16,18 +17,21 @@ import type { Sitio } from '@shared/components/sitio';
 import { Superficie } from '@shared/components/Superficie';
 import { TarjetaPulsable } from '@shared/components/TarjetaPulsable';
 import { Texto } from '@shared/components/Texto';
+import { useIntento } from '@shared/errores/fallos';
 import { useFechaLegible } from '@shared/i18n/useFechaLegible';
 import { useTema } from '@shared/theme/ProveedorTema';
 
 import { aspectoDePlan } from '../components/aspectoDePlanes';
 import { BorrarElPlan } from '../components/BorrarElPlan';
 import { CaminoDelPlan } from '../components/CaminoDelPlan';
+import { LoQueTePropusiste } from '../components/guiado/LoQueTePropusiste';
 import { LoQueSeLleva } from '../components/LoQueSeLleva';
 import type { PlanPorDentro } from '../hooks/usePlanes';
+import type { Practica } from '../models/guia';
 import { habitoQueSigue } from '../models/habitoQueSigue';
 import { fichaEnFrase, nombreDeLectura, tituloDePlan } from '../models/nombreDeLectura';
 import { diasLeidos, type DiaPlan, type Plan } from '../models/plan';
-import { antesYDespues, cuantasHechas, loEscritoEn } from '../use-cases/loGuiado';
+import { antesYDespues, cuantasHechas, loEscritoEn, type LoPropuesto } from '../use-cases/loGuiado';
 import { alTerminar } from '../use-cases/recorrido';
 
 /** Lo que cabe leer de lo escrito sin abrirlo. */
@@ -40,6 +44,9 @@ export interface PropsPantallaPlanTerminado {
   readonly plan: PlanPorDentro;
   /** `false` si ya se está leyendo otra vez, o si ya no queda nada que leer. */
   readonly sePuedeRepetir: boolean;
+  /** Lo del último día, si fue hace poco y no se ha dicho cómo fue. */
+  readonly propuesto?: LoPropuesto | null;
+  readonly alPonerPractica?: ((numero: number, practica: Practica) => Promise<void>) | undefined;
   /** Ya se guardó en el Memorial, y sigue allí. */
   readonly guardado: boolean;
   readonly ocupado: boolean;
@@ -66,6 +73,8 @@ export interface PropsPantallaPlanTerminado {
 export function PantallaPlanTerminado({
   plan,
   sePuedeRepetir,
+  propuesto = null,
+  alPonerPractica,
   guardado,
   ocupado,
   fallo,
@@ -90,6 +99,9 @@ export function PantallaPlanTerminado({
   const { total } = recorrido;
   const { guia } = plan.plan;
   const comparado = guia === undefined ? null : antesYDespues(plan);
+  // Lo que había al entrar: contestarlo no lo quita de delante de golpe.
+  const [deEntonces] = useState(propuesto);
+  const { error, enMarcha, intentar } = useIntento();
   const habito = guia === undefined ? null : habitoQueSigue(guia.numero);
 
   return (
@@ -97,7 +109,7 @@ export function PantallaPlanTerminado({
       // El nombre, debajo: puede ser largo, y aquí caería sobre el sol y el camino.
       titulo={t('planes.posicion.completado')}
       alVolver={alVolver}
-      fallo={fallo}
+      fallo={error ?? fallo}
       dibujo={{
         alto: ALTO_DE_SENDERO,
         pintado: (
@@ -128,6 +140,16 @@ export function PantallaPlanTerminado({
           lleva={lleva}
           hechas={guia === undefined ? undefined : cuantasHechas(delUsuario)}
         />
+
+        {deEntonces === null || alPonerPractica === undefined ? null : (
+          <LoQueTePropusiste
+            propuesto={deEntonces}
+            ocupado={ocupado || enMarcha}
+            alContestar={(dicho) =>
+              intentar(() => alPonerPractica(deEntonces.numero, dicho), 'errores.cambio')
+            }
+          />
+        )}
 
         {comparado === null ? null : (
           <Superficie separacion="md">

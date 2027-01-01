@@ -6,7 +6,7 @@
     "abre": "agenda",
     "es": {
       "titulo": "Una pregunta amable",
-      "texto": "Junto a un estanque hay un hombre que lleva treinta y ocho años enfermo. Jesús no le pregunta de quién es la culpa. Le pregunta si quiere curarse. Él ni siquiera contesta que sí: cuenta lo que le falta, alguien que lo acerque al agua. Empezamos por ahí, porque cuesta mucho salir a solas de algo que puede contigo. Un plan de lectura no sustituye a una persona de confianza ni a un profesional. Busca a alguien para este camino.",
+      "texto": "Junto a un estanque hay un hombre que lleva treinta y ocho años enfermo. Jesús no le pregunta de quién es la culpa. Le pregunta si quiere sanar. Él ni siquiera contesta que sí: cuenta lo que le falta, alguien que lo acerque al agua. Empezamos por ahí, porque cuesta mucho salir a solas de algo que te domina. Un plan de lectura no sustituye a una persona de confianza ni a un profesional. Busca a alguien para este camino.",
       "preguntas": [
         "¿Cómo estás hoy con esto que quieres dejar, dicho con sinceridad?",
         "¿Qué le contestarías a Jesús si te hiciera a ti esa pregunta?",
@@ -34,7 +34,7 @@
     "abre": "oracion",
     "es": {
       "titulo": "¿Dónde estás?",
-      "texto": "Adán y Eva se cosen unas hojas y se esconden entre los árboles. Entonces Dios habla, y lo primero que dice es una pregunta: dónde estás. No parece que le falte el dato. Suena más a una puerta que se abre para que salgan. La vergüenza hace eso con cualquiera: tapa, esconde y busca a quién echarle la culpa. Y fíjate en el final: antes de que dejen el huerto, es Dios quien les hace ropa y se la pone. Con todo lo que ha pasado, los viste.",
+      "texto": "Adán y Eva se cosen unas hojas y se esconden entre los árboles. Entonces Dios habla, y lo primero que dice es una pregunta: dónde estás. No parece que le falte el dato. Suena más a una puerta que se abre para que salgan. La vergüenza hace eso con cualquiera: tapa, esconde y busca a quién echarle la culpa. Y fíjate en el final: antes de que dejen el huerto, es Dios quien les hace ropa y se la pone. Con todo lo que pasó, los viste.",
       "preguntas": [
         "¿Qué hojas usas tú para tapar esto: bromas, excusas, prisa?",
         "¿Dónde estás hoy, si te lo preguntaran con cariño?",
@@ -89,7 +89,7 @@
     "hondo": ["MAT 11:25-30"],
     "es": {
       "titulo": "Quiero y no me sale",
-      "texto": "Pablo escribe que hace lo que detesta, y que lo que quiere hacer no le sale. No todos los cristianos entienden igual de qué momento de la vida habla, pero la sensación la conoce cualquiera que haya luchado con algo. Y no lo cuenta para rendirse. Acaba preguntando quién lo va a librar. No pregunta cómo: pregunta quién. La fuerza de voluntad se cansa, como un brazo en alto. Reconocerlo no es una excusa. Es el sitio desde el que se pide ayuda.",
+      "texto": "Pablo escribe que hace lo que detesta, y que lo que quiere hacer no le sale. No todos los cristianos entienden igual de qué momento de la vida habla, pero la sensación la conoce cualquiera que haya luchado con algo. Y no lo cuenta para rendirse. Acaba preguntando quién lo va a librar. No pregunta cómo: pregunta quién. La fuerza de voluntad se cansa, como un brazo en alto. Reconocerlo no es una excusa. Es el lugar desde donde se pide ayuda.",
       "preguntas": [
         "¿En qué momentos se te acaba la fuerza de voluntad?",
         "¿Qué has intentado ya por tu cuenta, y qué aprendiste de eso?",
@@ -122,7 +122,7 @@
         "¿Qué te ha ido quitando sin que te dieras cuenta?",
         "¿De qué tienes hambre de verdad?"
       ],
-      "oracion": "Dios, he buscado descanso en sitios de los que vuelvo con más cansancio. Tú invitas a comer sin pagar. Enséñame de qué tengo hambre, y dame algo que la quite. Amén.",
+      "oracion": "Dios, he buscado descanso en lugares de los que vuelvo con más cansancio. Tú invitas a comer sin pagar. Enséñame de qué tengo hambre, y dame algo que la quite. Amén.",
       "accion": "Escribe una sola cosa que te gustaría recuperar: el sueño, una tarde, una amistad. Ponla donde la veas mañana al levantarte."
     },
     "en": {
@@ -150,7 +150,7 @@
         "¿Con qué frase te sería más fácil empezar?"
       ],
       "oracion": "Jesús, tiemblo como ella. Dame una persona segura y una primera frase. Y cuando lo cuente, que me acuerde de cómo la llamaste a ella. Amén.",
-      "accion": "Cuéntaselo a una persona segura o pide cita con un profesional. Para empezar basta con: hay algo que puede conmigo y no quiero llevarlo a solas."
+      "accion": "Cuéntaselo a una persona segura o pide una cita con un profesional. Para empezar basta con: hay algo que me está ganando y no quiero llevarlo a solas."
     },
     "en": {
       "titulo": "Telling someone",
@@ -170,15 +170,15 @@
     "corto": "LAM 3:19-24",
     "hondo": ["ISA 40:27-31"],
     "es": {
-      "titulo": "Lo que he mirado esta semana",
-      "texto": "Lamentaciones se escribe entre las ruinas de una ciudad. Quien habla no las tapa: recuerda lo amargo, y le duele. Y en mitad de ese recuerdo encuentra algo que le devuelve la esperanza, una bondad que se estrena cada mañana. Mira así tu semana, sin nota y sin recuento. Quizá abriste el plan todos los días, quizá solo dos. En cualquier caso has mirado de frente algo que cuesta mirar, y eso no es poco.",
+      "titulo": "Lo que miré esta semana",
+      "texto": "Lamentaciones se escribe entre las ruinas de una ciudad. Quien habla no las tapa: recuerda lo amargo, y le duele. Y en mitad de ese recuerdo encuentra algo que le devuelve la esperanza, una bondad que se estrena cada mañana. Mira así tu semana, sin nota y sin recuento. Quizá abriste el plan todos los días, quizá solo dos. En cualquier caso miraste de frente algo que cuesta mirar, y eso no es poco.",
       "preguntas": [
-        "¿Qué has visto de ti esta semana que no esperabas?",
+        "¿Qué viste de ti esta semana que no esperabas?",
         "¿Qué día respiraste mejor, y qué lo hizo posible?",
-        "¿Qué te ayudaría a cuidar lo que has empezado?"
+        "¿Qué te ayudaría a cuidar lo que empezaste?"
       ],
-      "oracion": "Señor, gracias por esta semana tal como ha sido. He mirado cosas que dolían y sigo aquí. Dame hoy la bondad de hoy, y mañana la de mañana. Con eso me basta. Amén.",
-      "accion": "Mirar también cansa. Date hoy un descanso de los que te sientan bien: una siesta, un paseo sin teléfono, una comida sin prisa."
+      "oracion": "Señor, gracias por esta semana tal como fue. Miré cosas que dolían y sigo aquí. Dame hoy la bondad de hoy, y mañana la de mañana. Con eso me basta. Amén.",
+      "accion": "Mirar también cansa. Date hoy un descanso de los que te hacen bien: una siesta, una caminata sin teléfono, una comida sin prisa."
     },
     "en": {
       "titulo": "What I’ve looked at this week",
@@ -199,14 +199,14 @@
     "abre": "diario",
     "es": {
       "titulo": "La sed de debajo",
-      "texto": "Jesús tiene sed y le pide agua a una mujer que llega al pozo a mediodía. Empiezan por el agua y acaban hablando de otra sed. Él conoce su historia y no se la echa en cara. Ella se va tan deprisa que se deja el cántaro. Debajo de un hábito que puede contigo suele haber una sed: de descanso, de cariño, de no sentir. Mirarla a solas cuesta. Alguien de confianza o un profesional puede ayudarte a hacerlo. Este plan acompaña, pero no sustituye esa ayuda.",
+      "texto": "Jesús tiene sed y le pide agua a una mujer que llega al pozo a mediodía. Empiezan por el agua y terminan hablando de otra sed. Él conoce su historia y no se la echa en cara. Ella se va con tanta prisa que deja el cántaro. Debajo de un hábito que te gana suele haber una sed: de descanso, de cariño, de no sentir. Mirarla a solas cuesta. Alguien de confianza o un profesional puede ayudarte a hacerlo. Este plan acompaña, pero no sustituye esa ayuda.",
       "preguntas": [
         "¿Qué sentías justo antes, la última vez?",
         "¿Qué sed crees que hay debajo: descanso, cariño, compañía, silencio?",
         "¿Con quién podrías hablar de esa sed esta semana?"
       ],
       "oracion": "Jesús, tú también tuviste sed. Te enseño la mía, la que no sé explicar. No quiero seguir bebiendo de donde vuelvo con más sed. Dame de tu agua, y gente con quien ir al pozo. Amén.",
-      "accion": "Si hoy te llegan las ganas, detente un minuto y escribe qué sentías justo antes. Y si dejarlo puede afectar a tu cuerpo, habla antes con un médico."
+      "accion": "Si hoy te llegan las ganas, detente un minuto y anota qué sentías. Si no ocurre, hazlo con la última vez. Si dejarlo puede afectar a tu cuerpo, habla antes con un médico."
     },
     "en": {
       "titulo": "The thirst underneath",
@@ -217,7 +217,7 @@
         "Who could you talk to about that thirst this week?"
       ],
       "oracion": "Jesus, you were thirsty too. I’m showing you my thirst, the one I can’t explain. I don’t want to keep drinking from places that leave me thirstier. Give me your water, and people to go to the well with. Amen.",
-      "accion": "If the urge comes today, stop for a minute and write what you were feeling just before. And if quitting could affect your body, talk to a doctor first."
+      "accion": "If the urge comes today, stop a minute and note what you were feeling. If not, do it for the last time it came. If quitting could affect your body, see a doctor first."
     }
   },
   {
@@ -228,7 +228,7 @@
     "cuidado": "ayuda",
     "es": {
       "titulo": "Hambre, sueño, soledad",
-      "texto": "Elías huye, deja atrás a su criado y anda por el desierto hasta que no puede más. Se sienta bajo un arbusto y pide morirse. Nadie le da un sermón: le dan pan, agua y sueño, y luego otra vez. Hay horas en las que todo pesa el doble, y suelen traer hambre, cansancio o soledad. Conocer las tuyas es una forma de cuidarte. Y si algún día te ves tan abajo como Elías, no te quedes a solas con eso: llama enseguida a alguien de confianza o a emergencias.",
+      "texto": "Elías huye, deja atrás a su criado y camina por el desierto hasta que no puede más. Se sienta bajo un arbusto y pide morirse. Nadie le da un sermón: le dan pan, agua y sueño, y luego otra vez. Hay horas en las que todo pesa el doble, y suelen traer hambre, cansancio o soledad. Conocer las tuyas es una forma de cuidarte. Y si algún día te ves tan abajo como Elías, no te quedes a solas con eso: llama enseguida a alguien de confianza o a emergencias.",
       "preguntas": [
         "¿Qué te dice que a Jesús la tentación le llegara cuando tenía hambre?",
         "¿A qué hora y en qué estado te cuesta más?",
@@ -255,7 +255,7 @@
     "hondo": ["PSA 121"],
     "es": {
       "titulo": "La puerta de salida",
-      "texto": "José es esclavo, y la mujer de su amo lo presiona un día tras otro. La última vez lo agarra de la ropa. Él no se queda a discutir: suelta la ropa y sale corriendo. Proverbios aconseja algo parecido con ciertos caminos: dar la vuelta y pasar de largo. Pablo habla de una salida, y no de aguantar a puro músculo. Casi siempre es más fácil encontrarla al principio: el teléfono en otro cuarto, otra calle para volver a casa. Irse a tiempo también es valentía.",
+      "texto": "José es esclavo, y la esposa de su amo lo presiona un día tras otro. La última vez lo agarra de la ropa. Él no se queda a discutir: suelta la ropa y sale corriendo. Proverbios aconseja algo parecido con ciertos caminos: dar la vuelta y pasar de largo. Pablo habla de una salida, y no de aguantar a puro músculo. Casi siempre es más fácil encontrarla al principio: el teléfono en otro cuarto, otra calle para volver a casa. Irse a tiempo también es valentía.",
       "preguntas": [
         "¿Qué pasos pequeños suele haber antes de llegar ahí?",
         "¿Dónde está tu puerta de salida, y cuándo te es más fácil usarla?",
@@ -283,7 +283,7 @@
     "abre": "habitos",
     "es": {
       "titulo": "Algo pequeño, siete veces",
-      "texto": "Naamán esperaba algo grande: que el profeta saliera, que moviera la mano, que se notara. Recibe un recado: que se lave siete veces en el Jordán. Se enfada y se da la vuelta. Lo salvan unos criados que le hablan con cariño y, antes que ellos, una muchacha cautiva que supo dónde había ayuda. Nadie cuenta qué se veía al tercer baño, o al sexto. Cambiar una rutina se parece mucho: un gesto pequeño, repetido, que por sí solo no impresiona a nadie.",
+      "texto": "Naamán esperaba algo grande: que el profeta saliera, que moviera la mano, que se notara. Recibe un recado: que se lave siete veces en el Jordán. Se enoja y se va. Lo salvan unos criados que le hablan con cariño y, antes que ellos, una muchacha cautiva que supo dónde había ayuda. Nadie cuenta qué se veía al tercer baño, o al sexto. Cambiar una rutina se parece mucho: un gesto pequeño, repetido, que por sí solo no impresiona a nadie.",
       "preguntas": [
         "¿Qué cambio grande y rápido has estado esperando?",
         "¿Qué gesto pequeño podrías poner a la hora en que suele pasar?",
@@ -310,13 +310,13 @@
     "hondo": ["PSA 104:14-24"],
     "es": {
       "titulo": "Algo bueno en su lugar",
-      "texto": "Pablo piensa también en alguien que antes robaba. No se queda en pedirle que pare: le propone un trabajo honrado, para que tenga algo que compartir. Las manos son las mismas y el gesto es otro. Dejar un hábito abre un hueco en la tarde, y un hueco vacío arrastra mucho. No se trata de llenarlo de tareas. Se trata de poner ahí algo que te guste y que te acerque a la gente: cocinar, caminar, arreglar cosas, cantar.",
+      "texto": "Pablo piensa también en alguien que antes robaba. No se queda en pedirle que pare: le propone un trabajo honrado, para que tenga algo que compartir. Las manos son las mismas y el gesto es otro. Dejar un hábito abre un hueco en la tarde, y ese hueco jala mucho. No se trata de llenarlo de tareas. Se trata de poner ahí algo que te guste y que te acerque a la gente: cocinar, caminar, arreglar cosas, cantar.",
       "preguntas": [
-        "¿Qué hacías con gusto antes de que esto ocupara tanto sitio?",
-        "¿Qué saben hacer tus manos que a otra persona le vendría bien?",
+        "¿Qué hacías con gusto antes de que esto ocupara tanto espacio?",
+        "¿Qué saben hacer tus manos que le serviría a otra persona?",
         "¿Qué rato de la semana se te queda vacío, y con quién podrías llenarlo?"
       ],
-      "oracion": "Señor, se me ha quedado un hueco y no sé qué hacer con él. Devuélveme el gusto por las cosas buenas y sencillas. Y que mis manos le sirvan a alguien esta semana. Amén.",
+      "oracion": "Señor, me quedó un hueco y no sé qué hacer con él. Devuélveme el gusto por las cosas buenas y sencillas. Y que mis manos le sirvan a alguien esta semana. Amén.",
       "accion": "Dedica hoy media hora a algo que te gustaba y habías dejado. Si puedes, con alguien."
     },
     "en": {
@@ -339,11 +339,11 @@
       "titulo": "Que me sostengan los brazos",
       "texto": "A Moisés le pesan los brazos, y nadie le dice que aguante. Le acercan una piedra para que se siente, y Aarón y Hur le sostienen las manos, uno a cada lado, hasta que cae el sol. En el capítulo siguiente es su suegro quien le avisa: esa carga es demasiada para una sola persona. Pedir ayuda no es lo último que queda cuando todo falla. Un amigo, un grupo de apoyo, alguien que sepa del tema: cada uno puede ser piedra o puede ser brazo.",
       "preguntas": [
-        "¿Quién ha sido piedra para ti, alguien en quien descansar un rato?",
+        "¿Quién fue piedra para ti, alguien en quien descansar un rato?",
         "¿Qué razones te das para no pedir ayuda?",
         "¿Qué te falta ahora: alguien que escuche, alguien que sepa, un grupo?"
       ],
-      "oracion": "Dios, me pesan los brazos. Gracias por Aarón y por Hur, y por quienes han hecho eso conmigo. Ayúdame a sentarme y a dejar que otros me sujeten un rato. Amén.",
+      "oracion": "Dios, me pesan los brazos. Gracias por Aarón y por Hur, y por quienes hicieron eso conmigo. Ayúdame a sentarme y a dejar que otros me sostengan un rato. Amén.",
       "accion": "Pídele a alguien algo muy concreto: que te llame a tu hora difícil, que vaya contigo a una cita o que te ayude a buscar un grupo."
     },
     "en": {
@@ -365,13 +365,13 @@
     "hondo": ["PSA 107:23-32"],
     "es": {
       "titulo": "Historias de vuelta",
-      "texto": "El salmo 107 junta a gente muy distinta: unos perdidos en el desierto, otros encerrados a oscuras, otros enfermos por el camino que llevaban. El salmo no esconde cómo llegaron ahí, y tampoco los deja ahí. En todas las historias hay un momento igual: gritan, y Dios los oye. Llevas dos semanas mirando qué hay debajo. Busca hoy la parte del salmo que más se te parezca y quédate un rato en ella, con lo que has descubierto y con lo que todavía duele.",
+      "texto": "El salmo 107 junta a gente muy distinta: unos perdidos en el desierto, otros encerrados a oscuras, otros enfermos por el camino que llevaban. El salmo no esconde cómo llegaron ahí, y tampoco los deja ahí. En todas las historias hay un momento igual: gritan, y Dios los oye. Llevas dos semanas mirando qué hay debajo. Busca hoy la parte del salmo que más se te parezca y quédate un rato en ella, con lo que descubriste y con lo que todavía duele.",
       "preguntas": [
         "¿Con cuál de estas historias te reconoces más?",
-        "¿Qué has aprendido de tu hora difícil?",
-        "¿Qué ayuda has pedido o recibido, y cómo te hizo sentir?"
+        "¿Qué aprendiste de tu hora difícil?",
+        "¿Qué ayuda pediste o recibiste, y cómo te hizo sentir?"
       ],
-      "oracion": "Dios, yo también tengo mi parte en este salmo. Gracias por oír a quien grita sin preguntarle antes qué hizo. Acompáñame en lo que ya entiendo y en lo que todavía puede conmigo. Amén.",
+      "oracion": "Dios, yo también tengo mi parte en este salmo. Gracias por oír a quien grita sin preguntarle antes qué hizo. Acompáñame en lo que ya entiendo y en lo que todavía me gana. Amén.",
       "accion": "Ordena el rincón donde esto suele costarte más y deja ahí algo que te haga bien: una foto, un libro, una planta."
     },
     "en": {
@@ -392,7 +392,7 @@
     "hondo": ["PSA 73:23-26"],
     "es": {
       "titulo": "Si vuelvo a caer",
-      "texto": "Antes de que Pedro falle, Jesús ya le habla de después: cuando hayas vuelto, anima a tus hermanos. Cuenta con que va a volver. Esa noche Pedro lo niega tres veces y llora. Más tarde, Jesús lo espera en la orilla con brasas y pan. Si vuelves a caer, lo que has andado sigue andado. Ese mismo día, avisa a alguien de confianza o a un profesional. Un plan de lectura no sustituye esa ayuda, y se puede volver a pedir las veces que haga falta.",
+      "texto": "Antes de que Pedro falle, Jesús ya le habla de después: cuando hayas vuelto, anima a tus hermanos. Cuenta con que va a volver. Esa noche Pedro lo niega tres veces y llora. Más tarde, Jesús lo espera en la orilla con brasas y pan. Si vuelves a caer, el camino que hiciste sigue hecho. Ese mismo día, avisa a alguien de confianza o a un profesional. Un plan de lectura no sustituye esa ayuda, y se puede volver a pedir las veces que haga falta.",
       "preguntas": [
         "¿Qué te dice que Jesús hablara de la vuelta antes de la caída?",
         "¿Qué te sale hacer justo después: esconderte, castigarte, dejarlo todo?",
@@ -419,7 +419,7 @@
     "hondo": ["HOS 11:1-4"],
     "es": {
       "titulo": "Todavía lejos",
-      "texto": "Con hambre y entre cerdos, el hijo se levanta y echa a andar. No espera a estar mejor para hacerlo. Todavía le queda un buen trecho cuando su padre lo ve, y es el padre quien corre. Pide ropa, anillo y sandalias, y nadie manda antes al muchacho a lavarse. Quizá esperas a tener una buena semana para acercarte a Dios o a los tuyos. En esta historia el abrazo ocurre a mitad de camino, con el polvo todavía encima.",
+      "texto": "Con hambre y entre cerdos, el hijo se levanta y se pone en camino. No espera a estar mejor para hacerlo. Todavía le queda un buen trecho cuando su padre lo ve, y es el padre quien corre. Pide ropa, anillo y sandalias, y nadie manda antes al muchacho a lavarse. Quizá esperas a tener una buena semana para acercarte a Dios o a los tuyos. En esta historia el abrazo ocurre a mitad de camino, con el polvo todavía encima.",
       "preguntas": [
         "¿Qué sueles querer arreglar antes de acercarte?",
         "¿Qué cara te imaginas en Dios cuando piensas en volver después de un mal día?",
@@ -446,10 +446,10 @@
     "hondo": ["ISA 61:1-4"],
     "es": {
       "titulo": "Con el mismo barro",
-      "texto": "Jeremías baja al taller de un alfarero y lo mira trabajar. La vasija se le estropea entre las manos. Él no tira el barro ni manda traer otro: con ese mismo, vuelve a empezar. Jeremías lo entendió para su pueblo, y a mucha gente le ha servido después para su propia vida. Lo que has aprendido estas semanas sigue en ti, también si ayer fue un mal día. Volver a empezar no es empezar de cero. Es seguir en la rueda, con el mismo barro.",
+      "texto": "Jeremías baja al taller de un alfarero y lo mira trabajar. La vasija se le echa a perder entre las manos. Él no tira el barro ni manda traer otro: con ese mismo, vuelve a empezar. Jeremías lo entendió para su pueblo, y a mucha gente le ha servido después para su propia vida. Lo que aprendiste estas semanas sigue en ti, también si ayer fue un mal día. Volver a empezar no es empezar de cero. Es seguir en la rueda, con el mismo barro.",
       "preguntas": [
-        "¿Qué has aprendido que una mala noche no puede quitarte?",
-        "¿Cómo te tratas cuando algo se te estropea entre las manos?",
+        "¿Qué aprendiste que una mala noche no puede quitarte?",
+        "¿Cómo te tratas cuando algo se te echa a perder entre las manos?",
         "¿Qué parte de tu historia te gustaría que sirviera para algo nuevo?"
       ],
       "oracion": "Señor, aquí tienes el barro de siempre, con sus marcas. Que no lo tire yo, si tú no lo tiras. Sigue dándome forma, despacio, y enséñame a tener tu paciencia. Amén.",
@@ -481,7 +481,7 @@
         "¿A quién podrías acompañar tú, sin ponerte por encima?"
       ],
       "oracion": "Jesús, salgo a la luz y todavía llevo vendas. Gracias por no dejarme a solas con los nudos. Rodéame de gente con paciencia, y dame la misma paciencia con los demás. Amén.",
-      "accion": "Ponte de acuerdo con alguien para verse esta semana sin más: un café, un paseo, un juego. No hace falta hablar de esto, si no quieres."
+      "accion": "Ponte de acuerdo con alguien para verse esta semana, solo por estar: un café, una caminata, un juego. No hace falta hablar de esto, si no quieres."
     },
     "en": {
       "titulo": "Others take off the wrappings",
@@ -529,14 +529,14 @@
     "abre": "agenda",
     "es": {
       "titulo": "Una vida más ancha",
-      "texto": "Los que fueron llevados a Babilonia esperan volver pronto. Jeremías les escribe que va para largo, y les propone cosas de todos los días: hacer casas, plantar huertos, celebrar bodas, buscar el bien de la ciudad. Un huerto no arregla nada de un día para otro, pero acaba dando de comer. Dos salmos de hoy hablan de salir a un sitio ancho. Si tu vida gira solo alrededor de lo que dejas, se queda estrecha. Plantar algo la ensancha.",
+      "texto": "Los que fueron llevados a Babilonia esperan volver pronto. Jeremías les escribe que va para largo, y les propone cosas de todos los días: hacer casas, plantar huertos, celebrar bodas, buscar el bien de la ciudad. Un huerto no arregla nada de un día para otro, pero termina dando de comer. Dos salmos de hoy hablan de salir a un lugar ancho. Si tu vida gira solo alrededor de lo que dejas, se queda estrecha. Plantar algo la ensancha.",
       "preguntas": [
         "¿Qué te gustaría plantar, aunque tarde en dar fruto?",
         "¿Cuándo sientes que la vida es ancha?",
         "¿Dónde podrías hacer falta: en tu familia, tu barrio, tu iglesia?"
       ],
-      "oracion": "Dios, no quiero que mi vida gire alrededor de lo que dejo. Dame un huerto: algo que cuidar, gente con quien comer, un sitio donde hacer falta. Y calma para verlo crecer. Amén.",
-      "accion": "Planta algo o apúntate a algo con más gente: una maceta, una clase, un equipo, una tarde de ayuda en tu barrio."
+      "oracion": "Dios, no quiero que mi vida gire alrededor de lo que dejo. Dame un huerto: algo que cuidar, gente con quien comer, un lugar donde hacer falta. Y calma para verlo crecer. Amén.",
+      "accion": "Planta algo o únete a algo con más gente: una maceta, una clase, un equipo, una tarde de ayuda en tu barrio."
     },
     "en": {
       "titulo": "A wider life",
@@ -558,18 +558,18 @@
     "abre": "agenda",
     "es": {
       "titulo": "Empezar las veces que haga falta",
-      "texto": "El primer día leíste el comienzo del salmo 40: alguien sale del barro y pisa roca. Hoy lo lees entero y trae una sorpresa. Después de dar las gracias, vuelve a pedir ayuda, porque tiene más problemas que pelos en la cabeza. Y no borra la primera parte. Las dos caben en el mismo salmo. Quizá hoy respiras mejor, quizá vienes de una mala semana. El plan termina aquí y la ayuda sigue: no sueltes a quien te acompaña.",
+      "texto": "El primer día leíste el comienzo del salmo 40: alguien sale del barro y pisa roca. Hoy lo lees entero y trae una sorpresa. Después de dar las gracias vuelve a pedir ayuda: siente que sus propias faltas son más que los cabellos de su cabeza, y se le va el ánimo. Y no borra la primera parte. Las dos caben en el mismo salmo. Quizá hoy respiras mejor, quizá vienes de una mala semana. El plan termina aquí y la ayuda sigue: no sueltes a quien te acompaña.",
       "preguntas": [
         "¿Cómo estás hoy con esto, si lo comparas con el primer día?",
         "¿Qué parte del salmo 40 es más tuya ahora mismo, la primera o la segunda?",
         "¿Quién sigue contigo a partir de mañana, y cómo?"
       ],
-      "oracion": "Señor, gracias por el trozo de roca que ya he pisado. Si mañana vuelvo al barro, que me acuerde del salmo entero. Tú sigues ahí, y yo puedo volver a pedir ayuda. Amén.",
-      "accion": "Dale las gracias a quien te ha acompañado y pon ya fecha para la próxima conversación."
+      "oracion": "Señor, gracias por el pedazo de roca que ya pisé. Si mañana vuelvo al barro, que me acuerde del salmo entero. Tú sigues ahí, y yo puedo volver a pedir ayuda. Amén.",
+      "accion": "Dale las gracias a quien te acompañó y pon ya fecha para la próxima conversación."
     },
     "en": {
       "titulo": "Starting as often as it takes",
-      "texto": "On the first day you read the beginning of Psalm 40: someone comes out of the mud and stands on rock. Today you read all of it, and there’s a surprise. After giving thanks, he asks for help again, because he has more troubles than hairs on his head. And he doesn’t erase the first part. Both fit in the same psalm. Maybe you’re breathing easier today, maybe you’re coming off a bad week. The plan ends here and the help goes on: hold on to the people who walk with you.",
+      "texto": "On the first day you read the beginning of Psalm 40: someone comes out of the mud and stands on rock. Today you read all of it, and there’s a surprise. After giving thanks he asks for help again: his own wrongs feel like more than the hairs on his head, and his heart sinks. And he doesn’t erase the first part. Both fit in one psalm. Maybe you’re breathing easier, maybe it was a bad week. The plan ends here and the help goes on: hold on to the people who walk with you.",
       "preguntas": [
         "How are you with this today, compared with the first day?",
         "Which part of Psalm 40 is more yours right now, the first or the second?",

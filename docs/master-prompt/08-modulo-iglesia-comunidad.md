@@ -144,6 +144,14 @@ iglesia. Quien lo cumple lo cuenta si quiere, con el mismo permiso que lo que se
 al dejar de compartirlo. Se dice quiénes lo cumplieron, nunca cuántas personas faltan ni quiénes. De un
 objetivo que no deba estar se puede avisar, como de un título.
 
+**Sin iglesia también.** Un matrimonio, una familia o unos amigos siguen el mismo plan con un código,
+estén o no en alguna (0050). Se propone desde la ficha del plan, y caben treinta personas: más ya es
+un grupo, y esos son de una iglesia. Cada quien dice **cómo quiere que le vean**, porque ahí no hay
+iglesia que lo diga; lo ve solo quien participa, se puede cambiar y se borra al salir. Quien organiza
+puede sacar a alguien, y con eso cambia el código, para que no se vuelva con el de antes. **Un código
+no junta a quienes se han separado:** si una de las dos personas ha dejado de recibir de la otra, para
+ella no existe, y no se le dice por qué. Ninguna iglesia sabe que esa lectura existe.
+
 **Preparar la reunión** lo puede hacer cualquiera que participe: una cita en su Agenda, cifrada y
 solo suya, con los pasajes de esos días y tres preguntas para conversar. En un plan guiado, en vez de
 los pasajes va de qué iban los días, y una de las preguntas es sobre lo que hicieron; lo que cada
@@ -281,7 +289,8 @@ relacionados con la iglesia.
 ## Estadísticas
 
 La iglesia podrá conocer: cantidad de miembros, participación en eventos,
-asistencia, inscripciones, cuántas personas hay en una lectura en grupo.
+asistencia, inscripciones, cuántas personas hay en una lectura en grupo. De las que no son suyas,
+ni que existen.
 
 **Nunca estadísticas espirituales privadas.**
 

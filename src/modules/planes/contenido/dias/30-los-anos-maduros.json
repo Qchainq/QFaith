@@ -6,7 +6,7 @@
     "abre": "oracion",
     "es": {
       "titulo": "Palmeras y cedros",
-      "texto": "El salmo habla de personas que se parecen a una palmera y a un cedro. No son plantas de un verano: la palmera da dátiles durante décadas, y el cedro tarda mucho en hacerse grande. De esa gente dice que en la vejez sigue dando fruto y tiene savia. No dice que no le duela nada, ni que esté como antes. Dice que sigue viva por dentro y que tiene algo que contar. De eso van estos días: de lo que se acaba, sí, y sobre todo de lo que hay.",
+      "texto": "El salmo habla de personas que se parecen a una palmera y a un cedro. No son plantas de un verano: la palmera da dátiles durante décadas, y el cedro tarda mucho en hacerse grande. De esa gente dice que en la vejez sigue dando fruto y tiene savia. No dice que no le duela nada, ni que esté como antes. Dice que sigue viva por dentro y que tiene algo que contar. De eso tratan estos días: de lo que se acaba, sí, y sobre todo de lo que hay.",
       "preguntas": [
         "¿Cómo vives hoy estos años, contado sin adornos?",
         "¿Qué sigue dando fruto en ti, aunque casi nadie lo note?"
@@ -34,7 +34,7 @@
       "titulo": "Después del trabajo",
       "texto": "Los levitas cargaban y montaban el santuario del desierto. A los cincuenta años dejaban ese oficio, y la ley cuidó un detalle: seguían junto a sus compañeros, haciendo guardia. Ni lo mismo de antes, ni la nada. El Eclesiastés es menos amable: a quien escribe le duele dejar su obra a otro que quizá no la cuide. Las dos cosas caben cuando termina una vida de trabajo, dentro o fuera de casa: el alivio y el hueco. Eras más que tu puesto entonces, y lo sigues siendo.",
       "preguntas": [
-        "¿Qué echas de menos de tus años de más trabajo, y qué no?",
+        "¿Qué extrañas de tus años de más trabajo, y qué no?",
         "¿A quién podrías acompañar ahora, sin llevar tú todo el peso?"
       ],
       "oracion": "Dios, durante años supe quién era por lo que hacía. Ahora los días tienen otra forma, y a veces me pierdo en ellos. Gracias por todo lo trabajado, también por lo que nadie pagó. Recuérdame que también valgo cuando no hago nada. Amén.",
@@ -63,7 +63,7 @@
         "¿Qué se te ha ido renovando por dentro con los años?"
       ],
       "oracion": "Señor, este cuerpo me ha llevado lejos, y ahora protesta. Te cuento lo que me duele y lo que me da miedo. Gracias por lo que todavía puedo. Dame paciencia conmigo y gente que me acompañe. Amén.",
-      "accion": "Haz hoy, sin prisa, una cosa que tu cuerpo todavía disfruta: sol en la cara, una canción, agua templada, un buen café."
+      "accion": "Haz hoy, sin prisa, una cosa que tu cuerpo todavía disfruta: sol en la cara, una canción, agua tibia, un buen café."
     },
     "en": {
       "titulo": "The house that creaks",
@@ -83,13 +83,13 @@
     "abre": "agenda",
     "es": {
       "titulo": "Caleb pide un monte",
-      "texto": "Con cuarenta años, Caleb volvió de explorar una tierra y casi nadie le hizo caso. Ahora tiene ochenta y cinco y echa la cuenta en voz alta. Podría pedir algo fácil, y pide el monte, la parte difícil. Dice que conserva las fuerzas de entonces. No todo el mundo puede decir eso a su edad, ni a la mitad de su edad. Lo que emociona no son los músculos: es que sigue queriendo algo. Y que, al pedirlo, añade un quizá. No lo tiene seguro, y lo pide igual.",
+      "texto": "Con cuarenta años, Caleb volvió de explorar una tierra y casi nadie le hizo caso. Ahora tiene ochenta y cinco y saca la cuenta en voz alta. Podría pedir algo fácil, y pide el monte, la parte difícil. Dice que conserva las fuerzas de entonces. No todo el mundo puede decir eso a su edad, ni a la mitad de su edad. Lo que emociona no son los músculos: es que sigue queriendo algo. Y que, al pedirlo, añade un quizá. No lo tiene seguro, y lo pide igual.",
       "preguntas": [
         "¿Qué quieres todavía, con el cuerpo y el tiempo que tienes hoy?",
         "¿A qué te animarías si te bastara con un quizá?"
       ],
       "oracion": "Dios, sigo queriendo cosas, y a veces me da vergüenza decirlo a mi edad. Te cuento la que más. Quizá salga y quizá no. Ven conmigo de todos modos, y dame fuerzas a mi medida. Amén.",
-      "accion": "Elige tu monte, aunque sea una cuesta: algo que te gustaría empezar este mes. Ponle un día en la agenda."
+      "accion": "Elige tu monte, aunque sea una loma: algo que te gustaría empezar este mes. Ponle un día en la agenda."
     },
     "en": {
       "titulo": "Caleb asks for a mountain",
@@ -108,10 +108,10 @@
     "hondo": ["GEN 13:5-12"],
     "es": {
       "titulo": "Barzilai dice que no",
-      "texto": "Barzilai le llevó camas, trigo y miel a David cuando huía. Ahora el rey lo invita a vivir en Jerusalén, y él, con ochenta años, dice que no. La comida ya no le sabe, apenas oye a los cantores, y prefiere su pueblo. Eso sí, propone a otro, Quimam, para ese sitio. Se despiden con un beso y se vuelve a casa. Al final de su vida, David aún se acordaba de los hijos de Barzilai. Ayer uno pedía un monte; hoy otro rechaza un palacio. Los dos saben lo que quieren.",
+      "texto": "Barzilai le llevó camas, trigo y miel a David cuando huía. Ahora el rey lo invita a vivir en Jerusalén, y él, con ochenta años, dice que no. La comida ya no le sabe, apenas oye a los cantores, y prefiere su pueblo. Eso sí, propone a otro, Quimam, para ese lugar. Se despiden con un beso y él regresa a casa. Al final de su vida, David aún se acordaba de los hijos de Barzilai. Ayer uno pedía un monte; hoy otro rechaza un palacio. Los dos saben lo que quieren.",
       "preguntas": [
         "¿Qué te gustaría rechazar con la tranquilidad de Barzilai?",
-        "¿A quién te gustaría cederle un sitio que ya no necesitas?"
+        "¿A quién te gustaría cederle un lugar que ya no necesitas?"
       ],
       "oracion": "Señor, enséñame a decir que no sin pedir perdón por mis años, y a decir que sí cuando de verdad quiero. Que lo que yo suelte le abra una puerta a alguien. Gracias por mi casa y por mi gente. Amén.",
       "accion": "Di hoy un no amable a algo que haces solo por compromiso, y propón a otra persona que lo haría con ganas."
@@ -184,12 +184,12 @@
     "hondo": ["LUK 1:67-79"],
     "es": {
       "titulo": "La casa de Elisabet",
-      "texto": "Zacarías y Elisabet son mayores y ya no contaban con tener un hijo. A él le cuesta creerlo y se queda sin voz; ella se guarda la noticia cinco meses. Entonces llega María, joven y con una historia difícil de contar. Elisabet no la interroga: se alegra, la bendice, y María se queda unos tres meses. No todas las esperas acaban como la de esta pareja, y a veces eso duele toda la vida. Pero abrirle la puerta con alegría a alguien más joven no tiene edad.",
+      "texto": "Zacarías y Elisabet son mayores y ya no contaban con tener un hijo. A él le cuesta creerlo y se queda sin voz; ella se guarda la noticia cinco meses. Entonces llega María, joven y con una historia difícil de contar. Elisabet no la interroga: se alegra, la bendice, y María se queda unos tres meses. No todas las esperas terminan como la de esta pareja, y a veces eso duele toda la vida. Pero abrirle la puerta con alegría a alguien más joven no tiene edad.",
       "preguntas": [
         "¿Quién fue para ti una casa abierta en tu juventud?",
         "¿Qué persona joven agradecería tu tiempo, más incluso que tu consejo?"
       ],
-      "oracion": "Señor, hay cosas que esperé y no llegaron. Te lo digo como me sale. Haz de mi casa un sitio donde alguien más joven pueda respirar. Dame oído antes que respuestas, y alegría de ver llegar a otros. Amén.",
+      "oracion": "Señor, hay cosas que esperé y no llegaron. Te lo digo como me sale. Haz de mi casa un lugar donde alguien más joven pueda respirar. Dame oído antes que respuestas, y alegría de ver llegar a otros. Amén.",
       "accion": "Invita a alguien más joven a un café, en casa o por teléfono, y pregúntale cómo está. Hoy, solo escucha."
     },
     "en": {
@@ -209,13 +209,13 @@
     "hondo": ["JHN 14:1-4", "ACT 20:17-35"],
     "es": {
       "titulo": "El abrigo y los libros",
-      "texto": "Pablo cree que le queda poco y lo escribe con calma: ha terminado su carrera. Y en la misma carta pide su abrigo, que se quedó en casa de un tal Carpo, y sus libros, y que Timoteo llegue antes del invierno. Tiene frío, tiene curiosidad y quiere ver a su gente. En otra despedida, en Mileto, se arrodillaron todos, hubo lágrimas y abrazos, y lo acompañaron hasta el barco. La esperanza no les quitó la pena de decirse adiós. Les dejó sitio para quererse hasta el final.",
+      "texto": "Pablo cree que le queda poco y lo escribe con calma: ha terminado su carrera. Y en la misma carta pide su abrigo, que se quedó en casa de un tal Carpo, y sus libros, y que Timoteo llegue antes del invierno. Tiene frío, tiene curiosidad y quiere ver a su gente. En otra despedida, en Mileto, se arrodillaron todos, hubo lágrimas y abrazos, y lo acompañaron hasta el barco. La esperanza no les quitó la pena de decirse adiós. Les dejó espacio para quererse hasta el final.",
       "preguntas": [
-        "¿De quién te has despedido, y qué te gustaría contarle hoy?",
+        "¿De quién te despediste, y qué te gustaría contarle hoy?",
         "¿A quién quieres ver antes del invierno?"
       ],
-      "oracion": "Señor, echo de menos a mucha gente, y sé que un día también me despediré yo. Lo pienso, y me da un poco de vértigo. Quédate a mi lado, como con Pablo cuando los demás se fueron. Y hoy dame tiempo para querer. Amén.",
-      "accion": "Llama o escribe a alguien y dile eso que das por sabido: un te quiero, un gracias, un me acuerdo de aquel día."
+      "oracion": "Señor, me hace falta mucha gente, y sé que un día también me despediré yo. Lo pienso, y me da un poco de vértigo. Quédate a mi lado, como con Pablo cuando los demás se fueron. Y hoy dame tiempo para querer. Amén.",
+      "accion": "Llama a alguien, o escríbele, y dile eso que das por sabido: un te quiero, un gracias, un me acuerdo de aquel día."
     },
     "en": {
       "titulo": "The coat and the books",
@@ -236,7 +236,7 @@
     "abre": "memorial",
     "es": {
       "titulo": "Contarlo a quien viene detrás",
-      "texto": "Quien escribe el salmo 71 tiene canas y tiene miedo: pide que no lo dejen a un lado cuando le falten las fuerzas. Y en la misma oración tiene un plan: contar lo que ha visto a los que vienen detrás. Las dos cosas a la vez. El primer día leíste sobre árboles que dan fruto en la vejez, y hoy vuelves a esas líneas. Mira con calma qué se ha movido en ti estos días. No hace falta que sea mucho. Un dátil también es fruto.",
+      "texto": "Quien escribe el salmo 71 tiene canas y tiene miedo: pide que no lo dejen a un lado cuando le falten las fuerzas. Y en la misma oración tiene un plan: contar lo que ha visto a los que vienen detrás. Las dos cosas a la vez. El primer día leíste sobre árboles que dan fruto en la vejez, y hoy vuelves a esas líneas. Mira con calma qué se movió en ti estos días. No hace falta que sea mucho. Un dátil también es fruto.",
       "preguntas": [
         "¿Cómo vives hoy estos años, al lado de lo que escribiste el primer día?",
         "¿Qué historia tuya no quieres que se quede sin contar?"

@@ -5,8 +5,8 @@
     "hondo": ["PSA 62:5-8"],
     "es": {
       "titulo": "Sin palabras",
-      "texto": "A Job se le ha venido el mundo encima. Tres amigos salen cada uno de su casa para estar con él, y al verlo de lejos ni lo reconocen. Lloran. Se sientan a su lado en el suelo y pasan así una semana entera, de día y de noche, sin decir nada. Más adelante hablarán, y lo harán mal. Pero esos días callados le hicieron compañía. Aquí tampoco vas a encontrar explicaciones. Ve a tu paso, salta lo que no te ayude, y no lleves esto a solas: busca cerca a alguien de confianza.",
-      "preguntas": ["Vale una palabra, o ninguna: ¿cómo llegas hoy?"],
+      "texto": "A Job se le vino el mundo encima. Tres amigos salen cada uno de su casa para estar con él, y al verlo de lejos ni lo reconocen. Lloran. Se sientan a su lado en el suelo y pasan así una semana entera, de día y de noche, sin decir nada. Más adelante hablarán, y lo harán mal. Pero esos días callados le hicieron compañía. Aquí tampoco vas a encontrar explicaciones. Ve a tu paso, salta lo que no te ayude, y no lleves esto a solas: busca cerca a alguien de confianza.",
+      "preguntas": ["Basta una palabra, o ninguna: ¿cómo llegas hoy?"],
       "oracion": "Dios, hoy no me salen las palabras. Siéntate aquí conmigo, como aquellos amigos, sin explicarme nada. Quédate un rato. Amén.",
       "accion": "Si puedes, mándale a alguien este mensaje: hoy no tengo palabras, pero quería que lo supieras. Si no puedes, está bien."
     },
@@ -24,13 +24,13 @@
     "hondo": ["JHN 11:17-27"],
     "es": {
       "titulo": "Jesús también lloró",
-      "texto": "María se echa a los pies de Jesús y le dice lo mismo que le ha dicho su hermana: si hubiera estado allí, Lázaro seguiría vivo. Él no la corrige. La ve llorar, ve llorar a los que vienen con ella, y llora también. Quizá conoces el final: Lázaro vuelve a vivir. Y quizá duele saberlo, porque tú querrías lo mismo. No tenemos una respuesta para esa diferencia. Tenemos esta escena, camino de la tumba, en la que Jesús no tuvo prisa por secar las lágrimas de nadie.",
+      "texto": "María se echa a los pies de Jesús y le dice lo mismo que le dijo su hermana: si hubiera estado allí, Lázaro seguiría vivo. Él no la corrige. La ve llorar, ve llorar a los que vienen con ella, y llora también. Quizá conoces el final: Lázaro vuelve a vivir. Y quizá duele saberlo, porque tú querrías lo mismo. No tenemos una respuesta para esa diferencia. Tenemos esta escena, camino de la tumba, en la que Jesús no tuvo prisa por secar las lágrimas de nadie.",
       "preguntas": [
         "¿Qué te dice de Jesús que llorara con ellos?",
         "¿Con quién puedes llorar tú sin dar explicaciones?"
       ],
       "oracion": "Jesús, tú lloraste por un amigo, así que sabes algo de esto. No te pido que me lo expliques hoy. Quédate cerca de mis lágrimas, y cerca también si no me salen. Amén.",
-      "accion": "Si hoy lloras delante de alguien, prueba a no pedir perdón por ello. Y si no lloras, tampoco pasa nada."
+      "accion": "Si hoy lloras delante de alguien, intenta no pedir perdón por eso. Y si no lloras, tampoco pasa nada."
     },
     "en": {
       "titulo": "Jesus wept too",
@@ -48,14 +48,14 @@
     "corto": "PSA 88:9-14",
     "hondo": ["RUT 1:19-21"],
     "es": {
-      "titulo": "También cabe el enfado",
-      "texto": "El salmo 88 es de los más oscuros de la Biblia. Quien lo escribe tiene los ojos gastados de llorar y le pregunta a Dios por qué se esconde. No le llega respuesta, y el salmo se acaba a oscuras. Nadie le puso después un final bonito. El otro salmo empieza también con un porqué, y Jesús lo hizo suyo en la cruz. Si sientes enfado con Dios, con los médicos, con la vida o hasta con quien se fue, no hace falta esconderlo para orar. Puede ser tu oración de hoy.",
+      "titulo": "También cabe el enojo",
+      "texto": "El salmo 88 es de los más oscuros de la Biblia. Quien lo escribe tiene los ojos gastados de llorar y le pregunta a Dios por qué se esconde. No le llega respuesta, y el salmo se acaba a oscuras. Nadie le puso después un final bonito. El otro salmo empieza también con un porqué, y Jesús lo hizo suyo en la cruz. Si sientes enojo con Dios, con los médicos, con la vida o hasta con quien se fue, no hace falta esconderlo para orar. Puede ser tu oración de hoy.",
       "preguntas": [
-        "¿Con quién o con qué sientes enfado, si es que lo sientes?",
+        "¿Con quién o con qué sientes enojo, si es que lo sientes?",
         "¿Qué le preguntarías hoy a Dios, sin suavizarlo?"
       ],
-      "oracion": "Dios, no lo entiendo. ¿Por qué? Te lo digo a ti porque no sé a quién decírselo. Hoy no quiero respuestas rápidas. Aguanta mi enfado, y no te vayas mientras grito. Amén.",
-      "accion": "Di en voz alta lo que te enfada, en el coche, en la ducha o contra una almohada. O escríbelo y rompe el papel."
+      "oracion": "Dios, no lo entiendo. ¿Por qué? Te lo digo a ti porque no sé a quién decírselo. Hoy no quiero respuestas rápidas. Aguanta mi enojo, y no te vayas mientras grito. Amén.",
+      "accion": "Di en voz alta lo que te enoja, en el carro, en la ducha o contra una almohada. O escríbelo y rompe el papel."
     },
     "en": {
       "titulo": "There’s room for anger",
@@ -74,10 +74,10 @@
     "hondo": ["PSA 42"],
     "es": {
       "titulo": "Un cuerpo que llora",
-      "texto": "En estos salmos la pena se nota en el cuerpo: una cama empapada de lágrimas, los ojos hinchados, noches enteras en vela. El dolor cansa como un trabajo. Quita el hambre, desordena el sueño y hace olvidar las cosas más tontas. No es que lo estés haciendo mal. El segundo salmo tiene una imagen muy pequeña: Dios recoge las lágrimas y las guarda, como quien no quiere que se pierda nada. Si pasan los días y no consigues comer o dormir, cuéntaselo a un médico.",
+      "texto": "En estos salmos la pena se nota en el cuerpo: una cama empapada de lágrimas, los ojos hinchados, noches enteras en vela. El dolor cansa como un trabajo. Quita el hambre, desordena el sueño y hace olvidar las cosas más tontas. No es que lo estés haciendo mal. El segundo salmo tiene una imagen muy pequeña: Dios recoge las lágrimas y las guarda, como quien no quiere que se pierda nada. Si pasan los días y no logras comer o dormir, cuéntaselo a un médico.",
       "preguntas": ["¿Qué te está pidiendo hoy el cuerpo: comer, dormir, salir, parar?"],
-      "oracion": "Señor, tengo un cansancio que no se quita durmiendo. Cuida de este cuerpo, que también echa de menos. Dame una noche un poco más tranquila, y guarda tú lo que lloro. Amén.",
-      "accion": "Bebe un vaso de agua y come algo, aunque sea poco. Si alguien te ofrece comida o compañía, prueba a decirle que sí."
+      "oracion": "Señor, tengo un cansancio que no se quita durmiendo. Cuida de este cuerpo, que también extraña. Dame una noche un poco más tranquila, y guarda tú lo que lloro. Amén.",
+      "accion": "Bebe un vaso de agua y come algo, aunque sea poco. Si alguien te ofrece comida o compañía, intenta decirle que sí."
     },
     "en": {
       "titulo": "A body that grieves",
@@ -93,9 +93,9 @@
     "hondo": ["RUT 1:14-18"],
     "es": {
       "titulo": "Frases que no ayudan",
-      "texto": "Los amigos de Job terminan por hablar, y estropean lo que hizo su silencio. Job les dice que así no consuelan a nadie. Un proverbio dice que cantarle a un corazón triste es como quitarle el abrigo en pleno frío. Quizá tú has oído alguna frase estos días, dicha con cariño, que dolió igual. Pablo pide algo más sencillo: llorar con quien llora. No arreglarlo. Hay gente que sabe hacer eso, y vale la pena buscarla: una amistad, un grupo o un profesional que acompañe duelos.",
+      "texto": "Los amigos de Job terminan por hablar, y arruinan lo que hizo su silencio. Job les dice que así no consuelan a nadie. Un proverbio dice que cantarle a un corazón triste es como quitarle el abrigo en pleno frío. Quizá tú has oído alguna frase estos días, dicha con cariño, que dolió igual. Pablo pide algo más sencillo: llorar con quien llora. No arreglarlo. Hay gente que sabe hacer eso, y vale la pena buscarla: una amistad, un grupo o un profesional que acompañe duelos.",
       "preguntas": [
-        "¿Qué frase te ha dolido, aunque viniera con buena intención?",
+        "¿Qué frase te dolió, aunque viniera con buena intención?",
         "¿Quién sabe estar contigo sin arreglar nada?"
       ],
       "oracion": "Señor, gracias por quienes se sientan a mi lado y no explican. Dame valor para pedir lo que necesito y para decir esto no me ayuda. Y paciencia con quien no sabe qué decirme. Amén.",
@@ -118,7 +118,7 @@
     "hondo": ["2KI 2:9-14"],
     "es": {
       "titulo": "Sus cosas",
-      "texto": "Dorcas cosía ropa para otros. Cuando muere, las viudas rodean a Pedro y, llorando, le enseñan las túnicas que ella les hizo. El libro no recoge lo que dicen, solo la ropa que enseñan. El relato sigue, y Dorcas vuelve a vivir. En tu historia no ha sido así, y no hay explicación que lo alivie. Por eso hoy nos quedamos en esa habitación, con la tela en las manos. Un abrigo, una taza o un mensaje de voz pueden guardar a alguien de una manera que solo tú conoces.",
+      "texto": "Dorcas cosía ropa para otros. Cuando muere, las viudas rodean a Pedro y, llorando, le enseñan las túnicas que ella les hizo. El libro no recoge lo que dicen, solo la ropa que enseñan. El relato sigue, y Dorcas vuelve a vivir. En tu historia no fue así, y no hay explicación que lo alivie. Por eso hoy nos quedamos en esa habitación, con la tela en las manos. Un abrigo, una taza o un mensaje de voz pueden guardar a alguien de una manera que solo tú conoces.",
       "preguntas": [
         "¿Qué objeto suyo te acerca más a esa persona?",
         "¿Qué cosas prefieres no tocar todavía?"
@@ -145,12 +145,12 @@
     "abre": "diario",
     "es": {
       "titulo": "Mirar cómo voy",
-      "texto": "Hoy no se evalúa nada: en un duelo no hay notas. El salmo 23 habla de un valle muy oscuro y dice algo sencillo: que se camina, y que alguien va al lado. No dice cuánto dura. Y a mitad del salmo hay una mesa puesta con los problemas todavía cerca, como si se pudiera comer algo bueno sin que la pena se haya ido. Mira estos días por encima, sin exigirte. Si solo has abierto uno, también vale.",
+      "texto": "Hoy no se evalúa nada: en un duelo no hay notas. El salmo 23 habla de un valle muy oscuro y dice algo sencillo: que se camina, y que alguien va al lado. No dice cuánto dura. Y a mitad del salmo hay una mesa puesta con los problemas todavía cerca, como si se pudiera comer algo bueno sin que la pena se haya ido. Mira estos días por encima, sin exigirte. Si solo abriste uno, también cuenta.",
       "preguntas": [
-        "¿Cómo han sido estos días, a grandes rasgos?",
-        "¿Qué o quién te ha sostenido, aunque fuera un minuto?"
+        "¿Cómo fueron estos días, a grandes rasgos?",
+        "¿Qué o quién te sostuvo, aunque fuera un minuto?"
       ],
-      "oracion": "Pastor, este valle es largo y no veo el final. Ve a mi lado y a mi paso. Gracias por lo poco que me ha sostenido esta semana. Mañana, ya veremos. Amén.",
+      "oracion": "Pastor, este valle es largo y no veo el final. Ve a mi lado y a mi paso. Gracias por lo poco que me sostuvo esta semana. Mañana, ya veremos. Amén.",
       "accion": "Anota la fecha de hoy y una sola palabra que diga cómo estás. Nada más."
     },
     "en": {
@@ -171,12 +171,12 @@
     "abre": "agenda",
     "es": {
       "titulo": "Las fechas",
-      "texto": "Jacob enterró a Raquel junto a un camino y puso una piedra para señalar el sitio. Muchos años después, viejo y enfermo, está hablando con José, el hijo de los dos, sobre la herencia. Y de pronto, sin que venga a cuento, vuelve a ella: dónde fue, lo poco que les faltaba para llegar. El tiempo no la ha borrado, y nadie le dice que pase página. Hay días que hacen eso: un cumpleaños, una fiesta, un martes cualquiera. No es ir hacia atrás. Es que la quería.",
+      "texto": "Jacob enterró a Raquel junto a un camino y puso una piedra para señalar el lugar. Muchos años después, viejo y enfermo, está hablando con José, el hijo de los dos, sobre la herencia. Y de pronto, sin que venga a cuento, vuelve a ella: dónde fue, lo poco que les faltaba para llegar. El tiempo no la borró, y nadie le dice que ya la deje atrás. Hay días que hacen eso: un cumpleaños, una fiesta, un martes cualquiera. No es ir hacia atrás. Es que la quería.",
       "preguntas": [
         "¿Qué fecha o qué lugar se te hace más difícil?",
         "¿Cómo te gustaría pasar ese día, y con quién?"
       ],
-      "oracion": "Dios, hay días en el calendario que me dan miedo. Acompáñame la víspera, el día y también el día después. Que pueda recordar sin que nadie me meta prisa. Amén.",
+      "oracion": "Dios, hay días en el calendario que me dan miedo. Acompáñame la víspera, el día y también el día después. Que pueda recordar sin que nadie me apure. Amén.",
       "accion": "Apunta en tu agenda la próxima fecha difícil y, al lado, el nombre de alguien que pueda estar contigo ese día."
     },
     "en": {
@@ -196,12 +196,12 @@
     "hondo": ["PHP 1:3-8"],
     "es": {
       "titulo": "Decir su nombre",
-      "texto": "Cuando le dicen que han muerto Saúl y Jonatán, David les hace una canción y repite sus nombres. De Jonatán, su amigo, cuenta cuánto lo quería. A Saúl, que lo persiguió durante años, también lo llora. A veces la persona que falta era un Jonatán. A veces era un Saúl, y la pena viene mezclada con alivio, con culpa o con cosas que no se hablaron. Eso también es duelo, y no hace falta ordenarlo hoy. Decir su nombre no hace más grande el hueco. Le pone cara.",
+      "texto": "Cuando le dicen que murieron Saúl y Jonatán, David les hace una canción y repite sus nombres. De Jonatán, su amigo, cuenta cuánto lo quería. A Saúl, que lo persiguió durante años, también lo llora. A veces la persona que falta era un Jonatán. A veces era un Saúl, y la pena viene mezclada con alivio, con culpa o con cosas que no se hablaron. Eso también es duelo, y no hace falta ordenarlo hoy. Decir su nombre no hace más grande el hueco. Le pone cara.",
       "preguntas": [
         "¿Qué nombre o qué apodo suyo te gustaría oír más a menudo?",
         "¿Qué era muy suyo, que nadie más hace igual?"
       ],
-      "oracion": "Señor, te digo su nombre, que tú ya conoces. Te cuento lo que más echo de menos, y también lo que quedó sin resolver. Lo dejo contigo, porque hoy me pesa mucho. Amén.",
+      "oracion": "Señor, te digo su nombre, que tú ya conoces. Te cuento lo que más extraño, y también lo que quedó sin resolver. Lo dejo contigo, porque hoy me pesa mucho. Amén.",
       "accion": "Di su nombre en voz alta, una vez. O pídele a alguien que conocía a esa persona que te cuente algo que tú no sepas."
     },
     "en": {
@@ -224,10 +224,10 @@
       "titulo": "El consuelo llegó con nombre",
       "texto": "Pablo lo reconoce sin disimulo: estaba tan inquieto por no encontrar a Tito que no pudo quedarse en Troas. Siguió viaje sin descanso y con miedo por dentro. Y escribe que Dios lo consoló. ¿Cómo? Con la llegada de Tito. Una persona que entra por la puerta. Pedir ayuda no es tener poca fe. Una amistad, un grupo de duelo o un psicólogo pueden ser hoy ese Tito. Y si alguna vez piensas en no seguir viviendo, no esperes: llama en ese momento a emergencias o a alguien de confianza.",
       "preguntas": [
-        "¿Quién ha sido un Tito para ti en este tiempo?",
+        "¿Quién fue un Tito para ti en este tiempo?",
         "¿Qué es lo que más te cuesta de pedir ayuda?"
       ],
-      "oracion": "Dios, a veces lo que necesito es que alguien llame a la puerta. Dame valor para decir que no puedo con esto a solas. Gracias por quienes ya han venido, aunque no supieran qué decir. Amén.",
+      "oracion": "Dios, a veces lo que necesito es que alguien llame a la puerta. Dame valor para decir que no puedo con esto a solas. Gracias por quienes ya vinieron, aunque no supieran qué decir. Amén.",
       "accion": "Guarda un teléfono a mano: el de alguien cercano, un grupo de duelo o un profesional. Llama hoy si lo necesitas."
     },
     "en": {
@@ -272,10 +272,10 @@
     "hondo": ["LUK 24:33-49"],
     "es": {
       "titulo": "Dos que vuelven a casa",
-      "texto": "Dos discípulos se alejan de Jerusalén, tristes, dándole vueltas a lo que ha pasado. Hablan de su esperanza en pasado: esperábamos. Un desconocido los alcanza y les pregunta de qué hablan. Es Jesús, y no lo reconocen. Podría decírselo enseguida, pero primero los deja contar toda la historia. Camina con ellos y, cuando le piden que se quede porque anochece, se queda. Solo con el pan ya partido caen en la cuenta de quién era. A veces la compañía se reconoce después.",
+      "texto": "Dos discípulos se alejan de Jerusalén, tristes, dándole vueltas a lo que pasó. Hablan de su esperanza en pasado: esperábamos. Un desconocido los alcanza y les pregunta de qué hablan. Es Jesús, y no lo reconocen. Podría decírselo enseguida, pero primero los deja contar toda la historia. Camina con ellos y, cuando le piden que se quede porque anochece, se queda. Solo con el pan ya partido caen en la cuenta de quién era. A veces la compañía se reconoce después.",
       "preguntas": [
         "¿Qué planes tuyos se quedaron en ese esperábamos?",
-        "¿Quién te ha dejado contar la historia entera, sin cortarte?"
+        "¿Quién te dejó contar la historia entera, sin cortarte?"
       ],
       "oracion": "Jesús, camina conmigo aunque no te note. Te cuento otra vez lo que pasó, aunque ya lo sepas. Quédate, que anochece y la casa está muy callada. Amén.",
       "accion": "Sal a caminar diez minutos, a tu ritmo, a solas o con alguien. Si hoy no puedes salir, asómate un rato a la ventana."
@@ -303,7 +303,7 @@
         "¿Qué pregunta te gustaría dejar en manos de Dios por ahora?"
       ],
       "oracion": "Jesús, llámame hoy por mi nombre, que ando con los ojos nublados. Quiero creer que la muerte no es el final. El día que no pueda, espérame. Tú sabes cuánta falta me hace. Amén.",
-      "accion": "Pon una flor, una planta o algo bonito en un sitio de la casa que te recuerde a esa persona."
+      "accion": "Pon una flor, una planta o algo bonito en un lugar de la casa que te recuerde a esa persona."
     },
     "en": {
       "titulo": "Hoping and weeping",
@@ -324,12 +324,12 @@
     "abre": "diario",
     "es": {
       "titulo": "Seguir, a mi paso",
-      "texto": "Aquí terminan estas lecturas. El duelo no, ni tendría por qué. El primer día había unos amigos sentados en el suelo, callados. Hoy el salmo habla de una mano que agarra la tuya cuando el corazón ya no da más. Y Pablo hace una lista de lo que no puede separarnos del amor de Dios, y pone la muerte en primer lugar. Seguir no es dejar a nadie atrás. Es andar con lo que esa persona te dejó, al paso que te salga, y con gente al lado.",
+      "texto": "Aquí terminan estas lecturas. El duelo no, ni tendría por qué. El primer día había unos amigos sentados en el suelo, callados. Hoy el salmo habla de una mano que agarra la tuya cuando el corazón ya no da más. Y Pablo hace una lista de lo que no puede separarnos del amor de Dios, y pone la muerte en primer lugar. Seguir no es dejar a nadie atrás. Es caminar con lo que esa persona te dejó, al paso que te salga, y con gente al lado.",
       "preguntas": [
         "No hace falta que sea mejor: ¿cómo estás hoy, al lado del primer día?",
         "¿Qué quieres conservar de esa persona?"
       ],
-      "oracion": "Dios, no he terminado de llorar, y no tengo prisa. Gracias por lo que vivimos y por quien me ha acompañado estos días. No me sueltes la mano mañana, ni el mes que viene. Amén.",
+      "oracion": "Dios, no he terminado de llorar, y no tengo prisa. Gracias por lo que vivimos y por quien me acompañó estos días. No me sueltes la mano mañana, ni el mes que viene. Amén.",
       "accion": "Escribe una cosa suya que quieres que siga viva en ti. Y no dejes de hablar con quien te acompaña."
     },
     "en": {

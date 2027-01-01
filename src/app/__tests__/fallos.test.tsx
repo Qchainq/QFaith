@@ -644,9 +644,9 @@ const ACCIONES: readonly {
     llegar: async () => {
       await anteLaLecturaDelGrupo({ comparto: true });
       await pulsar(UNIRME);
-      await pulsar(/^Hoy el grupo lee: Rut 3/);
+      await pulsar(/^Hoy leen juntos: Rut 3/);
       await pulsar(planes.propio.plan.marcar);
-      await pulsar(/^Hoy el grupo lee: Rut 3/);
+      await pulsar(/^Hoy leen juntos: Rut 3/);
       await screen.findByText(planes.grupo.animo.titulo);
     },
     hacer: () => pulsar(planes.grupo.animo.amen),
@@ -1091,7 +1091,7 @@ describe('lo que falla a medias no se da por sabido', () => {
 
     mockPeticion.mockImplementation(async () => ({ estado: 200, codigo: null, filas: [] }));
     await pulsar(comun.reintentar);
-    expect(await screen.findByText(planes.grupo.sinIglesia.titulo)).toBeTruthy();
+    expect(await screen.findByText(planes.grupo.vacia.titulo)).toBeTruthy();
   });
 
   it('un hábito que quizá ya esté hecho no se ofrece para marcar', async () => {

@@ -71,8 +71,8 @@ This travels over an encrypted connection, but it is stored on the server in a f
 - If you and another person both take part in walking together: who it is, since when, and when what
   you show each other changed. Not what it says. If you invite someone, also the name you gave, until
   they accept or it expires.
-- If you read the Bible with a group: which reading you’re in and, only if you choose to share it,
-  what you’ve read and on which day.
+- If you read the Bible or follow a plan with other people: which reading you’re in, the name they see
+  you by if it isn’t a church’s and, only if you choose to share it, what you’ve read and on which day.
 - Who you have stopped receiving prayers and thoughts from, which ones you have removed from your list, and
   whether we have stopped you from sharing and until when.
 - How much you use in a day of what has a limit: how many times you read or search in a translation
@@ -163,15 +163,19 @@ job well.
 You can withdraw it whenever you want, and the copy is deleted. We can’t undo what someone has
 already read or copied. Whatever the person who receives it writes in the app is theirs.
 
-### When you read the Bible with a group
+### When you read the Bible with other people
 
 This is optional too: nobody takes part until they choose to.
 
-- **The title, what is read and on which days** aren’t encrypted. The people taking part, the group or
-  church it’s proposed to, those who lead the church and we can see them.
+- **The title, what is read, on which days and the weekly goals the organizer sets** aren’t encrypted.
+  The title, what is read and the days are visible to the people taking part, the group or church it’s
+  proposed to, those who lead the church and us. The goals, only to those taking part and us.
 - **Who is taking part** is only visible to those taking part. Those who lead the church see how many
   people there are, not who they are.
-- **What you’ve read** isn’t visible to anyone in your church unless you choose to share it. Then those
+- **If it isn’t a church’s** (with your partner, your family or some friends), those taking part, anyone
+  who has the code and we can see it. You choose the name they see you by. It isn’t encrypted either,
+  and it’s deleted when you leave. No church knows it exists.
+- **What you’ve read** isn’t visible to anyone unless you choose to share it. Then those
   taking part see it, and it’s stored on the server unencrypted. If you stop sharing it, it’s deleted.
 - **What you write about a reading** stays with you. If you share it, it’s encrypted, with one copy for
   each person, like a prayer.
@@ -207,7 +211,7 @@ or a church: for the lawyer to decide.]
 
 We receive who is reporting, which person or church they’re reporting, what the report is about, how
 it was shared, the reason and the date. We don’t receive what a prayer, a thought or someone’s journey says. We can read
-what isn’t encrypted: the title of a group reading and what a church publishes.
+what isn’t encrypted: the title and the goals of a group reading, and what a church publishes.
 
 ## 7. Who else receives data
 

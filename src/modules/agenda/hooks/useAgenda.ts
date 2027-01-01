@@ -10,7 +10,8 @@ import { useCumplidos, useHabitos } from '@modules/habitos/hooks/useHabitos';
 import { useEventosDeMisIglesias } from '@modules/iglesia/hooks/useIglesia';
 import { usePeticionesConAviso } from '@modules/oracion/hooks/useOracion';
 import { usePersonas } from '@modules/personas/hooks/usePersonas';
-import { usePlanesConRecorrido } from '@modules/planes/hooks/usePlanes';
+import { usePlanesConRecorrido, usePonerPractica } from '@modules/planes/hooks/usePlanes';
+import { diaDeClave } from '@modules/planes/models/plan';
 import { usePredicaciones } from '@modules/predicaciones/hooks/usePredicaciones';
 import { useAcciones } from '@modules/sermones/hooks/useSermones';
 import { useSincronizacion } from '@modules/sincronizacion/services/contextoSincronizacion';
@@ -19,7 +20,7 @@ import { cargaFallida, type CargaFallida } from '@shared/errores/fallos';
 import { diaDe } from '@shared/i18n/fechas';
 import type { RepositorioIglesia } from '@shared/services/supabase/repositorioIglesia';
 
-import type { Apunte, BorradorApunte } from '../models/apunte';
+import { seRepite, type Apunte, type BorradorApunte } from '../models/apunte';
 import { leerClaveDeFormulario } from '../models/clave';
 import type { LecturaAgenda } from '../repositories/repositorioAgenda';
 import {
@@ -27,6 +28,7 @@ import {
   cambiarDesde,
   esDeLosSiguientes,
   guardarApunte,
+  marcarLaAccion,
   pasarA,
   ponerDeNuevo,
   quitarApunte,
@@ -197,12 +199,42 @@ export function useGuardarApunte() {
 export function useAlternarTarea() {
   const repositorio = useRepositorioAgenda();
   const refrescar = useRefresco();
+  const practica = usePonerPractica();
+  /** Si era la acción de un día de un plan, allí también queda dicho. */
+  const decirloEnElPlan = async (tarea: Apunte | null): Promise<void> => {
+    if (tarea?.accionDe === undefined || seRepite(tarea)) return;
+    await practica
+      .mutateAsync({
+        ...diaDeClave(tarea.accionDe),
+        practica: tarea.completadaEn === null ? 'propuesta' : 'hecha',
+      })
+      // El plan se pudo borrar. La tarea es suya, y ya está marcada.
+      .catch(() => undefined);
+  };
   return useMutation({
     // De una en una: dos toques seguidos leerían los dos «sin hacer».
     scope: { id: 'agenda/hechas' },
-    mutationFn: (cual: CualApunte) => alternarHecha(repositorio, cual),
+    mutationFn: async (cual: CualApunte) => {
+      const tarea = await alternarHecha(repositorio, cual);
+      await decirloEnElPlan(tarea);
+      return tarea;
+    },
     onSuccess: refrescar,
   });
+}
+
+/** Lo que se dice en un plan de la acción de un día, dicho también en su tarea, si la hay. */
+export function useMarcarLaAccion() {
+  const repositorio = useRepositorioAgenda();
+  const { usuarioId } = useSincronizacion();
+  const cliente = useQueryClient();
+  const refrescar = useRefresco();
+  return async (cual: { readonly accionDe: string; readonly hecha: boolean }): Promise<void> => {
+    const { apuntes } = await repositorio.leer(
+      cliente.getQueryData<LecturaAgenda>(clavesDeAgenda.apuntes(usuarioId)),
+    );
+    if (await marcarLaAccion(repositorio, apuntes, cual)) await refrescar();
+  };
 }
 
 export function usePasarA() {

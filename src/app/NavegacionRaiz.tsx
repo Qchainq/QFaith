@@ -317,9 +317,13 @@ const abrirMeta = (navegacion: NativeStackNavigationProp<InicioParamList>, clave
   navegacion.navigate('Metas', { porSeguir: { clave, regresar: true } });
 
 /** Una tarea para hoy, con lo que ya se sepa de ella. */
-const apuntarTarea = (navegacion: NativeStackNavigationProp<InicioParamList>, tarea: string) =>
+const apuntarTarea = (
+  navegacion: NativeStackNavigationProp<InicioParamList>,
+  tarea: string,
+  mas: Pick<PorSeguir, 'notas' | 'accionDe'> = {},
+) =>
   pestanasDe(navegacion)?.navigate('Agenda', {
-    porSeguir: { clave: CLAVE_NUEVO, tarea, regresar: true },
+    porSeguir: { ...mas, clave: CLAVE_NUEVO, tarea, regresar: true },
   });
 
 /** Donde se hace la acción de un día de un plan. Al cerrarlo se vuelve al plan. */
@@ -1052,7 +1056,7 @@ function NavegacionInicio({
             alAbrirEnLaAgenda={(clave, dia) =>
               abrirEnSuModulo(navigation, { tipo: 'agenda_items', clave }, { dia, regresar: true })
             }
-            alApuntar={(accion) => apuntarTarea(navigation, accion)}
+            alApuntar={({ accion, ...mas }) => apuntarTarea(navigation, accion, mas)}
             alAbrirSitio={(sitio) => hacerLoDelPlan(navigation, sitio)}
             alCrearHabito={(idea) =>
               navigation.navigate('Habitos', {

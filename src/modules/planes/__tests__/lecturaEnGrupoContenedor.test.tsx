@@ -177,7 +177,17 @@ const datos = () => mockGente.lecturas.datos;
 const laFila = () => datos().lecturas[0]!;
 
 describe('sin nada todavía', () => {
-  it('sin iglesia se explica, y se puede ir a ella', async () => {
+  it('sin iglesia se puede leer igual, y se sabe que con ella hay más', async () => {
+    mockGente.iglesia.datos.membresias.splice(0);
+    abrir();
+    expect(await screen.findByText(grupo.vacia.titulo)).toBeTruthy();
+    expect(screen.getByRole('button', { name: grupo.proponer.titulo })).toBeTruthy();
+    await tocar(grupo.conMiIglesia.titulo);
+    expect(alIrALaIglesia).toHaveBeenCalled();
+  });
+
+  it('si el servidor aún no admite leer sin iglesia, se explica, y se puede ir a ella', async () => {
+    datos().red = 'soloDeIglesia';
     mockGente.iglesia.datos.membresias.splice(0);
     abrir();
     expect(await screen.findByText(grupo.sinIglesia.titulo)).toBeTruthy();
@@ -334,6 +344,98 @@ describe('con un código', () => {
   });
 });
 
+describe('sin ninguna iglesia', () => {
+  const ORACION = planDeLaCasa(19, 'es')!.plan;
+  beforeEach(() => {
+    mockGente.iglesia.datos.membresias.splice(0);
+  });
+  /** Luis invita a hacer con él el de orar, que empezó el lunes. */
+  const invitaLuis = () =>
+    proponeLuis({
+      sitio: { alcance: 'invited', id: null },
+      nombre: 'Luis',
+      plan: { ...propioDeLaCasa({ guia: 19, idioma: 'es', hoy: HOY }), empieza: '2026-12-28' },
+    });
+  const abrirLaDelCodigo = async () => {
+    abrir();
+    await tocar(grupo.codigo.titulo);
+    await escribirEn(grupo.codigo.campo, laFila().codigo!);
+    await tocar(grupo.codigo.buscar);
+  };
+
+  it('un plan se propone sin elegir con quién, porque solo hay una manera, y se da un código', async () => {
+    abrir(escribirDestino({ que: 'proponer', grupoId: null, guia: 19 }));
+    expect(await screen.findByText(ORACION.titulo)).toBeTruthy();
+    expect(screen.getByText(grupo.proponer.juntos)).toBeTruthy();
+    await escribirEn(grupo.proponer.miNombre, ' Ana ');
+    await tocar(grupo.proponer.enviar);
+    expect(await screen.findByText(grupo.codigo.deLaLectura)).toBeTruthy();
+    expect(screen.getByText(/Caben hasta 30 personas/)).toBeTruthy();
+    expect(laFila()).toMatchObject({ iglesiaId: null, alcance: 'invited', guia: 19 });
+    expect(datos().personas).toMatchObject([{ usuarioId: YO, nombre: 'Ana', comparto: false }]);
+    expect(await misPlanes()).toMatchObject([{ propio: { grupo: { id: laFila().id } } }]);
+  });
+
+  it('sin decir cómo quiere que la vean no sale, y se dice qué falta', async () => {
+    abrir(escribirDestino({ que: 'proponer', grupoId: null, guia: 19 }));
+    await tocar(grupo.proponer.enviar);
+    expect(await screen.findByText(grupo.errores.sinTuNombre)).toBeTruthy();
+    expect(datos().lecturas).toEqual([]);
+  });
+
+  it('con el código se entra, con el nombre que se elija', async () => {
+    await invitaLuis();
+    await abrirLaDelCodigo();
+    expect(await screen.findByText(grupo.queVeran.nombreElegido)).toBeTruthy();
+    expect(screen.getByText('Luis')).toBeTruthy();
+    await tocar(grupo.ficha.unirme);
+    expect(await screen.findByText(grupo.errores.sinTuNombre)).toBeTruthy();
+    await escribirEn(grupo.proponer.miNombre, 'Ana');
+    await tocar(grupo.ficha.unirme);
+    expect(await screen.findByText(grupo.ficha.hecha)).toBeTruthy();
+    expect(screen.getByText(grupo.conQuien.juntos)).toBeTruthy();
+    expect(datos().personas.at(-1)).toMatchObject({ usuarioId: YO, nombre: 'Ana' });
+  });
+
+  it('por dentro se ve a todos por su nombre, y se puede cambiar el de una', async () => {
+    await invitaLuis();
+    await abrirLaDelCodigo();
+    await escribirEn(grupo.proponer.miNombre, 'Ana');
+    await tocar(grupo.ficha.unirme);
+    await screen.findByText(grupo.ficha.hecha);
+    await tocar(/2 personas/);
+    expect(await screen.findByText('Luis')).toBeTruthy();
+    // A nadie saca quien no la organiza.
+    expect(screen.queryByText(grupo.grupo.sacar)).toBeNull();
+    await tocar(grupo.grupo.miNombre);
+    expect(await screen.findByDisplayValue('Ana')).toBeTruthy();
+    await escribirEn(grupo.proponer.miNombre, 'Anita');
+    await tocar(es.comun.guardar);
+    await waitFor(() => expect(datos().personas.at(-1)).toMatchObject({ nombre: 'Anita' }));
+  });
+
+  it('quien la organiza puede sacar a alguien, y el código cambia', async () => {
+    abrir(escribirDestino({ que: 'proponer', grupoId: null, guia: 19 }));
+    await escribirEn(grupo.proponer.miNombre, 'Ana');
+    await tocar(grupo.proponer.enviar);
+    await screen.findByText(grupo.codigo.deLaLectura);
+    await tocar(es.comun.cerrar);
+    const { id, codigo } = laFila();
+    await luis.fuentes.grupo.unirse({ lecturaId: id, codigo, comparto: false, nombre: 'Luis' });
+    screen.unmount();
+    abrir(escribirDestino({ que: 'lectura', id }));
+    await tocar(/2 personas/);
+    await tocar('Sacar a Luis de la lectura');
+    expect(await screen.findByText('¿Sacar a Luis?')).toBeTruthy();
+    expect(screen.getByText(grupo.sacar.quePasa)).toBeTruthy();
+    expect(datos().personas).toHaveLength(2);
+    await tocar(grupo.sacar.si);
+    expect(await screen.findByText(grupo.sacar.hecho)).toBeTruthy();
+    expect(datos().personas).toMatchObject([{ usuarioId: YO }]);
+    expect(laFila().codigo).not.toBe(codigo);
+  });
+});
+
 describe('unirse', () => {
   beforeEach(() => proponeLuis());
 
@@ -343,7 +445,7 @@ describe('unirse', () => {
     await tocar(grupo.ficha.unirme);
 
     expect(await screen.findByText(grupo.ficha.hecha)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Hoy el grupo lee: Rut 3/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Hoy leen juntos: Rut 3/ })).toBeTruthy();
     // Ya se va por la misma: no hay nada que elegir.
     expect(screen.queryByText(grupo.miSitio.conElGrupo)).toBeNull();
     expect(datos().personas.at(-1)).toMatchObject({ usuarioId: YO, comparto: false });
@@ -387,7 +489,13 @@ describe('unirse', () => {
   });
 
   it('si ya participo y el plan no está en este teléfono, se pone en marcha aquí', async () => {
-    datos().personas.push({ lecturaId: ID, usuarioId: YO, comparto: true, desde: '9' });
+    datos().personas.push({
+      lecturaId: ID,
+      usuarioId: YO,
+      comparto: true,
+      desde: '9',
+      nombre: null,
+    });
     abrirla();
     await tocar(grupo.sinPlan.poner);
     expect(await screen.findByText(grupo.ficha.yaEstas)).toBeTruthy();
@@ -435,7 +543,7 @@ describe('leer juntos', () => {
   it('la de hoy se abre en mi plan, y se vuelve aquí', async () => {
     await yaParticipo();
     abrirla();
-    await tocar(/Hoy el grupo lee: Rut 3/);
+    await tocar(/Hoy leen juntos: Rut 3/);
     const [plan] = await misPlanes();
     expect(alAbrirPlan).toHaveBeenCalledWith(plan!.id, 3, `lectura:${ID}`);
   });
@@ -853,6 +961,7 @@ describe('lo que se deja a medias', () => {
     await tocar(/Los cuatro Evangelios/);
     const otro = await screen.findByRole('radio', { name: /^Otro/ });
     await act(async () => void fireEvent.press(otro));
+    datos().red = 'soloDeIglesia';
     mockGente.iglesia.datos.membresias.splice(0);
     await seguirDesdeInicio(antes.unmount);
     expect(screen.getByText('Los cuatro Evangelios')).toBeTruthy();
@@ -922,6 +1031,16 @@ describe('un plan guiado con el grupo', () => {
     ]);
   });
 
+  it('uno para el matrimonio va directo a la pareja, y se puede cambiar', async () => {
+    enPlanes('casa:33');
+    await tocar(new RegExp(es.planes.ficha.enGrupo_matrimonio));
+    expect(await screen.findByLabelText(grupo.proponer.miNombre)).toBeTruthy();
+    await tocar(grupo.proponer.juntos);
+    await tocar(/Los jueves en casa/);
+    expect(await screen.findByText(planDeLaCasa(33, 'es')!.plan.titulo)).toBeTruthy();
+    expect(screen.queryByLabelText(grupo.proponer.miNombre)).toBeNull();
+  });
+
   it('también al proponer una lectura: se elige de la lista, y volver no obliga a empezar', async () => {
     abrir();
     await tocar(grupo.proponer.titulo);
@@ -955,7 +1074,8 @@ describe('un plan guiado con el grupo', () => {
     expect(datos().lecturas).toHaveLength(1);
   });
 
-  it('sin iglesia se explica qué hace falta, y no se enseña un borrador que no existe', async () => {
+  it('sin nadie con quien, se explica qué hace falta, y no un borrador que no existe', async () => {
+    datos().red = 'soloDeIglesia';
     mockGente.iglesia.datos.membresias.splice(0);
     abrir(escribirDestino({ que: 'proponer', grupoId: null, guia: 19 }));
     expect(await screen.findByText(grupo.sinIglesia.titulo)).toBeTruthy();
@@ -967,7 +1087,7 @@ describe('un plan guiado con el grupo', () => {
     expect(await screen.findByText('Un plan guiado de 21 días')).toBeTruthy();
     expect(screen.getByText(ORACION.descripcion!)).toBeTruthy();
     await tocar(grupo.ficha.unirme);
-    await tocar(/Hoy el grupo.*Aprender a agradecer/);
+    await tocar(/Hoy leen juntos.*Aprender a agradecer/);
     const [plan] = await misPlanes();
     expect(alAbrirPlan).toHaveBeenCalledWith(
       plan!.id,
@@ -1112,7 +1232,7 @@ describe('por dónde se entra', () => {
     renderizar(
       envuelto(<PlanesContenedor porSeguir={{ clave: plan!.id }} alLeer={() => undefined} />),
     );
-    await tocar(/Hoy el grupo lee: Rut 3/);
+    await tocar(/Hoy leen juntos: Rut 3/);
     expect(await screen.findByText(grupo.semana.titulo)).toBeTruthy();
     expect(screen.getByText('Los jueves en casa')).toBeTruthy();
   });
@@ -1122,7 +1242,7 @@ describe('por dónde se entra', () => {
     renderizar(
       envuelto(<PlanesContenedor porSeguir={{ clave: plan!.id }} alLeer={() => undefined} />),
     );
-    await screen.findByRole('button', { name: /Hoy el grupo lee: Rut 3/ });
+    await screen.findByRole('button', { name: /Hoy leen juntos: Rut 3/ });
     return plan!;
   };
 
@@ -1154,7 +1274,7 @@ describe('por dónde se entra', () => {
     renderizar(envuelto(<PlanesContenedor alLeer={() => undefined} />));
     await tocar(new RegExp(`^${grupo.titulo}`));
     await tocar(new RegExp(TITULO));
-    await tocar(/Hoy el grupo lee: Rut 3/);
+    await tocar(/Hoy leen juntos: Rut 3/);
     await tocar(es.comun.volver);
     expect(await screen.findByText(grupo.semana.titulo)).toBeTruthy();
   });
@@ -1172,7 +1292,7 @@ describe('por dónde se entra', () => {
     renderizar(envuelto(<Pestana />));
     await tocar(new RegExp(`^${grupo.titulo}`));
     await tocar(new RegExp(TITULO));
-    await tocar(/Hoy el grupo lee: Rut 3/);
+    await tocar(/Hoy leen juntos: Rut 3/);
     // Al dar por leído el último capítulo, la Biblia manda de vuelta a su plan.
     await act(async () => alAcabarDeLeer({ clave: plan!.id }));
     await tocar(es.comun.volver);

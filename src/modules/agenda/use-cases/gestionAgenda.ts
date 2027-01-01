@@ -102,6 +102,9 @@ export function prepararApunte(
     lugar,
     notas,
     acuerdoDe: borrador.acuerdoDe,
+    ...(clase === 'tarea' && borrador.accionDe !== undefined
+      ? { accionDe: borrador.accionDe }
+      : {}),
     encargadaA,
     personas,
     ...loDeOrganizarDe(borrador),
@@ -436,6 +439,28 @@ export async function alternarHecha(
     },
     completadaEn: null,
   });
+}
+
+/**
+ * La acción de un día de un plan, apuntada como tarea: si en el plan se dice que se hizo, aquí
+ * queda hecha; si allí se desdice, vuelve a estar por hacer. Lo normal es que no haya ninguna.
+ */
+export async function marcarLaAccion(
+  repositorio: RepositorioAgenda,
+  apuntes: readonly Apunte[],
+  { accionDe, hecha }: { readonly accionDe: string; readonly hecha: boolean },
+  ahora: string = ahoraMismo(),
+): Promise<boolean> {
+  const suyas = apuntes.filter(
+    (uno) =>
+      // De una tarea hecha cita se guarda de qué día era, por si vuelve a serlo.
+      uno.accionDe === accionDe &&
+      uno.clase === 'tarea' &&
+      !seRepite(uno) &&
+      (uno.completadaEn !== null) !== hecha,
+  );
+  for (const { id } of suyas) await repositorio.marcar(id, hecha ? ahora : null);
+  return suyas.length > 0;
 }
 
 /** La pasa a otro día, con todo lo demás igual. De una que se repite, solo esta vez. */

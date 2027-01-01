@@ -33,7 +33,11 @@ export function TarjetaDeLecturaEnGrupo({
   return (
     <TarjetaPulsable etiqueta={titulo} separacion="sm" relleno="md" alPulsar={alAbrir}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaciado.md - 2 }}>
-        <Emblema icono="iglesia" tinte="oliva" />
+        {lectura.iglesiaId === null ? (
+          <Emblema icono="inicio" tinte="azul" />
+        ) : (
+          <Emblema icono="iglesia" tinte="oliva" />
+        )}
         <View style={{ flex: 1, gap: 1 }}>
           <Texto nivel="subtitulo" serif>
             {titulo}

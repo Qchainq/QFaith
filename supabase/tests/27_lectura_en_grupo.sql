@@ -245,7 +245,7 @@ select pg_temp.debe('vale lo último que se dijo sobre compartir',
 reset role;
 select pg_temp.debe('quien se une bloquea la lectura mientras se cuenta',
   (select prosrc like '%for no key update%' from pg_proc
-    where oid = 'public.unirse_a_lectura(uuid, text, boolean)'::regprocedure));
+    where oid = 'public.unirse_a_lectura(uuid, text, boolean, text)'::regprocedure));
 select set_config('prueba.codigo', (select join_code from public.group_readings
                                      where id = pg_temp.lectura(2)), false);
 set role authenticated;
@@ -839,13 +839,16 @@ create or replace function pg_temp.todas() returns text[] language sql as $$
     'select public.retirar_pensamiento(pg_temp.lectura(20), 1)',
     'select public.quitar_pensamiento_de_mi_lista(gen_random_uuid())',
     'select public.dejar_de_recibir_de_lectura(pg_temp.lectura(20), gen_random_uuid())',
-    $q$select public.avisar_de_lectura(pg_temp.lectura(20), 'other')$q$
+    $q$select public.avisar_de_lectura(pg_temp.lectura(20), 'other')$q$,
+    'select * from public.lecturas_sin_iglesia()',
+    'select public.sacar_de_lectura(pg_temp.lectura(20), gen_random_uuid())',
+    $q$select public.ponerme_nombre_en_lectura(pg_temp.lectura(20), 'x')$q$
   ];
 $$;
 select pg_temp.debe('están todas las que se pueden llamar',
-  (select count(*) = 19 from pg_proc where pronamespace = 'public'::regnamespace
+  (select count(*) = 22 from pg_proc where pronamespace = 'public'::regnamespace
      and proname ~ '(lectura|pensamiento|descanso|mi_avance)' and proname !~ '^fn_')
-  and cardinality(pg_temp.todas()) = 19);
+  and cardinality(pg_temp.todas()) = 22);
 
 set role authenticated;
 select pg_temp.soy(3);

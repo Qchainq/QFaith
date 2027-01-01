@@ -73,8 +73,8 @@ Esto viaja por una conexión cifrada, pero en el servidor queda de forma que pod
 - Si participas con otra persona en un acompañamiento: con quién, desde cuándo y cuándo cambió lo
   que se enseñan. No lo que dice. Si invitas a alguien, también el nombre que pusiste, hasta que
   lo acepte o caduque.
-- Si lees la Biblia con un grupo: en qué lectura participas y, solo si eliges compartirlo, qué has
-  leído y qué día.
+- Si lees la Biblia o sigues un plan con otras personas: en qué lectura participas, el nombre con el
+  que te ven si no es de una iglesia y, solo si eliges compartirlo, qué has leído y qué día.
 - De quién has dejado de recibir oraciones y pensamientos, cuáles has quitado de tu lista, y si te hemos quitado
   la posibilidad de compartir y hasta cuándo.
 - Cuánto usas en un día lo que tiene un tope: cuántas veces lees o buscas en una traducción que no
@@ -164,15 +164,19 @@ también en que hagamos bien ese trabajo.
 Puedes retirarla cuando quieras, y la copia se borra. Lo que alguien ya haya leído o copiado no
 lo podemos deshacer. Lo que escriba en la aplicación quien la recibe es suyo.
 
-### Cuando lees la Biblia con un grupo
+### Cuando lees la Biblia con otras personas
 
 También es opcional: nadie participa hasta que lo elige.
 
-- **El título, qué se lee y qué días** no van cifrados. Los ven quienes participan, el grupo o la
-  iglesia a quien se propone, quienes dirigen la iglesia y nosotros.
+- **El título, qué se lee, qué días y los objetivos de la semana que ponga quien organiza** no van
+  cifrados. El título, qué se lee y los días los ven quienes participan, el grupo o la iglesia a quien
+  se propone, quienes dirigen la iglesia y nosotros. Los objetivos, solo quienes participan y nosotros.
 - **Quién participa** solo lo ven quienes participan. Quien dirige la iglesia ve cuántas personas
   hay, no quiénes son.
-- **Lo que has leído** no lo ve nadie de tu iglesia, salvo que elijas compartirlo. Entonces lo ven
+- **Si no es de una iglesia** (con tu pareja, tu familia o unos amigos), la ven quienes participan, quien
+  tenga el código y nosotros. Tú eliges con qué nombre te ven. Tampoco va cifrado, y se borra al salir.
+  Ninguna iglesia sabe que existe.
+- **Lo que has leído** no lo ve nadie, salvo que elijas compartirlo. Entonces lo ven
   quienes participan, y en el servidor queda sin cifrar. Si dejas de compartirlo, se borra.
 - **Lo que escribes sobre una lectura** se queda para ti. Si lo compartes, va cifrado, con una copia
   para cada persona, como una oración.
@@ -210,7 +214,7 @@ decide el profesional.]
 
 Recibimos quién avisa, de quién o de qué iglesia, de qué se avisa, por dónde se compartió, el motivo
 y la fecha. No recibimos lo que dice una oración, un pensamiento ni un acompañamiento. Sí podemos leer lo que no va
-cifrado: el título de una lectura en grupo y lo que publica una iglesia.
+cifrado: el título y los objetivos de una lectura en grupo, y lo que publica una iglesia.
 
 ## 7. Con quién más se comparten datos
 

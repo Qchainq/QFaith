@@ -10,6 +10,7 @@ import {
   esquemaFormularioApunte,
   formaDe,
   FORMAS,
+  formularioConEsto,
   formularioDe,
   formularioNuevo,
   horaMas,
@@ -323,6 +324,25 @@ describe('lo ya guardado', () => {
   it('sin saber cuándo acaba, no se le inventa', async () => {
     const valores = formularioDe(await guardado(CITA), '2026-12-30');
     expect(aMano(valores, { hora: '9:00' }).horaFin).toBe('');
+  });
+
+  it('la acción de un plan no pierde de cuál es, ni nueva ni al corregirla', async () => {
+    const nueva = formularioConEsto(
+      TAREA_NUEVA,
+      { titulo: 'Llama a tu hermana', notas: 'Y pregúntale cómo está.' },
+      CUANDO,
+      'mi-plan:3',
+    );
+    expect(borradorDe(nueva)).toMatchObject({
+      clase: 'tarea',
+      titulo: 'Llama a tu hermana',
+      notas: 'Y pregúntale cómo está.',
+      accionDe: 'mi-plan:3',
+    });
+    const valores = formularioDe(await guardado(borradorDe(nueva)), '');
+    expect(borradorDe(aMano(valores, { fecha: HOY })).accionDe).toBe('mi-plan:3');
+    // Y la que no es de ninguno no lo dice.
+    expect(borradorDe(formularioDe(await guardado(TAREA), ''))).not.toHaveProperty('accionDe');
   });
 
   it('una tarea sin día sigue sin él', async () => {

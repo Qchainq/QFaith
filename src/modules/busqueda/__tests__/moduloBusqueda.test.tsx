@@ -343,7 +343,9 @@ describe('la Biblia', () => {
     montar();
     await escribir('juan');
     expect(await screen.findByText(busqueda.libros)).toBeTruthy();
-    await pulsar('Juan');
+    // Uno de los planes también lo nombra, y el libro va delante.
+    const [libro] = await screen.findAllByRole('button', { name: 'Juan' });
+    await act(async () => void fireEvent.press(libro!));
     expect(alAbrir).toHaveBeenCalledWith({ a: 'libro', traduccionId: 't1', libro: 'JHN' });
   });
 

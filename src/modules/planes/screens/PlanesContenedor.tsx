@@ -44,7 +44,7 @@ import {
 import { usePorDondeVan } from '../hooks/usePorDondeVan';
 import { useLecturasDelGrupo } from '../hooks/useLecturaEnGrupo';
 import { leerClave } from '../models/clave';
-import type { Coleccion } from '../models/guia';
+import { entreQuienes, type Coleccion } from '../models/guia';
 import { escribirDestino } from '../models/loDelGrupo';
 import { fichaEnFrase, tituloDePlan } from '../models/nombreDeLectura';
 import { claveDeDia, estaViva, trasPararla, type Inscripcion, type Plan } from '../models/plan';
@@ -79,7 +79,7 @@ type Vista =
       /** Cambia al volver a pedirlo desde fuera: se enseña de nuevo, y desde arriba. */
       readonly vez?: number;
     } & Regreso)
-  /** «Leer en grupo». Lo lleva `LecturaEnGrupoContenedor`: aquí solo se abre y se cierra. */
+  /** «Leer juntos». Lo lleva `LecturaEnGrupoContenedor`: aquí solo se abre y se cierra. */
   | ({ readonly nombre: 'grupo'; readonly destino: string } & Regreso);
 
 /** Del plan se pasa a su grupo y del grupo al plan: se vuelve a donde se estaba, no a la lista. */
@@ -99,7 +99,7 @@ export interface PropsPlanesContenedor extends FueraDelPlan {
   readonly alRegresar?: () => void;
   /** Abre un pasaje en la Biblia. Al cerrarlo se vuelve aquí, que sigue igual. */
   readonly alLeer?: (pasaje: Referencia, lectura?: string) => void;
-  /** Para leer en grupo hay que estar en una iglesia. */
+  /** Para leer con su gente hay que estar en ella. */
   readonly alIrALaIglesia?: () => void;
   /** La reunión que se ha apuntado para hablar de lo leído. */
   readonly alAbrirEnLaAgenda?: (apunteId: string, dia: string) => void;
@@ -296,6 +296,7 @@ export function PlanesContenedor({
     return (
       <PantallaEncontrarPlan
         planes={deLaCasa}
+        conocidos={conocidos}
         contestado={vista.contestado}
         alContestar={(contestado) => ir({ nombre: 'encontrar', contestado })}
         alAbrir={alVerFicha}
@@ -358,6 +359,9 @@ export function PlanesContenedor({
                     que: 'proponer',
                     grupoId: null,
                     guia: numeroDeLaFicha,
+                    ...(entreQuienes(planDeLaFicha.guia?.para ?? []) === null
+                      ? {}
+                      : { sinIglesia: true }),
                   }),
                   regreso: vista,
                 })

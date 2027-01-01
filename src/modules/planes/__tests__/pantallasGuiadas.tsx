@@ -151,7 +151,22 @@ export const PANTALLAS_GUIADAS = [
     () => (
       <PantallaEncontrarPlan
         planes={planesDeLaCasa('es')}
+        conocidos={new Map()}
         contestado={{}}
+        alContestar={nada}
+        alAbrir={nada}
+        alVerTodos={nada}
+        alVolver={nada}
+      />
+    ),
+  ],
+  [
+    'Encuentra el tuyo, de qué etapa',
+    () => (
+      <PantallaEncontrarPlan
+        planes={planesDeLaCasa('es')}
+        conocidos={new Map()}
+        contestado={{ busco: 'etapa' }}
         alContestar={nada}
         alAbrir={nada}
         alVerTodos={nada}
@@ -164,7 +179,13 @@ export const PANTALLAS_GUIADAS = [
     () => (
       <PantallaEncontrarPlan
         planes={planesDeLaCasa('es')}
-        contestado={{ busco: 'momentoDificil', minutos: 5, trato: 'empezando' }}
+        conocidos={new Map([[abierto(1).plan.id, 'termino' as const]])}
+        contestado={{
+          busco: 'momentoDificil',
+          afina: 'ansiedad',
+          minutos: 5,
+          trato: 'empezando',
+        }}
         alContestar={nada}
         alAbrir={nada}
         alVerTodos={nada}

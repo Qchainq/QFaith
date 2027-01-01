@@ -131,6 +131,8 @@ describe('encontrarla', () => {
     await expect(repositorio.porCodigo('abcd 2345')).resolves.toEqual({
       clase: 'encontrada',
       iglesia: 'Betania',
+      // Con iglesia, los nombres son los de ella.
+      organiza: null,
       ficha: FICHA,
     });
     expect(pedidas[0]?.cuerpo).toEqual({ p_codigo: 'abcd 2345' });
@@ -146,6 +148,38 @@ describe('encontrarla', () => {
       clase: 'otraIglesia',
       iglesia: 'Betania',
       codigoDeIglesia: 'betania',
+    });
+  });
+
+  it('las que no son de una iglesia se piden aparte, con el nombre de quien la organiza', async () => {
+    const suya = { ...FILA, church_id: null, organizer_name: 'Luis', guide_number: 32 };
+    const { repositorio, pedidas } = montar({ cuerpo: [suya] });
+
+    await expect(repositorio.lecturasSinIglesia()).resolves.toEqual([
+      { ficha: { ...FICHA, iglesiaId: null, guia: 32 }, organiza: 'Luis' },
+    ]);
+    expect(pedidas).toEqual([{ metodo: 'POST', ruta: '/rpc/lecturas_sin_iglesia', cuerpo: {} }]);
+  });
+
+  it('un código de una sin iglesia lleva a ella, y dice quién invita', async () => {
+    const { repositorio } = montar({
+      cuerpo: [
+        {
+          belongs: true,
+          church_name: null,
+          church_slug: null,
+          ...FILA,
+          church_id: null,
+          organizer_name: 'Luis',
+        },
+      ],
+    });
+
+    await expect(repositorio.porCodigo('ABCD2345')).resolves.toEqual({
+      clase: 'encontrada',
+      iglesia: null,
+      organiza: 'Luis',
+      ficha: { ...FICHA, iglesiaId: null },
     });
   });
 
@@ -206,6 +240,25 @@ describe('proponer, entrar y salir', () => {
     expect(pedidas[1]?.cuerpo).not.toHaveProperty('p_guia');
   });
 
+  it('sin iglesia va cómo quiere que la vean quien la propone, y solo entonces', async () => {
+    const { repositorio, pedidas } = montar({ cuerpo: [{ id: LECTURA, join_code: 'ABCD2345' }] });
+
+    await expect(
+      repositorio.crear({
+        ...NUEVA,
+        donde: { alcance: 'invited', iglesiaId: null, nombre: 'Luis' },
+        guia: 32,
+      }),
+    ).resolves.toEqual({ codigo: 'ABCD2345' });
+    expect(pedidas[0]?.cuerpo).toMatchObject({
+      p_alcance: 'invited',
+      p_iglesia: null,
+      p_grupo: null,
+      p_guia: 32,
+      p_nombre: 'Luis',
+    });
+  });
+
   it('en un grupo se dice el grupo: de qué iglesia es lo sabe el servidor', async () => {
     const { repositorio, pedidas } = montar({ cuerpo: [{ id: LECTURA, join_code: null }] });
 
@@ -221,6 +274,24 @@ describe('proponer, entrar y salir', () => {
       '/rpc/unirse_a_lectura',
       { p_lectura: LECTURA, p_codigo: null, p_comparto: false },
       (r) => r.unirse({ lecturaId: LECTURA, codigo: null, comparto: false }),
+    ],
+    [
+      'unirse con un nombre, donde no hay iglesia que lo diga',
+      '/rpc/unirse_a_lectura',
+      { p_lectura: LECTURA, p_codigo: 'ABCD2345', p_comparto: true, p_nombre: 'Ana' },
+      (r) => r.unirse({ lecturaId: LECTURA, codigo: 'ABCD2345', comparto: true, nombre: 'Ana' }),
+    ],
+    [
+      'cambiar cómo me ven',
+      '/rpc/ponerme_nombre_en_lectura',
+      { p_lectura: LECTURA, p_nombre: 'Anita' },
+      (r) => r.ponermeNombre({ lecturaId: LECTURA, nombre: 'Anita' }),
+    ],
+    [
+      'sacar a alguien',
+      '/rpc/sacar_de_lectura',
+      { p_lectura: LECTURA, p_persona: 'ana' },
+      (r) => r.sacar({ lecturaId: LECTURA, personaId: 'ana' }),
     ],
     ['salir', '/rpc/salir_de_lectura', { p_lectura: LECTURA }, (r) => r.salir(LECTURA)],
     [
@@ -331,9 +402,20 @@ describe('quién participa y quién la ha leído', () => {
     });
 
     await expect(repositorio.participantes(LECTURA)).resolves.toEqual([
-      { usuarioId: 'ana', desde: '2026-12-30T10:00:00+00:00' },
+      { usuarioId: 'ana', desde: '2026-12-30T10:00:00+00:00', nombre: null },
     ]);
     expect(pedidas[0]?.ruta).toContain(`reading_id=eq.${LECTURA}&select=user_id,joined_at&`);
+  });
+
+  it('el nombre que eligieron se pide solo donde lo hay: sin la 0050 esa columna no está', async () => {
+    const { repositorio, pedidas } = montar({
+      cuerpo: [{ user_id: 'ana', joined_at: '2026-12-30T10:00:00+00:00', display_name: 'Anita' }],
+    });
+
+    await expect(repositorio.participantes(LECTURA, true)).resolves.toMatchObject([
+      { usuarioId: 'ana', nombre: 'Anita' },
+    ]);
+    expect(pedidas[0]?.ruta).toContain('&select=user_id,joined_at,display_name&');
   });
 
   it('un ánimo de una versión más nueva no esconde que la ha leído', async () => {
