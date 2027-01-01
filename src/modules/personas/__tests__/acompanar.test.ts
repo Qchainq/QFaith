@@ -10,6 +10,8 @@ import type { Acompanamiento } from '@modules/acompanamiento/models/hojas';
 import type { RegistroDeAcompanamiento } from '@modules/acompanamiento/models/registros';
 import { reunirAcompanamientos } from '@modules/acompanamiento/use-cases/reunir';
 import { CADA_SEMANA } from '@modules/agenda/__tests__/enMemoria';
+import type { Apunte } from '@modules/agenda/models/apunte';
+import { moverDia } from '@shared/i18n/calendario';
 
 import type { Persona } from '../models/persona';
 import { formularioDe } from '../models/persona';
@@ -150,6 +152,8 @@ describe('con lo que se lleva de su acompañamiento', () => {
     it('sale por lo suyo, pida hablar o sea otra cosa', () => {
       expect(con([])).toEqual(TODAS);
       expect(con([cadaMiercoles('Grupo', DEL_GRUPO)])).toEqual(TODAS);
+      const escribir = cita('Escribir al grupo', DEL_GRUPO, { clase: 'tarea', fecha: null });
+      expect(con([escribir])).toEqual(TODAS);
     });
 
     it('en la lista no se dice que ya hay algo apuntado: se puede proponer una cita', () => {
@@ -268,9 +272,86 @@ describe('a quien se quiere ver cada dos semanas y está en un grupo', () => {
     ).toEqual(tocan(...DEL_GRUPO));
   });
 
-  it('una llamada por hacer sigue callando la propuesta', () => {
-    const llamar = cita('Llamar a Teo', ['Teo'], { clase: 'tarea', fecha: null });
-    expect(proponer(personas, { apuntes: [grupo, llamar] })).toEqual(tocan('Ana', 'Luz', 'Pablo'));
+  it('una llamada por hacer, a ella o a los dos, sigue callando la propuesta', () => {
+    const llamar = (con: string[]) =>
+      cita('Llamar', con, { id: con.join(), clase: 'tarea', fecha: null });
+    expect(proponer(personas, { apuntes: [grupo, llamar(['Teo'])] })).toEqual(
+      tocan('Ana', 'Luz', 'Pablo'),
+    );
+    expect(proponer(personas, { apuntes: [grupo, llamar(['Ana', 'Luz'])] })).toEqual(
+      tocan('Pablo', 'Teo'),
+    );
+  });
+
+  it.each([
+    ['sin día', { fecha: null }],
+    ['de cada semana', { fecha: '2026-10-07', repeticion: { ...CADA_SEMANA } }],
+    ['hecha anteayer', { completadaEn: '2027-01-02T12:00:00.000Z' }],
+  ])('escribir al grupo es cosa del grupo: una tarea %s no calla a nadie', (_cual, mas) => {
+    const escribir = cita('Escribir al grupo', DEL_GRUPO, { clase: 'tarea', ...mas });
+    expect(proponer(personas, { apuntes: [escribir] })).toEqual(tocan(...DEL_GRUPO));
+  });
+});
+
+describe('con quien se tiene algo a solas que se repite', () => {
+  type Repeticion = NonNullable<Apunte['repeticion']>;
+  const cada = (mas: Partial<Repeticion>): Repeticion => ({ ...CADA_SEMANA, ...mas });
+  const cafe = (repeticion: Repeticion, mas: Partial<Apunte> = {}) =>
+    cita('Café', ['Ana'], { fecha: '2026-10-07', hora: '10:00', repeticion, ...mas });
+  const seProponeEl = (hoy: string, cadaCuanto: Persona['cadaCuanto'], apunte: Apunte): boolean => {
+    const personas = [persona('Ana', { cadaCuanto })];
+    const reparto = repartir(personas, { ...NADA, apuntes: [apunte] });
+    return (
+      paraAcompanar(
+        personas,
+        { reparto, acompanamientos: NADIE_PARTICIPA },
+        { hoy, hora: '20:00' },
+        { hasta: moverDia(hoy, 6) },
+      ).length > 0
+    );
+  };
+  const UN_ANO = Array.from({ length: 365 }, (_, i) => moverDia('2027-01-01', i));
+
+  it.each([
+    ['semana', 'cada semana', cada({})],
+    ['dosSemanas', 'cada dos', cada({ intervalo: 2 })],
+    ['mes', 'cada cuatro', cada({ intervalo: 4 })],
+    ['mes', 'el 7 de cada mes', cada({ cada: 'mes' })],
+    ['mes', 'el primer miércoles', cada({ cada: 'mes', orden: 1 })],
+    ['tresMeses', 'el 7, cada tres meses', cada({ cada: 'mes', intervalo: 3 })],
+    ['tresMeses', 'un primer miércoles, cada tres', cada({ cada: 'mes', intervalo: 3, orden: 1 })],
+  ] as const)('a quien se quiere ver «%s» y se ve %s, no se propone nunca', (cuanto, _, regla) => {
+    expect(UN_ANO.filter((hoy) => seProponeEl(hoy, cuanto, cafe(regla)))).toEqual([]);
+  });
+
+  it('si se ven menos de lo que se quería, se propone entre una y otra', () => {
+    const mensual = cafe(cada({ cada: 'mes' }));
+    // El último, el 7 de enero, y el próximo, el 7 de febrero.
+    expect(seProponeEl('2027-01-14', 'dosSemanas', mensual)).toBe(false);
+    expect(seProponeEl('2027-01-15', 'dosSemanas', mensual)).toBe(true);
+    expect(seProponeEl('2027-02-01', 'dosSemanas', mensual)).toBe(false);
+  });
+
+  it('una vez que no hubo no cuenta, y la que se quitó tampoco llega a tiempo', () => {
+    const quincenal = cafe(cada({ intervalo: 2 }), { saltadas: ['2026-12-30'] });
+    expect(seProponeEl('2027-01-04', 'dosSemanas', quincenal)).toBe(true);
+    const mensual = cafe(cada({ cada: 'mes' }), { saltadas: ['2027-02-07'] });
+    expect(seProponeEl('2027-02-03', 'mes', mensual)).toBe(true);
+  });
+
+  it('una llamada que se repite calla mientras le quede alguna; después, cuenta la última', () => {
+    const llamar = (hasta: string | null, hechas: string[] = []) =>
+      cafe(cada({ hasta }), { clase: 'tarea', hechas });
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar(null))).toBe(false);
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2027-01-06'))).toBe(false);
+    // Ya no queda ninguna: no la iba a callar para siempre.
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2026-12-30'))).toBe(true);
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2026-12-30', ['2026-12-30']))).toBe(
+      false,
+    );
+    expect(seProponeEl('2027-01-04', 'dosSemanas', llamar('2027-01-06', ['2027-01-06']))).toBe(
+      false,
+    );
   });
 });
 

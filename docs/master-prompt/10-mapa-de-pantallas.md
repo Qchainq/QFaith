@@ -142,9 +142,10 @@ cuenta días de retraso ni compara semanas.
 **Personas** — A quién acompañas: a quién cuidar más ahora, todas o por etapa, y los caminos
 terminados · Ficha, en tres partes: *Ahora* (el proceso, la próxima vez que se ven, objetivos,
 temas, compromisos y oraciones), *Su historia* y *Sobre ella* · Añadir y editar · Preparar la próxima
-conversación, que pasa a los puntos de la cita. Estar juntos en un grupo no cuenta como haberse visto
-ni como tener algo ya: a quien se ve cada semana en él se le sigue proponiendo. Una cita a solas, o
-con su pareja, sí. **De su proceso** — Empezar · Su etapa, con ideas de
+conversación, que pasa a los puntos de la cita. Lo que es de un grupo, sea una cita o una tarea, no
+cuenta como haberse visto ni como tener algo ya: a quien se ve cada semana en él se le sigue
+proponiendo. Lo que es con ella sola, o con su pareja, sí, también si se repite. **De su proceso** —
+Empezar · Su etapa, con ideas de
 qué hablar · Un objetivo · Temas · Un avance · Tenerle más presente · Notas protegidas · Que participe:
 el código, qué ve, así lo ve y las oraciones que comparte · Terminar, y un proceso terminado · Acompañar bien, la guía.
 **Predicaciones y enseñanzas** — La
