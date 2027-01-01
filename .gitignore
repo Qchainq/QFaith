@@ -58,3 +58,6 @@ yarn-error.log*
 
 # Claude Code — configuración personal, no compartida
 .claude/settings.local.json
+
+# Lo que deja Python al usar los guiones de las skills
+__pycache__/
