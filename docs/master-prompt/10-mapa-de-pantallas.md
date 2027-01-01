@@ -1,6 +1,10 @@
 # Documento 10 — Mapa de Pantallas y Flujo de Navegación
 
-> Versión 2.0 — según las once láminas de [`docs/diseno/`](../diseno/REVISION.md).
+> Versión 3.0. **Hacia dónde va** está en la [especificación aprobada](../especificacion/README.md): seis
+> espacios (Hoy · Agenda · Biblia · Oración · Personas, y Lo mío arriba), la franja con Buscar y
+> «+ Añadir», y el dibujo de cada pantalla con su código. Se construye por etapas, y manda sobre este
+> documento en lo que ya esté hecho. **Lo de aquí abajo es lo que la aplicación hace hoy**, y se cambia
+> en el mismo commit que la pantalla.
 
 ## Objetivo
 

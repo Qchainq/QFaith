@@ -144,6 +144,14 @@ antes de subirlo.
 
 ## Navegación
 
+**Hacia dónde va** lo manda la
+[especificación aprobada](docs/especificacion/README.md): seis espacios, la franja con
+Buscar y «+ Añadir», y su tabla de etapas, que dice qué está hecho. Antes de tocar una
+pantalla, mira su dibujo por su código. Dos reglas que no se ven en el dibujo: **los nombres
+internos de las rutas y las claves guardadas no cambian** (los avisos ya puestos llevan el
+suyo), y **ni Agenda, ni Biblia, ni Oración, ni Personas tienen pila propia** (apagaría el
+gesto de volver del iPhone). Lo que sigue es lo que hay hoy.
+
 Una barra flotante con cuatro pestañas y el «+» de crear en medio: **Inicio · Agenda
 · (+) · Biblia · Oración**. No se añade otra: con seis cosas se amontonaba. El Perfil se
 abre desde el retrato de Inicio, y los demás módulos, desde **Explorar**, la búsqueda y el

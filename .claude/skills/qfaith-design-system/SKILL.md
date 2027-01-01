@@ -20,6 +20,11 @@ en [REVISION.md](docs/diseno/REVISION.md): **léelo antes de «corregir» algo p
 parezca más a la lámina.** La portada de la Biblia, sus libros y sus capítulos siguen la 12, que
 es posterior.
 
+Desde enero de 2027 manda la [especificación aprobada](docs/especificacion/README.md): un
+color por **espacio**, siete tamaños de letra, iconos Phosphor, el dorado solo para empezar lo
+que toca, y el dibujo de cada pantalla. Donde su tabla de etapas diga que algo está hecho,
+prevalece sobre las láminas.
+
 > Todo estilo sale del Design System. **Ningún componente lleva estilos
 > propios.** Si necesitas algo que no existe, se añade al sistema, no al
 > componente.

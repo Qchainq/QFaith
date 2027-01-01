@@ -45,6 +45,10 @@ La fuente canónica son los 15 documentos en
 [`docs/master-prompt/`](docs/master-prompt/README.md). **No los leas todos** —
 carga la skill del área en la que trabajas:
 
+La navegación y el aspecto nuevos están en la
+[especificación aprobada](docs/especificacion/README.md), que se construye por etapas: mírala
+antes de tocar una pantalla.
+
 | Trabajas en… | Skill |
 | --- | --- |
 | Capas, módulos, estructura, estado, navegación | `qfaith-arquitectura` |

@@ -22,12 +22,17 @@ aquí.
 | 13 | [Notificaciones y tareas de fondo](13-notificaciones-y-tareas-fondo.md) | Prioridades, privacidad en pantalla bloqueada, idempotencia, widgets |
 | 14 | [Ejecución, pruebas y publicación](14-ejecucion-pruebas-publicacion.md) | MVP, testing, cobertura, rendimiento, legal, CI/CD, DoD |
 
+Además, la [**especificación aprobada**](../especificacion/README.md) (enero de 2027): los seis espacios, la
+franja, «+ Añadir», el mapa con códigos y el plan por etapas.
+
 ## Precedencia ante contradicciones
 
 Regla del Documento 14: **gana el documento más específico y reciente.**
 
 Casos ya resueltos:
 
+- **Navegación y aspecto:** la especificación aprobada prevalece sobre los Documentos 3 y 10 y sobre las
+  láminas.
 - **Esquema de base de datos:** el Documento 12 prevalece sobre el 4.
 - **Nombre del producto:** el Documento 0 se tituló «CAMINO»; a partir del
   Documento 1 el producto es **QFaith**.
